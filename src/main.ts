@@ -183,13 +183,13 @@ async function start(){
    const vol=local||mine?.73:max(0,.52-dist/27)
    if(e.type==='device'&&local){
      const at=new Vector3(e.x,ground(e.x,e.z),e.z)
-     fx.magic(at,e.index>=30?15:e.index>=24?13:e.index>=18?11:e.index>=12?9:e.index>=6?7:4);fx.wave(at,3.8);music.play(8)
+     fx.magic(at,e.index>=36?17:e.index>=30?15:e.index>=24?13:e.index>=18?11:e.index>=12?9:e.index>=6?7:4);fx.wave(at,3.8);music.play(8)
    }else if(e.type==='sail'&&local){
      clearAim();reset();panel.close()
-     angle=heading=e.index>=30?1.571:e.index>=24?(e.index<26?-.41:e.index<28?.49:-.172):e.index>=18?(e.index<20?0:e.index<22?-1.27:.287):e.index>=12?(e.index<14?3.12:e.index<16?1.86:-2.68):e.index>=6?(e.index<8?1.99:e.index<10?.34:-.14):e.index<2?-.53:e.index<4?.1:-.29;v=jump=vy=velX=velZ=0;pitch=e.index>=30?.025:.12
+     angle=heading=e.index>=36?-1.571:e.index>=30?1.571:e.index>=24?(e.index<26?-.41:e.index<28?.49:-.172):e.index>=18?(e.index<20?0:e.index<22?-1.27:.287):e.index>=12?(e.index<14?3.12:e.index<16?1.86:-2.68):e.index>=6?(e.index<8?1.99:e.index<10?.34:-.14):e.index<2?-.53:e.index<4?.1:-.29;v=jump=vy=velX=velZ=0;pitch=e.index>=30?.025:.12
      music.play(10);reward(regionAt(e.x,e.z))
    }else if(e.type==='contractWin'&&local){
-     music.play(8);reward(e.index===35?'Крылья грозы · наденьте в рюкзаке':e.index===18?'Спутник получен · Белый лисёнок':e.index===23?'Открыт окрас · Золотой лисёнок':'Завершено · '+contracts[e.index].name);fx.magic(player.root.position.clone(),e.index>=30?14:e.index>=24?12:e.index>=18?11:4)
+     music.play(8);reward(e.index===41?'Венец прилива · наденьте в рюкзаке':e.index===35?'Крылья грозы · наденьте в рюкзаке':e.index===18?'Спутник получен · Белый лисёнок':e.index===23?'Открыт окрас · Золотой лисёнок':'Завершено · '+contracts[e.index].name);fx.magic(player.root.position.clone(),e.index>=36?17:e.index>=30?14:e.index>=24?12:e.index>=18?11:4)
    }else if(e.type==='journey'&&local){
      clearAim();reset();panel.close()
      angle=heading=v=jump=vy=velX=velZ=0;pitch=.1
@@ -225,11 +225,15 @@ async function start(){
      note('Время истекло. Попробуйте ещё раз')
    }else if(e.type==='starlight'&&to){
      fx.heal(to);if(mine)note('Созвездие · +'+e.points+' маны')
+   }else if(e.type==='spirit'&&from&&to){
+     fx.magic(to,17)
+     if(vol)music.play(4,0,vol,.78)
+     if(local)float(to,'Дух прилива','#94fff2')
    }else if(e.type==='cast'&&from&&to){
      if(local&&e.path!==0){heading=atan2(to.x-from.x,to.z-from.z);lockUntil=t+.42}
      source?.swing(true);fx.swing(from,to,e.weapon,true)
      fx.magic(e.path===12?from:to,e.path);fx.wave(to,e.path===0?5:3.98,.14);fx.burst(to,.2)
-     if(vol){music.play([9,3,10,1,4,5,10,4,1,3,1,4,9,4,1,7][e.path],0,vol);music.play([0,3,8,5,8,10,7,8,7,4,5,8,7,10,9,0][e.path],.19,vol,.8)}
+     if(vol){music.play([9,3,10,1,4,5,10,4,1,3,1,4,9,4,1,7,1,4][e.path],0,vol);music.play([0,3,8,5,8,10,7,8,7,4,5,8,7,10,9,0,5,10][e.path],.19,vol,.8)}
      if(local)note(classes[e.path].skill)
    }else if(e.type==='drop'&&local){
      reward((e.item>=20?'В рюкзаке':rarity[tier(e.item)])+' · '+items[e.item].name)
@@ -256,15 +260,15 @@ async function start(){
      if(vol)music.play(8,0,vol);fx.heal(to);float(to,(e.fox?'Лисёнок +':'+')+e.points,'#8effb7')
    }else if(e.type==='slam'){
      const kind=enemies.get(e.source)?.q.kind||0
-     if(vol)music.play([1,4,7,9,2,10,6,10,7,2,10,6,0,4,2,10,7,6,9,10,5,4,7,6,9,4,0,10,5,6,9,4,6,10,0,6,2,4,7,10,1,6,1,4,7,10,0,6][kind]??7,0,vol)
+     if(vol)music.play([1,4,7,9,2,10,6,10,7,2,10,6,0,4,2,10,7,6,9,10,5,4,7,6,9,4,0,10,5,6,9,4,6,10,0,6,2,4,7,10,1,6,1,4,7,10,0,6,2,4,7,10,1,6][kind]??7,0,vol)
      const impact=new Vector3(e.x,ground(e.x,e.z),e.z)
      fx.wave(impact,e.radius)
      if(kind===7&&e.radius<10)fx.magic(impact,2)
-     if(kind>=36)fx.magic(impact,[8,11,12,13,10,4,8,15,14,9,15,14][kind-36]??5)
+     if(kind>=36)fx.magic(impact,[8,11,12,13,10,4,8,15,14,9,15,14,4,15,8,13,16,17][kind-36]??5)
      else if(kind>=12)fx.magic(impact,kind===13||kind===12?4:5)
      else if(kind===5||kind===6||kind>=9)fx.magic(impact,kind===5||kind===9?2:kind===10?3:0)
    }else if(e.type==='fury'&&from&&hypot(from.x-x,from.z-z)<17){
-     fx.burst(from);fx.wave(from,4.6);note(enemies.get(e.source)?.q.kind===47?'Ярость Эйрона · следите за второй меткой':enemies.get(e.source)?.q.kind===41?'Ярость Ортана · прервите замах заряженным приёмом':enemies.get(e.source)?.q.kind===35?'Рэйн в ярости! Уходите от двойного залпа':enemies.get(e.source)?.q.kind===29?'Азхар ускоряет огненные вспышки!':enemies.get(e.source)?.q.kind===23?'Астраэль ускоряет удары!':enemies.get(e.source)?.q.kind===17?'Келтар ускоряет удары!':enemies.get(e.source)?.q.kind===11?'Гнев Арктура · в кольце ищите бирюзовый центр!':'Ярость короны · берегитесь второй волны!')
+     fx.burst(from);fx.wave(from,4.6);note(enemies.get(e.source)?.q.kind===53?'Ярость Левиафана · берегитесь двойной волны':enemies.get(e.source)?.q.kind===47?'Ярость Эйрона · следите за второй меткой':enemies.get(e.source)?.q.kind===41?'Ярость Ортана · прервите замах заряженным приёмом':enemies.get(e.source)?.q.kind===35?'Рэйн в ярости! Уходите от двойного залпа':enemies.get(e.source)?.q.kind===29?'Азхар ускоряет огненные вспышки!':enemies.get(e.source)?.q.kind===23?'Астраэль ускоряет удары!':enemies.get(e.source)?.q.kind===17?'Келтар ускоряет удары!':enemies.get(e.source)?.q.kind===11?'Гнев Арктура · в кольце ищите бирюзовый центр!':'Ярость короны · берегитесь второй волны!')
    }else if(e.type==='loot'&&local){
      reward('+'+e.xp+' опыта  ·  +'+e.coins+' монет'+(e.ore?'  ·  +'+e.ore+' руды':''))
      if(e.up){music.play(8);note('Новый уровень  ·  '+e.up);fx.wave(player.root.position.clone(),3.7);fx.heal(player.root.position.clone())}
@@ -305,7 +309,7 @@ async function start(){
      if(!setting('cape','')&&data.others.some(q=>q.c===c))c=[1,2,3,4,5].find(a=>!data.others.some(q=>q.c===a))||1
      while(!data.member&&data.others.some(q=>q.n===n)&&new Set(data.others.map(q=>q.n)).size<names.length)n=(n+1)%names.length
    }
-   if((!old&&(foxColor(data.profile)||data.profile.look||data.profile.weapon!==0||data.profile.armor!==7||data.profile.dawn.plumes||data.profile.stormWings||c!==spawnColor))||(old&&(foxColor(old.profile)!==foxColor(data.profile)||old.profile.look!==data.profile.look||old.profile.weapon!==data.profile.weapon||old.profile.armor!==data.profile.armor||old.profile.stormWings!==data.profile.stormWings||old.profile.dawn.plumes!==data.profile.dawn.plumes)))changeCape()
+   if((!old&&(data.profile.crown||foxColor(data.profile)||data.profile.look||data.profile.weapon!==0||data.profile.armor!==7||data.profile.dawn.plumes||data.profile.stormWings||c!==spawnColor))||(old&&(old.profile.crown!==data.profile.crown||foxColor(old.profile)!==foxColor(data.profile)||old.profile.look!==data.profile.look||old.profile.weapon!==data.profile.weapon||old.profile.armor!==data.profile.armor||old.profile.stormWings!==data.profile.stormWings||old.profile.dawn.plumes!==data.profile.dawn.plumes)))changeCape()
    player.down(!data.hp)
    if(!data.hp){clearAim();reset()}
    if(inspection&&(!data.hp||data.duel||old&&data.hp<old.hp))inspect(false)
@@ -319,12 +323,12 @@ async function start(){
    for(let p of data.others){
      let obj=guests.get(p.id)
      if(!obj){
-      obj={model:hero(s,mat,p.c,p.weapon,p.armor,p.plumes,-1,p.look,p.fox),tag:addTag(),p:{...p},goal:p,last:t,dx:0,dz:0}
+      obj={model:hero(s,mat,p.c,p.weapon,p.armor,p.plumes,-1,p.look,p.fox,p.crown),tag:addTag(),p:{...p},goal:p,last:t,dx:0,dz:0}
       guests.set(p.id,obj)
       if(connected)reward(names[p.n]+' в долине')
      }
-     if(obj.goal.fox!==p.fox||obj.goal.look!==p.look||obj.goal.c!==p.c||obj.goal.weapon!==p.weapon||obj.goal.armor!==p.armor||obj.goal.plumes!==p.plumes){
-       obj.model.dispose();obj.model=hero(s,mat,p.c,p.weapon,p.armor,p.plumes,-1,p.look,p.fox)
+     if(obj.goal.crown!==p.crown||obj.goal.fox!==p.fox||obj.goal.look!==p.look||obj.goal.c!==p.c||obj.goal.weapon!==p.weapon||obj.goal.armor!==p.armor||obj.goal.plumes!==p.plumes){
+       obj.model.dispose();obj.model=hero(s,mat,p.c,p.weapon,p.armor,p.plumes,-1,p.look,p.fox,p.crown)
      }
      const gap=t-obj.last,dx=p.x-obj.goal.x,dz=p.z-obj.goal.z
      if(dx||dz||!p.v||p.age>320){
@@ -375,7 +379,7 @@ async function start(){
   const cmd=queue[0]?.cmd
   try{
     latestInput.x=x;latestInput.z=z
-    const body=JSON.stringify({wire:12,session,seq:++seq,anchor:state?.anchor||undefined,revision:state?.revision,room,key,x,z,a:heading||undefined,j:jump||undefined,v:v||undefined,c:c||undefined,n:n||undefined,after:after||undefined,cmd})
+    const body=JSON.stringify({wire:13,session,seq:++seq,anchor:state?.anchor||undefined,revision:state?.revision,room,key,x,z,a:heading||undefined,j:jump||undefined,v:v||undefined,c:c||undefined,n:n||undefined,after:after||undefined,cmd})
     const response=await fetch('/play',{method:'POST',headers:{'content-type':'application/json'},cache:'no-store',body,signal:ab.signal})
     if(!response.ok){
       if(response.status===409){const status=await response.json()
@@ -421,7 +425,7 @@ async function start(){
  }
  addEventListener('online',()=>{lastNet=-10000;void send()})
  addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
- addEventListener('pagehide',()=>{navigator.sendBeacon('/play',new Blob([JSON.stringify({key,room,leave:true,wire:12,session,seq:++seq})],{type:'application/json'}))})
+ addEventListener('pagehide',()=>{navigator.sendBeacon('/play',new Blob([JSON.stringify({key,room,leave:true,wire:13,session,seq:++seq})],{type:'application/json'}))})
  function canTarget(q?:MobState){
    return !!q&&!!q.hp&&!q.shield&&moonKind(q.kind)===onMoon(x,z)
  }
@@ -481,7 +485,7 @@ async function start(){
        const p=state.profile,school=classes[p.path],mv=move(p.weapon),cast=id==='cast'
        const name=cast?school.skill:mv.name
        const reach=cast?school.range:mv.radius>mv.range?mv.radius:mv.range
-       const field=pvp?(cast?['Удар и защита на 5 с','Залп в одного героя','Замедление героя на 1,55 с','Усиленный удар по раненому','При попадании восстанавливает 18% здоровья','Усилен против целей выше 70% здоровья','Снимает защитную стойку противника','Возвращает 15 маны вам и союзникам','Сразу возвращает оружейный приём','С 8 м на 65% больше урона','Удар в ответ на 50% сильнее','Лечит группу на 13% здоровья','На 3 с защищает вас и группу в радиусе 8 м','Замедляет героя на 2 с','Удар и защита на 2,5 с','Снимает до 15 маны у противника'][p.path]:'Удар по выбранному игроку'):null
+       const field=pvp?(cast?['Удар и защита на 5 с','Залп в одного героя','Замедление героя на 1,55 с','Усиленный удар по раненому','При попадании восстанавливает 18% здоровья','Усилен против целей выше 70% здоровья','Снимает защитную стойку противника','Возвращает 15 маны вам и союзникам','Сразу возвращает оружейный приём','С 8 м на 65% больше урона','Удар в ответ на 50% сильнее','Лечит группу на 13% здоровья','На 3 с защищает вас и группу в радиусе 8 м','Замедляет героя на 2 с','Удар и защита на 2,5 с','Снимает до 15 маны у противника','Восстанавливает 10% здоровья','Замедляет на 1,45 с и снимает защитную стойку'][p.path]:'Удар по выбранному игроку'):null
        $('tipName').textContent=name+' · '+reach+' м'+(cast?' · 30 маны':'')
        $('tipText').textContent=field||(cast?school.tip:mv.tip+' · Серия из '+strikesNeeded(p)+' обычных ударов усиливает приём на 35% против монстров.')
        tip.hidden=false;skipClick=true
@@ -530,13 +534,13 @@ async function start(){
    if(i>=0)enqueue('dial',i)
    else openPanel('dialogue')
  }
- $('tracker').onclick=()=>openPanel(state&&current(state.profile)?state.profile.tide.active>=30?'tempest':state.profile.tide.active>=24?'grove':state.profile.tide.active>=18?'dragon':state.profile.tide.active>=12?'oasis':state.profile.tide.active>=6?'stars':'tide':'journal')
+ $('tracker').onclick=()=>openPanel(state&&current(state.profile)?state.profile.tide.active>=36?'abyss':state.profile.tide.active>=30?'tempest':state.profile.tide.active>=24?'grove':state.profile.tide.active>=18?'dragon':state.profile.tide.active>=12?'oasis':state.profile.tide.active>=6?'stars':'tide':'journal')
  $('talk').onclick=interactNearby
  $('exit').onclick=()=>panel.close()
  panel.onclick=e=>{if(e.target===panel){let b=panel.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)panel.close()}}
  addEventListener('keydown',e=>{
    if(ad.open)return
-   if(panel.open){if(e.target instanceof HTMLInputElement||e.target instanceof HTMLSelectElement)return;if(['KeyM','KeyJ','KeyI','KeyP','KeyL','KeyB','KeyN','KeyO','KeyU','KeyY','KeyZ'].includes(e.code))panel.close();return}
+   if(panel.open){if(e.target instanceof HTMLInputElement||e.target instanceof HTMLSelectElement)return;if(['KeyM','KeyJ','KeyI','KeyP','KeyL','KeyB','KeyN','KeyO','KeyU','KeyY','KeyZ','Digit7'].includes(e.code))panel.close();return}
    if(e.metaKey||e.ctrlKey||e.altKey||e.repeat)return
    if(inspection){if(e.code==='Escape'||e.code==='KeyI')inspect(false);return}
    if(state?.dead)return
@@ -553,6 +557,7 @@ async function start(){
    if(e.code==='KeyK')openPanel('school')
    if(e.code==='KeyC')cast()
    if(e.code==='KeyT'&&!$('talk').hidden)interactNearby()
+   if(e.code==='Digit7')openPanel('abyss')
    if(e.code==='KeyZ')openPanel('tempest')
    if(e.code==='KeyY')openPanel('grove')
    if(e.code==='KeyU')openPanel('dragon')
@@ -596,8 +601,8 @@ async function start(){
    document.body.classList.toggle('viewing',enable)
  }
  $('inspect').onclick=$('lookMenu').onclick=()=>inspect(true)
- $('prevLook').onclick=()=>enqueue('look',((state?.profile.look||0)+5)%6)
- $('nextLook').onclick=()=>enqueue('look',((state?.profile.look||0)+1)%6)
+ $('prevLook').onclick=()=>enqueue('look',((state?.profile.look||0)+6)%7)
+ $('nextLook').onclick=()=>enqueue('look',((state?.profile.look||0)+1)%7)
  $('faceZoom').onclick=()=>{
    portraitView=!portraitView;angle=norm(heading+PI);pitch=.043
    $('faceZoom').textContent=portraitView?'В полный рост':'Лицо'
@@ -671,7 +676,7 @@ async function start(){
   setTimeout(()=>$('copy').textContent='Скопировать ссылку',2300)
  }
  function changeCape(){
-   player.dispose();player=hero(s,mat,c,state?.profile.weapon,state?.profile.armor,state?.profile.stormWings?2:state?.profile.dawn.plumes,-1,state?.profile.look,state?foxColor(state.profile):0)
+   player.dispose();player=hero(s,mat,c,state?.profile.weapon,state?.profile.armor,state?.profile.stormWings?2:state?.profile.dawn.plumes,-1,state?.profile.look,state?foxColor(state.profile):0,state?.profile.crown)
    Array.from($('swatches').children).forEach((el,i)=>el.classList.toggle('active',i===c))
  }
  capes.forEach((value,i)=>{
@@ -726,6 +731,11 @@ async function start(){
    ctx.fillStyle='#17516a';ctx.fillRect(-63,66,44,16)
    ctx.fillStyle='#cbab6b';ctx.fillRect(-42,50,2,28)
    ctx.strokeStyle='#ffcb68';ctx.beginPath();ctx.arc(-41,78,4,0,tau);ctx.stroke()
+   ctx.fillStyle='#0e7278';ctx.fillRect(-55,-68,21,32)
+   ctx.fillStyle='#194075';ctx.fillRect(-78,-68,23,32)
+   ctx.fillStyle='#92f3de';ctx.fillRect(-34,-50,12,4)
+   ctx.strokeStyle='#92f3de';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(-34,-48);ctx.lineTo(-49,-48);ctx.lineTo(-57,-51);ctx.lineTo(-70,-51);ctx.stroke()
+   ctx.strokeStyle='#ffcb68';ctx.lineWidth=.51;ctx.beginPath();ctx.arc(-74,-51,4,0,tau);ctx.stroke()
    ctx.fillStyle='#ad92c8';ctx.fillRect(34,-68,20,32)
    ctx.fillStyle='#48467d';ctx.fillRect(54,-68,24,32)
    ctx.fillStyle='#ffd385';ctx.fillRect(22,-53,12,4);ctx.fillRect(34,-52,40,2)
@@ -772,6 +782,7 @@ async function start(){
    ctx.strokeStyle='#522d15';ctx.lineWidth=.33;ctx.fillStyle='#ffdc59';ctx.stroke();ctx.fill();ctx.restore()
    ctx.resetTransform();ctx.translate(0,240);ctx.textAlign='center';ctx.font='700 31px alegreya';ctx.fillStyle='white';ctx.lineWidth=6;ctx.strokeStyle='#2135359c'
    const label=(title:string,px:number,py:number)=>{ctx.strokeText(title,px,py);ctx.fillText(title,px,py)}
+   label('Грот',233,514);label('Левиафан',115,645)
    label('Сады грозы',729,523);label('Верфь',893,643)
    label('Чаща',251,-12);label('Собор',251,-202)
    label('Деревня',629,-12);label('Храм Рэйна',726,-202)
@@ -867,7 +878,7 @@ async function start(){
        else entry.model?.visible(false)
        continue
      }
-     const model=entry.model??=hero(s,mat,npc.color,npc.wp,i>=22?54:i>=19?48:i>=16?42:i>=13?36:i>=10?30:i>3?7:8,false,i)
+     const model=entry.model??=hero(s,mat,npc.color,npc.wp,i>=25?60:i>=22?54:i>=19?48:i>=16?42:i>=13?36:i>=10?30:i>3?7:8,false,i)
      model.visible(true)
      model.pose(npc.x,npc.z,d<6?atan2(x-npc.x,z-npc.z):2.73,0,0,t,delta,d>(mobile?10:17))
    }
@@ -882,7 +893,7 @@ async function start(){
        model.update(q,t,delta,serverNow,dist<(mobile?21:30))
        if(!model.root.isEnabled())continue
        const aim=position(q.focus)
-       const yaw=aim?atan2(aim.x-q.x,aim.z-q.z):q.kind===7||q.kind>=42?-PI/2:q.kind>=30?PI+.24*sin(t+q.x):q.kind>=24?.31*sin(t+q.x):PI+.31*sin(t+q.x)
+       const yaw=aim?atan2(aim.x-q.x,aim.z-q.z):q.kind>=48?PI/2:q.kind===7||q.kind>=42?-PI/2:q.kind>=30?PI+.24*sin(t+q.x):q.kind>=24?.31*sin(t+q.x):PI+.31*sin(t+q.x)
        model.root.rotation.y+=norm(yaw-model.root.rotation.y)*min(1,delta*9)
        if(!canTarget(q)&&id===selected)selected=''
      }
@@ -904,7 +915,7 @@ async function start(){
    const ex=sin(angle)*cos(pitch),ez=cos(angle)*cos(pitch),ey=sin(pitch)
    for(let d=z>=47?.51:.8;d<distance;d+=.3){
      const a=x-ex*d,b=z-ez*d
-     const vaultWall=x< -55&&z<0&&(a< -77.2||a> -59&&a< -54.7&&abs(b+19)>2.17||abs(b+19)>6.99||target.y+d*ey>5.49)
+     const vaultWall=x< -55&&z<0&&z> -34&&(a< -77.2||a> -59&&a< -54.7&&abs(b+19)>2.17||abs(b+19)>6.99||target.y+d*ey>5.49)
      const arch=b< -54.4&&b> -55.6&&abs(a)<20.7&&abs(abs(a)%8-4)<1.12
      if(arch||vaultWall||ground(a,b)>target.y+d*ey-.24||blocksCamera(a,b,target.y+d*ey)){radius=min(distance,max(z>=47?.547:z< -38?.93:1.64,d-.34));break}
    }

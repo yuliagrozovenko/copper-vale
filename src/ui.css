@@ -170,6 +170,14 @@ dialog h2{margin-bottom:15px}
 .pic{height:49px;display:grid;place-items:center;border:1px solid #aaafb3;border-radius:9px;background:radial-gradient(ellipse at 50% 90%,#446474,#1f3548)}
 .pic.rare{border-color:#bda0ff;background:radial-gradient(ellipse at 50% 90%,#6b56a5,#27355d)}
 .pic.legend{border-color:#ffe390;background:radial-gradient(ellipse at 50% 90%,#ad5d27,#5d3130)}
+.item .gain{color:#82ffe3}.item .loss{color:#ffa291}
+.item>div{min-width:0}.item h3{overflow-wrap:anywhere}
+#lessons .item .actions{align-self:end}
+#lessons .item .actions button,.items .actions button,#abyss .actions button{min-height:44px;font-size:15px}
+#lessons .ability{grid-column:1/-1;align-self:start;font-size:14px}
+#lessons .portraitArt{grid-column:1/-1;grid-row:1;height:132px;border-radius:4px;background-position:50% 34%;background-size:cover}
+.duelist .portraitArt{background-image:url(/duelist.webp)}
+.conjurer .portraitArt{background-image:url(/conjurer.webp)}
 .item .actions{grid-column:1/-1;display:flex;gap:6px}
 .actions button{flex:1;padding:7px 3px;font-size:13px;color:var(--gold);background:#123043;border:1px solid #ffe4ad45;border-radius:7px}
 .actions .money{gap:3px;justify-content:center;font-size:13px}.actions .money svg{height:15px;width:15px}
@@ -606,7 +614,7 @@ body.viewing>:not(#view,#skyline,#showcase,#note),body:has(#death:not([hidden]))
 .dawnBanner.groveBanner{min-height:118px;background:linear-gradient(90deg,#081c20fa,#102631c9 42%,#03201a0a 85%),url(/grove.webp) center 62%/cover;color:#c5ffe5;border-color:#76dfbc94}
 .groveBanner small{color:#d8fff2}
 .travelGrid .dragonBanner{min-height:76px;font-size:19px}
-#panel:has(#tempest:not([hidden])),#panel:has(#grove:not([hidden])){width:min(576px,96vw)}
+#panel:has(#abyss:not([hidden])),#panel:has(#tempest:not([hidden])),#panel:has(#grove:not([hidden])){width:min(576px,96vw)}
 #grove .tideCard,.foxCard.wardrobe{border:1px solid #65dfbf6e;background:linear-gradient(137deg,#144739,#182333 76%)}
 #grove .tideCard strong,#grove .tideCard>small{color:#acffdf}
 #grove .tideCard button:first-child{background:linear-gradient(#deffea,#74dab2);border-color:#9dfde0;color:#153832}
@@ -626,10 +634,14 @@ body.viewing>:not(#view,#skyline,#showcase,#note),body:has(#death:not([hidden]))
 .dawnBanner.stormBanner{min-height:118px;background:linear-gradient(90deg,#181831fa,#241942df 35%,#48215917 85%),url(/tempest.webp) center 53%/cover;color:#fff0c8;border-color:#e8c1a8b5}
 .stormBanner small{color:#f5e1fb}
 .travelGrid .groveBanner{min-height:76px;font-size:19px}
-.travelGrid .moonBanner{grid-column:1/-1}
+.dawnBanner.abyssBanner{min-height:118px;background:linear-gradient(90deg,#061831fa,#072441d6 35%,#02123717 86%),url(/abyss.webp) center 55%/cover;color:#c6fff7;border-color:#78e1edb5}
+.abyssBanner small{color:#d5eeff}
+.travelGrid .stormBanner{min-height:76px;font-size:19px}
+#abyss .tideCard{background:linear-gradient(130deg,#0b4654,#101933 85%);border-color:#59e2df96}
 #parry.perfect{background:#084758;border-color:#75fff3;color:#b9fffa;box-shadow:0 0 16px #2cf3fda6}
 #shellCount:not(:empty){position:absolute;top:-8px;left:50%;transform:translateX(-50%);padding:2px 6px;background:#10293b;border:1px solid #82fffa;border-radius:10px;font:800 13px/1.1 manrope,sans-serif;color:#bffffd;pointer-events:none}
 @media(max-width:600px){
- .dawnBanner.stormBanner{min-height:96px;font-size:22px}
+ .travelGrid .stormBanner{min-height:71px;font-size:17px}
+ .dawnBanner.abyssBanner{min-height:96px;font-size:22px}
  .travelGrid .groveBanner{min-height:71px;font-size:17px}
 }

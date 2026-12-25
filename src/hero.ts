@@ -14,7 +14,7 @@ import {insignia,robe,palette,portrait,cuirass,mantle,pauldron,gauntlet,greave} 
 
 export const capes=[0x165864,0x851d37,0x2d51a1,0x662f84,0x24513d,0x9d491d]
 const models=new WeakMap<Scene,Map<string,Mesh>>()
-export function hero(s:Scene,mat:ShaderMaterial,shade:number,wp=0,armor=7,plumes:boolean|2=false,role=-1,look=0,fox=0){
+export function hero(s:Scene,mat:ShaderMaterial,shade:number,wp=0,armor=7,plumes:boolean|2=false,role=-1,look=0,fox=0,crown=false){
  const g=new Geo(),p=palette(shade,capes[shade%6],armor)
  const root=new TransformNode('Следопыт',s),body=new TransformNode('Тело',s)
  body.parent=root
@@ -60,7 +60,7 @@ export function hero(s:Scene,mat:ShaderMaterial,shade:number,wp=0,armor=7,plumes
    arms.push({arm,fore,side})
  }
  joint(body,'Доспех'+role,0,0,0,()=>{cuirass(g,p);robe(g,p,role)})
- const head=joint(body,role<0?'Венец':'Венец'+role,0,.593,.018,()=>{portrait(g,p,role<0?look:role>=22?[5,1,2][role-22]:role>=19?[4,1,3][role-19]:role>=16?[3,1,2][role-16]:role>=13?[2,1,0][role-13]:role%3);insignia(g,p,role)})
+ const head=joint(body,role<0?'Венец':'Венец'+role,0,.593,.018,()=>{portrait(g,p,role<0?look:role>=25?[6,5,4][role-25]:role>=22?[5,1,2][role-22]:role>=19?[4,1,3][role-19]:role>=16?[3,1,2][role-16]:role>=13?[2,1,0][role-13]:role%3);insignia(g,p,role)})
  const cloak=joint(body,'Плащ',0,0,0,()=>mantle(g,p))
  const wings=plumes?[-1,1].map(d=>joint(body,'Крыло рассвета'+d,.139*d,.425,-.272,()=>{
    g.mode=12
@@ -93,6 +93,17 @@ export function hero(s:Scene,mat:ShaderMaterial,shade:number,wp=0,armor=7,plumes
    figure=g.make('Фигура',s,mat);figure.parent=body;cache.set(key,figure)
  }
  const animate=rig(figure,joints,body)
+ const halo=crown?piece(head,'Венец прилива',0,.485,0,()=>{
+   for(let i=0;i<24;i++){
+     const r=(j:number,y=0)=>[.222*cos(j*PI/12),y,.222*sin(j*PI/12)] as [number,number,number]
+     g.mode=12;g.rod(r(i),r(i+1),.01,.01,0xffc767,5)
+     if(i%3===0){
+       g.rod(r(i-1),r(i,.098),.009,.002,0xffecb9,5);g.rod(r(i+1),r(i,.098),.009,.002,0xffecb9,5)
+       g.mode=4;g.ball(...r(i,.052),.017,.026,.017,0x7afff9,7,4)
+     }
+   }
+   g.mode=0
+ }):null
  const pet=fox?companion(s,mat,root,fox):null
  const held=weapon(s,mat,wp)
  const kind=items[wp].kind,bow=kind==='crossbow'||kind==='bow',staff=kind==='lance'||kind==='cannon'||kind==='harp'||kind==='scythe'||kind==='staff'||kind==='trident',dagger=kind==='dagger'||kind==='sabre'
@@ -145,6 +156,7 @@ export function hero(s:Scene,mat:ShaderMaterial,shade:number,wp=0,armor=7,plumes
      body.rotation.x=.142*amount+.08*air+strike*(bow?-.043:.155)-recoil*.57+.38*kneel+1.12*collapse
      body.rotation.y=cos(phase)*amount*.087+wind*(bow?.68:1.04*sideSwing)+(charge&&!bow&&!staff?2*PI*f:0)
      body.rotation.z=sin(recoil*29)*recoil*.57+.12*kneel
+     if(halo){halo.rotation.y=.54*t;halo.position.y=.48+.032*sin(2.4*t)}
      head.rotation.y=.076*sin(t*1.94)-.135*wind+.89*collapse
      head.rotation.x=.032*sin(t*2)-.075*amount+.23*kneel-.37*collapse
      wings?.forEach((wing,i)=>{
@@ -173,6 +185,24 @@ export function hero(s:Scene,mat:ShaderMaterial,shade:number,wp=0,armor=7,plumes
      held.rotation.x=bow?.42+1.46*strike:staff?.27+1.29*strike:.83+2.32*strike-.44*wind
      held.rotation.y=kind==='disc'?t*2:staff?0:-.37*strike
      held.rotation.z=(bow||staff?-.18:-.83)*(1-strike)+wind*.87*sideSwing-.52*kneel
+     if(kind==='rapier'){
+       const right=arms[1]
+       right.arm.rotation.x-=.33*wind
+       right.arm.rotation.z-=.463*strike
+       arms[0].arm.rotation.z-=.581*strike
+       body.rotation.y-=.593*wind
+       held.rotation.set(.85+.657*strike-right.fore.rotation.x-right.arm.rotation.x,.084*sideSwing,-.671+.63*strike)
+       held.position.z=.087+.17*strike
+     }
+     if(kind==='grimoire'){
+       const right=arms[1]
+       right.fore.rotation.x-=1.14-.253*strike
+       right.arm.rotation.z+=.419
+       arms[0].arm.rotation.z-=.472*strike
+       arms[0].fore.rotation.x-=.772*strike
+       held.rotation.set(.345-right.fore.rotation.x-right.arm.rotation.x,.229*sin(t*1.6)+strike*1.62,-.272+.094*sin(t*2))
+       held.position.x=.12;held.position.z=.156+.047*sin(t*2.8)+.153*strike
+     }
      if(kind==='lance'||kind==='cannon'){
        const right=arms[1],gun=kind==='cannon'
        right.fore.rotation.x-=.62*strike

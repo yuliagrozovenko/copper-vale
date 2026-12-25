@@ -8,7 +8,7 @@ const cream=0xffebce,stone=0xbebed9,slate=0x203158,navy=0x221b45,gold=0xf5ab47,
  brass=0xaa5525,glow=0x62edff,scarlet=0xb12044,wood=0x4c2639,amethyst=0xa473f1
 const trees=[[35,-56],[35,-45],[41,-60],[45,-42],[51,-58],[49,-45],[56,-39],[58,-62],[63,-58],[63,-45],[71,-66],[75,-38],[76,-64]]
 const gates=[[39,4],[52,5.55],[60,6.86],[70,8.32],[78,8.67]]
-const stations=devices.filter(q=>q.quest>=30)
+const stations=devices.filter(q=>q.quest>=30&&q.quest<36)
 export function tempestBounds(){
  for(const [x,z] of trees)block(x,z,.748)
  for(const [x,w] of gates)for(const d of [-1,1])block(x,-51+w*d,.727)
@@ -242,7 +242,7 @@ export function tempestScene(s:Scene,mat:ShaderMaterial,low:boolean){
      for(const m of props)if(m.isEnabled()!==near)m.setEnabled(near)
      last=t+.205;ox=x;oz=z
    }
-   const q=near&&tide&&tide.active>=30&&pendingDevice({tide})
+   const q=near&&tide&&tide.active>=30&&tide.active<36&&pendingDevice({tide})
    if(pin.isEnabled()!==!!q)pin.setEnabled(!!q)
    if(q){pin.position.set(q.x,ground(q.x,q.z)+3.27+.166*sin(t*3),q.z);pin.rotation.y=t*1.69}
    fleet.forEach((m,i)=>{

@@ -1,3 +1,4 @@
+import {abyssScene,abyssBounds} from './abyss'
 import {tempestScene,tempestBounds} from './tempest'
 import {groveBounds,groveScene} from './grove'
 import {snowBounds,snowScene} from './snow'
@@ -175,9 +176,9 @@ function woods(g:Geo){
  for(let [x,z,h,c] of [[-6.1,-9.6,8.5,0],[7.06,-8.6,8.5,1],[9.8,-13.6,7.6,0],[-8,-17.5,7.3,1],[5.3,-22,6.6,3],[-13,-24,8,2],[-16.9,-14.5,6.3,0],[-7,12.5,6.5,1],[6.3,16.9,7.8,0],[-12.5,22,6.4,0],[15,26,8.3,1],[20,-14,9,1],[-19,11,8,0]])maple(x,z,h,c)
  for(let [x,z] of [[-7.6,-11.8],[7.32,-5.7],[-10,-7.7],[13,-7.7],[-12,-12],[-20,12],[12,11],[10.5,12],[-12,14],[-20,-16],[18,-12],[-15,-24],[13,-19],[-6,-26],[-11,25],[8,24],[-6,21]])pine(x,z,r(4.8,8.7))
 }
-function meadow(g:Geo){
+function meadow(g:Geo,low:boolean){
  g.mode=3
- for(let i=0;i<11800;i++){
+ for(let i=0;i<(low?6700:11800);i++){
    let x=r(-24,24),z=r(-28,26)
    if(i<2200){x=r(-7,7);z=r(-21,-6)}
    if(x< -17&&z>13||abs(x-path(z))<r(1.55,2.5)||z<right(x)+1.2&&z>left(x)-1.2||z<-8&&abs(z+19+2.35*sin(x*.4))<1.1||abs(z-15-.67*sin(x*.6))<1.07)continue
@@ -227,10 +228,12 @@ export function world(scene:Scene,smallShadows=false){
  const g=new Geo(260000)
  terrain(g);cliffs(g);const {wheel,millY}=buildings(g);woods(g);expanse(g)
  const start=g.pos.length
- dawnScenery(g);coastBounds();astralBounds();oasisBounds();snowBounds();groveBounds();tempestBounds()
+ dawnScenery(g);coastBounds();astralBounds();oasisBounds();snowBounds();groveBounds();tempestBounds();abyssBounds()
  const mat=painter(scene,bake(g,scene,smallShadows?1024:1536))
- const tiles=g.tiles('Долина',scene,mat,13,start).filter(m=>!m.name.includes('rim'))
- meadow(g)
+ const all=g.tiles('Долина',scene,mat,13,start)
+ const tiles=all.filter(m=>!m.name.includes('rim'))
+ const skyline=all.filter(m=>m.name.includes('rim'))
+ meadow(g,smallShadows)
  const grass=g.tiles('Луг',scene,mat,10)
  water(g)
  g.make('Луг и вода',scene,mat).freezeWorldMatrix()
@@ -258,6 +261,7 @@ export function world(scene:Scene,smallShadows=false){
  meadowAir.setBoundingInfo(new BoundingInfo(new Vector3(-21,-3,-26),new Vector3(21,19,43)))
  meadowAir.freezeWorldMatrix()
  let moon:ReturnType<typeof temple>|undefined,dawn:ReturnType<typeof animateDawn>|undefined
+ let abyss:ReturnType<typeof abyssScene>|undefined
  let tempest:ReturnType<typeof tempestScene>|undefined
  let grove:ReturnType<typeof groveScene>|undefined
  let snow:ReturnType<typeof snowScene>|undefined
@@ -268,6 +272,8 @@ export function world(scene:Scene,smallShadows=false){
  return {mat,update(t:number,x=0,z=0,economy=false,progress?:{step:number,active:boolean,count:number,mask:number},tide?:{active:number,count:number,used:boolean}){
    if(!coast&&x< -8&&z>3)coast=tideScene(scene,mat)
    coast?.(t,x,z,economy,tide)
+   if(!abyss&&z< -34&&x< -12&&(x< -22||abs(z+48)<8))abyss=abyssScene(scene,mat,smallShadows||economy)
+   abyss?.(t,x,z,economy,tide)
    if(!tempest&&z< -34&&x>13&&(x>22||abs(z+51)<8))tempest=tempestScene(scene,mat,smallShadows||economy)
    tempest?.(t,x,z,economy,tide)
    if(!grove&&x< -12&&z>30)grove=groveScene(scene,mat,smallShadows||economy)
@@ -283,11 +289,13 @@ export function world(scene:Scene,smallShadows=false){
    if(!moon&&x>24&&z<6&&z> -35)moon=temple(scene,mat)
    moon?.(t,z<5&&z> -35?x:0)
    if(t>=last||abs(lastX-x)+abs(lastZ-z)>7){
+    const indoors=x< -31&&z< -34
+    for(const rim of skyline)if(rim.isEnabled()===indoors)rim.setEnabled(!indoors)
     for(const tile of tiles){
       const b=tile.getBoundingInfo().boundingSphere
       const garden=tile.name.includes('garden')
       const d=(garden?(economy?20:28):(economy?25:36))+b.radius
-      const visible=(!garden||x>15||z>10)&&(b.center.x-x)**2+(b.center.z-z)**2<d*d
+      const visible=!indoors&&(!garden||x>15||z>10)&&(b.center.x-x)**2+(b.center.z-z)**2<d*d
       if(tile.isEnabled()!==visible)tile.setEnabled(visible)
     }
     for(let patch of grass){

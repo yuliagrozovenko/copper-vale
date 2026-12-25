@@ -25,7 +25,7 @@ void main(){
  mode=tag-32.*creature;
  // Fade foreground branches, lanterns and pillars like creatures. Exclude
  // snow, leaves (separate cutout) and everything attached to the player.
- if(terrain&&(a.z>47.||a.z< -34.&&a.x>28.)&&(mode==0.||mode==4.||mode==12.))creature=1.;
+ if(terrain&&(a.z>47.||a.z< -34.&&abs(a.x)>28.)&&(mode==0.||mode==4.||mode==12.))creature=1.;
  if(mode>25.5){
     float j=mode-26.,angle=time*.147+j*.154;
     a.y=a.y*sin(time*5.+j*.7)+12.+j*.62+cos(time+j);
@@ -69,7 +69,7 @@ varying float mode,creature;
 uniform vec3 eye,avatar;
 uniform vec4 hazard;
 uniform float time;
-uniform sampler2D shadows,oasisDepth,snowDepth,groveDepth,tempestDepth;
+uniform sampler2D shadows,oasisDepth,snowDepth,groveDepth,tempestDepth,abyssDepth;
 uniform float night;
 float hash(vec2 p){
  vec3 p3=fract(vec3(p.xyx)*.1031);
@@ -114,6 +114,7 @@ void main(){
     if(u<.96&&length(dir-u*focus)<1.17+.65*u)discard;
  }
  vec3 sun=normalize(vec3(-.73,1.,-.43));
+ float abyss=smoothstep(20.,34.,-avatar.x)*smoothstep(30.,36.,-avatar.z);
  float storm=smoothstep(20.,34.,eye.x)*smoothstep(30.,41.,-eye.z);
  float moon=(1.-storm)*smoothstep(42.,60.,eye.x)*(1.-smoothstep(-10.,-5.,eye.z));
  float grove=smoothstep(40.,51.,eye.z)*(1.-smoothstep(-15.,12.,eye.x));
@@ -124,9 +125,9 @@ void main(){
  float sanctuary=smoothstep(70.,81.,eye.x);
  float coast=smoothstep(13.,31.,-eye.x)*smoothstep(0.,11.,eye.z)*(1.-grove);
  float forge=coast*smoothstep(50.,62.,-eye.x);
- float sands=(1.-storm)*smoothstep(29.,41.,-eye.z)*(1.-smoothstep(24.,38.,abs(eye.x)));
- float woods=smoothstep(18.,39.,-eye.x)*(1.-coast)*(1.-grove);
- float tomb=smoothstep(52.,61.,-eye.x)*(1.-coast)*(1.-grove);
+ float sands=(1.-abyss)*(1.-storm)*smoothstep(29.,41.,-eye.z)*(1.-smoothstep(24.,38.,abs(eye.x)));
+ float woods=(1.-abyss)*smoothstep(18.,39.,-eye.x)*(1.-coast)*(1.-grove);
+ float tomb=(1.-abyss)*smoothstep(52.,61.,-eye.x)*(1.-coast)*(1.-grove);
  vec3 light=normalize(vec3(-.34,.235,1.));
  float glow=max(0.,dot(ray,light));
  vec3 mist=mix(vec3(.673,.694,.735),vec3(.19,.317,.36),woods);
@@ -141,6 +142,7 @@ void main(){
  mist=mix(mist,vec3(.316,.671,.656),grove);
  mist=mix(mist,vec3(.967,.728,.758),storm);
  mist=mix(mist,mist*vec3(.21,.32,.54),night);
+ mist=mix(mist,vec3(.036,.318,.476),abyss);
  if(mode>8.5&&mode<9.5){
     float h=max(.01,ray.y);
     vec3 sky=mix(vec3(1.,.835,.633),vec3(.11,.31,.52),smoothstep(-.06,.53,h));
@@ -229,6 +231,12 @@ void main(){
       lunar+=vec3(.539,.765,1.)*(.44*pow(disk,51.)+smoothstep(.9961,.9967,disk)+stars);
       sky=mix(sky,lunar,night);
     }
+    if(abyss>.001){
+      float a=atan(ray.x,ray.z+.00001)*8.+time*.09;
+      float beams=pow(max(0.,cos(a+h*.63+.41*sin(4.*a+time*.3))),6.);
+      vec3 deep=mix(vec3(.015,.104,.33),vec3(.18,.97,.98),smoothstep(-.2,.96,h)+beams*.16);
+      sky=mix(sky,deep+.058*vec3(.21,.64,1.)*sin(a*14.),abyss);
+    }
     gl_FragColor=vec4(mix(sky,mist,tomb),1.);return;
  }
  vec3 n=normalize(N+vec3(.00001));
@@ -239,7 +247,7 @@ void main(){
    vec2 uv=(p.xz+vec2(.73,.43)*p.y+vec2(-7.,51.))/74.+.5;
    vec2 d=vec2(.00067,0.);
    sh=.25*(oasisShadow(uv-d)+oasisShadow(uv+d)+oasisShadow(uv-d.yx)+oasisShadow(uv+d.yx));
- }else if(storm<.98&&(mode<4.||mode>7.5&&mode<9.5||mode==11.)&&p.x<60.&&dist<66.&&mode!=4.&&mode!=7.&&mode!=10.)sh=dist<24.?shadow(n):shade((p.xz+vec2(.73,.43)*p.y+vec2(12.,-6.))/144.+.5,.17);
+ }else if(abyss<.98&&storm<.98&&(mode<4.||mode>7.5&&mode<9.5||mode==11.)&&p.x<60.&&dist<66.&&mode!=4.&&mode!=7.&&mode!=10.)sh=dist<24.?shadow(n):shade((p.xz+vec2(.73,.43)*p.y+vec2(12.,-6.))/144.+.5,.17);
  vec3 col=base*(vec3(.48,.54,.67)+n.y*.105+vec3(.76,.552,.323)*lit*(1.-sh));
  col*=1.-sh*vec3(.155,.105,.043);
  float rim=pow(1.-abs(dot(n,ray)),3.);
@@ -274,6 +282,36 @@ void main(){
     col=base*(.85+.22*lit)+vec3(.38,.47,.6)*rim+vec3(1.,.77,.35)*pow(max(dot(reflect(ray,n),sun),0.),14.);
  }else if(mode>6.5&&mode<7.5){
     col=base;
+ }else if(mode>20.5&&p.x<=-33.9&&p.z< -31.){
+    vec2 uv=p.xz+vec2(74.,51.);
+    float r=length(uv);
+    float path=abs(p.z+48.+3.*smoothstep(48.,57.,-p.x));
+    vec2 grid=p.xz*.87;
+    grid.x+=mod(floor(grid.y),2.)*.5;
+    vec2 seam=abs(fract(grid)-.5);
+    float ink=noise(uv*.74);
+    vec3 tiles=mix(vec3(.053,.108,.26),vec3(.35,.601,.72),.4*hash(floor(grid))+.46*ink);
+    tiles*=1.-.56*smoothstep(.459,.495,max(seam.x,seam.y));
+    vec2 a=p.xz*2.7;
+    vec2 b=sin(a.yx+time*.57+2.3*ink)+.62*sin(a*.65-time*.7);
+    float web=pow(max(0.,1.-abs(b.x+b.y)*1.52),4.);
+    vec3 pool=mix(vec3(.018,.094,.251),vec3(.035,.67,.67),ink)+web*vec3(.11,.33,.31);
+    float edge=min(path-1.7,r-5.67);
+    col=mix(tiles,pool,smoothstep(.18,.26,edge));
+    float metal=min(abs(edge),abs(abs(edge)-.151));
+    if(r<5.4){
+      float v=atan(uv.x,uv.y+.00001);
+      metal=min(metal,min(abs(r-3.8-.98*cos(9.*v)),min(abs(r-2.73),abs(r-1.21-.92*cos(3.*v)))));
+    }
+    col=mix(col,vec3(1.,.72,.308),1.-smoothstep(.021,.067,metal));
+    vec2 tex=(p.xz+vec2(.73,.43)*p.y+vec2(52.,48.))/74.+.5;
+    vec2 depth=texture2D(abyssDepth,tex).rg;
+    float cover=smoothstep(.139,.36,(depth.x*256.+depth.y)*64./257.-10.-p.y);
+    col*=mix(vec3(1.),vec3(.339,.496,.751),cover);
+    if(hazard.z>0.){
+      float range=distance(hazard.xy,p.xz);
+      if(range<hazard.z)col=mix(col,range<hazard.w?vec3(.12,1.,.739):vec3(1.,.032,.04),.77+.1*sin(range*9.-time*9.));
+    }
  }else if(mode>20.5&&p.x>=33.9&&p.z< -30.){
     vec2 uv=p.xz-vec2(74.,-51.);
     float r=length(uv);
@@ -529,7 +567,14 @@ void main(){
  }
  if(night>0.&&mode!=4.&&mode!=10.){
     float k=mode>11.5&&mode<18.5?.7:mode>18.5&&hazard.z>0.?.33:1.;
-    col=mix(col,col*vec3(.34,.48,.731)+vec3(.081,.134,.18)*rim,night*k);
+    col=mix(col,col*vec3(.34,.48,.731)+vec3(.081,.134,.18)*rim,night*k*(1.-abyss*.72));
+ }
+ if(abyss>.001){
+   float shaft=sin(dot(p,vec3(.91,.42,-.57))+1.68*sin(p.x*.217+time*.29));
+   float light=smoothstep(.34,1.,shaft);
+   col*=mix(vec3(1.),vec3(.74,.906,1.093),abyss);
+   col+=abyss*(.036+.22*light)*vec3(.146,.817,.94)*(.24+rim+smoothstep(3.,16.,dist));
+   fog+=abyss*(1.-exp(-.029*max(.0,dist-9.)));
  }
  if(storm>0.){
    float haze=1.-exp(-.026*max(0.,dist-17.));
@@ -539,14 +584,14 @@ void main(){
  }
  fog+=moon*(1.-exp(-.037*max(0.,dist-21.)));
  col=mix(col,mist,clamp(fog,0.,.975));
- col+=vec3(.25,.148,.065)*pow(glow,12.)*(1.-woods)*(1.-moon)*(1.-veil)*(1.-night)*(.32+fog);
+ col+=vec3(.25,.148,.065)*pow(glow,12.)*(1.-woods)*(1.-moon)*(1.-veil)*(1.-abyss)*(1.-night)*(.32+fog);
  col=(col-vec3(.36))*1.12+vec3(.349,.35,.36);
  gl_FragColor=vec4(col,1.);
 }`
 export function painter(scene:Scene,shadows:RawTexture){
  const mat=new ShaderMaterial('Летнее солнце',scene,{vertexSource,fragmentSource},
- {attributes:['position','normal','color'],uniforms:['world','worldViewProjection','eye','time','avatar','hazard','jointPose','night'],samplers:['shadows','oasisDepth','snowDepth','groveDepth','tempestDepth']})
- mat.backFaceCulling=false;mat.setTexture('shadows',shadows);mat.setTexture('oasisDepth',shadows);mat.setTexture('snowDepth',shadows);mat.setTexture('groveDepth',shadows);mat.setTexture('tempestDepth',shadows);mat.setFloat('night',0)
+ {attributes:['position','normal','color'],uniforms:['world','worldViewProjection','eye','time','avatar','hazard','jointPose','night'],samplers:['shadows','oasisDepth','snowDepth','groveDepth','tempestDepth','abyssDepth']})
+ mat.backFaceCulling=false;mat.setTexture('shadows',shadows);mat.setTexture('oasisDepth',shadows);mat.setTexture('snowDepth',shadows);mat.setTexture('groveDepth',shadows);mat.setTexture('tempestDepth',shadows);mat.setTexture('abyssDepth',shadows);mat.setFloat('night',0)
  mat.onBindObservable.add(mesh=>{
    const palette=mesh?.metadata?.palette
    if(mesh&&palette)mesh.subMeshes[0].effect?.setMatrices('jointPose',palette)

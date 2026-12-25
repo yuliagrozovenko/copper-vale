@@ -235,7 +235,9 @@ export class Geo{
 }
 // Orthographic height map of the fixed scenery as seen from the sun.
 export function bake(geo:Geo,s:Scene,n=1536,span=144,dx=12,dz=-6){
- const raw=new Float32Array(n*n).fill(-10),p=geo.pos
+ // Quantize before the depth comparison. The encoding is monotone, so
+ // the maximum in 16 bits is identical to quantizing the nearest face.
+ const raw=new Uint16Array(n*n),p=geo.pos
  const u=(i:number)=>((p[i]+p[i+1]*.73+dx)/span+.5)*n-.5
  const v=(i:number)=>((p[i+2]+p[i+1]*.43+dz)/span+.5)*n-.5
  for(let i=0;i<p.length;i+=9){
@@ -251,12 +253,18 @@ export function bake(geo:Geo,s:Scene,n=1536,span=144,dx=12,dz=-6){
    const row=j*n
    for(let k=left;k<=right;k++,f+=fStep,t+=tStep){
     if(f<0||t<0||f+t>1)continue
-    const h=start+dh1*f+dh2*t
-    if(h>raw[row+k])raw[row+k]=h
+    const code=((Math.fround(start+dh1*f+dh2*t)+10)*1023.984375+.5)|0
+    if(code>raw[row+k])raw[row+k]=min(65535,code)
    }
   }
  }
- const bytes=new Uint8Array(n*n*4)
- for(let i=0;i<n*n;i++){let val=Math.min(65535,((raw[i]+10)*1023.984375+.5)|0);bytes[i*4]=val>>8;bytes[i*4+1]=val&255;bytes[i*4+3]=255}
- return RawTexture.CreateRGBATexture(bytes,n,n,s,false,false,Texture.NEAREST_SAMPLINGMODE,Constants.TEXTURETYPE_UNSIGNED_BYTE)
+ // The shader reads only RG. Keep a portable RGBA fallback for WebGL 1.
+ const pair=s.getEngine().version>=2
+ const bytes=pair?new Uint8Array(raw.buffer):new Uint8Array(n*n*4)
+ for(let i=0;i<raw.length;i++){
+   const val=raw[i],j=i*(pair?2:4)
+   bytes[j]=val>>8;bytes[j+1]=val&255
+   if(!pair)bytes[j+3]=255
+ }
+ return new RawTexture(bytes,n,n,pair?Constants.TEXTUREFORMAT_RG:Constants.TEXTUREFORMAT_RGBA,s,false,false,Texture.NEAREST_SAMPLINGMODE,Constants.TEXTURETYPE_UNSIGNED_BYTE)
 }

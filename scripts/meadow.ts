@@ -7,11 +7,19 @@ import {world} from '../src/world'
 import {hero} from '../src/hero'
 
 const engine=new NullEngine(),scene=new Scene(engine)
+// Emulate the WebGL 2 shadow upload in NullEngine. No GPU timings.
+Object.defineProperty(engine,'version',{value:2})
+let shadowBytes=0
+const upload=engine.createRawTexture.bind(engine)
+engine.createRawTexture=(data,...args)=>{
+ shadowBytes+=data?.byteLength||0
+ return upload(data,...args)
+}
 let draws=0,vertices=0
 engine.drawElementsType=engine.drawArraysType=(_mode,_start,n)=>{draws++;vertices+=n}
 new FreeCamera('view',new Vector3(0,3,-22),scene)
 const start=performance.now()
-const {mat,update}=world(scene)
+const {mat,update}=world(scene,process.argv.includes('--low'))
 const ms=Math.round(performance.now()-start),rssMiB=Math.round(process.resourceUsage().maxRSS/1024)
 const bytes=(m:typeof scene.meshes[number])=>m.getTotalIndices()*2+m.getTotalVertices()*m.getVerticesDataKinds().reduce((n,k)=>n+(m.getVertexBuffer(k)?.byteStride||0),0)
 const staticBytes=scene.meshes.reduce((sum,m)=>sum+bytes(m),0)
@@ -34,5 +42,5 @@ for(let i=0;i<5;i++){
  await new Promise(resolve=>setTimeout(resolve,20))
 }
 if(!draws||!vertices||!nearHero||!farHero)throw Error('Empty frame')
-console.log(JSON.stringify({ms,rssMiB,staticBytes,heroBytes,nearHero,farHero,draws,vertices}))
+console.log(JSON.stringify({ms,rssMiB,shadowBytes,staticBytes,heroBytes,nearHero,farHero,draws,vertices}))
 engine.dispose()

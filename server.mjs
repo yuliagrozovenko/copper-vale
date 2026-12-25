@@ -1,5 +1,5 @@
 import {simulateProduct,recordFinish} from './shared/store.mjs'
-import {breeze,beforeTempest,compact,quiet,light,packed,beforeGrove,beforeDragon,beforeTide,beforeStars,beforeOasis} from './shared/wire.mjs'
+import {depths,beforeAbyss,breeze,beforeTempest,compact,quiet,light,packed,beforeGrove,beforeDragon,beforeTide,beforeStars,beforeOasis} from './shared/wire.mjs'
 import {inside,camps} from './shared/rules.mjs'
 import {simulate,createRealm} from './battle.mjs'
 // Legacy presence endpoint used by pre-RPG clients. It has no access to hero saves.
@@ -51,9 +51,9 @@ export async function play(req,db,now=Date.now(),sandbox=null){
  let p
  try{p=JSON.parse(text)}catch{return send({},400)}
  if(!p||typeof p.room!=='string'||typeof p.key!=='string'||!/^[a-z0-9]{5,12}$/.test(p.room)||!/^[0-9a-f]{32}$/.test(p.key))return send({},400)
- if(p.wire===12)for(const key of ['a','v','j','c','n'])if(p[key]===undefined)p[key]=0
+ if(p.wire===12||p.wire===13)for(const key of ['a','v','j','c','n'])if(p[key]===undefined)p[key]=0
  const {room,x,z,a,j,v,c,n,cmd}=p
- const modern=p.wire===12||p.wire===11||p.wire===10||p.wire===9||p.wire===8||p.wire===7,slim=p.wire===5||p.wire===6||modern
+ const modern=p.wire===13||p.wire===12||p.wire===11||p.wire===10||p.wire===9||p.wire===8||p.wire===7,slim=p.wire===5||p.wire===6||modern
  if(slim&&(!Number.isSafeInteger(p.seq)||p.seq<1||typeof p.session!=='string'||!/^[a-f0-9]{12}$/.test(p.session)))return send({},400)
  if(!p.leave&&(![x,z,a,j,v,c,n].every(Number.isFinite)||!inside(x,z)||Math.abs(a)>4||j<0||j>2||v<0||v>9||![n,c].every(Number.isInteger)||n<0||n>11||c<0||c>5))return send({},400)
  if(cmd&&(!['string','number'].includes(typeof cmd.arg)||typeof cmd.type!=='string'||typeof cmd.nonce!=='string'||!/^[a-f0-9]{8,32}$/.test(cmd.nonce)))return send({},400)
@@ -71,7 +71,7 @@ export async function play(req,db,now=Date.now(),sandbox=null){
    const w=row?JSON.parse(row.state):createRealm()
    // During a rolling upgrade, an older worker must not simulate an
    // unfamiliar camp table or overwrite a newer room.
-   if(w.mobs.length>camps.length||p.wire>12)return send({retry:true},503)
+   if(w.mobs.length>camps.length||p.wire>13)return send({retry:true},503)
    const before=new Map(Object.values(w.players).map(q=>[q.id,JSON.stringify(q.profile)]))
    let profile=null,transfer=false
    const current=w.players[id]
@@ -103,7 +103,7 @@ export async function play(req,db,now=Date.now(),sandbox=null){
      account={...account,processed:new Set(account.processed)}
      simulateProduct(account,cmd)
    }
-   const frame=simulate(w,id,p,profile,now,false,demo&&!!account.tide_pass,demo&&p.wire>=8&&!!account.smith_pass,demo&&p.wire>=9&&!!account.forge_pass,demo&&p.wire>=10&&!!account.fox_gold,demo&&p.wire>=11&&!!account.armory_slot,demo&&p.wire===12&&!!account.storm_wings)
+   const frame=simulate(w,id,p,profile,now,false,demo&&!!account.tide_pass,demo&&p.wire>=8&&!!account.smith_pass,demo&&p.wire>=9&&!!account.forge_pass,demo&&p.wire>=10&&!!account.fox_gold,demo&&p.wire>=11&&!!account.armory_slot,demo&&p.wire>=12&&!!account.storm_wings,demo&&p.wire===13&&!!account.pearl_crown)
    if(!p.leave&&!frame.full){
      const actor=w.players[id]
      if(slim){
@@ -139,10 +139,12 @@ export async function play(req,db,now=Date.now(),sandbox=null){
          if(recordFinish(frame,a,account))frame.intermission=true
        }
        sandbox.set(id,account)
-       frame.sandbox={...(p.wire===12?{storm:!!account.storm_wings}:{}),...(p.wire>=11?{wardrobe:!!account.armory_slot}:{}),...(p.wire>=10?{gold:!!account.fox_gold}:{}),...(p.wire>=9?{forge:!!account.forge_pass}:{}),...(p.wire>=8?{craft:!!account.smith_pass}:{}),pass:!!account.tide_pass,noAds:!!account.no_ads}
+       frame.sandbox={...(p.wire===13?{pearl:!!account.pearl_crown}:{}),...(p.wire>=12?{storm:!!account.storm_wings}:{}),...(p.wire>=11?{wardrobe:!!account.armory_slot}:{}),...(p.wire>=10?{gold:!!account.fox_gold}:{}),...(p.wire>=9?{forge:!!account.forge_pass}:{}),...(p.wire>=8?{craft:!!account.smith_pass}:{}),pass:!!account.tide_pass,noAds:!!account.no_ads}
      }
-     if(p.wire===12)return send(breeze(frame,p.revision,a.revision))
-     const grove=beforeTempest(frame)
+     if(p.wire===13)return send(depths(frame,p.revision,a.revision))
+     const tempest=beforeAbyss(frame)
+     if(p.wire===12)return send(breeze(tempest,p.revision,a.revision))
+     const grove=beforeTempest(tempest)
      if(p.wire===11)return send(packed(compact(grove,p.revision,a.revision,true,true)))
      const dragon=beforeGrove(grove)
      if(p.wire===10)return send(packed(compact(dragon,p.revision,a.revision,true,true)))

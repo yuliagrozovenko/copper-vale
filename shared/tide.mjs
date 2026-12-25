@@ -24,7 +24,7 @@ export const temperings=[
 ]
 export const tideProfile=()=>({active:-1,done:0,count:0,used:false,mods:{}})
 // Do not truncate existing progress to a signed 32-bit mask. JSON numbers
-// represent all 36 flags exactly, including the boundary between 31 and 32.
+// represent all 42 flags exactly, including the boundary between 31 and 32.
 export const complete=(p,i)=>!!contracts[i]&&Math.floor(p.tide.done/2**i)%2===1
 export const available=(p,i,pass=false)=>!!contracts[i]&&(i===chapterStart(i)||pass||complete(p,i-1)||complete(p,i)||p.tide.active===i)
 export const current=p=>contracts[p.tide.active]
@@ -128,7 +128,7 @@ devices.push(
 )
 // Northern grove.
 export const inGrove=(x,z)=>x>=-63&&x<=-19&&z>=50&&z<=82||Math.abs(x+41)<2.33&&z>40&&z<50
-export const extraSet=p=>[0,6,12,18,24,30].some(first=>Math.floor(p.tide.done/2**first)%64===63)
+export const extraSet=p=>[0,6,12,18,24,30,36].some(first=>Math.floor(p.tide.done/2**first)%64===63)
 temperings.push({name:'Созвучие',cost:6,tip:'Два обычных удара вместо трёх заряжают усиленный приём против монстров'})
 export const strikesNeeded=p=>mod(p)===6?2:3
 contracts.push(
@@ -177,6 +177,30 @@ devices.push(
  {quest:33,x:61,z:-65,name:'Малый штурвал',action:'Повернуть малый штурвал'},
  {quest:33,x:64,z:-39,name:'Средний штурвал',action:'Повернуть средний штурвал'},
  {quest:33,x:57,z:-54,name:'Большой штурвал',action:'Запустить двигатель'}
+)
+export const inAbyss=(x,z)=>x<=-34&&x>=-78&&z>=-68&&z<=-36||x< -22&&x> -34&&Math.abs(z+48)<2.24
+temperings.push({name:'Перламутр',cost:6,tip:'Заряженный приём по монстру возвращает 12 маны и 6% здоровья'})
+contracts.push(
+ {name:'Потерянная нить',npc:25,kind:48,need:2,xp:279,coins:95,item:56,
+  story:'Два аксолотля утащили нить, по которой ныряльщики возвращались домой. Собери оба конца. Один ищи на севере, другой на юге.'},
+ {name:'Фонари ныряльщиков',npc:25,kind:49,need:2,xp:496,coins:153,item:57,
+  story:'У двух лунных медуз остался свет. Зажги им фонарь на южном причале и второй у северной скалы. Успей выйти из круга, пока медуза не забрала ману.'},
+ {name:'Спираль тишины',npc:26,kind:50,need:1,xp:856,coins:240,item:58,
+  story:'Наутилус закрыл нам проход. Пока он молчит, раковина гасит удары. Атакуй во время замаха из центра кольца. Затем отойди от панциря.'},
+ {name:'Три голоса',npc:26,kind:51,need:2,xp:1400,coins:347,item:59,
+  story:'Верни голоса двух гарпий. Сыграй на каменных струнах в порядке, который я назвал. Карта укажет на следующую ноту.'},
+ {name:'Часовые хора',npc:27,kind:52,need:2,xp:1960,coins:515,item:60,
+  story:'Два рыцаря не дают мне допеть. Уходи в сторону дважды, они заносят клинок ещё раз. Я отдам тебе жемчужную броню.'},
+ {name:'Зов глубин',npc:27,kind:53,need:1,xp:3640,coins:918,item:61,
+  story:'Головы Левиафана по очереди поднимают волну. Пережди первую в бирюзовом центре. Дальше отбеги от пасти. Последняя волна ударит дважды в твоё место. Заглуши колокол, и ныряльщики смогут вернуться.'}
+)
+stops.push({x:-36,z:-48},{x:-49,z:-62},{x:-57,z:-45})
+devices.push(
+ {quest:37,x:-44,z:-66,name:'Южный фонарь',action:'Зажечь южный фонарь'},
+ {quest:37,x:-37,z:-39,name:'Северный фонарь',action:'Зажечь северный фонарь'},
+ {quest:39,x:-61,z:-62,name:'Раковина',action:'Сыграть раковину'},
+ {quest:39,x:-54,z:-39,name:'Луна',action:'Сыграть луну'},
+ {quest:39,x:-62,z:-53,name:'Звезда',action:'Сыграть звезду'}
 )
 export const chapterStart=i=>Math.floor(i/6)*6
 const stations=new Map()

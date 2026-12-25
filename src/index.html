@@ -60,6 +60,8 @@
 <symbol id="i-sabre" viewBox="0 0 40 40"><path fill="#fff1bc" d="M5 2Q5 21 28 30l1-4Q12 16 5 2M35 2Q35 21 12 30l-1-4Q28 16 35 2"/><path stroke="#ffae4d" stroke-width="3" d="m23 32 9-10m-5 5 9 10M17 32 8 22m5 5-9 10"/></symbol>
 <symbol id="i-katana" viewBox="0 0 40 40"><path d="M3 36l10-10" stroke="#f6614d" stroke-width="4"/><path d="M10 24Q30 11 36 2Q34 11 14 29Z" fill="#fcdeb8" stroke="#ff9881"/><path stroke="#ffbf52" stroke-width="3" d="M6 19l13 14"/></symbol>
 <symbol id="i-hammer" viewBox="0 0 40 40"><g transform="rotate(39 20 20)" stroke="#ffda91" stroke-width="2"><path d="M18 10h4v26h-4z" fill="#387873"/><path d="M6 6h28v12H6z" fill="#256858"/><path d="M4 4h4v16H4zm28 0h4v16h-4z" fill="#ffc863"/><path d="m20 3 6 9-6 9-6-9z" fill="#68ffdf"/></g></symbol>
+<symbol id="i-rapier" viewBox="0 0 40 40"><path fill="#f3eaff" stroke="#bea9ff" d="M37 2 17 26l-3-3Z"/><path fill="none" stroke="#ffd99d" stroke-width="2.5" d="m4 36 11-11m-8-7 15 15M9 21C-1 35 9 40 20 30"/><path d="m10 24 6-4 5 5-6 6z" fill="#ff5881"/></symbol>
+<symbol id="i-grimoire" viewBox="0 0 40 40"><path d="M2 12q9-2 18 5 8-7 18-5v21q-10-2-18 4-9-6-18-4z" fill="#574bb0" stroke="#fdd79c" stroke-width="2"/><path d="M6 9q8-1 14 6 6-7 14-6v20q-8 0-14 5-6-5-14-5z" fill="#ffebba"/><path d="M20 14v20m-11-17 8 3m-8 2 8 3m6-5 8-3m-8 8 8-3" stroke="#634280" stroke-width="1.8"/><path d="m20 1 2 6 5 1-5 2-2 6-2-6-5-2 5-1z" fill="#6ffffd"/></symbol>
 <symbol id="i-lance" viewBox="0 0 40 40"><path d="M4 36 27 13" stroke="#ffe0a2" stroke-width="3"/><path d="M38 2 32 17 20 20 23 8Z" fill="#88edff" stroke="#fff1d2" stroke-width="1.5"/><path d="m22 18 16-16-5 15z" fill="#548eca"/><path d="M20 15Q4 14 2 28L21 19 10 30 23 21" fill="#ff685a"/><path stroke="#ffe0a2" stroke-width="2" d="m15 15 10 10"/></symbol>
 <symbol id="i-cannon" viewBox="0 0 40 40"><g transform="rotate(42 20 20)" stroke="#ffda91" stroke-width="2"><path fill="#3774ad" d="M14 6h12l2 19-4 5h-8l-4-5z"/><path d="M12 5h16v5H12zM13 21h14v4H13zM18 30v7h4v-7" fill="#e9973a"/><path stroke="#61faff" d="M18 12v7m4-7v7"/></g><path fill="#9dffff" d="m32 1 1 4 5 1-5 1-1 5-1-5-4-1 4-1z"/></symbol>
 <symbol id="i-harp" viewBox="0 0 40 40"><g stroke="#ffe0a2" fill="none"><path stroke-width="1.5" d="M12 13v13m5-13v16m6-16v16m5-16v13"/><path stroke-width="3" d="M11 5Q-4 24 20 32Q44 24 29 5M6 13h28M20 31v7"/></g><path fill="#79ffdc" d="M20 1l5 8-5 8-5-8z"/></symbol>
@@ -113,9 +115,10 @@
 <dialog id="adTest"><h2>Проверка паузы</h2><p>Здесь может появиться реклама после задания. Это тест без рекламной сети.</p><button class="primary" id="adClose">Продолжить</button></dialog>
 <dialog id="panel">
 <button id="exit" aria-label="Закрыть"><svg><use href="#close"/></svg></button>
-<section id="menu" hidden><small class="caps">КРЫЛЬЯ БУРИ　/　1.2</small><h2>Долина медных вод</h2>
-<button data-panel="tempest" class="dawnBanner stormBanner"><svg><use href="#i-lance"/></svg><span>Крылья бури<small>Небесная верфь · с 1 уровня</small></span></button>
+<section id="menu" hidden><small class="caps">ЗОВ ГЛУБИН　/　1.3</small><h2>Долина медных вод</h2>
+<button data-panel="abyss" class="dawnBanner abyssBanner"><svg><use href="#i-grimoire"/></svg><span>Зов глубин<small>Лазурный грот · с 1 уровня</small></span></button>
 <div class="travelGrid">
+<button data-panel="tempest" class="dawnBanner stormBanner"><svg><use href="#i-lance"/></svg><span>Крылья бури<small>Небесная верфь</small></span></button>
 <button data-panel="grove" class="dawnBanner groveBanner"><svg><use href="#i-harp"/></svg><span>Сердце рощи<small>Путь к собору</small></span></button>
 <button data-panel="oasis" class="dawnBanner oasisBanner"><svg><use href="#i-sabre"/></svg><span>Пески сапфира<small>Оазис и дворец</small></span></button>
 <button data-panel="dragon" class="dawnBanner dragonBanner"><svg><use href="#i-katana"/></svg><span>Клятва дракона<small>Северный путь</small></span></button>
@@ -139,6 +142,7 @@
 <button data-panel="account"><svg><use href="#i-user"/></svg>Аккаунт</button>
 </div>
 <button class="primary" id="continue">Продолжить</button><p class="fine">Меню не останавливает бой. Для игры на разных устройствах откройте «Аккаунт».</p></section>
+<section id="abyss" hidden><h2>Зов глубин</h2><div id="abyssRoute"></div><details><summary>Как пережить девятый вал</summary><p>Когда Левиафан поднимает кольцо воды, бегите в бирюзовый центр. Перед ударом всей площадью отойдите на семь метров. Увидев маленький круг под ногами, двигайтесь до второй вспышки.</p><p>«Кровавая роза» лечит двумя обычными ударами. «Дух прилива» продолжает атаковать, пока вы уклоняетесь рядом с целью.</p></details></section>
 <section id="tempest" hidden><h2>Крылья бури</h2><div id="stormRoute"></div><details><summary>Как выполнить точный блок</summary><p>Перед ударом монстра кнопка блока на мгновение станет бирюзовой. Нажмите её или V в этот момент. Если удар попадёт в блок, серия заполнится и оружейный приём сразу будет готов. Гравировка «Точный расчёт» увеличивает время на реакцию с 0,65 до 1,05 с.</p></details></section>
 <section id="grove" hidden><h2>Сердце рощи</h2><div id="groveRoute"></div></section>
 <section id="dragon" hidden><h2>Клятва дракона</h2><div id="snowRoute"></div></section>
@@ -161,7 +165,7 @@
 <p class="fine">Сообщения видны 3 минуты. Нажмите на имя, чтобы скрыть автора до перезагрузки. Не сообщайте личные данные.</p></section>
 <section id="bag" hidden><h2>Рюкзак</h2><button class="primary" id="inspect">Осмотреть героя в 3D</button><div class="actions"><button data-tab="school">Классы и умения</button><button data-tab="account">Аккаунт</button></div><div class="actions" id="plumes"></div><div id="inventory"></div></section>
 <section id="forge" hidden><h2>Кузница</h2><div id="store"></div></section>
-<section id="journal" hidden><h2>Задания</h2><div class="actions"><button data-tab="tempest">Крылья бури</button><button data-tab="grove">Сердце рощи</button><button data-tab="dragon">Клятва дракона</button><button data-tab="oasis">Пески сапфира</button><button data-tab="stars">Звёздный предел</button><button data-tab="tide">Задания побережья</button></div><div id="dawnJournal"></div><div id="campaign"></div><h3>Испытания долины</h3><div id="quests"></div></section>
+<section id="journal" hidden><h2>Задания</h2><div class="actions"><button data-tab="abyss">Зов глубин</button><button data-tab="tempest">Крылья бури</button><button data-tab="grove">Сердце рощи</button><button data-tab="dragon">Клятва дракона</button><button data-tab="oasis">Пески сапфира</button><button data-tab="stars">Звёздный предел</button><button data-tab="tide">Задания побережья</button></div><div id="dawnJournal"></div><div id="campaign"></div><h3>Испытания долины</h3><div id="quests"></div></section>
 <section id="friends" hidden><h2>Отряд и дуэли</h2>
 <p>Отправьте другу ссылку. Открыв её, он появится в этом же мире у моста.</p>
 <input readonly id="link" aria-label="Ссылка на мир">
@@ -170,7 +174,7 @@
 </section>
 <section id="atlas" hidden><h2>Карта долины</h2>
 <canvas id="mapView" width="1080" height="970"></canvas>
-<div class="actions"><button data-tab="tempest">Крылья бури</button><button data-tab="grove">Сердце рощи</button><button data-tab="dragon">Клятва дракона</button><button data-tab="oasis">Пески сапфира</button><button data-tab="stars">Звёздный предел</button><button data-tab="tide">Побережье</button><button data-tab="dawn">Сады рассвета</button><button data-tab="rift">Лунный разлом</button></div><p id="mapHelp">Золотая метка — вы, голубые — другие игроки. Фиолетовые метки обозначают кристаллы, красные — врагов, бирюзовые — собеседников. Звезда отмечает цель сюжета. В Сады грозы ведёт мост на востоке оазиса. В Янтарную чащу ведёт северный мост из гавани. К снежной деревне ведёт мост на севере за Обсерваторией. К оазису ведёт тропа на юге луга. Из Ровены идите на север по мосту к садам.</p>
+<div class="actions"><button data-tab="abyss">Зов глубин</button><button data-tab="tempest">Крылья бури</button><button data-tab="grove">Сердце рощи</button><button data-tab="dragon">Клятва дракона</button><button data-tab="oasis">Пески сапфира</button><button data-tab="stars">Звёздный предел</button><button data-tab="tide">Побережье</button><button data-tab="dawn">Сады рассвета</button><button data-tab="rift">Лунный разлом</button></div><p id="mapHelp">Золотая метка — вы, голубые — другие игроки. Фиолетовые метки обозначают кристаллы, красные — врагов, бирюзовые — собеседников. Звезда отмечает цель сюжета. В Сады грозы ведёт мост на востоке оазиса. В Янтарную чащу ведёт северный мост из гавани. К снежной деревне ведёт мост на севере за Обсерваторией. К оазису ведёт тропа на юге луга. Из Ровены идите на север по мосту к садам.</p>
 </section>
 <section id="options" hidden><h2>Настройки</h2>
 <div class="field">Освещение<select id="lighting"><option value="auto">Время мира · 16 мин</option><option value="day">День</option><option value="night">Ночь</option></select></div>

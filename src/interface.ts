@@ -1,17 +1,17 @@
-import {perfectWindow,strikesNeeded,current,spark,pendingDevice} from '../shared/tide.mjs'
-import {stormButton,wardrobe,foxButton,sailingObjective,smith} from './voyage'
+import {perfectWindow,strikesNeeded,current,temperings,pendingDevice} from '../shared/tide.mjs'
+import {crownButton,stormButton,wardrobe,foxButton,sailingObjective,smith} from './voyage'
 import {dawnStep,dawnHunting} from '../shared/dawn.mjs'
 import {trackDawn,objective,trophyButton} from './dawn'
 import {riftPanel,extraPane,messenger,mission} from './expedition'
-import {isBoss,standDelay,skills,shrines,allied,onMoon,trials,threat,jobs,classes,rarity,tier,foes,items,moves,level,cap,power,rare,forgeCost,progress,thresholds,tasks,chapters} from '../shared/rules.mjs'
+import {forgeLevels,isBoss,standDelay,skills,shrines,allied,onMoon,trials,threat,jobs,classes,rarity,tier,foes,items,moves,level,cap,power,rare,forgeCost,progress,thresholds,tasks,chapters} from '../shared/rules.mjs'
 import type {MobState} from './actors'
 export type Profile={
- sets?:Record<number,{path:number,weapon:number,armor:number,ring:number}>,stormWings?:boolean,look:number,fox?:number,tide:{stories?:Record<number,{active:number}>,paused?:{active:number},beacon?:number,active:number,done:number,count:number,used:boolean,mods:Record<number,number>},dawn:{step:number,active:boolean,count:number,mask:number,plumes:boolean},rune:number,runes:number[],moonDust:number,path:number,ranks:number[],loot:Record<number,number>,story:number,count:number,accepted:boolean,xp:number,coins:number,ore:number,potions:number,weapon:number,armor:number,ring:number,bag:number[],forge:Record<number,number>,gems:number[],quest:number,stats:Record<string,number>
+ sets?:Record<number,{path:number,weapon:number,armor:number,ring:number}>,crown?:boolean,stormWings?:boolean,look:number,fox?:number,tide:{stories?:Record<number,{active:number}>,paused?:{active:number},beacon?:number,active:number,done:number,count:number,used:boolean,mods:Record<number,number>},dawn:{step:number,active:boolean,count:number,mask:number,plumes:boolean},rune:number,runes:number[],moonDust:number,path:number,ranks:number[],loot:Record<number,number>,story:number,count:number,accepted:boolean,xp:number,coins:number,ore:number,potions:number,weapon:number,armor:number,ring:number,bag:number[],forge:Record<number,number>,gems:number[],quest:number,stats:Record<string,number>
 }
 type Sale={i:number,at:number}
-export type Packet={fox?:number,look?:number,plumes?:boolean|2,shelter:number,path:number,group:string,sale?:Sale,x:number,z:number,a:number,j:number,v:number,c:number,n:number,id:string,age:number,weapon:number,armor:number,hp:number,max:number,lv:number,duel:string}
+export type Packet={crown?:boolean,fox?:number,look?:number,plumes?:boolean|2,shelter:number,path:number,group:string,sale?:Sale,x:number,z:number,a:number,j:number,v:number,c:number,n:number,id:string,age:number,weapon:number,armor:number,hp:number,max:number,lv:number,duel:string}
 export type BattleEvent={perfect?:boolean,shell?:boolean,charged?:boolean,fox?:boolean,index:number,pvp?:boolean,path:number,item:number,num:number,t:number,type:string,source:string,target:string,weapon:number,points:number,special:boolean,coins:number,xp:number,up:number,potions:number,ore:number,winner:string,x:number,z:number,radius:number}
-export type Snapshot={shells?:number,shellEnd?:number,chain?:number,chainEnd?:number,counter?:number,sandbox?:{storm?:boolean,wardrobe?:boolean,gold?:boolean,forge?:boolean,craft?:boolean,noAds:boolean,pass:boolean},intermission?:boolean,anchor:number,revision?:string,attacker:string,hostile:number,shelter:number,grave?:{who:string,n:number|null,kind:number,shrine:number,at:number},moon:{report?:{time:number,rows:{id:string,points:number,n:number}[]},mode:number,ends:number,ready:number,phase:number,actors:MobState[]},mana:number,guard:number,burn:number,slow:number,member:boolean,portrait:number,ask:string,group:string,sale?:Sale,chat:{at:number,text:string,n:number,by:string,group:string}[],id:string,now:number,ordinal:number,x:number,z:number,hp:number,profile:Profile,cd:Record<string,number>,duel:string,limit:number,invite:string,expires:number,dead:number,correct:boolean,message:string,others:Packet[],mobs:MobState[],events:BattleEvent[]}
+export type Snapshot={roses?:number,roseEnd?:number,summon?:number,shells?:number,shellEnd?:number,chain?:number,chainEnd?:number,counter?:number,sandbox?:{pearl?:boolean,storm?:boolean,wardrobe?:boolean,gold?:boolean,forge?:boolean,craft?:boolean,noAds:boolean,pass:boolean},intermission?:boolean,anchor:number,revision?:string,attacker:string,hostile:number,shelter:number,grave?:{who:string,n:number|null,kind:number,shrine:number,at:number},moon:{report?:{time:number,rows:{id:string,points:number,n:number}[]},mode:number,ends:number,ready:number,phase:number,actors:MobState[]},mana:number,guard:number,burn:number,slow:number,member:boolean,portrait:number,ask:string,group:string,sale?:Sale,chat:{at:number,text:string,n:number,by:string,group:string}[],id:string,now:number,ordinal:number,x:number,z:number,hp:number,profile:Profile,cd:Record<string,number>,duel:string,limit:number,invite:string,expires:number,dead:number,correct:boolean,message:string,others:Packet[],mobs:MobState[],events:BattleEvent[]}
 export type Cmd={type:string,arg:number|string,nonce:string}
 export const $=<T extends HTMLElement=HTMLElement>(id:string)=>document.getElementById(id) as T
 export const names=['Айра','Эйрин','Лира','Рин','Мира','Астра','Лея','Ирис','Кайра','Тея','Фрея','Альма']
@@ -41,8 +41,14 @@ function itemCard(p:Profile,i:number,shop:boolean,forgePass:boolean){
  const item=items[i],kind=item.kind,rank=p.forge[i]||0
  const isWorn=[p.weapon,p.armor,p.ring].includes(i),owned=p.bag.includes(i)
  const isWeapon=!!move(i)
- let stat=kind==='armor'?'Здоровье +'+item.hp+' · Защита +'+item.def:'Урон '+(kind==='ring'?'+':'')+(i===p.weapon?spark(p,(item.power||0)+4*rank):(item.power||0)+4*rank)
- if(isWeapon)stat+=' · '+move(i).range.toFixed(1)+' м'
+ let stat=kind==='armor'?'Здоровье +'+item.hp+' · Защита +'+item.def:'Урон +'+(item.power||0)
+ if(isWeapon){
+   // Compare the same hero with each weapon, including tempering and runes.
+   const hit=power({...p,weapon:i}),diff=hit-power(p),mv=move(i)
+   const change=diff?' <b class="'+(diff>0?'gain':'loss')+'">'+(diff>0?'+':'')+diff+'</b>':''
+   const pattern=temperings[p.tide.mods[i]]
+   stat='Удар '+hit+change+' · '+mv.range.toFixed(1)+' м · '+(mv.delay/1000).toFixed(2)+' с'+(pattern?' · '+pattern.name:'')
+ }
  stat+=' · Ур. '+item.level
  if(i>=14)stat=rarity[tier(i)]+' · '+stat+(p.loot[i]?' · Запас '+p.loot[i]:'')
  let buttons=''
@@ -50,7 +56,8 @@ function itemCard(p:Profile,i:number,shop:boolean,forgePass:boolean){
  if(!owned){
    buttons=action('buy',i,'Купить',locked||p.coins<item.price)+money(item.price)
  }else if(shop&&isWeapon){
-   if(rank===3)buttons=action('forge',i,'Макс. закалка',true)
+   if(rank>=forgeLevels.length)buttons=action('forge',i,'Макс. закалка',true)
+   else if(level(p.xp)<forgeLevels[rank])buttons=action('forge',i,'С уровня '+forgeLevels[rank],true)
    else buttons=action('forge',i,'Улучшить',forgeCost(p,i)>p.coins||!forgePass&&p.ore<rank+2)+money(forgeCost(p,i),forgePass?0:rank+2)
  }else{
    buttons=action('equip',i,isWorn?'Надето':locked?'С уровня '+item.level:'Надеть',isWorn||locked)
@@ -63,7 +70,7 @@ function collection(p:Profile,shop:boolean,health:number,craft=false,forgePass=f
  const tabs='<div class="tabs"><button class="'+(!shop?'chosen':'')+'" data-tab="bag">Рюкзак</button><button class="'+(shop?'chosen':'')+'" data-tab="forge">Кузница</button>'+money(p.coins,p.ore)+'</div>'
  const list=shop?items.map((_,i)=>i).filter(i=>(i<12&&!p.bag.includes(i))||(p.bag.includes(i)&&!!move(i))):p.bag
  const potion='<div class="item"><div class="pic">'+icon('potion')+'</div><div><h3>Зелье × '+p.potions+'</h3><small>Восстановит 52% здоровья</small></div><div class="actions">'+(shop?action('buy',-1,'Купить',p.coins<12)+money(12):action('heal',0,'Выпить',health>=cap(p)||!p.potions))+'</div></div>'
- const meta=shop?'Закалка даёт +4 к урону. Руду и золото можно получить за победы и задания. Покупки сразу надеваются.':'<b>'+mv.name+'</b> · '+mv.tip+'. Смена оружия — Q.'
+ const meta=shop?'Каждая закалка даёт +4 к урону. Ступени +4 и +5 открываются на уровнях 25 и 35. Цветное число показывает разницу с текущим оружием. Покупки сразу надеваются.':'<b>'+mv.name+'</b> · '+mv.tip+'. Смена оружия — Q.'
  return (shop?'':info)+tabs+(shop?smith(p,craft):'')+'<p class="fine">'+meta+'</p><div class="items">'+(shop?potion:'')+list.map(i=>itemCard(p,i,shop,forgePass)).join('')+(shop?'':potion)+'</div>'
 }
 function journal(p:Profile){
@@ -108,7 +115,7 @@ export function gameUI(send:(t:string,arg:string|number)=>void,open:(id:string)=
    key=signature
    extraPane(pane,f,nick)
    if(pane==='rift')riftPanel(f,nick)
-   if(pane==='bag'){$('inventory').innerHTML=collection(p,false,f.hp);$('plumes').innerHTML=stormButton(f)+wardrobe(f)+trophyButton(p)+foxButton(f)}
+   if(pane==='bag'){$('inventory').innerHTML=collection(p,false,f.hp);$('plumes').innerHTML=crownButton(f)+stormButton(f)+wardrobe(f)+trophyButton(p)+foxButton(f)}
    if(pane==='forge')$('store').innerHTML=collection(p,true,f.hp,f.sandbox?.craft,f.sandbox?.forge)
    if(pane==='journal')$('quests').innerHTML=journal(p)
    if(pane==='friends'){
@@ -140,7 +147,7 @@ export function gameUI(send:(t:string,arg:string|number)=>void,open:(id:string)=
      $('heroName').textContent=names[n];$('level').textContent=String(level(p.xp))
      $('life').textContent=f.hp+' / '+cap(p);$('hp').style.width=f.hp/cap(p)*100+'%'
      $('xp').style.width=fraction(p)+'%'
-     $('storyTag').textContent=route?p.tide.active>=30?'КРЫЛЬЯ БУРИ':p.tide.active>=24?'СЕРДЦЕ РОЩИ':p.tide.active>=18?'КЛЯТВА ДРАКОНА':p.tide.active>=12?'ПЕСКИ САПФИРА':p.tide.active>=6?'ЗВЁЗДНЫЙ ПРЕДЕЛ':'КУЗНИЦА ПРИЛИВА':dawn?'УГАСШЕЕ СОЛНЦЕ':'ПЕПЕЛ КОРОНЫ'
+     $('storyTag').textContent=route?p.tide.active>=36?'ЗОВ ГЛУБИН':p.tide.active>=30?'КРЫЛЬЯ БУРИ':p.tide.active>=24?'СЕРДЦЕ РОЩИ':p.tide.active>=18?'КЛЯТВА ДРАКОНА':p.tide.active>=12?'ПЕСКИ САПФИРА':p.tide.active>=6?'ЗВЁЗДНЫЙ ПРЕДЕЛ':'КУЗНИЦА ПРИЛИВА':dawn?'УГАСШЕЕ СОЛНЦЕ':'ПЕПЕЛ КОРОНЫ'
      $('tracker').classList.toggle('dawn',dawn);$('tracker').classList.toggle('atSea',!!route)
      $('questTitle').textContent=route?route.name:dawn?dawnStep(p)!.name:jobs[p.story]?.name||q.name
      if(!route&&!dawn&&!jobs[p.story])$('objective').textContent=done===q.need?'Забрать награду':q.text+' · '+done+' / '+q.need
@@ -152,10 +159,10 @@ export function gameUI(send:(t:string,arg:string|number)=>void,open:(id:string)=
      $('special').title=move(p.weapon).name+' (E)'
      $('weaponHint').textContent=move(p.weapon).name
      $('classHint').textContent=classes[p.path].skill
-     $('cast').querySelector('use')!.setAttribute('href','#i-'+['guard','volley','frost','veil','trident','disc','scythe','orb','sabre','crossbow','katana','fan','hammer','harp','lance','cannon'][p.path])
+     $('cast').querySelector('use')!.setAttribute('href','#i-'+['guard','volley','frost','veil','trident','disc','scythe','orb','sabre','crossbow','katana','fan','hammer','harp','lance','cannon','rapier','grimoire'][p.path])
      $('cast').setAttribute?.('aria-label',classes[p.path].skill)
      $('special').setAttribute?.('aria-label',move(p.weapon).name)
-     $('lookName').textContent=['Следопыт','Кочевник','Охотница','Синоби','Наяда','Корсар'][p.look||0]
+     $('lookName').textContent=['Следопыт','Кочевник','Охотница','Синоби','Наяда','Корсар','Селена'][p.look||0]
      $('suitName').textContent=items[p.armor].name
      $('suitStats').textContent=items[p.weapon].name+'　·　Урон '+power(p)+'　·　Защита '+items[p.armor].def
      const challenger=f.others.find(o=>o.id===f.invite)
@@ -188,6 +195,8 @@ export function gameUI(send:(t:string,arg:string|number)=>void,open:(id:string)=
      const seals=f.moon.actors.filter(q=>q.kind===8&&q.hp).length
      const hint=lunar?(boss.wind?(boss.inner?'В центр круга!':boss.radius>4?'Отойдите от босса!':'Выйдите из круга!'):
        boss.shield?'Разбейте печати · '+seals:boss.fury?'Ярость Аэлис':'Аэлис'):
+       boss.kind===53?(boss.wind?(boss.inner?'В центр волны!':boss.radius>5?'Отбегите на 7 м!':'Две волны · двигайтесь!'):boss.fury?'Левиафан · ярость':'Левиафан'):
+       boss.kind===50?(boss.wind?(boss.inner?'В центр раковины!':'Уйдите с метки!'):'Наутилус'):
        boss.kind===47?(boss.wind?(boss.inner?'В центр вихря!':boss.radius>5?'Отбегите на 7 м!':'Две метки · двигайтесь!'):boss.fury?'Эйрон · ярость':'Эйрон'):
        boss.kind===44?(boss.wind?(boss.inner?'Бейте в центре кольца!':'Сойдите с метки!'):'Привратник'):
        boss.kind===41?(boss.wind?((f.chain||0)>=strikesNeeded(p)&&!(f.cd.special>f.now)?'Приёмом по Ортану!':boss.inner?'В центр кольца!':boss.radius>5?'Отбегите от босса!':'Сойдите с метки!'):boss.fury?'Ортан · ярость':'Ортан'):
@@ -232,7 +241,8 @@ export function gameUI(send:(t:string,arg:string|number)=>void,open:(id:string)=
       const line=$('riftTime')
       if(line)line.textContent=(r.phase?'До конца боя · ':'До следующего боя · ')+stamp
    }
-   const loaded=(f.shellEnd||0)>now&&!pvp&&!f.duel&&f.hp&&f.shells?'×'+f.shells:''
+   const loaded=pvp||f.duel||!f.hp?'':f.summon?'×'+f.summon:
+     f.roses&&(f.roseEnd||0)>now?'♥'+f.roses:f.shells&&(f.shellEnd||0)>now?'×'+f.shells:''
    if($('shellCount').textContent!==loaded)$('shellCount').textContent=loaded
    let incoming=Infinity
    if(!f.duel&&f.hp)for(const m of onMoon(f.x,f.z)?r.actors:f.mobs){
@@ -270,7 +280,7 @@ export function gameUI(send:(t:string,arg:string|number)=>void,open:(id:string)=
  return {update,timers,show(id:string){
    pane=id;el.textContent='';$('back').hidden=id==='menu'
    if(data&&id==='chat')messages(data,true)
-   if(!data&&['bag','forge','journal','friends','rift','tide','stars','oasis','dragon','grove','tempest','support'].includes(id))el.textContent='Ожидаем ответ сервера…'
+   if(!data&&['bag','forge','journal','friends','rift','tide','stars','oasis','dragon','grove','tempest','abyss','support'].includes(id))el.textContent='Ожидаем ответ сервера…'
    refresh(true)
  }}
 }

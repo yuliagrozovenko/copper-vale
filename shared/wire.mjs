@@ -119,8 +119,8 @@ export function unpack(frame,last){
    const data=atob(frame.mobs.pop())
    for(let j=0;j<data.length;j+=3)frame.mobs.push(data.charCodeAt(j)<<16|data.charCodeAt(j+1)<<8|data.charCodeAt(j+2))
  }
- if(Array.isArray(frame.others?.[0]))frame.others=frame.others.map(([id,x,z,a,j,v,c,n,age,shelter,hp,max,lv,weapon,armor,path,duel='',group='',sale,plumes,look,fox])=>
-   ({id,x,z,a,j,v,c,n,age,shelter,hp,max,lv,weapon,armor,path,duel,group,sale:sale??undefined,plumes:plumes||undefined,...(look?{look}:{}),...(fox?{fox}:{})}))
+ if(Array.isArray(frame.others?.[0]))frame.others=frame.others.map(([id,x,z,a,j,v,c,n,age,shelter,hp,max,lv,weapon,armor,path,duel='',group='',sale,plumes,look,fox,crown])=>
+   ({id,x,z,a,j,v,c,n,age,shelter,hp,max,lv,weapon,armor,path,duel,group,sale:sale??undefined,plumes:plumes||undefined,...(crown?{crown:true}:{}),...(look?{look}:{}),...(fox?{fox}:{})}))
  frame.cd??={attack:0,special:0,heal:0}
  return expand({...defaults,events:[],others:[],chat:[],moon:{actors:[],phase:0,ends:0,mode:0,ready:0},...frame},last)
 }
@@ -188,4 +188,25 @@ export function beforeTempest(f){
   profile:{...hero(p),sets,bag:p.bag.filter(i=>i<50),tide:{...t,mods,active:t.active>=30?-1:t.active,paused:t.paused?.active>=30?undefined:t.paused}},
   grave:f.grave?.kind>=42||f.grave?.shrine>=15?{...f.grave,kind:3,shrine:0}:f.grave,
   events:f.events.filter(e=>!(e.weapon>=50||e.item>=50||e.path>=14||['device','contractWin','sail'].includes(e.type)&&e.index>=30))}
+}
+
+// 1.3 adds a visible pearl crown to the compact peer record. Keep the
+// local authoritative position exact, round only display data of peers.
+export function depths(frame,ack,revision){
+ const out=breeze(frame,ack,revision)
+ out.others?.forEach((r,j)=>{
+   for(let k=1;k<=5;k++)r[k]=Math.round(r[k]*1000)/1000
+   if(frame.others[j].crown)r[22]=1
+ })
+ return out
+}
+export function beforeAbyss(f){
+ const hero=h=>({...h,look:h.look===6?0:h.look,weapon:h.weapon>=56?0:h.weapon,armor:h.armor===60?9:h.armor,path:h.path>=16?0:h.path})
+ const p=f.profile,t=p.tide
+ const mods=Object.fromEntries(Object.entries(t.mods).filter(([id,k])=>Number(id)<56&&k<8))
+ const sets=p.sets&&Object.fromEntries(Object.entries(p.sets).filter(([,q])=>q.weapon<56&&q.path<16&&q.armor<56))
+ return {...f,mobs:f.mobs.slice(0,88),others:f.others.map(hero),
+  profile:{...hero(p),sets,bag:p.bag.filter(i=>i<56),tide:{...t,mods,active:t.active>=36?-1:t.active,paused:t.paused?.active>=36?undefined:t.paused}},
+  grave:f.grave?.kind>=48||f.grave?.shrine>=17?{...f.grave,kind:3,shrine:0}:f.grave,
+  events:f.events.filter(e=>!(e.weapon>=56||e.item>=56||e.path>=16||['device','contractWin','sail'].includes(e.type)&&e.index>=36))}
 }

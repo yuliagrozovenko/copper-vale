@@ -24,7 +24,7 @@ test('Верфь добавляет пять уровней, двух боссо
  assert.equal(level(97500),36)
  assert.equal(level(129299),39)
  assert.equal(level(129300),40)
- assert.deepEqual(foes.map((_,i)=>i).filter(isBoss).slice(-2),[44,47])
+ assert.deepEqual(foes.slice(0,48).map((_,i)=>i).filter(isBoss).slice(-2),[44,47])
  assert.equal(nearestShrine(35,-51),15)
  assert.equal(nearestShrine(74,-51),16)
 })
@@ -158,7 +158,7 @@ test('Формат 12 передаёт крылья, а 1.1 видит толь�
  assert.equal(second.others[0].plumes,2)
  assert.equal(second.others[0].weapon,51)
  assert.equal(second.revision,'rev')
- assert.equal(second.mobs.length,88)
+ assert.equal(second.mobs.length,98)
  assert.equal(a.profile.tide.active,30)
 })
 test('Тестовые крылья сбрасываются без награды, публичная сборка игнорирует имитацию',async()=>{

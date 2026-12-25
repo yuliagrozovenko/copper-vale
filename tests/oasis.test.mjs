@@ -135,7 +135,7 @@ test('Закалка даёт одинаковую силу и предел с �
    assert.match(go('a',1,'forge',32,forge).message,/предел/)
  }
  const legacy=upgrade(recruit())
- assert.equal(legacy.ranks.length,16)
+ assert.equal(legacy.ranks.length,18)
  assert.equal(legacy.stats.f29,0)
 })
 test('Только локальный режим даёт доступ к кузнице и Азхару. Повтор старой команды после сброса безопасен',async()=>{
