@@ -11,7 +11,7 @@ test('В долине можно пройти от моста до пяти кр
    import {Vector3} from '@babylonjs/core/Maths/math.vector'
    import {world} from './src/world'
    import {creature,effects} from './src/actors'
-   import {createRealm} from './battle.mjs'
+   import {simulate,createRealm} from './battle.mjs'
    import {camps,npcs} from './shared/rules.mjs'
    import {hero} from './src/hero'
    import {placeCrystals} from './src/relics'
@@ -24,6 +24,19 @@ test('В долине можно пройти от моста до пяти кр
    const {mobs}=createRealm(),fx=effects(s,mat)
    const foes=mobs.map(m=>creature(s,mat,m))
    mobs[8].fury=true;mobs[8].wind=5600;mobs[8].radius=5.1
+   const packet={x:0,z:-16,c:1,n:1,a:0,v:0,j:0,cmd:{type:'moon',arg:0,nonce:'abcd1234'}}
+   const {moon}=simulate(createRealm(),'hero',packet,null,50000)
+   const guardians=moon.actors.map(m=>creature(s,mat,m))
+   const boss=moon.actors[0]
+   boss.wind=51600;boss.inner=3.8;boss.radius=11.55;boss.ax=boss.x;boss.az=boss.z
+   for(let i=0;i<3;i++){
+     if(i===1){boss.shield=true;moon.actors[1].hp=74;moon.actors[2].hp=74}
+     update(i*.22,62,-19)
+     guardians.forEach((g,j)=>g.update(moon.actors[j],i*.3,.1,50000+i*200,true))
+     fx.update(.1,i*.22,guardians[0].loc,moon.actors)
+     s.render()
+   }
+   if(!s.getMeshByName('Укрытие').isEnabled()||!s.getMeshByName('Маховые перья').isEnabled())throw Error('Missing arena effects')
    const count=s.meshes.length
    for(let i=0;i<20;i++){
     if((i>=7&&i<=11)||i===19)continue
@@ -62,7 +75,7 @@ test('В долине можно пройти от моста до пяти кр
    }
   }
  }
- for(const [x,z] of [...crystals,...npcs.map(q=>[q.x,q.z]),...camps.map(([,x,z])=>[x,z]),[0,27],[0,2]])assert.ok(queue.some(([a,b])=>Math.hypot(x-a/2,z-b/2)<.65),'Inaccessible '+x+', '+z)
+ for(const [x,z] of [...crystals,...npcs.map(q=>[q.x,q.z]),...camps.map(([,x,z])=>[x,z]),[0,27],[0,2],[55,-19],[70,-19],[70,-13.4],[70,-24.6]])assert.ok(queue.some(([a,b])=>Math.hypot(x-a/2,z-b/2)<.65),'Inaccessible '+x+', '+z)
  second.dispose();assert.equal(second.root.isDisposed(),true)
  engine.dispose()
 })

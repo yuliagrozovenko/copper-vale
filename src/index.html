@@ -47,6 +47,11 @@
 <symbol id="i-class" viewBox="0 0 40 40"><path stroke="#e9be77" stroke-width="1.5" d="M20 2 36 11 36 27 20 38 4 27 4 11Z"/><path fill="#ffe1aa" d="m20 4 3 12 10-5-8 10 6 8-10-5-1 12-3-12-9 5 6-9-8-9 11 5Z"/></symbol>
 <symbol id="i-market" viewBox="0 0 40 40"><path d="M4 14h32L31 5H9zM8 16v18h24V16M13 16v6m14-6v6m-7-6v6m-8 7h16" stroke="#ffe0a2" stroke-width="2.5"/></symbol>
 <symbol id="i-user" viewBox="0 0 40 40"><g stroke="#ffe0a2" stroke-width="2.5"><circle cx="20" cy="12" r="7"/><path d="M6 34Q7 22 20 22T34 34Z"/></g></symbol>
+<symbol id="i-moon" viewBox="0 0 48 48">
+<circle cx="24" cy="24" r="19" stroke="#90d5fd" stroke-width="1"/>
+<path d="M29 9A16 16 0 1 0 39 30A14 14 0 0 1 29 9Z" fill="url(#gold)" stroke="none"/>
+<path d="m31 12 1.8 7.3 6.2 1.5-6.2 1.7L31 29l-1.6-6.5-6.6-1.7 6.6-1.5Z M24 0l3 5-3 5-3-5zm0 38 3 5-3 5-3-5Z" fill="#c6f7ff" stroke="none"/></symbol>
+<symbol id="i-guard" viewBox="0 0 32 32"><path d="M16 2 28 7V14Q27 24 16 30Q5 24 4 14V7Z" stroke="#ffdc8d" fill="#28456a"/><path d="m16 7 5 8-5 9-5-9z" fill="#9aebff" stroke="#fff"/></symbol>
 </defs></svg>
 <canvas id="view" aria-label="Долина медных вод, трёхмерная игра"></canvas>
 <div id="skyline"></div><div id="labels"></div>
@@ -64,8 +69,11 @@
 </nav>
 <button id="talk" data-panel="dialogue" hidden></button>
 <button id="tracker" data-panel="journal"><i id="storyTag">ПЕПЕЛ КОРОНЫ</i><span><em>◆</em> <b id="questTitle">Первый дозор</b></span><small id="objective">Поговорите с Элданом</small></button>
+<button id="moonGate" data-panel="rift" title="Лунный разлом (L)" aria-label="Лунный разлом"><svg><use href="#i-moon"/></svg><span>Лунный разлом<small id="moonClock">Событие мира</small></span></button>
+<button id="victory" data-panel="rift" hidden><span id="victoryTime"></span><small>Итоги боя и руны</small></button>
+<button id="parry" hidden aria-label="Блокировать удар"><svg><use href="#i-guard"/></svg><span>Блок</span><kbd>V</kbd></button>
 <button id="quest" data-panel="atlas" title="Карта долины"><svg><use href="#gem"/></svg><strong id="score">0 / 5</strong></button>
-<div id="boss" hidden><span id="bossTitle"></span><div><b id="bossBar"></b></div></div>
+<div id="boss" hidden><small id="moonTimer" hidden></small><span id="bossTitle"></span><div><b id="bossBar"></b></div></div>
 <div id="duelBar" hidden><span id="rival"></span><button id="surrender">Сдаться</button></div>
 <div id="invite" hidden><span id="incoming"></span><div><button id="accept">Принять</button><button id="decline">Отказаться</button></div></div>
 <div id="death" hidden></div>
@@ -84,7 +92,8 @@
 <div id="note" role="status"></div>
 <dialog id="panel">
 <button id="exit" aria-label="Закрыть"><svg><use href="#close"/></svg></button>
-<section id="menu" hidden><small class="caps">ПЕПЕЛ КОРОНЫ　/　0.3</small><h2>Долина медных вод</h2>
+<section id="menu" hidden><small class="caps">ЛУННЫЙ РАЗЛОМ　/　0.4</small><h2>Долина медных вод</h2>
+<button data-panel="rift" class="moonBanner"><svg><use href="#i-moon"/></svg><span>Лунный разлом<small>Мировой босс и руны</small></span></button>
 <div class="menuGrid">
 <button data-panel="bag"><svg><use href="#i-bag"/></svg>Рюкзак</button>
 <button data-panel="school"><svg><use href="#i-class"/></svg>Классы и умения</button>
@@ -97,6 +106,11 @@
 <button data-panel="account"><svg><use href="#i-user"/></svg>Аккаунт</button>
 <button data-panel="options"><svg><use href="#gear"/></svg>Настройки</button></div>
 <button class="primary" id="continue">Продолжить</button><p class="fine">Меню не останавливает бой. Для игры на разных устройствах откройте «Аккаунт».</p></section>
+<section id="rift" hidden><h2>Лунный разлом</h2>
+<div class="moonCover"><span>Аэлис</span><small>СТРАЖ ЛУНЫ</small></div>
+<div id="trial"></div>
+<details><summary>Как победить Аэлис</summary><p>Бой длится до 100 секунд. Выходите из красной зоны или нажмите «Блок» (V) до удара. Когда край арены покраснеет, бегите в бирюзовый круг у босса.</p><p>На половине здоровья появятся две печати. Разбейте обе, чтобы снять щит. Лук (Q) достаёт до них из центра. Магия льда наносит урон, но не останавливает стража.</p><p>Чтобы получить награду, ударьте босса или печать и останьтесь в живых на арене до победы. Группа не обязательна. Вернуться после гибели можно через это меню.</p></details>
+<div id="runes"></div></section>
 <section id="school" hidden><h2>Классы и умения</h2><div id="lessons"></div></section>
 <section id="dialogue" hidden><div id="conversation"></div></section>
 <section id="market" hidden><h2>Торги игроков</h2><div id="offers"></div></section>
@@ -115,7 +129,7 @@
 </section>
 <section id="atlas" hidden><h2>Карта долины</h2>
 <canvas id="mapView" width="1080" height="630"></canvas>
-<p id="mapHelp">Золотая метка — вы, голубые — другие игроки. Фиолетовые метки обозначают кристаллы, красные — врагов, бирюзовые — собеседников. Звезда отмечает цель сюжета.</p>
+<div class="actions"><button data-tab="rift">Лунный разлом</button></div><p id="mapHelp">Золотая метка — вы, голубые — другие игроки. Фиолетовые метки обозначают кристаллы, красные — врагов, бирюзовые — собеседников. Звезда отмечает цель сюжета.</p>
 </section>
 <section id="options" hidden><h2>Настройки</h2>
 <div class="field">Детализация<select id="quality"><option value="auto">Авто</option><option value="low">Экономная</option><option value="high">Высокая</option></select></div>
@@ -124,7 +138,7 @@
 <small id="performance">Измеряем частоту кадров…</small>
 <label class="field">Расстояние камеры<input id="zoom" type="range" min="3" max="9" step=".1" value="6.85"></label>
 <div class="field">Цвет плаща<div id="swatches"></div></div>
-<div id="instructions"></div><p class="fine">F — атака, E — умение оружия, C — умение класса, K — классы, T — диалог, Q — смена оружия, R — зелье. I — рюкзак, J — задания, P — отряд. Выберите врага касанием или щелчком. Удерживайте атаку для серии ударов. Выходите из красных кругов.</p>
+<div id="instructions"></div><p class="fine">L — Лунный разлом. V — блок одного удара монстра с восстановлением 15 маны, перезарядка 8,5 с. F — атака, E — умение оружия, C — умение класса, K — классы, T — диалог, Q — смена оружия, R — зелье. I — рюкзак, J — задания, P — отряд. Выберите врага касанием или щелчком. Удерживайте атаку для серии ударов. Выходите из красных кругов.</p>
 <button class="primary" id="full">На весь экран</button>
 <button id="home">Вернуться к мосту</button>
 </section><button id="back">Главное меню</button></dialog>

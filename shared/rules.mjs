@@ -39,8 +39,8 @@ export const tasks=[
 export const chapters=['','Южный луг','Медный мост','Врата замка','Свободная охота']
 export const thresholds=[0,80,190,340,540,800,1120,1530,2050,2700]
 export const level=xp=>thresholds.filter(q=>xp>=q).length
-export const cap=p=>105+(level(p.xp)-1)*13+(items[p.armor].hp||0)
-export const power=p=>items[p.weapon].power+3*(level(p.xp)-1)+(items[p.ring]?.power||0)+4*(p.forge[p.weapon]||0)
+export const cap=p=>105+(level(p.xp)-1)*13+(items[p.armor].hp||0)+blessing(p,1)
+export const power=p=>items[p.weapon].power+3*(level(p.xp)-1)+(items[p.ring]?.power||0)+4*(p.forge[p.weapon]||0)+blessing(p,0)
 export const delay=idx=>moves[items[idx].kind].delay
 export const rare=(p,i)=>i>=18?'legend':i>=16?'epic':i>=14?'rare':items[i].level>=5?'legend':items[i].level>=3?'rare':'base'
 export const forgeCost=(p,i)=>30+35*(p.forge[i]||0)
@@ -86,8 +86,9 @@ export const jobs=[
 ]
 export const activeJob=p=>jobs[p.story]
 export const jobNPC=p=>{const task=activeJob(p);return task?(p.accepted&&p.count>=task.need?task.end:task.npc):-1}
-export const regionAt=(x,z)=>x< -54?'Склеп праха':x< -23?'Чёрный бор':x>24?'Ровена':z< -5.8?'Южный луг':z<12?'Медный мост':z<21?'Северный берег':'Врата замка'
+export const regionAt=(x,z)=>x< -54?'Склеп праха':x< -23?'Чёрный бор':x>52?'Лунный разлом':x>24?'Ровена':z< -5.8?'Южный луг':z<12?'Медный мост':z<21?'Северный берег':'Врата замка'
 export const inside=(x,z)=>x*x/750+(z+1)**2/1010<=1.003||
+ onMoon(x,z)||(x>52&&x<=60&&Math.abs(z+19)<=2.15)||
  (x>=-55&&x<=52&&z>=-30&&z<=-8)||
  (x>=-77&&x< -55&&z>=-26&&z<=-12&&(x<=-59||Math.abs(z+19)<=2.4))
 foes[0].name='Дух луга'
@@ -101,8 +102,32 @@ export const monsterSkill=['Удар','Огненный круг','Раскол'
 export const stock=['Руда','Зелье',...items.slice(14).map(q=>q.name)]
 export const prices=[9,8,36,64,95,125,155,185]
 export function upgrade(p){
+ p.moonDust??=0;p.rune??=-1;p.runes??=[0,0,0];p.stats.moon??=0;p.stats.eclipse??=0
  p.path??=0;p.story??=0;p.accepted??=false;p.count??=0;p.ranks??=[0,0,0,0];p.loot??={}
  for(let k of [4,5,6])p.stats['f'+k]??=0
  return p
 }
 export function supply(p,i){return i===0?p.ore:i===1?p.potions:(p.loot[i+12]||0)}
+
+// Moonfall is an optional encounter. Its actors never enter the valley respawn loop.
+export const moonSite={x:70,z:-19,radius:11.5}
+export const onMoon=(x,z)=>Math.hypot(x-moonSite.x,z-moonSite.z)<=moonSite.radius
+export const trials=[
+ {name:'Сумерки',lv:1,hp:740,seal:74,hit:22,delay:1860,limit:100,xp:105,coins:42,shards:1},
+ {name:'Затмение',lv:5,hp:3400,seal:310,hit:54,delay:1130,limit:100,xp:255,coins:95,shards:3}
+]
+export const runes=[
+ {name:'Клык',value:4,stat:'к урону',icon:'sword'},
+ {name:'Панцирь',value:16,stat:'к здоровью',icon:'armor'},
+ {name:'Родник',value:1.5,stat:'маны в секунду',icon:'staff'}
+]
+export const blessing=(p,i)=>p.rune===i?runes[i].value*(p.runes?.[i]||0):0
+export const threat=(m,x,z)=>{
+ const d=Math.hypot(m.ax-x,m.az-z)
+ return !!m.wind&&d<m.radius&&d>=(m.inner||0)
+}
+foes.push(
+ {name:'Аэлис, страж луны',level:1,hp:740,hit:22,range:14,delay:1860,xp:105,coins:42},
+ {name:'Лунная печать',level:1,hp:74,hit:0,range:0,delay:0,xp:0,coins:0}
+)
+monsterSkill.push('Лунный удар','Печать')

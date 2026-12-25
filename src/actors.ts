@@ -1,3 +1,4 @@
+import {sentinel,prism} from './moon'
 import type {Scene} from '@babylonjs/core/scene'
 import type {ShaderMaterial} from '@babylonjs/core/Materials/shaderMaterial'
 import {TransformNode} from '@babylonjs/core/Meshes/transformNode'
@@ -52,7 +53,7 @@ export function weapon(s:Scene,mat:ShaderMaterial,index:number){
  if(kind==='dagger')result.scaling.set(.88,.52,.86)
  return result
 }
-export type MobState={id:string,x:number,z:number,kind:number,hp:number,until:number,wind:number,radius:number,fury?:boolean,frozen?:number,focus:string,ax:number,az:number}
+export type MobState={max?:number,inner?:number,threatens?:boolean,shield?:boolean,id:string,x:number,z:number,kind:number,hp:number,until:number,wind:number,radius:number,fury?:boolean,frozen?:number,focus:string,ax:number,az:number}
 export function circle(g:Geo,color:number,start=0,end=tau,w=.048,steps=40,teeth=false){
  g.mode=4
  const point=(a:number,r:number)=>vec(sin(a)*r,0,cos(a)*r)
@@ -64,11 +65,15 @@ export function circle(g:Geo,color:number,start=0,end=tau,w=.048,steps=40,teeth=
  g.mode=0
 }
 export function creature(s:Scene,mat:ShaderMaterial,m:MobState){
- const g=new Geo(),root=new TransformNode('Противник',s),k=m.kind,boss=k===3||k===6
+ const g=new Geo(),root=new TransformNode('Противник',s),k=m.kind,boss=k===3||k===6||k===7
  const dark=0x212441,trim=boss?0xb88444:0x718496,glow=boss?0xff6524:k===1?0xffdc5c:0x45fffe
  const limbs:TransformNode[]=[]
- const size=[.87,.82,1.04,1.54,.99,1.09,1.83][k]
- if(k===4){
+ const size=[.87,.82,1.04,1.54,.99,1.09,1.83,1.31,1][k]
+ const guardian=k===7?sentinel(g,s,mat):null
+ if(guardian){
+   for(const wing of guardian.wings){wing.parent=root;limbs.push(wing)}
+ }else if(k===8)prism(g)
+ else if(k===4){
    g.ball(0,.84,0,.33,.41,.81,0x141721,10,6,.12,0x586579)
    g.ball(0,1.04,.46,.398,.51,.5,0x242632,9,5,.15,0x596878)
    g.ball(0,1.21,.821,.305,.32,.346,0x1e1e2c,9,5,.125,0x778091)
@@ -160,15 +165,15 @@ export function creature(s:Scene,mat:ShaderMaterial,m:MobState){
      g.rod([.353*cos(a),1.914,.36*sin(a)],[.572*cos(a),boss?2.505:2.156,.521*sin(a)],.117,.012,trim,6)
    }
  }
- const torso=g.make('Существо',s,mat);torso.parent=root
- if(boss)circle(g,0xff6827,0,tau,.056,32,true)
+ const torso=guardian?.body??g.make('Существо',s,mat);torso.parent=root
+ if(boss)circle(g,k===7?0xc78aff:0xff6827,0,tau,.056,32,true)
  const halo=boss?g.make('Ярость короны',s,mat):null
  if(halo){halo.parent=root;halo.position.y=2.27;halo.setEnabled(false)}
  g.mode=7;g.ball(0,0,0,.475,.014,.32,0x675240,10,2)
  const shadow=g.make('След',s,mat)
  const loc=new Vector3(m.x,ground(m.x,m.z),m.z)
  let health=m.hp,fall=0,stagger=0,appear=0
- const height=[1.54,2.1,2.52,4.18,1.71,2.73,4.86][k]
+ const height=[1.54,2.1,2.52,4.18,1.71,2.73,4.86,5.08,2.65][k]
  return {root,loc,height,update(p:MobState,time:number,dt:number,now:number,visible:boolean){
    if(health>0&&p.hp<=0)fall=.54
    if(health>p.hp)stagger=.27
@@ -180,18 +185,26 @@ export function creature(s:Scene,mat:ShaderMaterial,m:MobState){
    const age=((p.frozen||0)>now?0:time)+Number(p.id.slice(1))*2
    loc.x+=(p.x-loc.x)*min(1,dt*11);loc.z+=(p.z-loc.z)*min(1,dt*11);loc.y=ground(loc.x,loc.z)
    const strike=p.wind?clamp(1-(p.wind-now)/(boss?1360:910)):0
-   if(halo){halo.setEnabled(k===6||!!p.fury);halo.rotation.y=time*2.7;halo.scaling.setAll(.85+.07*sin(8*time))}
+   if(halo){halo.setEnabled(k===7?!!p.shield:k===6||!!p.fury);halo.rotation.y=time*2.7;halo.scaling.setAll(.85+.07*sin(8*time))}
    const scale=size*(fall?fall/.54:1-appear/.38)
    root.scaling.setAll(scale);root.position.copyFrom(loc)
    shadow.position.set(loc.x,loc.y+.032,loc.z);shadow.scaling.setAll(scale)
    root.position.y+=k===1?1.27+sin(age*3.1)*.168:k===0?max(0,sin(age*3.7))*.168:.024*cos(age*3)
    root.rotation.z=stagger*sin(stagger*29)+fall*2.6
+   if(k===7){
+     root.position.y+=.49+.132*sin(age*2.4)+strike*.55
+     torso.rotation.x=.055*sin(age*2)-strike*.24
+   }
+   if(k===8){root.position.y+=.084*sin(age*2.6);torso.rotation.y=time*1.93}
    if(k===4){root.position.y+=.046*abs(sin(age*12));root.rotation.x=strike*.28}
    if(k===5||k===6){root.position.y+=.147+.13*sin(age*2);root.rotation.x=-strike*.27}
    if(k===0){torso.scaling.y=1+.087*cos(age*7.4)+strike*.24;torso.scaling.x=1-.076*cos(age*7.4)}
    limbs.forEach((limb,index)=>{
      const d=index?1:-1
-     if(k===4){limb.rotation.x=(index===0||index===3?1:-1)*sin(age*12)*(p.focus?.58:.087)}
+     if(k===7){
+       limb.rotation.z=d*(.12+.172*sin(age*1.88)+strike*.26)
+       limb.rotation.y=d*(.08+.216*cos(age*1.88)-strike*.35)
+     }else if(k===4){limb.rotation.x=(index===0||index===3?1:-1)*sin(age*12)*(p.focus?.58:.087)}
      else if(k===1){limb.rotation.z=d*sin(age*12)*.542;limb.rotation.y=d*(.26+.26*cos(age*12))}
      else{limb.rotation.x=-.37-.221*sin(age*3+d)-2.34*strike;limb.position.y=1.28+.132*sin(age*3+d)+strike*.428}
    })
@@ -205,6 +218,8 @@ export function effects(s:Scene,mat:ShaderMaterial){
    const mesh=g.make(name,s,mat);mesh.setEnabled(false);return mesh
  }
  circle(g,0xffda66,0,tau,.058,40,true);const target=build('Метка')
+ circle(g,0x6affe2,0,tau,.041,64,true)
+ const shelter=build('Укрытие')
  const danger=Array.from({length:9},()=>{
    circle(g,0xff4526,0,tau,.096,48,true);circle(g,0xffb352,0,tau,.018)
    return build('Зона удара')
@@ -314,7 +329,13 @@ export function effects(s:Scene,mat:ShaderMaterial){
     target.setEnabled(!!selected)
     if(selected){target.position.set(selected.x,selected.y+.066,selected.z);target.rotation.y=t;target.scaling.setAll(.95+.059*sin(t*4))}
     let i=0
+    shelter.setEnabled(false)
     for(let enemy of targets)if(enemy.wind&&i<danger.length){
+      if(enemy.inner){
+        shelter.setEnabled(true)
+        shelter.position.set(enemy.ax,ground(enemy.ax,enemy.az)+.105,enemy.az)
+        shelter.scaling.setAll(enemy.inner)
+      }
       const o=danger[i++];o.setEnabled(true);o.position.set(enemy.ax,ground(enemy.ax,enemy.az)+.084,enemy.az)
       const r=enemy.radius,ax=enemy.ax,az=enemy.az
       // Approximate the hillside under a telegraph so the downhill edge stays visible.

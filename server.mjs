@@ -35,7 +35,7 @@ export function handle(req,env,files){
  if(path==='/')path='/index.html'
  if(!Object.hasOwn(files,path))return new Response('Not found',{status:404})
  const [mime,body]=files[path]
- if(mime==='audio/mpeg')return new Response(Uint8Array.from(atob(body),c=>c.charCodeAt(0)),{headers:{'content-type':mime,'cache-control':'public,max-age=86400'}})
+ if(mime==='audio/mpeg'||mime==='image/webp')return new Response(Uint8Array.from(atob(body),c=>c.charCodeAt(0)),{headers:{'content-type':mime,'cache-control':'public,max-age=86400'}})
  return new Response(body,{headers:{'content-type':mime,'cache-control':'no-cache','x-content-type-options':'nosniff','referrer-policy':'same-origin'}})
 }
 

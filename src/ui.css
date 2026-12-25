@@ -336,3 +336,88 @@ a.primary{display:grid;place-items:center;text-decoration:none;padding:7px 12px}
 #skillHud{position:absolute;bottom:calc(100% + 15px);pointer-events:none;white-space:nowrap;display:none;background:#0d121cef;color:#ffe0a2;padding:6px 10px;border:1px solid #b69a67}
 #cast:hover #skillHud{display:block}
 .mobile #cast:hover #skillHud{display:none}
+/* Moonfall */
+#moonGate,.moonBanner,.moonCover{display:flex;align-items:center;text-align:left;color:#f8e6bf;font:700 20px/1.1 alegreya,serif;border:1px solid #c9b1818a;background:linear-gradient(100deg,#152037fa,#202d4fe3);box-shadow:0 4px 16px #0e0a1c55}
+#moonGate{position:fixed;right:var(--right);top:calc(var(--top) + 71px);padding:6px 15px 6px 8px;gap:8px;border-radius:4px;font-size:17px}
+#moonGate svg,.moonBanner svg{width:37px;height:37px;filter:drop-shadow(0 0 6px #6899ff7d)}
+#moonGate small,.moonBanner small,.moonCover small{display:block;color:#b5e7ff;font:600 13px/1.4 manrope,sans-serif}
+#moonGate.live{border-color:#73e8fc;box-shadow:inset 0 0 16px #568ce54f,0 0 10px #0e365680}
+.moonBanner,.moonCover{background:linear-gradient(90deg,#0b1021f5 0%,#17223adb 38%,transparent 73%),url(/moon.webp) no-repeat 0 36%/cover}
+.moonBanner{background-position:center,min(20vw,120px) 33%;background-color:#111a2a;width:100%;padding:12px 16px;gap:12px}
+.moonCover{flex-direction:column;align-items:start;justify-content:center;height:clamp(115px,23dvh,175px);font-size:clamp(26px,5vw,39px);padding:6%;background-position:center,min(20vw,120px) 34%;background-color:#111a2a}
+.moonCover small{letter-spacing:.16em;margin-top:3px}
+#panel:has(#rift:not([hidden])){width:min(565px,96vw)}
+#rift details{border-block:1px solid #dbc29747;padding:12px 2px;margin:14px 0}
+#rift summary{cursor:pointer;color:#f3d9ac}
+#trial .chapter{margin-top:12px}
+#trial .chapter h3,#runes h3{margin:0}
+#riftTime{color:#8decff;margin:8px 0;font-variant-numeric:tabular-nums}
+.difficulties{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.difficulty,.runeRow{background:linear-gradient(130deg,#31426980,#0e1229b3);border:1px solid #8a9cc763;padding:12px}
+.difficulty:last-child{background:linear-gradient(130deg,#45355cad,#100f20)}
+.difficulty h3{margin:0 0 4px}.difficulty p{margin:6px 0 10px;font-size:14px}
+.difficulty button{background:linear-gradient(#f4daa3,#cd9e5e);font-size:14px;width:100%;min-height:44px;color:#271a14;border-radius:3px}
+#rift small{font-size:13px;color:#b8dafa}
+.runeRow{display:grid;grid-template-columns:46px 1fr;gap:9px;align-items:center;margin-top:7px}
+.runeRow .actions{grid-column:1/-1;margin:0}
+.runeRow .actions button{min-height:42px}
+.runeRow.worn{border-color:#7ae8c386;background:#24565047}
+#runes .row span{color:#a7dfec}
+#moonTimer{display:block;color:#b9edff;font:600 14px/1.4 manrope,sans-serif}
+#boss.lunar{background:linear-gradient(90deg,transparent,#0b112ae8 9% 91%,transparent)}
+#boss.lunar #bossBar{background:linear-gradient(90deg,#5375cd,#79edff)}
+#boss.lunar.warning #bossBar{background:linear-gradient(90deg,#c52b54,#ff8948)}
+#parry{position:fixed;bottom:calc(var(--bot) + 103px);left:50%;translate:-50%;display:flex;align-items:center;gap:8px;min-height:51px;border-radius:4px;border:1px solid #ffdc96;background:#241727e8;box-shadow:0 0 14px #eb643299;color:#ffe9a9;padding:5px 14px}
+#parry svg{height:30px;width:30px}
+#parry:disabled{box-shadow:none;background:#172031d9;opacity:.94;border-color:#94bad3}
+.mobile #parry{bottom:calc(var(--bot) + 192px);right:var(--right);left:auto;translate:none}
+.mobile #parry kbd{display:none}
+@media(min-width:510px){.runeRow{grid-template-columns:46px 1fr auto}.runeRow .actions{grid-column:auto}.runeRow .actions button{white-space:nowrap}}
+@media(max-width:930px),(max-height:550px){
+ #moonGate{top:calc(var(--top) + 55px);font-size:16px}
+ #moonGate small{font-size:12px}
+ .difficulty{padding:9px}
+}
+@media(max-width:620px){
+ #moonGate{top:calc(var(--top) + 89px);padding:5px 8px;gap:4px;max-width:123px;text-align:right;font-size:15px}
+ #moonGate svg{width:30px;height:30px}
+ #moonGate small{display:none}
+ #boss.lunar{top:calc(var(--top) + 83px);max-width:calc(100vw - 106px);left:var(--left);translate:0}
+ #moonGate.battle{width:46px}
+ #moonGate.battle span{display:none}
+ .difficulty h3{font-size:19px}
+ .difficulty p{font-size:13px;line-height:1.35;min-height:36px}
+ .moonCover small{font-size:11px!important;letter-spacing:.08em}
+}
+@media(max-height:500px){
+ #moonGate{width:46px;top:calc(var(--top) + 53px);padding:4px}
+ #moonGate span{display:none}
+ #boss.lunar{top:calc(var(--top) + 48px)}
+ .mobile #parry{bottom:calc(var(--bot) + 184px);padding:3px 8px;min-height:44px}
+}
+.contribution{display:grid;grid-template-columns:110px 1fr 50px;align-items:center;margin-top:8px;font-size:14px;gap:8px}
+.contribution span:last-child{text-align:right}
+.contribution meter{width:100%;height:13px;border:0}
+.contribution meter::-webkit-meter-bar{background:#121729;border:none}
+.contribution meter::-webkit-meter-optimum-value{background:linear-gradient(90deg,#5473dc,#b1f1ff)}
+#victory{position:fixed;top:calc(var(--top) + 99px);left:50%;translate:-50%;background:linear-gradient(110deg,#141933,#1d374d);border:1px solid #d5bd85;color:#ffe0a2;padding:11px 26px;box-shadow:0 6px 24px #04091088;font:700 22px/1.1 alegreya,serif}
+#victory small{display:block;color:#bce6ff;font:600 14px/1.5 manrope,sans-serif}
+.difficulty{display:flex;flex-direction:column}
+.difficulty button{margin-top:auto}
+.difficulty small{padding-bottom:5px}
+#announcements{top:calc(var(--top) + 136px)}
+#boss.lunar:not([hidden])~#note{top:max(22%,177px)}
+@media(max-width:930px){
+ #announcements{top:calc(var(--top) + 157px)}
+ #victory{left:var(--left);translate:0;top:calc(var(--top) + 83px);padding:7px 12px;font-size:19px}
+}
+@media(max-height:500px){
+ #announcements{top:calc(var(--top) + 50px);right:calc(var(--right) + 54px);max-width:33vw}
+ .reward{white-space:normal;font-size:13px;line-height:1.15}
+ #boss.lunar:not([hidden])~#note{top:calc(var(--top) + 110px)}
+ #victory{top:calc(var(--top) + 61px)}
+}
+@media(max-width:620px){
+ #tracker{max-width:calc(100vw - var(--left) - var(--right) - 129px)}
+ #victory{max-width:calc(100vw - var(--left) - var(--right) - 129px)}
+}

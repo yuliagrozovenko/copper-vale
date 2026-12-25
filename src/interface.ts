@@ -1,13 +1,13 @@
-import {extraPane,messenger,mission} from './expedition'
-import {jobs,classes,rarity,tier,foes,items,moves,level,cap,power,rare,forgeCost,progress,thresholds,tasks,chapters} from '../shared/rules.mjs'
+import {riftPanel,extraPane,messenger,mission} from './expedition'
+import {onMoon,trials,threat,jobs,classes,rarity,tier,foes,items,moves,level,cap,power,rare,forgeCost,progress,thresholds,tasks,chapters} from '../shared/rules.mjs'
 import type {MobState} from './actors'
 export type Profile={
- path:number,ranks:number[],loot:Record<number,number>,story:number,count:number,accepted:boolean,xp:number,coins:number,ore:number,potions:number,weapon:number,armor:number,ring:number,bag:number[],forge:Record<number,number>,gems:number[],quest:number,stats:Record<string,number>
+ rune:number,runes:number[],moonDust:number,path:number,ranks:number[],loot:Record<number,number>,story:number,count:number,accepted:boolean,xp:number,coins:number,ore:number,potions:number,weapon:number,armor:number,ring:number,bag:number[],forge:Record<number,number>,gems:number[],quest:number,stats:Record<string,number>
 }
 type Sale={i:number,at:number}
 export type Packet={path:number,group:string,sale?:Sale,x:number,z:number,a:number,j:number,v:number,c:number,n:number,id:string,age:number,weapon:number,armor:number,hp:number,max:number,lv:number,duel:string}
 export type BattleEvent={path:number,item:number,num:number,t:number,type:string,source:string,target:string,weapon:number,points:number,special:boolean,coins:number,xp:number,up:number,potions:number,ore:number,winner:string,x:number,z:number,radius:number}
-export type Snapshot={mana:number,guard:number,burn:number,slow:number,member:boolean,portrait:number,ask:string,group:string,sale?:Sale,chat:{at:number,text:string,n:number,by:string,group:string}[],id:string,now:number,ordinal:number,x:number,z:number,hp:number,profile:Profile,cd:Record<string,number>,duel:string,limit:number,invite:string,expires:number,dead:number,correct:boolean,message:string,others:Packet[],mobs:MobState[],events:BattleEvent[]}
+export type Snapshot={moon:{report?:{time:number,rows:{id:string,points:number,n:number}[]},mode:number,ends:number,ready:number,phase:number,actors:MobState[]},mana:number,guard:number,burn:number,slow:number,member:boolean,portrait:number,ask:string,group:string,sale?:Sale,chat:{at:number,text:string,n:number,by:string,group:string}[],id:string,now:number,ordinal:number,x:number,z:number,hp:number,profile:Profile,cd:Record<string,number>,duel:string,limit:number,invite:string,expires:number,dead:number,correct:boolean,message:string,others:Packet[],mobs:MobState[],events:BattleEvent[]}
 export type Cmd={type:string,arg:number|string,nonce:string}
 export const $=<T extends HTMLElement=HTMLElement>(id:string)=>document.getElementById(id) as T
 export const names=['Айра','Эйрин','Лира','Рин','Мира','Астра','Лея','Ирис','Кайра','Тея','Фрея','Альма']
@@ -89,7 +89,7 @@ export function gameUI(send:(t:string,arg:string|number)=>void,open:(id:string)=
    if(btn.dataset.cmd){
      let {cmd,arg='0'}=btn.dataset
      send(cmd,['invite','accept','trade','party','join'].includes(cmd)?arg:Number(arg))
-     if(['accept','take','turnin'].includes(cmd))panel.close()
+     if(['accept','take','turnin','home','moon'].includes(cmd))panel.close()
    }
  })
  panel.addEventListener('close',()=>{pane='';el.textContent=''})
@@ -97,10 +97,11 @@ export function gameUI(send:(t:string,arg:string|number)=>void,open:(id:string)=
    const f=data
    if(!f)return
    const p=f.profile
-   const signature=JSON.stringify([p,f.hp,f.duel,f.invite,f.sale,f.group,f.ask,f.member,f.others.map(a=>[a.id,a.n,a.duel,a.lv,a.sale,a.group])])
+   const signature=JSON.stringify([f.moon.phase,f.moon.mode,f.moon.ready>f.now,onMoon(f.x,f.z),p,f.hp,f.duel,f.invite,f.sale,f.group,f.ask,f.member,f.others.map(a=>[a.id,a.n,a.duel,a.lv,a.sale,a.group])])
    if(!force&&signature===key)return
    key=signature
    extraPane(pane,f,nick)
+   if(pane==='rift')riftPanel(f,nick)
    if(pane==='bag')$('inventory').innerHTML=collection(p,false,f.hp)
    if(pane==='forge')$('store').innerHTML=collection(p,true,f.hp)
    if(pane==='journal')$('quests').innerHTML=journal(p)
@@ -143,18 +144,30 @@ export function gameUI(send:(t:string,arg:string|number)=>void,open:(id:string)=
      $('death').hidden=!f.dead
      if(f.dead&&panel.open)panel.close()
    }
-   const boss=f.mobs.find(q=>q.kind===3&&!!q.focus||q.kind===6&&!!q.focus)
-   const visible=boss&&boss.hp>0&&boss.focus&&!f.duel&&Math.hypot(f.x-boss.x,f.z-boss.z)<16
-   $('boss').hidden=!visible
-   if(visible&&boss){
-     const max=foes[boss.kind].hp
-     const hint=boss.kind===6?(boss.wind?'Клеймо огня!':foes[6].name):boss.wind?(boss.radius>4?'Вторая волна!':'Выйдите из круга!'):boss.fury?'Ярость короны':foes[3].name
-     const name=hint+' · '+boss.hp+' / '+max
+   const lunar=!!f.moon.phase&&onMoon(f.x,f.z)&&!f.duel
+   const won=!!f.moon.report&&onMoon(f.x,f.z)&&!f.duel
+   $('victory').hidden=!won
+   if(won)$('victoryTime').textContent='Победа за '+(f.moon.report!.time/1000).toFixed(1)+' с'
+   $('moonGate').hidden=!!f.duel||!!f.dead
+   $('moonGate').classList.toggle('live',!!f.moon.phase)
+   $('moonGate').classList.toggle('battle',lunar)
+   $('tracker').hidden=lunar||won
+   const boss=lunar?f.moon.actors[0]:f.mobs.find(q=>(q.kind===3||q.kind===6)&&q.hp>0&&q.focus&&Math.hypot(f.x-q.x,f.z-q.z)<16)
+   $('boss').hidden=!boss||!!f.duel
+   $('boss').classList.toggle('lunar',lunar)
+   $('moonTimer').hidden=!lunar
+   if(boss){
+     const max=boss.max||foes[boss.kind].hp
+     const seals=f.moon.actors.filter(q=>q.kind===8&&q.hp).length
+     const hint=lunar?(boss.wind?(boss.inner?'В центр круга!':boss.radius>4?'Отойдите от босса!':'Выйдите из круга!'):
+       boss.shield?'Разбейте печати · '+seals:boss.fury?'Ярость Аэлис':'Аэлис'):
+       boss.kind===6?(boss.wind?'Клеймо огня!':foes[6].name):boss.wind?(boss.radius>4?'Вторая волна!':'Выйдите из круга!'):boss.fury?'Ярость короны':foes[3].name
+     const name=hint+(boss.shield?'':' · '+boss.hp+' / '+max)
      if($('bossTitle').textContent!==name){
        $('bossTitle').textContent=name
        $('bossBar').style.width=boss.hp/max*100+'%'
-       $('boss').classList.toggle('warning',!!boss.wind)
      }
+     $('boss').classList.toggle('warning',!!boss.wind)
    }
    if(panel.open){
      if(el.textContent==='Ожидаем ответ сервера…')el.textContent=''
@@ -166,6 +179,23 @@ export function gameUI(send:(t:string,arg:string|number)=>void,open:(id:string)=
    if(!data)return
    const f=data
    const sec=(d:number)=>Math.max(0,Math.ceil((d-now)/1000))
+   const r=f.moon,remaining=sec(r.phase?r.ends:r.ready)
+   const stamp=remaining?Math.floor(remaining/60)+':'+String(remaining%60).padStart(2,'0'):''
+   const live=r.phase?trials[r.mode].name+' · '+stamp:remaining?'Отдых · '+stamp:'Событие мира'
+   if($('moonClock').textContent!==live)$('moonClock').textContent=live
+   if(r.phase&&$('moonTimer').textContent!==live)$('moonTimer').textContent=live
+   if(panel.open&&pane==='rift'&&(r.phase||r.ready>f.now)){
+      const line=$('riftTime')
+      if(line)line.textContent=(r.phase?'До конца боя · ':'До следующего боя · ')+stamp
+   }
+   const danger=!f.duel&&f.hp&&(onMoon(f.x,f.z)?r.actors:f.mobs).some(m=>m.wind>now&&m.threatens!==false&&threat(m,f.x,f.z))
+   const guard=$<HTMLButtonElement>('parry')
+   guard.hidden=!danger
+   if(danger){
+     const cd=sec(f.cd.parry||0)
+     guard.disabled=!!cd
+     guard.querySelector('span')!.textContent=cd?'Блок · '+cd+' с':'Блок'
+   }
    if(f.duel){
      const q=f.others.find(o=>o.id===f.duel)
      $('rival').textContent='⚔ '+(q?names[q.n]+' · '+q.hp+' HP':'Дуэль')+' · '+sec(f.limit)+' с'
@@ -180,7 +210,7 @@ export function gameUI(send:(t:string,arg:string|number)=>void,open:(id:string)=
  return {update,timers,show(id:string){
    pane=id;el.textContent='';$('back').hidden=id==='menu'
    if(data&&id==='chat')messages(data,true)
-   if(!data&&['bag','forge','journal','friends'].includes(id))el.textContent='Ожидаем ответ сервера…'
+   if(!data&&['bag','forge','journal','friends','rift'].includes(id))el.textContent='Ожидаем ответ сервера…'
    refresh(true)
  }}
 }

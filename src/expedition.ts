@@ -1,4 +1,4 @@
-import {classes,items,stock,level,prices,supply,jobs,npcs,jobNPC,regionAt,rarity,tier} from '../shared/rules.mjs'
+import {trials,runes,onMoon,classes,items,stock,level,prices,supply,jobs,npcs,jobNPC,regionAt,rarity,tier} from '../shared/rules.mjs'
 import type {Snapshot,Profile} from './interface'
 const $=(id:string)=>document.getElementById(id)!
 const btn=(t:string,i:number|string,label:string,disabled=false)=>'<button data-cmd="'+t+'" data-arg="'+i+'" '+(disabled?'disabled':'')+'>'+label+'</button>'
@@ -90,4 +90,29 @@ export function messenger(send:(type:string,arg:string|number)=>void,nick:(n:num
    if(!chat.childElementCount)chat.textContent='Пока нет сообщений'
    chat.scrollTop=chat.scrollHeight
  }
+}
+
+export function riftPanel(f:Snapshot,nick:(n:number,id:string)=>string){
+ const p=f.profile,r=f.moon,mode=trials[r.mode],waiting=r.ready>f.now,here=onMoon(f.x,f.z)
+ const trialBtn=(i:number)=>{
+   const q=trials[i],locked=level(p.xp)<q.lv
+   const best=p.stats[i?'eclipseBest':'moonBest']
+   return '<div class="difficulty"><h3>'+q.name+'</h3><small>Ур. '+q.lv+'+ · '+q.hp+' HP</small><p>Пыль × '+q.shards+' · '+q.xp+' опыта</p>'+(best?'<small>Рекорд · '+(best/1000).toFixed(1)+' с</small>':'')+
+     btn('moon',i,locked?'С уровня '+q.lv:'Начать бой',locked||!!f.duel||!f.hp)+'</div>'
+ }
+ const report=r.report
+ const results=report?'<div class="chapter"><small>'+mode.name+' · Урон по боссу и печатям</small><h3>Победа за '+(report.time/1000).toFixed(1)+' с</h3>'+
+   report.rows.map(line=>'<div class="contribution"><span>'+(line.id===f.id?'Вы':nick(line.n,line.id))+'</span><meter min="0" max="'+report.rows[0].points+'" value="'+line.points+'"></meter><span>'+line.points+'</span></div>').join('')+'</div>':''
+ const scene=r.phase?'<div class="chapter"><small>Бой идёт · '+mode.name+'</small><h3>'+(['','Лунный удар','Разбейте печати','Ярость Аэлис'][r.phase])+'</h3>'+
+   (here?'<p>Вы на арене.</p>':'<div class="actions">'+btn('moon',r.mode,'Присоединиться',!!f.duel||!f.hp)+'</div>')+'</div>':
+   waiting?results+'<p>Разлом восстанавливается. Можно настроить руны.</p>':
+   '<p>Выберите сложность. Вы перенесётесь на арену за Ровеной. Любой герой этого мира может присоединиться.</p><div class="difficulties">'+trials.map((_,i)=>trialBtn(i)).join('')+'</div>'
+ $('trial').innerHTML=scene+((waiting||r.phase)?'<p id="riftTime"></p>':'')+'<div class="actions">'+tab('friends','Позвать друга')+(f.x>52?btn('home',0,'Вернуться к мосту',!!f.duel):'')+'</div>'
+ $('runes').innerHTML='<div class="row"><h3>Лунные руны</h3><span>Пыль × '+p.moonDust+'</span></div><p class="fine">Одна активная руна. Улучшение сразу её активирует. Менять руны можно вне боя.</p>'+
+ runes.map((r,i)=>{
+   const rank=p.runes[i],active=i===p.rune
+   return '<div class="runeRow '+(active?'worn':'')+'"><div class="pic epic">'+icon(r.icon)+'</div><div><h3>'+r.name+' · '+rank+'/3</h3><small>'+(rank?'':'После открытия ' )+'+'+r.value*Math.max(rank,1)+' '+r.stat+'</small></div><div class="actions">'+
+     (rank?btn('attune',i,active?'Активна':'Выбрать',active):'')+
+     (rank<3?btn('rune',i,(rank?'Усилить':'Открыть')+' · '+(rank+1)+' пыли',p.moonDust<=rank):'')+'</div></div>'
+ }).join('')+'<p class="fine">Побед · '+p.stats.moon+'　 Из них в «Затмении» · '+p.stats.eclipse+'</p>'
 }

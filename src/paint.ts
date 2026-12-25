@@ -25,6 +25,7 @@ precision highp float;
 varying vec3 p,N,base;
 varying float mode;
 uniform vec3 eye,avatar;
+uniform vec4 hazard;
 uniform float time;
 uniform sampler2D shadows;
 float hash(vec2 p){
@@ -51,6 +52,7 @@ void main(){
  vec3 dir=p-eye;
  vec3 ray=normalize(dir);float dist=length(dir);
  vec3 sun=normalize(vec3(-.73,1.,-.43));
+ float moon=smoothstep(42.,60.,eye.x);
  float woods=smoothstep(18.,39.,-eye.x);
  float tomb=smoothstep(52.,61.,-eye.x);
  vec3 light=normalize(vec3(-.34,.235,1.));
@@ -58,6 +60,7 @@ void main(){
  vec3 mist=mix(vec3(.673,.694,.735),vec3(.19,.317,.36),woods);
  mist+=vec3(.43,.227,.072)*pow(glow,6.)*(1.-woods);
  mist=mix(mist,vec3(.091,.059,.098),tomb);
+ mist=mix(mist,vec3(.144,.185,.365),moon);
  if(mode>8.5&&mode<9.5){
     float h=max(.01,ray.y);
     vec3 sky=mix(vec3(1.,.835,.633),vec3(.11,.31,.52),smoothstep(-.06,.53,h));
@@ -67,6 +70,20 @@ void main(){
     sky+=vec3(.25,.135,.04)*pow(max(0.,dot(ray,normalize(vec3(-.68,.48,1.)))),6.);
     sky+=vec3(.82,.59,.21)*pow(glow,22.)+vec3(1.,.84,.77)*smoothstep(.9988,.9994,glow);
     sky=mix(sky,vec3(.135,.249,.29),woods*.82);
+    if(moon>0.){
+      vec3 night=mix(vec3(.33,.31,.57),vec3(.008,.015,.092),smoothstep(.0,.54,h));
+      vec2 star=ray.xz/(h+.48)*176.;
+      float lightness=hash(floor(star));
+      night+=vec3(.81,.9,1.)*step(.987,lightness)*(1.-smoothstep(.02,.23,length(fract(star)-.5)))*(.69+.31*sin(time*2.+93.*lightness));
+      vec2 arc=ray.xz*2.7;
+      float band=h-.41-.15*sin(arc.x+arc.y+time*.15)-.12*noise(arc*4.);
+      float ribbon=exp(-abs(band)*8.)*(.44+.56*noise(arc*21.+time*.17));
+      night+=mix(vec3(.37,.131,.72),vec3(.07,.82,.86),smoothstep(-.4,.74,ray.z))*ribbon;
+      float disk=length(ray-normalize(vec3(.39,.54,.88)));
+      night+=vec3(.36,.7,.98)*exp(-7.*disk);
+      night=mix(night,vec3(.72,.94,1.)*(.82+.24*clouds),1.-smoothstep(.130,.133,disk));
+      sky=mix(sky,night,moon);
+    }
     gl_FragColor=vec4(mix(sky,mist,tomb),1.);return;
  }
  vec3 n=normalize(N+vec3(.00001));
@@ -136,20 +153,38 @@ void main(){
     col=mix(vec3(luma),col,.72);
     col=mix(col,col*vec3(.50,.75,.9)+vec3(.008,.025,.048),woods);
     col=mix(col,col*vec3(.77,.51,.63),tomb);
+    if(moon>0.){
+      vec3 dusk=col*vec3(.51,.62,.97)+vec3(.044,.045,.086)+vec3(.19,.29,.45)*rim*.72;
+      if(mode>.5&&mode<1.5)dusk*=vec3(.41,.44,.74);
+      float rings=length(p.xz-vec2(70.,-19.));
+      if(abs(p.y-3.2)<.075&&rings<12.){
+        if(hazard.z>0.){
+          float d=distance(hazard.xy,p.xz);
+          if(d<hazard.z&&d>=hazard.w){
+            dusk=mix(dusk,vec3(.98,.084,.093),.48+.085*sin(d*7.-time*9.));
+          }else if(d<hazard.w)dusk=mix(dusk,vec3(.054,1.,.75),.42);
+        }
+        dusk+=vec3(.07,.24,.31)*exp(-abs(rings-3.8)*3.);
+        dusk+=vec3(.11,.29,.46)*exp(-abs(rings-9.12)*2.);
+        dusk+=vec3(.11,.18,.27)*pow(max(0.,dot(reflect(ray,n),normalize(vec3(1.,.34,0.)))),57.);
+      }
+      col=mix(col,dusk,moon);
+    }
     if(p.x< -53.){
       vec2 dz=vec2(mod(p.x+2.5,5.)-2.5,abs(p.z+19.)-4.75);
       float halo=1./(1.+.48*dot(dz,dz)+.21*pow(abs(p.y+.7),2.));
       col+=mix(vec3(.99,.33,.13),vec3(.08,.63,1.),mod(floor((p.x+2.5)/5.)+1.,2.))*halo*(.86+.06*sin(time*5.));
     }
  }
+ fog+=moon*(1.-exp(-.037*max(0.,dist-21.)));
  col=mix(col,mist,clamp(fog,0.,.975));
- col+=vec3(.25,.148,.065)*pow(glow,12.)*(1.-woods)*(.32+fog);
+ col+=vec3(.25,.148,.065)*pow(glow,12.)*(1.-woods)*(1.-moon)*(.32+fog);
  col=(col-vec3(.36))*1.12+vec3(.349,.35,.36);
  gl_FragColor=vec4(col,1.);
 }`
 export function painter(scene:Scene,shadows:RawTexture){
  const mat=new ShaderMaterial('Летнее солнце',scene,{vertexSource,fragmentSource},
- {attributes:['position','normal','color'],uniforms:['world','worldViewProjection','eye','time','avatar'],samplers:['shadows']})
+ {attributes:['position','normal','color'],uniforms:['world','worldViewProjection','eye','time','avatar','hazard'],samplers:['shadows']})
  mat.backFaceCulling=false;mat.setTexture('shadows',shadows)
  return mat
 }

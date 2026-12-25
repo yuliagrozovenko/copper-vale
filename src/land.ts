@@ -4,6 +4,7 @@ export const left=(x:number)=>-3.6+sin(x*.35)*.86+sin(x*.8)*.52
 export const right=(x:number)=>9.4+sin(x*.42)*.65+sin(x*.96)*.45
 export const path=(z:number)=>.67*sin((z+4)*.52)*smooth(-5,-12,z)+1.4*sin((z-10)*.36)*smooth(9,15,z)
 export function earth(x:number,z:number){
+ if(x>50&&z< -6)return mix(3.13,-3.3,smooth(52.4,54,x))
  let bank=max(left(x)-z,z-right(x))
  let rough=sin(x*.45+sin(z))*.11+.11*cos(.51*z-x*.21)+.53*sin(.25*x)*cos(.24*z)
  let valley=.82+smooth(10,31,z)*3.9+smooth(7,28,abs(x))*2.3+smooth(-21,-37,z)*4.7
@@ -17,6 +18,7 @@ export function earth(x:number,z:number){
 }
 export function bridge(z:number){return .85+1.1*sin(PI*clamp((z+6.5)/19))}
 export function ground(x:number,z:number){
+ if(x>=49&&z< -6)return mix(earth(x,z),3.2,smooth(49,50,x))
  let h=earth(x,z)
  if(abs(x)<2.57&&z>=-6.5&&z<=12.5)h=max(h,bridge(z))
  return h

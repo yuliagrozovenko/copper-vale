@@ -1,3 +1,4 @@
+import {temple} from './moon'
 import {expanse} from './expanse'
 import {Scene} from '@babylonjs/core/scene'
 import {TransformNode} from '@babylonjs/core/Meshes/transformNode'
@@ -71,7 +72,7 @@ function cliffs(g:Geo){
  for(let a=0;a<tau;a+=.039){
    let x=sin(a)*34,z=cos(a)*39
    if(z>18&&x<15&&x>-22)continue
-   if(z< -2&&z> -35)x=x<0?-91+sin(a*14)*3:67+sin(a*14)*3
+   if(z< -2&&z> -35)x=x<0?-91+sin(a*14)*3:113+sin(a*14)*3
    let h=r(5,14)
    for(let j=0;j<3;j++)boulder(x+r(-3,3),z+r(-3,3),h*j/3,r(3.2,6),h*.61,0x686780)
  }
@@ -227,8 +228,10 @@ export function world(scene:Scene){
    }
    leaves.push(g.make('Лепестки',scene,mat))
  }
+ const moon=temple(scene,mat)
  let last=0
  return {mat,update(t:number,x=0,z=0,economy=false){
+   moon(t,x)
    if(t>=last){
     for(let patch of grass){
       const b=patch.getBoundingInfo().boundingSphere
