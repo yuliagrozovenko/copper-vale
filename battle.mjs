@@ -1,3 +1,4 @@
+import {fieldAttack,fall,respawn} from './frontier.mjs'
 import {advanceMoon,moonFrame,moonCommand,enemiesFor,attackable,moonHit} from './moon.mjs'
 import {blessing,threat} from './shared/rules.mjs'
 import {earn,interact} from './social.mjs'
@@ -34,6 +35,7 @@ function clearFocus(w,q){
 function hit(w,a,b,damage,slam=false){
  if(!alive(b))return
  const now=w.clock
+ if(b.profile&&b.shelter>now&&!b.duel)return
  if(b.kind>=7)return moonHit(w,a,b,damage,emit,reward)
  if(b.profile&&a.id===b.parry&&b.parryUntil>=now&&slam){
    b.parry='';b.mana=min(100,b.mana+15);b.battle=now
@@ -48,8 +50,7 @@ function hit(w,a,b,damage,slam=false){
    b.battle=now
    if(alive(b))return
    if(b.duel){endDuel(w,b,a,a.id);return}
-   b.dead=now+3500;clearFocus(w,b)
-   emit(w,'ko',a.id,b.id)
+   clearFocus(w,b);fall(w,a,b,emit)
    return
  }
  const kind=foes[b.kind]
@@ -100,10 +101,7 @@ function advance(w,now){
    if(p.burn>now&&!p.duel&&alive(p)&&!(p.burnTick>now)){
      p.burnTick=now+1050;hit(w,w.mobs.find(o=>o.kind===6),p,11)
    }
-   if(p.dead&&now>=p.dead){
-     p.dead=0;p.hp=cap(p.profile);p.x=0;p.z=-16;p.v=0;p.j=0;p.battle=0;p.revive=now
-     emit(w,'revive',p.id,p.id)
-   }
+   if(p.dead&&now>=p.dead)respawn(w,p,0,emit)
    if(alive(p)&&!p.duel&&now-p.battle>=5500&&now-p.regen>950){
      p.hp=min(cap(p.profile),p.hp+9);p.regen=now
    }
@@ -117,12 +115,12 @@ function advance(w,now){
    const [,ox,oz]=camps[index],kind=foes[m.kind]
    if(m.frozen>now)continue
    if(!m.focus&&m.kind>=4){
-     const targets=Object.values(w.players).filter(q=>alive(q)&&!q.duel&&now-q.seen<3200&&close(q,m)<(m.kind===6?10:6.25)&&hypot(q.x-ox,q.z-oz)<10)
+     const targets=Object.values(w.players).filter(q=>alive(q)&&!q.duel&&!(q.shelter>now)&&now-q.seen<3200&&close(q,m)<(m.kind===6?10:6.25)&&hypot(q.x-ox,q.z-oz)<10)
      const first=targets.sort((a,b)=>close(a,m)-close(b,m))[0]
      if(first){m.focus=first.id;m.next=now+450}
    }
    const q=w.players[m.focus]
-   if(!q||!alive(q)||q.duel||now-q.seen>3500||hypot(q.x-ox,q.z-oz)>15.8){
+   if(!q||!alive(q)||q.duel||q.shelter>now||now-q.seen>3500||hypot(q.x-ox,q.z-oz)>15.8){
      m.focus='';m.wind=0
      const phase=now*.001+index*2
      const k=min(1,dt*1.65),r=m.kind===3?0:.45
@@ -136,7 +134,7 @@ function advance(w,now){
      m.wind=0;m.next=now+kind.delay
      emit(w,'slam',m.id,q.id,{x:m.ax,z:m.az,radius:m.radius})
      for(let target of Object.values(w.players)){
-       if(!alive(target)||target.duel||(m.kind<4&&!(target.id in m.hits)))continue
+       if(!alive(target)||target.duel||target.shelter>now||(m.kind<4&&!(target.id in m.hits)))continue
        if(hypot(target.x-m.ax,target.z-m.az)<m.radius){
          if(hit(w,m,target,kind.hit,true))continue
          if(m.kind===5)target.slow=now+2500
@@ -165,13 +163,17 @@ function equip(a,i){
 }
 function command(w,a,cmd){
  const p=a.profile,now=w.clock,t=cmd.type,i=cmd.arg
+ if(t==='respawn')return respawn(w,a,i,emit)
  if(!alive(a))return 'Дождитесь возрождения'
+ if(t==='pvpAttack'||t==='pvpSpecial'||t==='pvpCast')return fieldAttack(w,a,t,i,emit,hit)
+ if(a.hostile>now&&['home','moon','accept','invite','join','path'].includes(t))return 'Сначала выйдите из боя с игроком'
  if(t==='surrender'&&a.duel){endDuel(w,a,w.players[a.duel],a.duel);return}
  if(t==='invite'||t==='accept'||t==='decline'){
    if(t==='decline'){a.invite='';return}
    const b=Object.hasOwn(w.players,i)?w.players[i]:null
    if(!b||b===a||!alive(b)||now-b.seen>5000)return 'Соперник недоступен'
    if(a.duel||b.duel)return 'Уже идёт дуэль'
+   if(b.hostile>now)return 'Противник в бою'
    if(t==='invite'){
      if(now<a.challenge||b.invite)return 'Подождите немного'
      a.challenge=now+12000;b.invite=a.id;b.expires=now+25000
@@ -180,7 +182,7 @@ function command(w,a,cmd){
    if(a.invite!==i||a.expires<=now)return 'Вызов истёк'
    for(let q of [a,b]){
      clearFocus(w,q);q.invite='';q.duel=q===a?b.id:a.id;q.limit=now+120000;q.hp=cap(q.profile)
-     q.parry='';q.guard=q.burn=q.slow=0;q.mana=100;q.cd={cast:now+2600,attack:now+2600,special:now+2600,heal:now+2600}
+     q.parry='';q.shelter=q.guard=q.burn=q.slow=0;q.mana=100;q.cd={cast:now+2600,attack:now+2600,special:now+2600,heal:now+2600}
    }
    emit(w,'duel',a.id,b.id)
    return
@@ -204,7 +206,7 @@ function command(w,a,cmd){
    const center=p.path===0?a:target
    const candidates=a.duel?[w.players[a.duel]]:field
    const near=candidates.filter(b=>attackable(b)&&(p.path===3?b===target:close(b,center)<=(p.path===0?5:4)))
-   a.battle=now;a.cd.cast=now+school.cd;a.cd.attack=now+530;a.mana-=30
+   a.shelter=0;a.battle=now;a.cd.cast=now+school.cd;a.cd.attack=now+530;a.mana-=30
    if(!p.path)a.guard=now+5000
    emit(w,'cast',a.id,center.id,{path:p.path,weapon:school.weapon})
    for(const b of near){
@@ -224,7 +226,7 @@ function command(w,a,cmd){
    if(close(a,b)>reach+.5)return 'Подойдите ближе'
    a.cd.attack=now+mv.delay
    if(special)a.cd.special=now+skills.special
-   a.battle=now
+   a.shelter=0;a.battle=now
    emit(w,'swing',a.id,b.id,{special,weapon:p.weapon})
    const targets=(special&&mv.radius&&!a.duel)?field.filter(q=>attackable(q)&&close(q,weapon.kind==='staff'?b:a)<=mv.radius+.5):[b]
    for(let enemy of targets)hit(w,a,enemy,power(p)*(special?mv.rate:1))
@@ -278,12 +280,14 @@ function command(w,a,cmd){
  }
  return 'Недоступное действие'
 }
-export function simulate(w,id,p,profile,now){
+export function simulate(w,id,p,profile,now,transfer=false){
  now=max(now,w.clock)
  advance(w,now)
  let a=w.players[id]
  const entering=!a
  if(p.leave){
+   // During a fight a refresh resumes the same character, health and cooldowns.
+   if(a&&(a.dead||a.hostile>now)&&!transfer)return {ok:true}
    if(a?.duel)endDuel(w,a,w.players[a.duel])
    delete w.players[id]
    return {ok:true}
@@ -299,10 +303,11 @@ export function simulate(w,id,p,profile,now){
  let correct=false
  const travel=hypot(a.x-p.x,a.z-p.z)
  const budget=(a.slack??1.65)+min(4,(now-a.seen)/1000)*(a.slow>now?4.6:7.8)
- if(!entering&&alive(a)&&travel<=budget&&(!(now-a.revive<1100)||travel<=2.4)){
+ const synced=p.wire===5?(!a.session||p.session===a.session)&&(p.anchor||0)===(a.revive||0):(!(now-a.revive<1100)||travel<=2.4)
+ if(!entering&&alive(a)&&synced&&travel<=budget){
    a.slack=min(1.65,budget-travel)
    Object.assign(a,pose(p))
- }else{correct=travel>.001||!alive(a);a.slack=min(1.65,budget)}
+ }else{correct=travel>.001||!alive(a)||!synced;a.slack=min(1.65,budget)}
  a.seen=now
  if(alive(a)&&!a.duel)gems.forEach(([x,z],i)=>{
     if(!a.profile.gems.includes(i)&&hypot(a.x-x,a.z-z)<1.58){
@@ -316,12 +321,12 @@ export function simulate(w,id,p,profile,now){
    if(old)message=old[1]
    else{
      message=command(w,a,p.cmd)||''
-     a.recent.push([p.cmd.nonce,message]);a.recent=a.recent.slice(-6)
+     a.recent.push([p.cmd.nonce,message]);a.recent=a.recent.slice(-16)
    }
-   if(p.cmd.type==='home'||p.cmd.type==='moon')correct=true
+   if(['home','moon','respawn'].includes(p.cmd.type))correct=true
  }
- const others=Object.values(w.players).filter(q=>q!==a).map(q=>({...pose(q),id:q.id,age:now-q.seen,hp:q.hp,max:cap(q.profile),lv:level(q.profile.xp),weapon:q.profile.weapon,armor:q.profile.armor,duel:q.duel,group:q.group||'',sale:q.sale,path:q.profile.path}))
- return {id,now,moon:moonFrame(w,a),group:a.group||'',ask:a.ask||'',sale:a.sale,guard:a.guard,slow:a.slow,burn:a.burn,mana:Math.floor(a.mana),
+ const others=Object.values(w.players).filter(q=>q!==a).map(q=>({...pose(q),id:q.id,age:now-q.seen,shelter:q.shelter||0,hp:q.hp,max:cap(q.profile),lv:level(q.profile.xp),weapon:q.profile.weapon,armor:q.profile.armor,duel:q.duel,group:q.group||'',sale:q.sale,path:q.profile.path}))
+ return {id,now,anchor:a.revive||0,hostile:a.hostile||0,shelter:a.shelter||0,attacker:a.hostile>now?a.attacker||'':'',grave:a.grave||null,moon:moonFrame(w,a),group:a.group||'',ask:a.ask||'',sale:a.sale,guard:a.guard,slow:a.slow,burn:a.burn,mana:Math.floor(a.mana),
   chat:w.chat.filter(line=>!line.group||line.group===a.group).slice(-16),x:a.x,z:a.z,hp:a.hp,cd:a.cd,dead:a.dead,profile:a.profile,duel:a.duel,invite:a.invite,limit:a.limit,expires:a.expires,
   others,mobs:w.mobs.map(({hits,heal,next,...m})=>m.wind&&m.kind<4?{...m,threatens:!!hits[id]}:m),events:w.events.filter(e=>e.num>(p.after||0)),ordinal:w.ordinal,correct,message}
 }

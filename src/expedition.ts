@@ -54,7 +54,7 @@ export function extraPane(id:string,f:Snapshot,name:(n:number,id:string)=>string
  }
  if(id==='account'){
    const target=encodeURIComponent(location.pathname+location.search)
-   $('auth').innerHTML='<div class="chapter"><small>ПРОФИЛЬ ГЕРОЯ</small><h3>'+name(f.portrait??0,f.id)+' · '+classes[p.path].name+'</h3><p>Уровень '+level(p.xp)+' · Победы в PvP '+p.stats.wins+' · Добыто трофеев '+p.stats.kills+'</p></div>'+
+   $('auth').innerHTML='<div class="chapter"><small>ПРОФИЛЬ ГЕРОЯ</small><h3>'+name(f.portrait??0,f.id)+' · '+classes[p.path].name+'</h3><p>Уровень '+level(p.xp)+' · Победы в PvP '+p.stats.pvp+' · Дуэли '+p.stats.wins+' · Смерти '+p.stats.deaths+' · Добыто трофеев '+p.stats.kills+'</p></div>'+
    (f.member?'<p>Герой связан с аккаунтом ChatGPT. Для игры на другом устройстве закройте эту вкладку, откройте ту же ссылку и войдите в свой аккаунт.</p><a class="primary" target="_top" href="/signout-with-chatgpt?returnTo='+target+'">Выйти из аккаунта</a>':
    '<p>Сейчас вы играете как гость. Зарегистрируйте героя через ChatGPT, чтобы играть на разных устройствах.</p><p class="fine">При первом входе в этом мире сохранение гостя перейдёт в аккаунт. Если в нём уже есть герой, откроется его прогресс.</p><a class="primary" target="_top" href="/signin-with-chatgpt?returnTo='+target+'">Регистрация или вход через ChatGPT</a>')+
    '<div class="actions">'+tab('friends','Ссылка на мир')+'</div>'

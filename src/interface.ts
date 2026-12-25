@@ -1,13 +1,13 @@
 import {riftPanel,extraPane,messenger,mission} from './expedition'
-import {onMoon,trials,threat,jobs,classes,rarity,tier,foes,items,moves,level,cap,power,rare,forgeCost,progress,thresholds,tasks,chapters} from '../shared/rules.mjs'
+import {standDelay,skills,shrines,allied,onMoon,trials,threat,jobs,classes,rarity,tier,foes,items,moves,level,cap,power,rare,forgeCost,progress,thresholds,tasks,chapters} from '../shared/rules.mjs'
 import type {MobState} from './actors'
 export type Profile={
  rune:number,runes:number[],moonDust:number,path:number,ranks:number[],loot:Record<number,number>,story:number,count:number,accepted:boolean,xp:number,coins:number,ore:number,potions:number,weapon:number,armor:number,ring:number,bag:number[],forge:Record<number,number>,gems:number[],quest:number,stats:Record<string,number>
 }
 type Sale={i:number,at:number}
-export type Packet={path:number,group:string,sale?:Sale,x:number,z:number,a:number,j:number,v:number,c:number,n:number,id:string,age:number,weapon:number,armor:number,hp:number,max:number,lv:number,duel:string}
-export type BattleEvent={path:number,item:number,num:number,t:number,type:string,source:string,target:string,weapon:number,points:number,special:boolean,coins:number,xp:number,up:number,potions:number,ore:number,winner:string,x:number,z:number,radius:number}
-export type Snapshot={moon:{report?:{time:number,rows:{id:string,points:number,n:number}[]},mode:number,ends:number,ready:number,phase:number,actors:MobState[]},mana:number,guard:number,burn:number,slow:number,member:boolean,portrait:number,ask:string,group:string,sale?:Sale,chat:{at:number,text:string,n:number,by:string,group:string}[],id:string,now:number,ordinal:number,x:number,z:number,hp:number,profile:Profile,cd:Record<string,number>,duel:string,limit:number,invite:string,expires:number,dead:number,correct:boolean,message:string,others:Packet[],mobs:MobState[],events:BattleEvent[]}
+export type Packet={shelter:number,path:number,group:string,sale?:Sale,x:number,z:number,a:number,j:number,v:number,c:number,n:number,id:string,age:number,weapon:number,armor:number,hp:number,max:number,lv:number,duel:string}
+export type BattleEvent={pvp?:boolean,path:number,item:number,num:number,t:number,type:string,source:string,target:string,weapon:number,points:number,special:boolean,coins:number,xp:number,up:number,potions:number,ore:number,winner:string,x:number,z:number,radius:number}
+export type Snapshot={anchor:number,revision?:string,attacker:string,hostile:number,shelter:number,grave?:{who:string,n:number|null,kind:number,shrine:number,at:number},moon:{report?:{time:number,rows:{id:string,points:number,n:number}[]},mode:number,ends:number,ready:number,phase:number,actors:MobState[]},mana:number,guard:number,burn:number,slow:number,member:boolean,portrait:number,ask:string,group:string,sale?:Sale,chat:{at:number,text:string,n:number,by:string,group:string}[],id:string,now:number,ordinal:number,x:number,z:number,hp:number,profile:Profile,cd:Record<string,number>,duel:string,limit:number,invite:string,expires:number,dead:number,correct:boolean,message:string,others:Packet[],mobs:MobState[],events:BattleEvent[]}
 export type Cmd={type:string,arg:number|string,nonce:string}
 export const $=<T extends HTMLElement=HTMLElement>(id:string)=>document.getElementById(id) as T
 export const names=['Айра','Эйрин','Лира','Рин','Мира','Астра','Лея','Ирис','Кайра','Тея','Фрея','Альма']
@@ -76,6 +76,8 @@ export function gameUI(send:(t:string,arg:string|number)=>void,open:(id:string)=
  const panel=$<HTMLDialogElement>('panel')
  const el=document.createElement('div');el.id='panelMsg';panel.appendChild(el)
  const messages=messenger(send,nick)
+ $('returnHome').onclick=()=>send('respawn',0)
+ $('returnNear').onclick=()=>send('respawn',1)
  const decline=()=>send('decline',0)
  $('accept').onclick=()=>{if(data?.invite)send('accept',data.invite)}
  $('decline').onclick=decline
@@ -97,7 +99,7 @@ export function gameUI(send:(t:string,arg:string|number)=>void,open:(id:string)=
    const f=data
    if(!f)return
    const p=f.profile
-   const signature=JSON.stringify([f.moon.phase,f.moon.mode,f.moon.ready>f.now,onMoon(f.x,f.z),p,f.hp,f.duel,f.invite,f.sale,f.group,f.ask,f.member,f.others.map(a=>[a.id,a.n,a.duel,a.lv,a.sale,a.group])])
+   const signature=JSON.stringify([f.moon.phase,f.moon.mode,f.moon.ready>f.now,onMoon(f.x,f.z),f.revision||p,f.hp,f.duel,f.invite,f.sale,f.group,f.ask,f.member,f.others.map(a=>[a.id,a.n,a.duel,a.lv,a.sale,a.group])])
    if(!force&&signature===key)return
    key=signature
    extraPane(pane,f,nick)
@@ -106,8 +108,8 @@ export function gameUI(send:(t:string,arg:string|number)=>void,open:(id:string)=
    if(pane==='forge')$('store').innerHTML=collection(p,true,f.hp)
    if(pane==='journal')$('quests').innerHTML=journal(p)
    if(pane==='friends'){
-     $('roster').innerHTML='<div class="row"><span>'+names[me]+' (вы) · Ур. '+level(p.xp)+'</span><span>Победы в PvP · '+p.stats.wins+'</span></div>'+
-     f.others.map(q=>'<div class="row"><span>'+nick(q.n,q.id)+' · '+classes[q.path].name+' '+q.lv+'</span><div class="actions">'+(q.id===f.invite?action('accept',q.id,'Принять'):action('invite',q.id,q.duel?'На дуэли':'Дуэль',!!f.duel||!!q.duel)+(!q.group?action('party',q.id,'В группу'):''))+'</div></div>').join('')
+     $('roster').innerHTML='<div class="row"><span>'+names[me]+' (вы) · Ур. '+level(p.xp)+'</span><span>PvP · '+p.stats.pvp+'　Дуэли · '+p.stats.wins+'　Смерти · '+p.stats.deaths+'</span></div>'+
+     f.others.map(q=>'<div class="row"><span>'+nick(q.n,q.id)+' · '+classes[q.path].name+' '+q.lv+'</span><div class="actions">'+(!q.duel&&!f.duel&&!allied(f,q)?'<button data-target="'+q.id+'">Цель PvP</button>':'')+(q.id===f.invite?action('accept',q.id,'Принять'):action('invite',q.id,q.duel?'На дуэли':'Дуэль',!!f.duel||!!q.duel)+(!q.group?action('party',q.id,'В группу'):''))+'</div></div>').join('')
    }
  }
  function update(f:Snapshot,n:number){
@@ -117,13 +119,13 @@ export function gameUI(send:(t:string,arg:string|number)=>void,open:(id:string)=
    $('mp').style.width=f.mana+'%'
    $('mp').parentElement?.setAttribute('title',f.mana+' / 100 маны')
    if(jobs[f.profile.story])$('objective').textContent=mission(f)
-   const status=f.guard>f.now?'Бастион':f.slow>f.now?'Замедление':f.burn>f.now?'Горение':''
+   const status=f.shelter>f.now?'Защита · '+Math.ceil((f.shelter-f.now)/1000)+' с':f.hostile>f.now?'PvP · '+Math.ceil((f.hostile-f.now)/1000)+' с':f.guard>f.now?'Бастион':f.slow>f.now?'Замедление':f.burn>f.now?'Горение':''
    $('ailment').textContent=status
    $('cast').title=classes[f.profile.path].skill+' (C)'
    $('skillHud').textContent=classes[f.profile.path].skill
    $('cast').classList.toggle('empty',f.mana<30)
    $('cast').style.setProperty?.('--class','#'+classes[f.profile.path].color.toString(16))
-   const p=f.profile,q=tasks[p.quest],done=progress(p,q),sig=JSON.stringify([p,f.hp,n,f.invite,f.duel])
+   const p=f.profile,q=tasks[p.quest],done=progress(p,q),sig=JSON.stringify([f.revision||p,f.hp,n,f.invite,f.duel,f.dead])
    if(stamp!==sig){
      stamp=sig
      $('heroName').textContent=names[n];$('level').textContent=String(level(p.xp))
@@ -137,12 +139,25 @@ export function gameUI(send:(t:string,arg:string|number)=>void,open:(id:string)=
      const setIcon=(id:string,i:number)=>$(id).querySelector('use')!.setAttribute('href','#i-'+items[i].kind)
      setIcon('attack',p.weapon);setIcon('swap',nextWeapon(p))
      $('special').title=move(p.weapon).name+' (E)'
+     $('weaponHint').textContent=move(p.weapon).name
+     $('classHint').textContent=classes[p.path].skill
+     $('cast').querySelector('use')!.setAttribute('href','#i-'+['guard','volley','frost','veil'][p.path])
+     $('cast').setAttribute?.('aria-label',classes[p.path].skill)
+     $('special').setAttribute?.('aria-label',move(p.weapon).name)
+     $('suitName').textContent=items[p.armor].name
+     $('suitStats').textContent=items[p.weapon].name+'　·　Урон '+power(p)+'　·　Защита '+items[p.armor].def
      const challenger=f.others.find(o=>o.id===f.invite)
      $('invite').hidden=!challenger||!!f.duel
      if(challenger)$('incoming').textContent=nick(challenger.n,challenger.id)+' вызывает на дуэль'
      $('duelBar').hidden=!f.duel
      $('death').hidden=!f.dead
      if(f.dead&&panel.open)panel.close()
+     if(f.dead){
+       const g=f.grave
+       $('lastHit').textContent=g?'Последний удар · '+(g.n===null?foes[g.kind]?.name:nick(g.n,g.who)):''
+       $('returnNear').hidden=!g?.shrine
+       if(g)$('returnNear').textContent=shrines[g.shrine].name
+     }
    }
    const lunar=!!f.moon.phase&&onMoon(f.x,f.z)&&!f.duel
    const won=!!f.moon.report&&onMoon(f.x,f.z)&&!f.duel
@@ -200,9 +215,15 @@ export function gameUI(send:(t:string,arg:string|number)=>void,open:(id:string)=
      const q=f.others.find(o=>o.id===f.duel)
      $('rival').textContent='⚔ '+(q?names[q.n]+' · '+q.hp+' HP':'Дуэль')+' · '+sec(f.limit)+' с'
    }
-   if(f.dead)$('death').textContent='Возрождение через '+sec(f.dead)+' с'
+   if(f.dead){
+     const wait=(f.grave?.at||0)+standDelay-now
+     for(const id of ['returnHome','returnNear'])$<HTMLButtonElement>(id).disabled=wait>0
+     $('revival').textContent=wait>0?'Возрождение доступно через '+Math.ceil(wait/1000)+' с':'Автовозврат на луг через '+sec(f.dead)+' с'
+   }
    for(let {id,el} of cds){
-     const d=f.cd[id]-now
+     const d=(f.cd[id]||0)-now
+     const span=id==='cast'?classes[f.profile.path].cd:id==='special'?skills.special:id==='heal'?skills.heal:move(f.profile.weapon).delay
+     $(id).style.setProperty?.('--rest',Math.round(Math.max(0,Math.min(1,d/span))*360)+'deg')
      const val=d>0?(d<1000?(d*.001).toFixed(1):String(Math.ceil(d/1000))):''
      if(el.textContent!==val)el.textContent=val
    }

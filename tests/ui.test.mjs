@@ -53,4 +53,18 @@ test('Панель героя обрабатывает сетевой снимо
  assert.equal(get('parry').hidden,false)
  assert.match(get('bossTitle').textContent,/Выйдите/)
  assert.match(get('moonTimer').textContent,/Сумерки/)
+ const fallen={...strike,dead:73400,hp:0,grave:{at:63400,kind:-1,n:1,who:'ally',shrine:1}}
+ ui.update(fallen,3);ui.timers(63400)
+ assert.equal(get('death').hidden,false)
+ assert.match(get('lastHit').textContent,/Эйрин/)
+ assert.equal(get('returnNear').textContent,'Ровена')
+ assert.ok(get('returnNear').disabled)
+ ui.timers(65601)
+ assert.equal(get('returnNear').disabled,false)
+ get('returnNear').onclick()
+ assert.deepEqual(commands.at(-1),['respawn',1])
+ ui.update({...strike,grave:null,dead:0,shelter:73700,now:65700},3)
+ assert.ok(get('death').hidden)
+ assert.match(get('ailment').textContent,/Защита/)
+
 })

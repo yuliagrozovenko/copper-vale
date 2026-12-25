@@ -198,10 +198,10 @@ function water(g:Geo){
  g.mode=0
 }
 export function world(scene:Scene){
- const g=new Geo()
+ const g=new Geo(260000)
  terrain(g);cliffs(g);const {wheel,millY}=buildings(g);woods(g);expanse(g)
  const mat=painter(scene,bake(g,scene))
- g.tiles('Долина',scene,mat)
+ const tiles=g.tiles('Долина',scene,mat).filter(m=>!m.name.includes('rim'))
  meadow(g)
  const grass=g.tiles('Луг',scene,mat,10)
  water(g)
@@ -229,16 +229,22 @@ export function world(scene:Scene){
    leaves.push(g.make('Лепестки',scene,mat))
  }
  const moon=temple(scene,mat)
- let last=0
+ let last=0,lastX=0,lastZ=0
  return {mat,update(t:number,x=0,z=0,economy=false){
    moon(t,x)
-   if(t>=last){
+   if(t>=last||abs(lastX-x)+abs(lastZ-z)>7){
+    for(const tile of tiles){
+      const b=tile.getBoundingInfo().boundingSphere
+      const d=(economy?42:77)+b.radius
+      const visible=(b.center.x-x)**2+(b.center.z-z)**2<d*d
+      if(tile.isEnabled()!==visible)tile.setEnabled(visible)
+    }
     for(let patch of grass){
       const b=patch.getBoundingInfo().boundingSphere
       const d=(economy?11:24)+b.radius
       patch.setEnabled((b.center.x-x)**2+(b.center.z-z)**2<d*d)
     }
-    last=t+.28
+    last=t+.27;lastX=x;lastZ=z
    }
    sails.rotation.z=t*.39
    birds.forEach((b,j)=>{

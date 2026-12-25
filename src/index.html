@@ -52,6 +52,10 @@
 <path d="M29 9A16 16 0 1 0 39 30A14 14 0 0 1 29 9Z" fill="url(#gold)" stroke="none"/>
 <path d="m31 12 1.8 7.3 6.2 1.5-6.2 1.7L31 29l-1.6-6.5-6.6-1.7 6.6-1.5Z M24 0l3 5-3 5-3-5zm0 38 3 5-3 5-3-5Z" fill="#c6f7ff" stroke="none"/></symbol>
 <symbol id="i-guard" viewBox="0 0 32 32"><path d="M16 2 28 7V14Q27 24 16 30Q5 24 4 14V7Z" stroke="#ffdc8d" fill="#28456a"/><path d="m16 7 5 8-5 9-5-9z" fill="#9aebff" stroke="#fff"/></symbol>
+<symbol id="i-aim" viewBox="0 0 32 32"><circle cx="16" cy="16" r="11"/><path d="M16 1v7m0 16v7M1 16h7m16 0h7"/><path d="m16 10 5 6-5 6-5-6Z" fill="#ffbebb" stroke="none"/></symbol>
+<symbol id="i-frost" viewBox="0 0 40 40"><g stroke="#c7ffff" stroke-width="2.6"><path d="M20 2v36M4 11l32 18M4 29l32-18M15 5l5 5 5-5M15 35l5-5 5 5M4 17l7-1-2-8m22 24-2-8 7-1M4 23l7 1-2 8m22-24-2 8 7 1"/></g><path fill="#fff" d="m20 11 7 9-7 9-7-9Z"/></symbol>
+<symbol id="i-volley" viewBox="0 0 40 40"><path fill="#fff3c5" d="M2 32 20 9l-5-1 13-6-4 14-2-5ZM8 37 29 16l-5-1 13-6-4 14-2-5ZM17 39l15-14-4-1 11-4-4 10-1-3Z"/></symbol>
+<symbol id="i-veil" viewBox="0 0 40 40"><path fill="#e1aeff" d="m5 3 28 24 4 11-11-6ZM36 3 8 27 3 38l11-6Z"/><path fill="#fff" d="m20 3 3 14 12 3-12 3-3 13-3-13-12-3 12-3Z"/></symbol>
 </defs></svg>
 <canvas id="view" aria-label="Долина медных вод, трёхмерная игра"></canvas>
 <div id="skyline"></div><div id="labels"></div>
@@ -76,7 +80,10 @@
 <div id="boss" hidden><small id="moonTimer" hidden></small><span id="bossTitle"></span><div><b id="bossBar"></b></div></div>
 <div id="duelBar" hidden><span id="rival"></span><button id="surrender">Сдаться</button></div>
 <div id="invite" hidden><span id="incoming"></span><div><button id="accept">Принять</button><button id="decline">Отказаться</button></div></div>
-<div id="death" hidden></div>
+<button id="aimPlayer" title="Выбрать игрока (G)" aria-label="Выбрать игрока для PvP" hidden><svg><use href="#i-aim"/></svg><span>PvP</span></button>
+<div id="aim" hidden><div><strong id="aimName"></strong><small id="aimRange"></small><i><b id="aimLife"></b></i></div><button id="clearAim" aria-label="Снять цель (X)"><svg><use href="#close"/></svg></button></div>
+<div id="death" hidden><div class="graveCard"><small>ДУША ПОКИДАЕТ ТЕЛО</small><h2>Герой пал</h2><p id="lastHit"></p><p>Снаряжение и опыт сохранены</p><div class="actions"><button id="returnHome">Южный луг</button><button id="returnNear">Ближайший алтарь</button></div><small id="revival"></small></div></div>
+<div id="showcase" hidden><div><small>СНАРЯЖЕНИЕ</small><h2 id="suitName"></h2><span id="suitStats"></span></div><button id="endInspect">К игре</button></div>
 <div id="hotbar">
 <button class="slot" id="swap" title="Сменить оружие (Q)"><svg><use href="#i-bow"/></svg><kbd>Q</kbd></button>
 <button class="slot" id="attack" title="Атака (F)"><svg><use href="#i-sword"/></svg><b></b><kbd>F</kbd></button>
@@ -84,7 +91,8 @@
 <button class="slot" id="cast" title="Классовое умение (C)"><svg><use href="#i-class"/></svg><b></b><small id="skillHud"></small><kbd>C</kbd></button>
 <button class="slot" id="heal" title="Зелье (R)"><svg><use href="#i-potion"/></svg><b></b><span id="flasks">3</span><kbd>R</kbd></button>
 </div>
-<div id="ailment"></div><div id="help"><div><kbd>WASD</kbd> Бег</div><div><kbd>Пробел</kbd> Прыжок</div></div>
+<div id="skillTip" role="status" hidden><strong id="tipName"></strong><span id="tipText"></span></div>
+<div id="abilityReadout"><span id="weaponHint"></span><span id="classHint"></span></div><div id="ailment"></div><div id="help"><div><kbd>WASD</kbd> Бег</div><div><kbd>Пробел</kbd> Прыжок</div></div>
 <div id="announcements"></div>
 <div id="stick" class="touch"><div id="thumb"></div></div>
 <button class="round touch" id="sprint" aria-label="Спринт"><svg><use href="#run"/></svg></button>
@@ -92,7 +100,7 @@
 <div id="note" role="status"></div>
 <dialog id="panel">
 <button id="exit" aria-label="Закрыть"><svg><use href="#close"/></svg></button>
-<section id="menu" hidden><small class="caps">ЛУННЫЙ РАЗЛОМ　/　0.4</small><h2>Долина медных вод</h2>
+<section id="menu" hidden><small class="caps">ОТКРЫТЫЙ МИР　/　0.5</small><h2>Долина медных вод</h2>
 <button data-panel="rift" class="moonBanner"><svg><use href="#i-moon"/></svg><span>Лунный разлом<small>Мировой босс и руны</small></span></button>
 <div class="menuGrid">
 <button data-panel="bag"><svg><use href="#i-bag"/></svg>Рюкзак</button>
@@ -118,14 +126,14 @@
 <section id="chat" hidden><h2>Чат</h2><div id="chatList" role="log"></div>
 <form id="sendChat"><select id="channel" aria-label="Канал"><option value="chat">Мир</option><option value="groupchat">Группа</option></select><input id="phrase" type="text" maxlength="120" autocomplete="off" placeholder="Написать…" aria-label="Сообщение"><button type="submit" aria-label="Отправить">➤</button></form>
 <p class="fine">Сообщения видны 3 минуты. Нажмите на имя, чтобы скрыть автора до перезагрузки. Не сообщайте личные данные.</p></section>
-<section id="bag" hidden><h2>Рюкзак</h2><div class="actions"><button data-tab="school">Классы и умения</button><button data-tab="account">Аккаунт</button></div><div id="inventory"></div></section>
+<section id="bag" hidden><h2>Рюкзак</h2><button class="primary" id="inspect">Осмотреть героя в 3D</button><div class="actions"><button data-tab="school">Классы и умения</button><button data-tab="account">Аккаунт</button></div><div id="inventory"></div></section>
 <section id="forge" hidden><h2>Кузница</h2><div id="store"></div></section>
 <section id="journal" hidden><h2>Задания</h2><div id="campaign"></div><h3>Испытания долины</h3><div id="quests"></div></section>
 <section id="friends" hidden><h2>Отряд и дуэли</h2>
 <p>Отправьте другу ссылку. Открыв её, он появится в этом же мире у моста.</p>
 <input readonly id="link" aria-label="Ссылка на мир">
 <button class="primary" id="copy">Скопировать ссылку</button>
-<div id="squad"></div><h3 id="rosterTitle">Сейчас в мире</h3><div id="roster"></div><p class="fine">Для PvP нужен вызов и согласие соперника. На дуэли монстры не атакуют. После поединка здоровье восстановится.</p>
+<div id="squad"></div><h3 id="rosterTitle">Сейчас в мире</h3><div id="roster"></div><p class="fine">Открытый PvP действует по всей карте. Выберите игрока касанием или прицелом (G), затем ударьте. Снять цель — X. Группа защищает от дружественного огня. Дуэль по согласию остаётся тренировкой без смерти.</p>
 </section>
 <section id="atlas" hidden><h2>Карта долины</h2>
 <canvas id="mapView" width="1080" height="630"></canvas>
@@ -135,10 +143,10 @@
 <div class="field">Детализация<select id="quality"><option value="auto">Авто</option><option value="low">Экономная</option><option value="high">Высокая</option></select></div>
 <label class="field">Музыка<input type="range" min="0" max="100" id="music" value="32"></label>
 <label class="field">Эффекты<input type="range" min="0" max="100" id="effects" value="65"></label>
-<small id="performance">Измеряем частоту кадров…</small>
+<small id="ping"></small><small id="performance">Измеряем частоту кадров…</small>
 <label class="field">Расстояние камеры<input id="zoom" type="range" min="3" max="9" step=".1" value="6.85"></label>
 <div class="field">Цвет плаща<div id="swatches"></div></div>
-<div id="instructions"></div><p class="fine">L — Лунный разлом. V — блок одного удара монстра с восстановлением 15 маны, перезарядка 8,5 с. F — атака, E — умение оружия, C — умение класса, K — классы, T — диалог, Q — смена оружия, R — зелье. I — рюкзак, J — задания, P — отряд. Выберите врага касанием или щелчком. Удерживайте атаку для серии ударов. Выходите из красных кругов.</p>
+<div id="instructions"></div><p class="fine">G — выбрать соперника, X — снять цель. Касание игрока выбирает его, повторное атакует. Для осмотра героя откройте рюкзак. L — Лунный разлом. V — блок одного удара монстра с восстановлением 15 маны, перезарядка 8,5 с. F — атака, E — умение оружия, C — умение класса, K — классы, T — диалог, Q — смена оружия, R — зелье. I — рюкзак, J — задания, P — отряд. Выберите врага касанием или щелчком. Удерживайте атаку для серии ударов. Выходите из красных кругов.</p>
 <button class="primary" id="full">На весь экран</button>
 <button id="home">Вернуться к мосту</button>
 </section><button id="back">Главное меню</button></dialog>

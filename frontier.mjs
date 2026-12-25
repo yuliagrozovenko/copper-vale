@@ -1,0 +1,54 @@
+import {allied,cap,classes,items,moves,power,nearestShrine,shrines,respawnDelay,standDelay,grace,pvpLock,skills} from './shared/rules.mjs'
+
+export function fieldAttack(w,a,t,id,emit,hit){
+ const now=w.clock
+ const b=typeof id==='string'&&Object.hasOwn(w.players,id)?w.players[id]:null
+ if(!b||a===b||!b.hp||now-b.seen>4500)return 'Противник недоступен'
+ if(a.duel||b.duel)return 'Идёт дуэль'
+ if(allied(a,b))return 'Это ваш союзник'
+ if(b.shelter>now)return 'Противник под защитой'
+ const p=a.profile,mv=moves[items[p.weapon].kind],school=classes[p.path]
+ const cast=t==='pvpCast',special=t==='pvpSpecial'
+ const distance=Math.hypot(a.x-b.x,a.z-b.z)
+ const reach=cast?school.range:special&&mv.range<4?mv.radius:mv.range
+ if(distance>reach+.5)return 'Подойдите ближе'
+ if(a.cd.attack>now||special&&a.cd.special>now||cast&&a.cd.cast>now)return 'Умение восстанавливается'
+ if(cast&&a.mana<30)return 'Нужно 30 маны'
+ a.shelter=0
+ a.battle=b.battle=now
+ a.hostile=b.hostile=now+pvpLock
+ b.attacker=a.id
+ a.cd.attack=now+(cast?530:mv.delay)
+ let rate=special?mv.rate:1
+ if(cast){
+   a.mana-=30;a.cd.cast=now+school.cd
+   rate=school.rate*(1+p.ranks[p.path]*.17)
+   if(p.path===0)a.guard=now+5000
+   if(p.path===2)b.slow=now+1550
+   if(p.path===3&&b.hp<cap(b.profile)*.5)rate*=2
+   emit(w,'cast',a.id,p.path===0?a.id:b.id,{path:p.path,weapon:school.weapon})
+ }else{
+   if(special)a.cd.special=now+skills.special
+   emit(w,'swing',a.id,b.id,{weapon:p.weapon,special})
+ }
+ // A high-level opponent cannot one-shot a fresh hero. Armour still applies.
+ hit(w,a,b,Math.min(cap(b.profile)*(cast?.46:special?.36:.22),power(p)*rate*.78))
+}
+export function fall(w,source,p,emit){
+ const player=!!source.profile,now=w.clock
+ p.dead=now+respawnDelay;p.v=p.j=p.burn=p.slow=p.guard=p.shelter=0
+ p.hostile=0;p.parry=p.invite=p.ask=p.attacker=''
+ p.grave={at:now,who:source.id,n:player?source.n:null,kind:player?-1:source.kind,shrine:nearestShrine(p.x,p.z)}
+ p.profile.stats.deaths++
+ if(player)source.profile.stats.pvp++
+ emit(w,'ko',source.id,p.id,{pvp:player})
+}
+export function respawn(w,p,choice,emit){
+ if(!p.dead||w.clock<(p.grave?.at??0)+standDelay)return 'Подождите немного'
+ const index=choice===1&&p.grave?p.grave.shrine:0,shrine=shrines[index]
+ p.dead=0;p.grave=null;p.shelter=w.clock+grace
+ p.hp=cap(p.profile);p.mana=100;p.battle=0;p.regen=w.clock
+ p.x=shrine.x;p.z=shrine.z;p.a=p.v=p.j=0;p.revive=w.clock;p.slack=1.65
+ p.cd={attack:0,special:0,heal:0,cast:0,parry:0}
+ emit(w,'revive',p.id,p.id,{x:p.x,z:p.z})
+}

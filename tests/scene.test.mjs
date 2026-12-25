@@ -19,6 +19,10 @@ test('В долине можно пройти от моста до пяти кр
    const engine=new NullEngine(),s=new Scene(engine)
    new FreeCamera('view',new Vector3(0,4,-21),s)
    const {mat,update}=world(s)
+   // NullEngine allocates the raw shadow texture but never uploads pixels.
+   for(const t of mat.getActiveTextures())if(t._texture)t._texture.isReady=true
+   let drawn=0
+   engine.drawArraysType=(mode,start,n)=>{drawn+=n}
    const first=hero(s,mat,0),second=hero(s,mat,1)
    const gems=placeCrystals(s,mat)
    const {mobs}=createRealm(),fx=effects(s,mat)
@@ -37,7 +41,24 @@ test('В долине можно пройти от моста до пяти кр
      s.render()
    }
    if(!s.getMeshByName('Укрытие').isEnabled()||!s.getMeshByName('Маховые перья').isEnabled())throw Error('Missing arena effects')
+   if(!drawn)throw Error('Missing drawArrays submissions')
    const count=s.meshes.length
+   const clone=hero(s,mat,0)
+   const visible=()=>clone.root.getChildMeshes().filter(m=>m.isEnabled())
+   const vertices=()=>visible().reduce((n,m)=>n+m.getTotalVertices(),0)
+   const full=vertices()
+   const crown=visible().find(m=>m.name==='Венец')
+   if(crown.geometry!==first.root.getChildMeshes().find(m=>m.name==='Венец').geometry)throw Error('Unshared head geometry')
+   if(visible().some(m=>!m.isUnIndexed||!m.subMeshes[0]?.verticesCount))throw Error('Invalid cloned geometry')
+   clone.pose(0,0,0,0,0,1,.1,true)
+   if(visible().length!==1||vertices()>=full/10)throw Error('Invalid distant silhouette')
+   clone.down(true)
+   clone.pose(0,0,0,0,0,2,1,true)
+   if(vertices()!==full||crown.parent.rotation.x<1.4)throw Error('Missing fall pose')
+   clone.down(false);clone.pose(0,0,0,0,0,3,1)
+   if(crown.parent.rotation.x>.1)throw Error('Failed to stand up')
+   clone.dispose()
+   if(first.root.getChildMeshes().some(m=>m.isDisposed()||!m.geometry))throw Error('Lost original model')
    for(let i=0;i<20;i++){
     if((i>=7&&i<=11)||i===19)continue
     const model=hero(s,mat,3,i,9)

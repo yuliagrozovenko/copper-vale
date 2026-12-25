@@ -113,7 +113,8 @@ test('Телеграф удара, уклонение, зелье, гибель 
  assert.equal(a.hp,105);assert.equal(a.profile.potions,2)
  for(let i=0;i<60&&a.hp;i++)tick('a',1000)
  assert.equal(a.hp,0);assert.ok(a.dead)
- const f=tick('a',3600)
+ assert.equal(tick('a',3600).hp,0)
+ const f=tick('a',6500)
  assert.equal(f.hp,105);assert.equal(f.z,-16);assert.equal(f.correct,true)
 })
 test('Два HTTPS-клиента, одновременные изменения, повтор запроса, возврат в свой мир',async()=>{

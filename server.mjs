@@ -1,3 +1,4 @@
+import {compact} from './shared/wire.mjs'
 import {inside} from './shared/rules.mjs'
 import {simulate,createRealm} from './battle.mjs'
 // Legacy presence endpoint used by pre-RPG clients. It has no access to hero saves.
@@ -50,6 +51,8 @@ export async function play(req,db,now=Date.now()){
  try{p=JSON.parse(text)}catch{return send({},400)}
  if(!p||typeof p.room!=='string'||typeof p.key!=='string'||!/^[a-z0-9]{5,12}$/.test(p.room)||!/^[0-9a-f]{32}$/.test(p.key))return send({},400)
  const {room,x,z,a,j,v,c,n,cmd}=p
+ const slim=p.wire===5
+ if(slim&&(!Number.isSafeInteger(p.seq)||p.seq<1||typeof p.session!=='string'||!/^[a-f0-9]{12}$/.test(p.session)))return send({},400)
  if(!p.leave&&(![x,z,a,j,v,c,n].every(Number.isFinite)||!inside(x,z)||Math.abs(a)>4||j<0||j>2||v<0||v>9||![n,c].every(Number.isInteger)||n<0||n>11||c<0||c>5))return send({},400)
  if(cmd&&(!['string','number'].includes(typeof cmd.arg)||typeof cmd.type!=='string'||typeof cmd.nonce!=='string'||!/^[a-f0-9]{8,32}$/.test(cmd.nonce)))return send({},400)
  // Sites injects a verified, site-scoped identity. Never accept it from the JSON body.
@@ -64,6 +67,11 @@ export async function play(req,db,now=Date.now()){
    const before=new Map(Object.values(w.players).map(q=>[q.id,JSON.stringify(q.profile)]))
    let profile=null,transfer=false
    const current=w.players[id]
+   if(slim&&current){
+     if(p.leave&&current.session!==p.session)return send({ok:true})
+     if(current.retired?.includes(p.session))return send({retired:true},409)
+     if(current.session===p.session&&current.seq>=p.seq)return send({stale:true},409)
+   }
    if(visitor&&current?.device&&current.device!==guest&&now-current.seen<=12000){
      if(p.leave)return send({ok:true})
      return send({busy:true},409)
@@ -75,13 +83,18 @@ export async function play(req,db,now=Date.now()){
        const old=await db.prepare('SELECT profile FROM heroes WHERE room=? AND owner=?').bind(room,guest).first()
        if(old){
          profile=JSON.parse(old.profile);transfer=true
-         if(w.players[guest])simulate(w,guest,{leave:true},null,now)
+         if(w.players[guest])simulate(w,guest,{leave:true},null,now,true)
        }
      }
    }
    if(visitor)p.n=profile?.portrait??w.players[id]?.profile.portrait??p.n
    const frame=simulate(w,id,p,profile,now)
    if(!p.leave&&!frame.full){
+     const actor=w.players[id]
+     if(slim){
+       if(actor.session&&actor.session!==p.session)actor.retired=[...(actor.retired||[]),actor.session].slice(-4)
+       actor.session=p.session;actor.seq=p.seq
+     }
      frame.member=!!visitor
      if(visitor){
        w.players[id].device=guest
@@ -90,17 +103,19 @@ export async function play(req,db,now=Date.now()){
      }
    }
    if(frame.full)return send(frame,409)
-   const stmts=[row?
-    db.prepare('UPDATE realms SET rev=rev+1,stamp=?,state=? WHERE room=? AND rev=?').bind(stamp,JSON.stringify(w),room,row.rev):
-    db.prepare('INSERT OR IGNORE INTO realms(room,rev,stamp,state) VALUES(?,1,?,?)').bind(room,stamp,JSON.stringify(w))]
+   const changes=[]
    for(const q of Object.values(w.players)){
      const record=JSON.stringify(q.profile)
-     if(before.get(q.id)===record)continue
-     stmts.push(db.prepare('INSERT OR REPLACE INTO heroes(room,owner,profile) SELECT ?,?,? WHERE EXISTS(SELECT 1 FROM realms WHERE room=? AND stamp=?)').bind(room,q.id,record,room,stamp))
+     const changed=before.get(q.id)!==record
+     if(changed||!q.revision)q.revision=stamp
+     if(changed)changes.push(db.prepare('INSERT OR REPLACE INTO heroes(room,owner,profile) SELECT ?,?,? WHERE EXISTS(SELECT 1 FROM realms WHERE room=? AND stamp=?)').bind(room,q.id,record,room,stamp))
    }
+   const stmts=[row?
+    db.prepare('UPDATE realms SET rev=rev+1,stamp=?,state=? WHERE room=? AND rev=?').bind(stamp,JSON.stringify(w),room,row.rev):
+    db.prepare('INSERT OR IGNORE INTO realms(room,rev,stamp,state) VALUES(?,1,?,?)').bind(room,stamp,JSON.stringify(w)),...changes]
    if(transfer)stmts.push(db.prepare('DELETE FROM heroes WHERE room=? AND owner=? AND EXISTS(SELECT 1 FROM realms WHERE room=? AND stamp=?)').bind(room,guest,room,stamp))
    const [updated]=await db.batch(stmts)
-   if(updated.meta.changes===1)return send(frame)
+   if(updated.meta.changes===1)return send(slim&&!p.leave?compact(frame,p.revision,w.players[id].revision):frame)
  }
  return send({retry:true},503)
 }

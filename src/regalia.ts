@@ -1,0 +1,242 @@
+import {Geo,abs,cos,sin,blend,tone,vec,type P} from './geo'
+
+const brass=0xc28d49,light=0xffdb94,night=0x14182b,leather=0x41232b
+export function palette(shade:number,cape:number,armor:number){
+ const base=[0x44475b,0x849fbb,0x4c446a][armor-7]
+ return {cape,cloth:blend(cape,night,.57),base,gold:armor===8?0xd4dce6:brass,trim:armor===8?0xc2ecff:light,
+   jewel:[0x60ffe8,0xff6587,0x62c5ff,0xd18aff,0x97ffbb,0xffa631][shade],
+   hair:[0xd1d4ea,0x692132,0xe0b476,0x37314c,0x593321,0xab5534][shade],tier:armor-7}
+}
+type Colors=ReturnType<typeof palette>
+function inlay(g:Geo,center:P,w:number,h:number,c:number){
+ const [x,y,z]=center
+ const points:P[]=[[x-w,y,z],[x,y+h,z],[x+w,y,z],[x,y-h,z]]
+ const mode=g.mode
+ for(let i=0;i<4;i++){
+   const a=points[i],b=points[(i+1)%4]
+   g.mode=12;g.rod(a,b,w*.17,w*.17,light,4)
+   g.mode=4;g.tri(a,b,[x,y,z+.42*w],tone(c,i>1?.42:.74),c,0xeaffff)
+ }
+ g.mode=mode
+}
+// Swept profiles preserve the cheekbone, jaw and brow silhouettes in profile.
+export function portrait(g:Geo,p:Colors){
+ const hair=p.hair,root=tone(hair,.42),tip=tone(hair,1.12)
+ const face=0xe6a681
+ const head:[number,number,number,number,number][]=[
+   [.008,.024,.044,.061,0xb27659],[.032,.068,.078,.032,0xd79578],
+   [.075,.096,.104,.012,face],[.125,.111,.117,.006,0xf6b997],
+   [.155,.11,.116,.002,0xd19980],[.19,.114,.122,0,0xf5c4a4],
+   [.233,.105,.114,-.004,face],[.269,.071,.084,-.014,face],
+   [.288,.015,.025,-.014,face]]
+ g.mode=14
+ let prev:P[]=[]
+ for(let i=0;i<head.length;i++){
+   const [y,rx,rz,z,c]=head[i]
+   const ring=g.ring(0,y,z,rx,rz,20)
+   if(i)g.join(prev,ring,head[i-1][4],c)
+   prev=ring
+ }
+ for(const d of [-1,1]){
+   const pt=(x:number,y:number,z:number)=>vec(x*d,y,z)
+   // Nose, lip line, tapered ears, upper and lower eyelids.
+   g.tri(pt(0,.15,.122),pt(.016,.095,.12),pt(0,.099,.146),face,0xd99574,0xffccad)
+   g.tri(pt(0,.099,.146),pt(.016,.095,.12),pt(0,.09,.122),0xa55c51)
+   g.tri(pt(0,.069,.123),pt(.029,.069,.114),pt(0,.076,.122),0x782d36,0xb05350,0xd16f70)
+   g.tri(pt(0,.067,.123),pt(.027,.069,.115),pt(0,.057,.118),0xd87773,0xab5652,0xf99e89)
+   g.tri(pt(.095,.157,0),pt(.236,.216,-.091),pt(.106,.068,-.025),face,0xf1ba8a,0xac644c)
+   g.tri(pt(.096,.135,.015),pt(.211,.195,-.074),pt(.114,.101,-.019),0x954438,0xcf8161,face)
+   g.mode=16
+   const left=pt(.017,.136,.122),outer=pt(.083,.15,.091)
+   g.quad(left,pt(.049,.151,.117),outer,pt(.047,.128,.116),0xfff1de)
+   g.ball(.048*d,.14,.118,.011,.011,.004,0x151526,8,4)
+   g.mode=17;g.ball(.048*d,.137,.123,.007,.007,.004,p.jewel,6,3)
+   g.ball(.044*d,.144,.126,.003,.003,.002,0xffffff,4,2)
+   g.mode=16
+   g.rod(left,pt(.049,.151,.121),.0025,.005,0x231522,5)
+   g.rod(pt(.049,.151,.121),pt(.094,.16,.089),.005,.0001,night,5)
+   g.mode=14
+   g.rod(pt(.019,.166,.122),pt(.07,.178,.105),.002,.005,0x442335,4)
+   g.rod(pt(.07,.178,.105),pt(.098,.166,.073),.005,.001,0x442335,4)
+   g.mode=12
+   g.rod(pt(.123,.107,-.01),pt(.13,.002,.006),.008,.005,p.trim)
+   inlay(g,pt(.13,-.004,.008),.014,.033,p.jewel)
+ }
+ // Ridged locks swept from a central part. Cross sections follow the head.
+ g.mode=15
+ function lock(path:P[],width:number,c:number){
+   let low:P[]=[]
+   for(let i=0;i<path.length;i++){
+     const [x,y,z]=path[i],w=width*(i===0?.36:i===path.length-1?.013:i===1?1:.72)
+     const high:P[]=[[x-w,y,z],[x,y,z+w*.64],[x+w,y,z],[x,y,z-w*.63]]
+     if(i)g.join(low,high,i===1?root:c,i===path.length-1?tip:c)
+     low=high
+   }
+ }
+ g.ball(0,.207,-.028,.137,.112,.14,hair,14,7)
+ // Overlapping back layers and a braided centre taper below the collar.
+ for(let i=-6;i<=6;i++){
+   const k=i/6,edge=abs(k),wave=.015*sin(i*3.4)
+   lock([[k*.048,.311,-.059],[k*.114,.231,-.158+.06*edge],
+    [k*.118,.113,-.188+.04*edge],[k*.108+wave,.016,-.206+.024*edge],
+    [k*.12+wave,-.135,-.288+edge*.014],[k*.13,-.31+.114*edge+wave,-.331]],.039,tone(hair,.66+.24*cos(i*2.9)))
+ }
+ for(let i=0;i<8;i++){
+   const side=i%2?1:-1,start=.109-i*.042
+   g.rod([side*.032,start,-.212-i*.017],[-side*.024,start-.077,-.243-i*.017],.022,.017,tone(hair,.83),6)
+ }
+ g.mode=12;g.tube(0,-.238,-.353,.024,.033,.039,p.gold,8)
+ g.mode=15
+ for(let d of [-1,1]){
+   for(let i=0;i<8;i++){
+     const z=.087-i*.028,u=sin(i*.46)
+     lock([[.009*d,.313,z*.51-.03],[d*(.102+i*.002),.279,z],[d*(.127+.022*u),.154,z-.02],[d*(.112+.03*u),.024,z-.083],[d*(.167+.013*u),-.101-i*.026,z-.157]],.038,tone(hair,.63+i*.063))
+   }
+   for(let j=0;j<4;j++){
+     const t=j/3
+     lock([[d*.013,.306,.04],[d*(.062+.038*t),.259,.111-t*.032],[d*(.109+.025*t),.162,.097-t*.019],[d*(.123+.018*t),.042,.118-t*.1],[d*(.149+.036*t),-.157+t*.095,.186-t*.19]],.027,tone(hair,.81+.08*j))
+   }
+   g.mode=12
+   g.rod([0,.187,.134],[.103*d,.225,.112],.012,.015,p.gold)
+   g.rod([.103*d,.225,.112],[.144*d,.221,.01],.015,.009,p.gold)
+   for(let i=0;i<3;i++){
+     const a=vec(d*(.064+.026*i),.213,.128-i*.029)
+     const b=vec(d*(.153+.046*i),.335-i*.023,.062-i*.067)
+     const c=vec(d*(.098+.019*i),.253,.101-i*.015)
+     g.tri(a,c,b,p.gold,p.trim,0xf9f4df);g.rod(a,b,.006,.001,p.trim,4)
+   }
+   g.mode=15
+ }
+ inlay(g,[0,.212,.142],.022,.043,p.jewel)
+ g.mode=0
+}
+export function cuirass(g:Geo,p:Colors){
+ const {gold,trim,base,cloth,tier}=p
+ g.mode=14;g.tube(0,.493,0,.098,.073,.189,0xae6751,12,.94,0,0xf4bc8e)
+ g.mode=13;g.tube(0,-.074,0,.18,.142,.175,cloth,12,.77)
+ g.mode=12
+ const torso=[[.055,.165,.118],[.177,.136,.103],[.312,.163,.136],[.39,.205,.157],[.467,.218,.14],[.522,.194,.113],[.57,.087,.089]]
+ let prev:P[]=[]
+ for(const [y,x,z] of torso){
+   const ring=g.ring(0,y,.009,x,z,16)
+   if(prev.length)g.join(prev,ring,tone(base,.63),base)
+   prev=ring
+ }
+ for(let d of [-1,1]){
+   const a=(x:number,y:number,z:number)=>vec(d*x,y,z)
+   for(let j=0;j<4;j++){
+     const y=.141+j*.058,w=.146+j*.015,z=.137+j*.014
+     const u=a(0,y,z),v=a(w,y+.077,.045),h=a(w*.94,y+.133,.041),c=a(0,y+.078,z+.012)
+     g.quad(u,v,h,c,tone(base,.59),tone(base,1.32));g.rod(u,v,.009,.005,j===3?trim:gold,5)
+   }
+   // Overlapping breastplate with ridged seams and a winged collar.
+   for(let i=0;i<4;i++){
+     const u=a(0,.295+i*.038,.17+.011*sin(i)),v=a(.228-i*.011,.422+i*.035,.085)
+     const peak=a(.122,.37+i*.032,.169-i*.006)
+     g.tri(u,peak,a(0,.371+i*.036,.178),base,tone(base,1.46),base)
+     g.tri(peak,v,a(.125,.443+i*.028,.147),base,gold,base)
+     g.rod(u,peak,.008,.009,gold,5);g.rod(peak,v,.009,.002,trim,4)
+   }
+   // Split tassets leave the greaves visible during the stride.
+   for(let i=0;i<3;i++){
+     const o=.083*i,y=.055-i*.085,w=.177+.026*i
+     const top=a(.027,y,.128),outer=a(w,y,.064),tip=a(w-.051,y-.185-.03*tier,.176+o*.26)
+     g.quad(top,outer,a(w+.033,y-.122,.052),tip,base,tone(base,.68))
+     g.rod(tip,a(w+.033,y-.122,.052),.007,.009,gold,4)
+     g.rod(top,tip,.004,.009,trim,4)
+   }
+ }
+ g.mode=13;g.tube(0,.021,0,.202,.171,.09,leather,12,.76)
+ g.mode=12
+ for(const y of [.023,.105])g.tube(0,y,0,.207-(y-.02)*.32,.204-(y-.02)*.32,.013,gold,12,.8)
+ inlay(g,[0,.068,.168],.048,.057,p.jewel)
+ g.tube(0,.5,0,.143,.133,.079,night,12,.87)
+ g.tube(0,.568,0,.134,.138,.016,gold,12,.86)
+ inlay(g,[0,.467,.19],.04,.071,p.jewel)
+ g.mode=0
+}
+export function pauldron(g:Geo,d:number,p:Colors){
+ const a=(u:number,y:number,z:number)=>vec(d*u,y,z)
+ const {base,gold,trim,tier}=p
+ g.mode=13;g.tube(0,-.321,0,.063,.083,.32,p.cloth,10)
+ g.mode=12
+ for(let j=0;j<3;j++){
+   const y=-.213+j*.057,w=.091+j*.013
+   g.tube(0,y,0,w,w+.013,.067,tone(base,.7+j*.13),10,1.08)
+   g.tube(0,y,0,w+.006,w+.011,.014,gold,10,1.08)
+ }
+ g.ball(.023*d,.018,0,.15,.112,.159,base,12,5,0,tone(base,1.28))
+ for(const f of [-1,1]){
+   for(let j=0;j<3+tier;j++){
+     const u=j/(2+tier),x=.055+.08*u
+     const left=a(-.076+.037*j,.039,.127*f),bottom=a(.091,-.084+.025*j,.144*f)
+     const tip=a(.184+.025*tier+.076*u,.044+.146*u+.063*tier,f*(.136-.1*u)),ridge=a(x,.067+.056*u,.17*f)
+     g.quad(left,bottom,tip,ridge,base,tone(base,1.1))
+     g.tri(ridge,tip,a(x,.08+.08*u,0),tone(base,1.56),base,gold)
+     g.rod(left,ridge,.009,.007,gold,4);g.rod(ridge,tip,.007,.002,trim,4)
+     g.rod(tip,bottom,.004,.009,gold,4)
+   }
+ }
+ g.ball(d*.043,.061,.142,.036,.042,.022,gold,7,4)
+ inlay(g,a(.045,.064,.162),.023,.033,p.jewel)
+ g.mode=0
+}
+export function gauntlet(g:Geo,d:number,p:Colors){
+ g.mode=13;g.ball(0,0,0,.075,.075,.072,night)
+ g.tube(0,-.269,0,.047,.069,.251,leather,8)
+ g.mode=12
+ g.tube(0,-.234,0,.058,.094,.185,p.base,9)
+ for(let i=0;i<4;i++){
+   const w=.063+i*.011
+   g.tube(0,-.233+i*.053,0,w,w+.003,.014,i===1?p.trim:p.gold,8)
+ }
+ g.rod([0,-.211,.045],[d*.081,.034,.107],.047,.001,p.gold,5)
+ g.mode=13;g.ball(0,-.293,.015,.057,.071,.071,night,7,5)
+ g.mode=12
+ for(let i=0;i<4;i++)g.rod([d*.046,-.258-i*.022,.015],[d*.013,-.27-i*.022,.082],.016,.013,p.base,5)
+ g.mode=0
+}
+export function greave(g:Geo,d:number,p:Colors){
+ g.mode=13;g.tube(0,-.432,0,.055,.091,.414,leather,9,1.18)
+ g.ball(0,-.441,.061,.081,.078,.169,night,10,5)
+ g.tube(0,-.506,.05,.083,.086,.038,0x18131d,12,2.1)
+ g.tube(0,-.47,.051,.086,.077,.032,leather,12,2.1)
+ g.mode=12
+ g.tube(0,-.395,0,.068,.101,.324,p.base,10,1.1)
+ g.ball(0,-.014,.071,.087,.126,.079,p.base,9,5,0,p.gold)
+ g.rod([0,-.383,.077],[0,-.112,.113],.012,.024,p.gold,5)
+ for(let y of [-.357,-.302,-.146])g.tube(0,y,0,.083+(y+.357)*.136,.081+(y+.357)*.136,.017,p.gold,9,1.08)
+ for(let j=0;j<3;j++)g.ball(0,-.411-.015*j,.084+.046*j,.08-.008*j,.042,.063,j===2?p.gold:p.base,8,4)
+ g.rod([d*.062,-.36,0],[d*.091,-.409,.158],.022,.008,p.gold)
+ inlay(g,[0,-.021,.151],.036,.06,p.jewel)
+ g.mode=0
+}
+// A split mantle with seams and a feathered sun motif. Shader mode 13 adds
+// a vertical wind gradient, so the collar stays fixed while the hem ripples.
+export function mantle(g:Geo,p:Colors){
+ const cloth=(a:number,t:number,offset=0):P=>[a*(.177+.136*t),.523-1.177*t+.199*abs(a)**2*t-.07*abs(a)*t,-.21-.177*t-.004*cos(4*3.14159*a)+a*a*.016-offset]
+ g.mode=13
+ for(let i=0;i<24;i++){
+   const a=i/12-1,b=(i+1)/12-1
+   for(const [u,v,c] of [[0,.087,p.cloth],[.087,.102,p.gold],[.102,.821,i===0||i===23?p.gold:p.cape],[.821,.841,p.trim],[.841,.962,p.cloth],[.962,.99,p.gold],[.99,1,night]]){
+     g.quad(cloth(a,v),cloth(b,v),cloth(b,u),cloth(a,u),tone(c,.65),tone(c,.97))
+   }
+ }
+ for(const d of [-1,1]){
+   const pt=(x:number,y:number)=>cloth(x*d,y,.024)
+   for(let i=0;i<7;i++){
+     const u=i*.045
+     g.tri(pt(.037+u,.317+u*.36),pt(.094+u,.35+u*.51),pt(.54+u,.219+u*.91),p.gold,p.trim,0xfff8d5)
+     g.tri(pt(.07+u,.401+u*.61),pt(.11+u,.452+u*.62),pt(.48+u,.367+u*.98),p.gold,p.trim,p.gold)
+   }
+   for(let i=0;i<5;i++){
+     const a=i*.2,b=a+.2
+     for(const j of [0,1]){
+       const f=(t:number)=>j?.376+.309*t:.376-.196*t
+       g.quad(pt((1-a)*.38,f(a)),pt((1-b)*.38,f(b)),pt((1-b)*.38,f(b)+.02),pt((1-a)*.38,f(a)+.02),p.gold,p.trim)
+     }
+   }
+   g.tri(pt(0,.24),pt(.146,.402),pt(0,.601),p.trim,p.jewel,p.gold)
+ }
+ g.mode=0
+}

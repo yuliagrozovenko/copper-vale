@@ -12,7 +12,12 @@ export function weapon(s:Scene,mat:ShaderMaterial,index:number){
  const gold=0xffbc48,iron=0x304269,wood=0x723824,gem=it.color
  if(kind==='bow'){
    for(let d of [-1,1]){
+     g.mode=12
      g.rod([0,0,0],[0,d*.31,.11],.042,.05,wood)
+     for(let j=0;j<4;j++){
+       const y=d*(.196+j*.098)
+       g.rod([0,y,.09],[0,y+d*.197,.159-j*.027],.04,.002,j%2?gold:iron,5)
+     }
      g.rod([0,d*.31,.11],[0,d*.72,-.13],.059,.024,gold)
      g.rod([0,d*.72,-.13],[0,d*.81,-.085],.037,.005,gem)
      g.rod([0,d*.72,-.13],[0,0,-.27],.007,.007,0xffebb2,3)
@@ -20,6 +25,11 @@ export function weapon(s:Scene,mat:ShaderMaterial,index:number){
    }
    g.rod([0,-.12,0],[0,.12,0],.041,.041,iron)
  }else if(kind==='staff'){
+   g.mode=12
+   for(let j=0;j<12;j++){
+     const a=j*tau/12
+     g.rod([.215*cos(a),1.19+.215*sin(a),0],[.215*cos(a+tau/12),1.19+.215*sin(a+tau/12),0],.012,.012,gold,5)
+   }
    g.rod([0,-.89,0],[0,1.04,0],.034,.053,wood,7)
    for(let y of [-.89,.57,.84])g.tube(0,y,0,.063,.065,.09,gold,8)
    for(let d of [-1,1]){
@@ -29,7 +39,7 @@ export function weapon(s:Scene,mat:ShaderMaterial,index:number){
    g.mode=4;g.tube(0,.99,0,0,.105,.206,gem,6)
    g.tube(0,1.19,0,.105,0,.22,gem,6,1,0,0xffefff)
  }else if(kind==='axe'){
-   g.rod([0,-.33,0],[0,.96,0],.04,.052,wood)
+   g.mode=12;g.rod([0,-.33,0],[0,.96,0],.04,.052,wood)
    for(let y of [-.32,.56,.84])g.tube(0,y,0,.066,.073,.1,gold,7)
    for(let d of [-1,1]){
      g.quad([0,.64,0],[.28*d,.42,0],[.30*d,1.01,0],[0,.86,0],iron)
@@ -38,16 +48,29 @@ export function weapon(s:Scene,mat:ShaderMaterial,index:number){
    }
    g.ball(0,.76,0,.09,.13,.09,gem,6,4)
  }else{
+   g.mode=12
    g.rod([0,-.31,0],[0,.1,0],.041,.04,wood)
+   g.tube(0,-.433,0,.002,.058,.121,gold,6)
+   for(let j=0;j<8;j++)g.tube(0,-.285+j*.041,0,.043,.044,.014,iron,7)
    for(let y of [-.31,-.23,-.145,.048])g.tube(0,y,0,.048,.048,.03,gold)
    for(let d of [-1,1]){
+    g.mode=12
     g.rod([0,.107,0],[d*.231,.165,0],.06,.026,gold)
+    for(const f of [-1,1]){
+      g.tri([0,.121,.046*f],[d*.161,.233,.03*f],[d*.223,.322,0],iron,gold,0xffdfa1)
+      g.rod([0,.115,.056*f],[d*.223,.322,.016*f],.022,.001,gold,4)
+      g.rod([d*.065,.127,.046*f],[d*.059,.45,.019*f],.021,.001,gold,4)
+      g.rod([d*.023,.226,.044*f],[0,1.119,.018*f],.009,.001,iron,4)
+      g.mode=4
+      for(let j=0;j<4;j++)g.rod([0,.292+j*.13,.047*f],[d*.025,.329+j*.13,.04*f],.009,.002,gem,3)
+      g.mode=12
+    }
     g.quad([0,.13,.042],[d*.089,.13,0],[d*.061,1.074,0],[0,1.28,0],d>0?0xd4e7fd:0x96a6cf)
     g.quad([0,.13,-.042],[d*.089,.13,0],[d*.061,1.074,0],[0,1.28,0],d>0?0xbcddff:0x7682a0)
     g.mode=4;g.rod([d*.089,.13,0],[d*.061,1.07,0],.014,.01,gem,4)
     g.rod([d*.061,1.07,0],[0,1.28,0],.01,.003,gem,4);g.mode=0
    }
-   g.ball(0,.133,0,.081,.099,.071,gem,7,4)
+   g.mode=4;g.ball(0,.133,0,.069,.083,.069,gem,7,4)
  }
  const result=g.make(it.name,s,mat)
  if(kind==='dagger')result.scaling.set(.88,.52,.86)

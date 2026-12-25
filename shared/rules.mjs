@@ -102,6 +102,7 @@ export const monsterSkill=['Удар','Огненный круг','Раскол'
 export const stock=['Руда','Зелье',...items.slice(14).map(q=>q.name)]
 export const prices=[9,8,36,64,95,125,155,185]
 export function upgrade(p){
+ p.stats.deaths??=0;p.stats.pvp??=0
  p.moonDust??=0;p.rune??=-1;p.runes??=[0,0,0];p.stats.moon??=0;p.stats.eclipse??=0
  p.path??=0;p.story??=0;p.accepted??=false;p.count??=0;p.ranks??=[0,0,0,0];p.loot??={}
  for(let k of [4,5,6])p.stats['f'+k]??=0
@@ -131,3 +132,19 @@ foes.push(
  {name:'Лунная печать',level:1,hp:74,hit:0,range:0,delay:0,xp:0,coins:0}
 )
 monsterSkill.push('Лунный удар','Печать')
+
+// An intentional player target works everywhere. A party or an active duel
+// takes precedence over open combat. Timers use the realm clock.
+export const shrines=[
+ {name:'Южный луг',x:0,z:-16},
+ {name:'Ровена',x:36,z:-19},
+ {name:'Западный тракт',x:-25,z:-19},
+ {name:'Северный берег',x:0,z:13.6}
+]
+export const nearestShrine=(x,z)=>shrines.reduce((i,q,k)=>
+ Math.hypot(q.x-x,q.z-z)<Math.hypot(shrines[i].x-x,shrines[i].z-z)?k:i,0)
+export const allied=(a,b)=>!!a.group&&a.group===b.group
+export const pvpLock=7000
+export const grace=8000
+export const respawnDelay=10000
+export const standDelay=2200

@@ -14,6 +14,13 @@ void main(){
  mode=color.a;
  if(mode==3.) a.x+=.048*sin(2.1*time+a.x*.9+a.z*1.6)*sin(a.y*4.);
  if(mode==10.) a.y+=.061*sin(time*10.+a.x*13.+a.y*6.);
+ if(mode==13.)a.z+=.042*max(.0,.32-a.y)*sin(time*2.89+a.x*6.+a.y*4.);
+ if(mode>=16.){
+   float blink=1.-smoothstep(.021,.11,abs(mod(time+1.24+abs(world[3].x)*.41,4.27)-2.13));
+   a.y=mix(a.y,.133+.045*abs(a.x),blink);
+   mode=mode==17.?4.:14.;
+ }
+ if(mode==15.)a.x+=.015*(1.-smoothstep(-.16,.19,a.y))*sin(time*2.58+a.z*6.);
  if(mode==11.) a.x+=.083*sin(time*1.63+a.x*.76+a.z*.61)*smoothstep(2.,11.,a.y);
  if(mode==6.) a.z+=.044*sin(time*3.+a.x*2.)+.057*cos(time*2.7+a.y*1.13);
  p=(world*vec4(a,1.)).xyz;
@@ -123,6 +130,28 @@ void main(){
     col=base*(.85+.22*lit)+vec3(.38,.47,.6)*rim+vec3(1.,.77,.35)*pow(max(dot(reflect(ray,n),sun),0.),14.);
  }else if(mode>6.5&&mode<7.5){
     col=base;
+ }else if(mode>11.5){
+    vec3 fill=normalize(vec3(.32,.68,.79));
+    float bounce=max(dot(n,fill),0.);
+    float key=clamp(.65*lit+.35*bounce,.0,1.);
+    if(mode<12.5){
+      vec3 refl=reflect(ray,n);
+      float polish=pow(max(0.,dot(refl,sun)),32.);
+      float stripe=pow(max(0.,1.-abs(refl.y-.38)),10.);
+      float patina=noise(p.xz*36.+p.y*9.);
+      vec3 warm=vec3(1.,.86,.64),cool=vec3(.57,.74,1.);
+      col=base*(.4+key*.69+.12*patina)+mix(cool,warm,step(.03,base.r-base.b))*(.44*stripe+.79*polish+.28*rim);
+      col+=base*max(0.,refl.y)*.21;
+    }else if(mode<13.5){
+      float stitch=noise(vec2(p.x*125.+p.z*180.,p.y*300.));
+      col=base*(.57+key*.7+.125*stitch)+.1*rim;
+    }else if(mode<14.5){
+      col=base*(.83+.32*key)+vec3(.19,.084,.063)*rim;
+    }else{
+      float strand=noise(vec2((p.x+p.z)*211.,p.y*9.));
+      col=base*(.61+key*.47+.19*strand)+vec3(.27,.29,.34)*pow(max(0.,1.-abs(n.y-.28)),5.)+.16*rim;
+    }
+    col*=mix(vec3(1.),vec3(.73,.82,1.),moon);
  }else if(mode>10.5){
     float leaf=noise(p.xz*5.+p.y*4.)+.42*noise(p.xy*15.+p.z*6.);
     if(leaf<.416)discard;
@@ -149,7 +178,7 @@ void main(){
    if(h>=-.055&&h<1.6)col*=1.-vec3(.39,.31,.15)*(1.-sh*.68)*(1.-smoothstep(shadowWidth-.06,shadowWidth+.13,d));
  }
  float luma=dot(col,vec3(.27,.60,.13));
- if(mode<3.5||mode>5.5&&mode<9.5||mode>10.5){
+ if(mode<3.5||mode>5.5&&mode<9.5||mode>10.5&&mode<11.5){
     col=mix(vec3(luma),col,.72);
     col=mix(col,col*vec3(.50,.75,.9)+vec3(.008,.025,.048),woods);
     col=mix(col,col*vec3(.77,.51,.63),tomb);

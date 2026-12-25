@@ -1,3 +1,4 @@
+import {expand} from '../shared/wire.mjs'
 import {placeCrystals} from './relics'
 import {Engine} from '@babylonjs/core/Engines/engine'
 import {Scene} from '@babylonjs/core/scene'
@@ -10,7 +11,7 @@ import {capes,hero} from './hero'
 import {creature,effects,type MobState} from './actors'
 import {nearby} from './land'
 import {sound} from './sound'
-import {onMoon,foes,tasks,npcs,classes,items,jobs,jobNPC,regionAt,monsterSkill,tier,rarity} from '../shared/rules.mjs'
+import {onMoon,allied,foes,tasks,npcs,classes,items,jobs,jobNPC,regionAt,monsterSkill,tier,rarity} from '../shared/rules.mjs'
 import {$,names,nick,note,reward,gameUI,move,nextWeapon,type Packet,type Snapshot,type Cmd,type BattleEvent} from './interface'
 const view=$<HTMLCanvasElement>('view'),panel=$<HTMLDialogElement>('panel')
 const mobile=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0
@@ -44,7 +45,9 @@ async function acquireProfile(){
 const count=(num:number)=>num+' '+(num===1?'игрок':num<5?'игрока':'игроков')+' в мире'
 function norm(a:number){return atan2(sin(a),cos(a))}
 async function start(){
- const key=await acquireProfile()
+ const key=await acquireProfile(),session=hex().slice(0,12)
+ let retired=false,seq=0,latency=0,previousReply=0,inspection=false
+ const latestInput={x:0,z:-16}
  const music=sound()
  n=parseInt(key.slice(0,4),16)%names.length
  const engine=new Engine(view,true,{stencil:false,adaptToDeviceRatio:false,preserveDrawingBuffer:false,powerPreference:'high-performance'})
@@ -66,25 +69,79 @@ async function start(){
  const {mat,update}=world(s)
  let player=hero(s,mat,c)
  const relics=placeCrystals(s,mat)
- type Guest={model:ReturnType<typeof hero>,p:Packet,goal:Packet,tag:HTMLElement,last:number}
+ type Guest={model:ReturnType<typeof hero>,p:Packet,goal:Packet,tag:HTMLElement,last:number,dx:number,dz:number}
  const guests=new Map<string,Guest>()
  const fx=effects(s,mat)
  const enemies=new Map<string,{model:ReturnType<typeof creature>,q:MobState,tag:HTMLElement}>()
  let connected=false,joined=false,requesting=false,lastNet=-10000,failures=0,after=0
  let state:Snapshot|undefined,offset=0,selected='',held=false,repeatAt=0,lockUntil=0,shake=0
- let openedAt=0
+ let openedAt=0,pvp='',pending:{skill:string,until:number}|undefined
+ let smoothX=0,smoothZ=0
+ function clearAim(){
+   pvp=selected='';held=false;pending=undefined;discardCombat(true)
+   $('aim').hidden=true
+ }
+ function lockPlayer(id:string){
+   if(!state||!state.hp||state.duel)return
+   const other=guests.get(id)?.goal
+   if(!other||!other.hp||other.duel||allied(state,other)){
+     note('Выберите живого героя вне группы и дуэли');return
+   }
+   clearAim();pvp=id;selected=id
+   const pos=position(id)
+   if(pos){angle=atan2(pos.x-x,pos.z-z);pitch=max(.13,pitch)}
+   updateAim()
+ }
+ function nearPlayers(){
+   return state?state.others.filter(o=>o.hp&&!o.duel&&!allied(state!,o)&&o.age<4300&&hypot(o.x-x,o.z-z)<26)
+    .sort((a,b)=>hypot(a.x-x,a.z-z)-hypot(b.x-x,b.z-z)):[]
+ }
+ function cyclePlayer(){
+   const list=nearPlayers()
+   if(!list.length){clearAim();note('Нет соперников в радиусе 26 м');return}
+   const recent=state?.attacker
+   const first=!pvp&&recent&&list.find(q=>q.id===recent)
+   lockPlayer((first||list[(list.findIndex(o=>o.id===pvp)+1)%list.length]).id)
+ }
+ function updateAim(){
+   const f=state
+   if(!f)return
+   const other=guests.get(pvp)?.goal
+   if(pvp&&(!other||!f.hp||!other.hp||f.duel||other.duel||allied(f,other)||other.age>4500||hypot(other.x-x,other.z-z)>30))clearAim()
+   const available=!!f.hp&&!f.duel&&nearPlayers().length>0
+   $('aimPlayer').hidden=!available
+   $('aimPlayer').classList.toggle('hostile',f.hostile>f.now)
+   $('aim').hidden=!pvp
+   if(!pvp||!other)return
+   const d=hypot(other.x-x,other.z-z)
+   $('aimName').textContent=nick(other.n,other.id)+' · '+classes[other.path].name+' '+other.lv
+   $('aimLife').style.width=100*other.hp/other.max+'%'
+   $('aimRange').textContent=other.shelter>f.now?'Защита · '+Math.ceil((other.shelter-f.now)/1000)+' с':other.hp+' / '+other.max+' HP　'+d.toFixed(1)+' м'
+ }
+ $('aimPlayer').onclick=cyclePlayer
+ $('clearAim').onclick=clearAim
+ $('friends').addEventListener('click',e=>{
+   const id=(e.target as Element).closest('button')?.dataset.target
+   if(id){panel.close();lockPlayer(id)}
+ })
  const ui=gameUI(enqueue,openPanel)
  const locals=npcs.map(npc=>{
    const model=hero(s,mat,npc.color,npc.wp,8)
    const tag=addTag();tag.hidden=true
    return {model,tag,npc}
  })
- const queue:Cmd[]=[]
+ const queue:{cmd:Cmd,expires:number}[]=[]
+ function discardCombat(pvpOnly=false){
+   for(let i=queue.length-1;i>=0;i--){
+     if(queue[i].expires!==Infinity&&(!pvpOnly||queue[i].cmd.type.startsWith('pvp')))queue.splice(i,1)
+   }
+ }
  const clock=()=>performance.now()+offset
  function enqueue(type:string,arg:string|number=0){
    if(!connected){note('Подключаемся к миру…');return}
-   if(queue.length>=4||queue.some(q=>q.type===type))return
-   queue.push({type,arg,nonce:hex().slice(0,12)})
+   if(queue.length>=4||queue.some(q=>q.cmd.type===type))return
+   const expires=/attack|special|cast|parry/i.test(type)?performance.now()+850:Infinity
+   queue.push({cmd:{type,arg,nonce:hex().slice(0,12)},expires})
    if(!requesting)void send()
  }
  function addTag(){const tag=document.createElement('span');tag.className='tag';$('labels').appendChild(tag);return tag}
@@ -112,6 +169,7 @@ async function start(){
    const dist=from?hypot(x-from.x,z-from.z):99
    const vol=local||mine?.73:max(0,.52-dist/27)
    if(e.type==='arrive'&&local){
+     clearAim()
      angle=heading=atan2(70-state!.x,-19-state!.z);pitch=.19;velX=velZ=v=jump=vy=0
      selected='';reset();panel.close()
      music.play(10);reward('Лунный разлом · Аэлис')
@@ -177,15 +235,28 @@ async function start(){
      note('Дуэль принята! Приготовьтесь');panel.close();selected=state!.duel
    }else if(e.type==='end'&&(local||mine)){
      selected='';held=false;note(!e.winner?'Дуэль завершена':e.winner===id?'Победа в дуэли!':'Поражение в дуэли')
-   }else if(e.type==='revive'&&mine){home()}
+   }else if(e.type==='ko'){
+     if(mine){clearAim();shake=.2}
+     if(local&&e.pvp){clearAim();reward('Победа в открытом бою')}
+   }else if(e.type==='revive'&&to){
+     fx.heal(to);fx.wave(to,2.4)
+     if(mine){clearAim();angle=heading=v=jump=vy=velX=velZ=0;pitch=.12}
+   }
  }
  function processFrame(data:Snapshot){
    const old=state
-   offset=data.now-performance.now()
+   const received=performance.now()
+   const estimate=data.now-received+min(125,latency*.35)
+   offset=!old||abs(estimate-offset)>450?estimate:offset*.82+estimate*.18
+   previousReply=received
    state=data
    if(data.correct){
-     x=data.x;z=data.z;velX=velZ=0
-     if(!data.hp||data.dead)jump=vy=0
+     const dx=data.x-latestInput.x,dz=data.z-latestInput.z
+     if(old&&old.anchor===data.anchor&&data.hp&&hypot(dx,dz)<1.6){
+       smoothX+=dx;smoothZ+=dz
+     }else{
+       x=data.x;z=data.z;velX=velZ=smoothX=smoothZ=jump=vy=0
+     }
    }
    if(old&&old.x>52&&data.correct&&data.x===0&&data.z===-16)home()
    if(data.member)n=data.portrait
@@ -197,20 +268,33 @@ async function start(){
    }
    if(!old||old.profile.weapon!==data.profile.weapon||old.profile.armor!==data.profile.armor)changeCape()
    player.down(!data.hp)
-   if(!data.hp)reset()
+   if(!data.hp){clearAim();reset()}
+   if(inspection&&(!data.hp||data.duel||old&&data.hp<old.hp))inspect(false)
+   if(data.dead&&!old?.dead){pitch=.58;angle=heading+1.12;panel.close()}
+   if(old&&data.hostile>data.now&&old.hostile<=old.now){
+     const opp=data.others.find(q=>q.id===data.attacker)
+     if(opp)note(nick(opp.n,opp.id)+' атакует · выберите цель прицелом')
+     if(panel.open)panel.close()
+   }
    for(let id of guests.keys())if(!data.others.some(p=>p.id===id))remove(id)
    for(let p of data.others){
      let obj=guests.get(p.id)
      if(!obj){
-      obj={model:hero(s,mat,p.c,p.weapon,p.armor),tag:addTag(),p:{...p},goal:p,last:t}
+      obj={model:hero(s,mat,p.c,p.weapon,p.armor),tag:addTag(),p:{...p},goal:p,last:t,dx:0,dz:0}
       guests.set(p.id,obj)
       if(connected)reward(names[p.n]+' в долине')
      }
      if(obj.goal.c!==p.c||obj.goal.weapon!==p.weapon||obj.goal.armor!==p.armor){
        obj.model.dispose();obj.model=hero(s,mat,p.c,p.weapon,p.armor)
      }
-     obj.goal=p;obj.last=t;obj.model.down(!p.hp)
-     label(obj.tag,nick(p.n,p.id)+' · '+p.lv,p.hp,p.max,p.id===data.duel?'enemy selected':'friend')
+     const gap=t-obj.last,dx=p.x-obj.goal.x,dz=p.z-obj.goal.z
+     if(dx||dz||!p.v||p.age>320){
+       const scale=gap>.012&&gap<.65&&p.v&&p.hp&&hypot(dx,dz)<5?min(1/gap,7.3/max(.001,hypot(dx,dz))):0
+       obj.dx=dx*scale;obj.dz=dz*scale;obj.last=t
+     }
+     obj.goal=p;obj.model.down(!p.hp)
+     label(obj.tag,(p.shelter>data.now?'◇ ':'')+nick(p.n,p.id)+' · '+p.lv,p.hp,p.max,
+       !p.hp?'fallen':p.id===data.duel||p.id===pvp?'enemy selected':allied(data,p)?'friend':data.attacker===p.id?'enemy warning':'wanderer')
    }
    // Keep the three event models for reuse, including their brief defeat animation.
    if(!data.moon.actors.length){
@@ -229,81 +313,145 @@ async function start(){
    if(data.message)note(data.message)
    for(let e of data.events)if(e.num>after&&data.now-e.t<2600&&(old||data.now===e.t))event(e)
    after=data.ordinal
-   ui.update(data,n)
+   updateAim();ui.update(data,n)
    connected=true;failures=0
    $('online').textContent=count(guests.size+1)
  }
  async function send(){
-  if(requesting||document.hidden)return
+  if(requesting||retired||document.hidden)return
   requesting=true
-  let ab=new AbortController(),timeout=window.setTimeout(()=>ab.abort(),5400)
-  const cmd=queue[0]
+  const ab=new AbortController(),timeout=window.setTimeout(()=>ab.abort(),4100),began=performance.now()
+  while(queue[0]?.expires<=began)queue.shift()
+  const cmd=queue[0]?.cmd
   try{
-    const body=JSON.stringify({room,key,x,z,a:heading,j:jump,v,c,n,after,cmd},(_,val)=>typeof val==='number'?Math.round(val*1000)/1000:val)
+    latestInput.x=x;latestInput.z=z
+    const body=JSON.stringify({wire:5,session,seq:++seq,anchor:state?.anchor,revision:state?.revision,room,key,x,z,a:heading,j:jump,v,c,n,after,cmd})
     const response=await fetch('/play',{method:'POST',headers:{'content-type':'application/json'},cache:'no-store',body,signal:ab.signal})
     if(!response.ok){
-      if(response.status===409){const status=await response.json();note(status.busy?'Герой уже в игре. Закройте другую вкладку и подождите 12 секунд.':'Мир заполнен')}
-      if(response.status===400&&cmd)queue.shift()
+      if(response.status===409){const status=await response.json()
+        if(status.retired){
+          retired=true;connected=false;reset();clearAim();panel.close()
+          $('online').textContent='Игра в другой вкладке'
+          note('Герой открыт в другой вкладке. Для возврата обновите страницу.')
+          return
+        }
+        if(status.retry||status.stale){lastNet=0;return}
+        note(status.busy?'Герой уже в игре. Закройте другую вкладку и подождите 12 секунд.':'Мир заполнен')}
+      if(response.status===400&&cmd&&queue[0]?.cmd===cmd)queue.shift()
       throw Error('server')
     }
-    const data:Snapshot=await response.json()
+    const data:Snapshot=expand(await response.json(),state)
+    const rtt=performance.now()-began
+    latency=latency?.75*latency+.25*rtt:rtt
+    $('ping').textContent='Ответ сервера · '+Math.round(latency)+' мс'
     if(!data.id||!Array.isArray(data.others))throw Error('format')
-    if(cmd)queue.shift()
+    if(cmd&&queue[0]?.cmd===cmd)queue.shift()
     processFrame(data)
   }catch(err){
     failures++
-    connected=false;$('online').textContent='Нет связи'
+    connected=!!state&&performance.now()-previousReply<3500
+    $('online').textContent=connected?'Повтор…':'Нет связи'
+    if(!connected)reset()
     if(failures===1)console.warn('Синхронизация',err)
-    if(failures>3)for(let id of guests.keys())remove(id)
+    if(performance.now()-previousReply>4500){
+      clearAim()
+      // Keep the original nonce for durable commands. Never replay a stale attack.
+      discardCombat()
+    }
   }finally{clearTimeout(timeout);requesting=false;lastNet=performance.now();$('status').classList.toggle('live',connected)}
  }
- addEventListener('pagehide',()=>{navigator.sendBeacon('/play',new Blob([JSON.stringify({key,room,leave:true})],{type:'application/json'}))})
+ addEventListener('online',()=>{lastNet=-10000;void send()})
+ addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
+ addEventListener('pagehide',()=>{navigator.sendBeacon('/play',new Blob([JSON.stringify({key,room,leave:true,wire:5,session,seq:++seq})],{type:'application/json'}))})
  function canTarget(q?:MobState){
    return !!q&&!!q.hp&&!q.shield&&(q.kind>=7)===onMoon(x,z)
  }
  function living(){
    return Array.from(enemies.values()).filter(o=>canTarget(o.q)).sort((a,b)=>hypot(a.q.x-x,a.q.z-z)-hypot(b.q.x-x,b.q.z-z))
  }
+ function buffer(skill:string){
+   if(!state||!state.hp||panel.open||inspection)return false
+   const now=clock(),cd=max(state.cd.attack,state.cd[skill]||0)-now
+   if(cd<=0){pending=undefined;return true}
+   if(cd<850){pending={skill,until:now+1050};$(skill).classList.add('buffered')}
+   else note('Восстановление · '+Math.ceil(cd/1000)+' с')
+   return false
+ }
  function fight(special=false,auto=false){
-   if(panel.open)return
+   if(panel.open||inspection)return
    if(!state||!connected){if(!auto)note('Подключаемся к миру…');return}
-   if(!state.hp||state.cd.attack>clock()||(special&&state.cd.special>clock()))return
-   const id=state.duel||(canTarget(enemies.get(selected)?.q)?selected:living()[0]?.q.id)
+   if(!state.hp||(special?!buffer('special'):!!pending||state.cd.attack>clock()))return
+   const id=state.duel||pvp||(canTarget(enemies.get(selected)?.q)?selected:living()[0]?.q.id)
    const pos=position(id)
    if(!pos||!id){if(!auto)note('Поблизости нет противников');return}
    const mv=move(state.profile.weapon)
    const reach=special&&mv.range<4?mv.radius:mv.range
    if(hypot(pos.x-x,pos.z-z)>reach+.37){
-     if(!state.duel&&id!==living()[0]?.q.id){selected=living()[0]?.q.id||'';fight(special,auto);return}
+     if(!pvp&&!state.duel&&id!==living()[0]?.q.id){selected=living()[0]?.q.id||'';fight(special,auto);return}
      if(!auto)note('Подойдите ближе или смените оружие')
      selected=id;return
    }
    selected=id
    heading=atan2(pos.x-x,pos.z-z);lockUntil=t+.23
-   enqueue(special?'special':'attack',id)
+   enqueue(pvp?(special?'pvpSpecial':'pvpAttack'):special?'special':'attack',id)
  }
  function cast(){
    if(!state||!connected||!state.hp||panel.open)return
+   if(!buffer('cast'))return
    if(state.mana<30){note('Нужно 30 маны');return}
-   const id=state.duel||(canTarget(enemies.get(selected)?.q)?selected:living()[0]?.q.id)||''
+   const id=state.duel||pvp||(canTarget(enemies.get(selected)?.q)?selected:living()[0]?.q.id)||''
    if(state.profile.path>0)selected=id
-   enqueue('cast',id)
+   enqueue(pvp?'pvpCast':'cast',id)
  }
- $('cast').onclick=cast
+ // A tap casts on release. Holding reveals the effect without spending mana.
+ let tipTimer=0,tipId=''
+ const tip=$('skillTip')
+ function closeTip(){
+   clearTimeout(tipTimer);tip.hidden=true;tipId=''
+ }
+ function skillButton(id:string,perform:()=>void){
+   const el=$(id)
+   let skipClick=false
+   el.oncontextmenu=e=>e.preventDefault()
+   el.onpointerdown=e=>{
+     if(e.pointerType==='mouse')return
+     closeTip();tipId=id;skipClick=false
+     el.setPointerCapture(e.pointerId)
+     tipTimer=window.setTimeout(()=>{
+       if(!state||tipId!==id||!state.hp)return
+       const p=state.profile,school=classes[p.path],mv=move(p.weapon),cast=id==='cast'
+       const name=cast?school.skill:mv.name
+       const reach=cast?school.range:mv.range<4?mv.radius:mv.range
+       const field=pvp?(cast?['Удар и защита на 5 с','Залп в одного героя','Замедление героя на 1,55 с','Усиленный удар по раненому'][p.path]:'Удар по выбранному игроку'):null
+       $('tipName').textContent=name+' · '+reach+' м'+(cast?' · 30 маны':'')
+       $('tipText').textContent=field||(cast?school.tip:mv.tip)
+       tip.hidden=false;skipClick=true
+     },380)
+   }
+   el.onlostpointercapture=()=>{if(tipId===id)closeTip()}
+   el.onpointercancel=()=>{skipClick=true;closeTip()}
+   el.onclick=()=>{
+     if(tipId===id)closeTip()
+     if(skipClick){skipClick=false;return}
+     perform()
+   }
+ }
+ skillButton('cast',cast)
  $('parry').onclick=()=>enqueue('parry')
  function swap(){if(state)enqueue('equip',nextWeapon(state.profile))}
  $('swap').onclick=swap
  $('attack').onpointerdown=e=>{e.preventDefault();$('attack').setPointerCapture(e.pointerId);held=true;repeatAt=t+.34;fight()}
  $('attack').onlostpointercapture=()=>{held=false}
  $('attack').onclick=e=>{if(e.detail===0)fight()}
- $('special').onclick=()=>fight(true)
+ skillButton('special',()=>fight(true))
  $('heal').onclick=()=>enqueue('heal')
  const keys=new Set<string>()
  let stickX=0,stickY=0,sprint=false,joy=-1
  const touches=new Map<number,[number,number]>()
- function reset(){held=false;keys.clear();stickX=stickY=0;joy=-1;$('thumb').style.transform='none';touches.clear()}
+ function reset(){closeTip();discardCombat();held=false;pending=undefined;keys.clear();stickX=stickY=0;joy=-1;$('thumb').style.transform='none';touches.clear()}
  function doJump(){if(!state?.dead&&jump<=.002&&!panel.open)vy=6.1}
  function openPanel(id:string){
+   if(state?.dead||inspection)return
    reset()
    for(let sec of panel.querySelectorAll('section'))sec.hidden=sec.id!==id
    ui.show(id)
@@ -317,6 +465,10 @@ async function start(){
  addEventListener('keydown',e=>{
    if(panel.open){if(e.target instanceof HTMLInputElement||e.target instanceof HTMLSelectElement)return;if(['KeyM','KeyJ','KeyI','KeyP','KeyL'].includes(e.code))panel.close();return}
    if(e.metaKey||e.ctrlKey||e.altKey||e.repeat)return
+   if(inspection){if(e.code==='Escape'||e.code==='KeyI')inspect(false);return}
+   if(state?.dead)return
+   if(e.code==='KeyG'){cyclePlayer();return}
+   if(e.code==='KeyX'||(e.code==='Escape'&&pvp)){clearAim();return}
    if(e.code==='Escape'){e.preventDefault();openPanel('menu');return}
    if(e.code==='KeyL'){openPanel('rift');return}
    if(e.code==='KeyV'&&!$('parry').hidden)enqueue('parry')
@@ -334,7 +486,7 @@ async function start(){
    if(e.code==='KeyE')fight(true)
    if(e.code==='KeyR')enqueue('heal')
    if(e.code==='Tab'){
-     e.preventDefault();const list=living()
+     e.preventDefault();if(pvp){cyclePlayer();return};const list=living()
      selected=list.length?list[(list.findIndex(o=>o.q.id===selected)+1)%list.length].q.id:''
    }
    keys.add(e.code)
@@ -352,6 +504,18 @@ async function start(){
  stick.onlostpointercapture=()=>{joy=-1;stickX=stickY=0;$('thumb').style.transform='none'}
  $('sprint').onclick=()=>{sprint=!sprint;$('sprint').classList.toggle('active',sprint)}
  $('leap').onpointerdown=e=>{e.preventDefault();doJump()}
+ let savedView=[0,0]
+ function inspect(enable:boolean){
+   if(enable){
+     if(!state||!state.hp||state.duel)return
+     savedView=[angle,pitch];angle=norm(heading+PI+(innerWidth<innerHeight?.67:0));pitch=.06
+     clearAim();panel.close();reset()
+   }else [angle,pitch]=savedView
+   inspection=enable;$('showcase').hidden=!enable
+   document.body.classList.toggle('viewing',enable)
+ }
+ $('inspect').onclick=()=>inspect(true)
+ $('endInspect').onclick=()=>inspect(false)
  const setZoom=(value:number)=>{zoom=clamp(value,3,9);($('zoom') as HTMLInputElement).value=String(zoom);save('zoom',String(zoom))}
  setZoom(zoom)
  $('zoom').oninput=e=>setZoom(Number((e.target as HTMLInputElement).value))
@@ -360,6 +524,16 @@ async function start(){
  let pressed:number[]=[]
  view.onpointerup=e=>{
    if(pressed.length<2||touches.size!==1||hypot(pressed[0]-e.clientX,pressed[1]-e.clientY)>9||panel.open)return
+   if(inspection||state?.dead)return
+   if(!state?.duel)for(const [id,obj] of guests){
+     if(obj.tag.hidden||!obj.goal.hp||allied(state!,obj.goal))continue
+     const rect=obj.tag.getBoundingClientRect()
+     const foot=Vector3.Project(obj.model.root.position,identity,s.getTransformMatrix(),cam.viewport.toGlobal(innerWidth,innerHeight))
+     if(abs(e.clientX-rect.x-rect.width*.5)<max(30,rect.width*.5)&&e.clientY>rect.top-8&&e.clientY<foot.y+9){
+       if(pvp===id)fight();else lockPlayer(id)
+       return
+     }
+   }
    for(const {npc,tag} of locals)if(!tag.hidden&&hypot(npc.x-x,npc.z-z)<=4.4){
      const b=tag.getBoundingClientRect()
      if(hypot(b.x+b.width*.5-e.clientX,b.bottom+31-e.clientY)<58){openPanel('dialogue');return}
@@ -374,7 +548,7 @@ async function start(){
      const d=hypot(e.clientX-rect.x-rect.width*.5,e.clientY-y)
      if(d<minD){minD=d;id=key}
    }
-   if(id||state?.duel){selected=id;fight()}
+   if(id||state?.duel){clearAim();selected=id;fight()}
  }
  view.onpointerdown=e=>{pressed=touches.size?[]:[e.clientX,e.clientY];view.setPointerCapture(e.pointerId);touches.set(e.pointerId,[e.clientX,e.clientY])}
  view.onlostpointercapture=e=>{touches.delete(e.pointerId)}
@@ -389,9 +563,9 @@ async function start(){
    }
    touches.set(e.pointerId,[e.clientX,e.clientY])
  }
- $('home').onclick=()=>{if(!state?.duel){enqueue('home');home()}else note('Сначала завершите дуэль')}
- function home(){x=0;z=-16;angle=heading=v=jump=vy=velX=velZ=0;pitch=-.023;setZoom(6.85);panel.close()}
- $('instructions').textContent=mobile?'Слева — джойстик. Ведите пальцем по миру, чтобы осмотреться. Двумя пальцами меняйте расстояние. Быстрый бег включается кнопкой рядом с прыжком.':'WASD или стрелки — движение. Shift — спринт, пробел — прыжок. Удерживайте мышь и ведите, чтобы осмотреться. Колесо меняет расстояние. M — карта.'
+ $('home').onclick=()=>{if(!state?.duel){enqueue('home');panel.close()}else note('Сначала завершите дуэль')}
+ function home(){clearAim();x=0;z=-16;angle=heading=v=jump=vy=velX=velZ=0;pitch=-.023;setZoom(6.85);panel.close()}
+ $('instructions').textContent=mobile?'Слева — джойстик. Ведите пальцем по миру, чтобы осмотреться. Двумя пальцами меняйте расстояние. Коснитесь умения, чтобы применить его. Удерживайте, чтобы прочесть описание.':'WASD или стрелки — движение. Shift — спринт, пробел — прыжок. Удерживайте мышь и ведите, чтобы осмотреться. Колесо меняет расстояние. M — карта.'
  if(!document.fullscreenEnabled)$('full').hidden=true
  $('full').style.display=document.fullscreenEnabled?'block':'none'
  $('full').onclick=async()=>{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();panel.close()}
@@ -479,14 +653,17 @@ async function start(){
  function check(code:string,alt:string){return Number(keys.has(code)||keys.has(alt))}
  let hintAt=0
  function step(dt:number){
-   if(state?.dead){velX=velZ=v=0;return}
+   if(state?.dead||inspection){velX=velZ=v=0;return}
    const f=check('KeyW','ArrowUp')-check('KeyS','ArrowDown')+stickY,lr=check('KeyD','ArrowRight')-check('KeyA','ArrowLeft')+stickX
    const speed=(sprint||keys.has('ShiftLeft')||keys.has('ShiftRight')?7.25:4.15)*(state&&state.slow>clock()?.52:1)/max(1,hypot(f,lr))
    const lerp=1-exp(-dt*17)
    velX+=((sin(angle)*f+cos(angle)*lr)*speed-velX)*lerp
    velZ+=((cos(angle)*f-sin(angle)*lr)*speed-velZ)*lerp
-   if(walkable(x+dt*velX,z))x+=dt*velX
-   if(walkable(x,z+dt*velZ))z+=dt*velZ
+   const settle=1-exp(-dt*17)
+   const nx=x+dt*velX+smoothX*settle,nz=z+dt*velZ+smoothZ*settle
+   if(walkable(nx,z))x=nx
+   if(walkable(x,nz))z=nz
+   smoothX*=1-settle;smoothZ*=1-settle
    v=hypot(velX,velZ)
    if(v>.08&&t>lockUntil){heading=norm(heading+norm(atan2(velX,velZ)-heading)*(1-exp(-dt*18)));hintAt=t}
    jump=max(0,jump+vy*dt-8.6*dt*dt);vy=jump?vy-17.2*dt:0
@@ -498,29 +675,42 @@ async function start(){
  function frame(){
    let now=performance.now(),delta=min(.12,(now-tick)*.001);tick=now
    t+=delta
+   if(pending&&state){
+     if(clock()>pending.until)pending=undefined
+     else if(max(state.cd.attack,state.cd[pending.skill]||0)<=clock()){
+       const action=pending.skill;pending=undefined
+       if(action==='cast')cast();else fight(true)
+     }
+   }
    if(held&&t>repeatAt){repeatAt=t+.126;fight(false,true)}
    for(let rest=delta;rest>0;rest-=.016)step(min(rest,.016))
    player.pose(x,z,heading,jump,v,t,delta)
    for(let q of guests.values()){
-    const k=1-exp(-delta*11),p=q.p,d=q.goal
+    const k=1-exp(-delta*15),p=q.p,d=q.goal
+    const ahead=d.age<350&&d.hp?min(.12,t-q.last+latency*.0003):0
     if(hypot(p.x-d.x,p.z-d.z)>18){p.x=d.x;p.z=d.z}
-    for(let j of ['x','z','v','j'] as const)p[j]+=(d[j]-p[j])*k
+    p.x+=(d.x+q.dx*ahead-p.x)*k;p.z+=(d.z+q.dz*ahead-p.z)*k
+    p.j+=(d.j-p.j)*k;p.v+=(d.v-p.v)*k
+    const distance=hypot(p.x-x,p.z-z),visible=distance<(quality.value==='low'?23:36)
+    q.model.visible(visible)
+    if(!visible)continue
     p.a+=norm(d.a-p.a)*k
-    q.model.pose(p.x,p.z,p.a,p.j,d.age>550||t-q.last>1?0:p.v,t,delta)
+    q.model.pose(p.x,p.z,p.a,p.j,d.age>550||t-q.last>1?0:p.v,t,delta,distance>(mobile||res<.8?10:17))
    }
    for(const {model,npc} of locals){
      const d=hypot(npc.x-x,npc.z-z),visible=d<23
-     if(model.root.isEnabled()!==visible)model.root.setEnabled(visible)
-     if(visible)model.pose(npc.x,npc.z,d<6?atan2(x-npc.x,z-npc.z):2.73,0,0,t,delta)
+     model.visible(visible)
+     if(visible)model.pose(npc.x,npc.z,d<6?atan2(x-npc.x,z-npc.z):2.73,0,0,t,delta,d>(mobile?10:17))
    }
-   const battle=state?.duel||state?.moon.actors.length&&onMoon(x,z)||state?.mobs.some(q=>q.focus&&hypot(q.x-x,q.z-z)<18)
-   const pace=failures?min(4000,failures*900):queue.length?0:battle?84:guests.size?(v>.15?98:174):v>.12?182:665
+   const battle=state?.duel||pvp||state&&state.hostile>clock()||state?.moon.actors.length&&onMoon(x,z)||state?.mobs.some(q=>q.focus&&hypot(q.x-x,q.z-z)<18)
+   const pace=failures?min(3200,135*2**min(5,failures-1)):queue.length?0:battle?max(25,111-latency):guests.size?(v>.15?max(38,142-latency):172):v>.12?168:665
    if(now-lastNet>pace&&!requesting)void send()
    if(state){
      for(const [id,obj] of enemies){
        const {model,q,tag}=obj
        const dist=hypot(q.x-x,q.z-z)
        model.update(q,t,delta,clock(),dist<(mobile?21:30))
+       if(!model.root.isEnabled())continue
        const aim=position(q.focus)
        const yaw=aim?atan2(aim.x-q.x,aim.z-q.z):q.kind===7?-PI/2:PI+.31*sin(t+q.x)
        model.root.rotation.y+=norm(yaw-model.root.rotation.y)*min(1,delta*9)
@@ -536,8 +726,11 @@ async function start(){
    }
    const h=ground(x,z)
    target.set(x,h+min(2.24,1.27+.148*zoom)+jump*.4,z)
-   let radius=zoom
-   for(let d=.8;d<zoom;d+=.3){
+   const distance=state?.dead?3.7:inspection?(innerWidth<innerHeight?max(3.35,1.67*innerHeight/innerWidth):2.73):zoom
+   if(inspection)target.y=h+1.04
+   if(state?.dead)target.y=h+.06
+   let radius=distance
+   for(let d=.8;d<distance;d+=.3){
      let a=x-sin(angle)*cos(pitch)*d,b=z-cos(angle)*cos(pitch)*d
      const vaultWall=x< -55&&(a< -77.2||a> -59&&a< -54.7&&abs(b+19)>2.17||abs(b+19)>6.99||target.y+d*sin(pitch)>5.49)
      if(vaultWall||ground(a,b)>target.y+d*sin(pitch)-.24||nearby(a,b).some(o=>((a-o.x)/o.rx)**2+((b-o.z)/o.rz)**2<.89&&o.rx>.49&&target.y+d*sin(pitch)<ground(o.x,o.z)+6.8)){radius=max(1.64,d-.34);break}
@@ -586,6 +779,7 @@ async function start(){
      tag.style.left=Math.round(pos.x)+'px';tag.style.top=Math.round(pos.y)+'px'
    }
    for(let q of guests.values()){
+     if(!q.model.root.isEnabled()){q.tag.hidden=true;continue}
      let label=Vector3.Project(q.model.root.position.add(new Vector3(0,2.36,0)),identity,s.getTransformMatrix(),viewport)
      q.tag.hidden=label.z<=0||label.z>=1||!Number.isFinite(label.x)
      q.tag.style.left=label.x+'px';q.tag.style.top=label.y+'px'
@@ -600,6 +794,7 @@ async function start(){
    }
    if(t-openedAt>.088){
     openedAt=t;ui.timers(clock())
+    for(const action of ['cast','special'])$(action).classList.toggle('buffered',pending?.skill===action)
     const region=regionAt(x,z)
     if($('region').textContent!==region)$('region').textContent=region
     if(panel.open&&!$('atlas').hidden)atlas()

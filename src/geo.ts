@@ -25,16 +25,44 @@ export function blend(a:number,b:number,t:number){t=clamp(t);return (mix(a>>16,b
 export function vec(x:number,y:number,z:number):P{return [x,y,z]}
 
 export class Geo{
-  pos:number[]=[]; colors:number[]=[]; normals:number[]=[]; indices:number[]=[]
+  // Every triangle has its own normals and colours. Sequential indices only
+  // duplicate data, so use drawArrays and contiguous staging buffers.
+  private points:Float32Array
+  private normals:Float32Array
+  private colors:Float32Array
+  private count=0
   mode=0
+  constructor(triangles=256){
+    this.points=new Float32Array(triangles*9)
+    this.normals=new Float32Array(triangles*9)
+    this.colors=new Float32Array(triangles*12)
+  }
+  get pos(){return this.points.subarray(0,this.count*9)}
+  private grow(buffer:Float32Array){
+    const out=new Float32Array(buffer.length*2)
+    out.set(buffer)
+    return out
+  }
   tri(a:P,b:P,d:P,col:number,c2=col,c3=col){
-    const v=cross(sub(b,a),sub(d,a))
-    if(!v[0]&&!v[1]&&!v[2])return
-    const normal=unit(v)
-    let k=this.pos.length/3
-    this.pos.push(...a,...b,...d);this.indices.push(k,k+1,k+2)
-    this.normals.push(...normal,...normal,...normal)
-    for(let n of [col,c2,c3])this.colors.push((n>>16)/255,((n>>8)&255)/255,(n&255)/255,this.mode)
+    const x=b[0]-a[0],y=b[1]-a[1],z=b[2]-a[2],u=d[0]-a[0],v=d[1]-a[1],w=d[2]-a[2]
+    const nx=y*w-z*v,ny=z*u-x*w,nz=x*v-y*u
+    const length=sqrt(nx*nx+ny*ny+nz*nz)
+    if(!length)return
+    let j=this.count*9,k=this.count*12
+    if(j===this.points.length){
+      this.points=this.grow(this.points)
+      this.normals=this.grow(this.normals)
+      this.colors=this.grow(this.colors)
+    }
+    const p=this.points,n=this.normals,c=this.colors
+    for(let i=0;i<3;i++){
+      const point=i===0?a:i===1?b:d,color=i===0?col:i===1?c2:c3
+      p[j]=point[0];n[j++]=nx/length
+      p[j]=point[1];n[j++]=ny/length
+      p[j]=point[2];n[j++]=nz/length
+      c[k++]=(color>>16)/255;c[k++]=((color>>8)&255)/255;c[k++]=(color&255)/255;c[k++]=this.mode
+    }
+    this.count++
   }
   quad(a:P,b:P,d:P,e:P,c:number,top=c){
     this.tri(a,b,d,c,c,top);this.tri(d,e,a,top,top,c)
@@ -107,27 +135,27 @@ export class Geo{
       const vertices=list.length*3
       const pos=new Float32Array(vertices*3),normals=new Float32Array(vertices*3)
       const colors=new Float32Array(vertices*4)
-      const indices=vertices>65534?new Uint32Array(vertices):new Uint16Array(vertices)
       let k=0,h=0
       for(const i of list){
         for(let j=i;j<i+9;j++){pos[k]=p[j];normals[k++]=this.normals[j]}
         for(let j=i/3*4;j<i/3*4+12;j++)colors[h++]=this.colors[j]
       }
-      for(let j=0;j<vertices;j++)indices[j]=j
       const m=new Mesh(name+key,s),v=new VertexData()
-      v.positions=pos;v.normals=normals;v.colors=colors;v.indices=indices
+      v.positions=pos;v.normals=normals;v.colors=colors;m.isUnIndexed=true
       v.applyToMesh(m);m.material=mat;m.isPickable=false
       m.freezeWorldMatrix();parts.push(m)
     }
-    this.pos=[];this.normals=[];this.indices=[];this.colors=[]
+    this.count=0
     return parts
   }
   make(name:string,s:Scene,mat:ShaderMaterial){
     const mesh=new Mesh(name,s),v=new VertexData()
-    v.positions=new Float32Array(this.pos);v.normals=new Float32Array(this.normals);v.colors=new Float32Array(this.colors)
-    v.indices=this.pos.length/3>65534?new Uint32Array(this.indices):new Uint16Array(this.indices)
+    mesh.isUnIndexed=true
+    v.positions=this.points.slice(0,this.count*9)
+    v.normals=this.normals.slice(0,this.count*9)
+    v.colors=this.colors.slice(0,this.count*12)
     v.applyToMesh(mesh);mesh.material=mat;mesh.isPickable=false
-    this.pos=[];this.normals=[];this.colors=[];this.indices=[]
+    this.count=0
     return mesh
   }
 }
