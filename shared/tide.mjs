@@ -24,11 +24,15 @@ export const temperings=[
 ]
 export const tideProfile=()=>({active:-1,done:0,count:0,used:false,mods:{}})
 // Do not truncate existing progress to a signed 32-bit mask. JSON numbers
-// represent all 42 flags exactly, including the boundary between 31 and 32.
+// represent all 48 flags exactly, including the boundary between 31 and 32.
 export const complete=(p,i)=>!!contracts[i]&&Math.floor(p.tide.done/2**i)%2===1
 export const available=(p,i,pass=false)=>!!contracts[i]&&(i===chapterStart(i)||pass||complete(p,i-1)||complete(p,i)||p.tide.active===i)
 export const current=p=>contracts[p.tide.active]
-export const suggested=(p,first=0)=>current(p)&&chapterStart(p.tide.active)===first?p.tide.active:contracts.findIndex((_,i)=>chapterStart(i)===first&&!complete(p,i))
+export function suggested(p,first=0){
+ if(current(p)&&chapterStart(p.tide.active)===first)return p.tide.active
+ for(let i=first;i<first+6&&contracts[i];i++)if(!complete(p,i))return i
+ return -1
+}
 export const mod=p=>p.tide?.mods[p.weapon]
 export const spark=(p,n)=>mod(p)===0?Math.round(n*1.12):n
 export const tideHit=(actor,cap,emit,w)=>{
@@ -128,7 +132,7 @@ devices.push(
 )
 // Northern grove.
 export const inGrove=(x,z)=>x>=-63&&x<=-19&&z>=50&&z<=82||Math.abs(x+41)<2.33&&z>40&&z<50
-export const extraSet=p=>[0,6,12,18,24,30,36].some(first=>Math.floor(p.tide.done/2**first)%64===63)
+export const extraSet=p=>[0,6,12,18,24,30,36,42].some(first=>Math.floor(p.tide.done/2**first)%64===63)
 temperings.push({name:'Созвучие',cost:6,tip:'Два обычных удара вместо трёх заряжают усиленный приём против монстров'})
 export const strikesNeeded=p=>mod(p)===6?2:3
 contracts.push(
@@ -202,7 +206,42 @@ devices.push(
  {quest:39,x:-54,z:-39,name:'Луна',action:'Сыграть луну'},
  {quest:39,x:-62,z:-53,name:'Звезда',action:'Сыграть звезду'}
 )
+export const inClock=(x,z)=>x>=76&&x<=120&&z>=50&&z<=82||x>64&&x<76&&Math.abs(z-58)<2.26
+temperings.push({name:'Анкер',cost:6,tip:'Каждый обычный удар по монстру сокращает ожидание оружейного приёма на 0,4 с'})
+contracts.push(
+ {name:'Украденная минута',npc:28,kind:54,need:2,xp:380,coins:102,item:62,
+  story:'Два искрохвоста грызут кабель по обе стороны улицы. Верни медные катушки, пока птицы ещё помнят дорогу.'},
+ {name:'Свет в окнах',npc:28,kind:55,need:2,xp:740,coins:170,item:63,
+  story:'Поймай двух заводных сов. С их искрами заведи сначала северный генератор, потом южный. Ищи луч над катушкой.'},
+ {name:'Сломанные тиски',npc:29,kind:56,need:1,xp:1350,coins:268,item:64,
+  story:'Краб зажал ключ в клешнях. Во время замаха броня открыта. Укройся в центре кольца, затем отбеги от клешней.'},
+ {name:'Ход стрелок',npc:29,kind:57,need:2,xp:2150,coins:384,item:65,
+  story:'У двух ос есть штифты. Выставь часы в порядке от самого быстрого колеса к самому медленному. Сначала секунды, потом минуты и часы.'},
+ {name:'За порогом',npc:30,kind:58,need:2,xp:2950,coins:570,item:66,
+  story:'Рыцари отмечают твои шаги. Дважды уходи с метки. Принеси мне две печати, и я верну блеск доспеху Архонта.'},
+ {name:'Сердце времени',npc:30,kind:59,need:1,xp:5150,coins:985,item:67,
+  story:'У Архонта три удара. Встань в центр кольца. После вспышки сразу отойди на семь метров. Затем уклонись от двух меток. Когда стрелки пойдут, я открою два чертежа в кузнице.'}
+)
+stops.push({x:78,z:58},{x:91,z:76},{x:100,z:55})
+devices.push(
+ {quest:43,x:84,z:78,name:'Северная катушка',action:'Завести север'},
+ {quest:43,x:88,z:52,name:'Южная катушка',action:'Завести юг'},
+ {quest:45,x:95,z:72,name:'Секунды',action:'Выставить секунды'},
+ {quest:45,x:104,z:56,name:'Минуты',action:'Выставить минуты'},
+ {quest:45,x:106,z:70,name:'Часы',action:'Выставить часы'}
+)
 export const chapterStart=i=>Math.floor(i/6)*6
+// Show the next local speaker between hand-ins, without starting a quest
+// or losing an active objective in another part of the world.
+const areas=[inHarbour,inStars,inOasis,inSnow,inGrove,inTempest,inAbyss,inClock]
+export function trackedJob({profile:p,x,z}){
+ if(current(p))return p.tide.active
+ for(let j=0;j<areas.length;j++)if(areas[j](x,z)){
+   const first=j*6
+   return p.tide.stories?.[first]?.active??suggested(p,first)
+ }
+ return -1
+}
 const stations=new Map()
 for(const device of devices){
  if(!stations.has(device.quest))stations.set(device.quest,[])

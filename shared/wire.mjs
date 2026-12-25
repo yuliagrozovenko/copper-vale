@@ -210,3 +210,14 @@ export function beforeAbyss(f){
   grave:f.grave?.kind>=48||f.grave?.shrine>=17?{...f.grave,kind:3,shrine:0}:f.grave,
   events:f.events.filter(e=>!(e.weapon>=56||e.item>=56||e.path>=16||['device','contractWin','sail'].includes(e.type)&&e.index>=36))}
 }
+
+export function beforeClock(f){
+ const hero=h=>({...h,look:h.look===7?0:h.look,weapon:h.weapon>=62?0:h.weapon,armor:h.armor===66?9:h.armor,path:h.path>=18?0:h.path})
+ const p=f.profile,t=p.tide
+ const mods=Object.fromEntries(Object.entries(t.mods).filter(([id,k])=>Number(id)<62&&k<9))
+ const sets=p.sets&&Object.fromEntries(Object.entries(p.sets).filter(([,q])=>q.weapon<62&&q.path<18&&q.armor<62))
+ return {...f,mobs:f.mobs.slice(0,98),others:f.others.map(hero),
+  profile:{...hero(p),sets,bag:p.bag.filter(i=>i<62),tide:{...t,mods,active:t.active>=42?-1:t.active,paused:t.paused?.active>=42?undefined:t.paused}},
+  grave:f.grave?.kind>=54||f.grave?.shrine>=19?{...f.grave,kind:3,shrine:0}:f.grave,
+  events:f.events.filter(e=>!(e.type==='assembled'||e.weapon>=62||e.item>=62||e.path>=18||['device','contractWin','sail'].includes(e.type)&&e.index>=42))}
+}

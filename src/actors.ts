@@ -1,3 +1,4 @@
+import {automaton,clockWeapon} from './automata'
 import {deepborn,pearlWeapon} from './deepborn'
 import {fleetWeapon,skyborn} from './skyborn'
 import {groveWeapon,sylvan} from './sylvan'
@@ -30,7 +31,8 @@ export function weapon(s:Scene,mat:ShaderMaterial,index:number){
  }
  const g=new Geo(),it=items[index],kind=it.kind
  const gold=0xffbc48,iron=0x304269,wood=0x723824,gem=it.color
- if(kind==='grimoire'||kind==='rapier')pearlWeapon(g,kind==='rapier',gem)
+ if(kind==='flail'||kind==='hourglass')clockWeapon(g,kind==='flail',gem)
+ else if(kind==='grimoire'||kind==='rapier')pearlWeapon(g,kind==='rapier',gem)
  else if(kind==='lance'||kind==='cannon')fleetWeapon(g,kind==='lance',gem)
  else if(kind==='hammer'||kind==='harp')groveWeapon(g,kind==='hammer',gem)
  else if(kind==='katana'||kind==='fan')winterWeapon(g,kind==='fan',gem)
@@ -122,7 +124,7 @@ export function creature(s:Scene,mat:ShaderMaterial,m:MobState){
  const g=new Geo(256,true),root=new TransformNode('Противник',s),k=m.kind,boss=k===7||isBoss(k)
  const dark=0x212441,trim=boss?0xb88444:0x718496,glow=boss?0xff6524:k===1?0xffdc5c:0x45fffe
  const limbs:TransformNode[]=[]
- const size=[.87,.82,1.04,1.54,.99,1.09,1.83,1.31,1,.91,.89,1.34,.83,.88,1.49,1.05,1.21,1.82,.81,1.03,1.38,1.17,1.26,1.91,.86,1.01,1.55,1.28,1.13,1.89,1.03,1.1,1.61,1.32,1.17,1.54,1.07,1.22,1.71,1.29,1.31,1.63,1.06,1.14,1.42,1.24,1.31,1.61,1.13,.81,1.44,1.12,1.32,1.56][k]
+ const size=[.87,.82,1.04,1.54,.99,1.09,1.83,1.31,1,.91,.89,1.34,.83,.88,1.49,1.05,1.21,1.82,.81,1.03,1.38,1.17,1.26,1.91,.86,1.01,1.55,1.28,1.13,1.89,1.03,1.1,1.61,1.32,1.17,1.54,1.07,1.22,1.71,1.29,1.31,1.63,1.06,1.14,1.42,1.24,1.31,1.61,1.13,.81,1.44,1.12,1.32,1.56,1.02,1.12,1.59,1.26,1.16,2.14][k]
  const guardian=k===7?sentinel(g,s,mat):null
  let cache=species.get(mat)
  if(!cache){cache=new Map();species.set(mat,cache)}
@@ -134,7 +136,8 @@ export function creature(s:Scene,mat:ShaderMaterial,m:MobState){
    }
  }else if(guardian){
    for(const wing of guardian.wings){wing.parent=root;limbs.push(wing)}
-  }else if(k>=48)deepborn(g,k,s,mat,root,limbs)
+  }else if(k>=54)automaton(g,k,s,mat,root,limbs)
+ else if(k>=48)deepborn(g,k,s,mat,root,limbs)
  else if(k>=42)skyborn(g,k,s,mat,root,limbs)
  else if(k>=36)sylvan(g,k,s,mat,root,limbs)
  else if(k>=30)winterBeast(g,k,s,mat,root,limbs)
@@ -245,7 +248,7 @@ export function creature(s:Scene,mat:ShaderMaterial,m:MobState){
  const shadow=g.make('След',s,mat)
  const loc=new Vector3(m.x,ground(m.x,m.z),m.z)
  let health=m.hp,fall=0,stagger=0,appear=0
- const height=[1.54,2.1,2.52,4.18,1.71,2.73,4.86,5.08,2.65,2.85,3.01,5.65,1.69,2.44,3.54,2.82,3.93,6.12,2.38,2.7,4.63,3.13,3.35,6.65,1.67,2.52,2.95,3.04,3.75,6.66,1.74,2.77,2.81,3.23,3.14,6.88,1.76,2.95,3.35,3.7,3.61,7.63,1.98,2.77,3.69,2.94,4.14,7.87,1.73,3.37,3.65,3.78,4.19,8.48][k]
+ const height=[1.54,2.1,2.52,4.18,1.71,2.73,4.86,5.08,2.65,2.85,3.01,5.65,1.69,2.44,3.54,2.82,3.93,6.12,2.38,2.7,4.63,3.13,3.35,6.65,1.67,2.52,2.95,3.04,3.75,6.66,1.74,2.77,2.81,3.23,3.14,6.88,1.76,2.95,3.35,3.7,3.61,7.63,1.98,2.77,3.69,2.94,4.14,7.87,1.73,3.37,3.65,3.78,4.19,8.48,2.06,3.38,3.36,3.14,4.32,8.49][k]
  return {root,loc,height,dispose(){if(cache.get(k)?.body===torso)cache.delete(k);root.dispose();shadow.dispose()},update(p:MobState,time:number,dt:number,now:number,visible:boolean){
    if(health>0&&p.hp<=0)fall=.54
    if(health>p.hp)stagger=.27
@@ -270,7 +273,11 @@ export function creature(s:Scene,mat:ShaderMaterial,m:MobState){
    }
    if(k===12||k===14){root.position.y+=.046*abs(sin(age*5));torso.rotation.x=.066*sin(age*2)-strike*.24}
    if(k===13||k===15){root.position.y+=1.48+.241*sin(age*2.7)+strike*.31;root.rotation.x=.18*cos(age*2.7)-strike*.23}
-   if(k>=48){
+   if(k>=54){
+     if(k===55||k===57)root.position.y+=.785+.209*sin(age*3.25)+.251*strike
+     if(k===54)root.position.y+=abs(sin(age*6.37))*(p.focus?.294:.057)
+     root.rotation.x=.021*sin(age*3)+(k===59?-.129:.223)*strike
+   }else if(k>=48){
      if(k===49||k===51)root.position.y+=(k===49?2.16:.524)+.179*sin(age*2.9)+strike*.25
      if(k===49)torso.scaling.set(1+.061*sin(age*4),1-.096*sin(age*4),1+.061*sin(age*4))
      if(k===48)root.position.y+=abs(sin(age*5.7))*(p.focus?.184:.034)
@@ -308,6 +315,19 @@ export function creature(s:Scene,mat:ShaderMaterial,m:MobState){
      else if(k===26||k===24){
        limb.rotation.x=index===2?.154*sin(age*2)+.94*strike:.27*sin(age*4+d)-.42*strike
        limb.rotation.y=index===2?.194*cos(age*3):d*(.161-.59*strike)
+     }else if(k>=54){
+       if(k===54)limb.rotation.z=.274*sin(age*3.1)
+       else if(k===55||k===57)limb.rotation.z=d*(.205+.552*sin(age*(k===55?4.71:20.1))+.29*strike)
+       else if(k===56)limb.rotation.x=-.26+.26*sin(age*3.654+d)-.96*strike
+       else if(index===2)limb.rotation.z=age*.231+strike*1.25
+       else if(index>2){
+         const wing=index===3?-1:1
+         limb.rotation.z=wing*(.18*cos(age*2.35)+.418*strike)
+         limb.rotation.y=wing*(.172+.207*sin(age*2.12)-.21*strike)
+       }else{
+         limb.rotation.x=d*.126*sin(age*3)-1.122*strike
+         limb.rotation.z=d*(.149+.086*cos(age*3)+.344*strike)
+       }
      }else if(k>=48){
        if(k===53){
          const phase=age*1.76+index*2.09
@@ -533,8 +553,23 @@ export function effects(s:Scene,mat:ShaderMaterial){
      g.ball(...pt(0),.248,.26,.351,0x94fffe,8,5)
    }
    const spirit=build('Дух прилива')
+   for(let d of [-1,1])for(let i=0;i<21;i++){
+     const link=(j:number)=>{
+       const a=j*tau/6,t=(i+.48*cos(a))/21,h=.127*sin(a),r=1.354+(i%2?h:0)
+       return vec(r*sin(t*tau),.295+1.85*t+(i%2?0:h),r*cos(t*tau)*d)
+     }
+     for(let j=0;j<6;j++)g.rod(link(j),link(j+1),.027,.023,i%2?0xff651a:0xffe684,4)
+   }
+   const chains=build('Кандалы')
+   for(let i=0;i<36;i++){
+     const pt=(j:number,r:number,y:number)=>vec(r*sin(j*tau/36),y,r*cos(j*tau/36))
+     g.rod(pt(i,1.69,.13),pt(i+1,1.69,.13),.026,.026,0x93f6ff,5)
+     g.rod(pt(i,i%3?1.54:1.26,.14),pt(i,1.68,.14),.027,.027,0xffdc7d,4)
+     if(i%3===0)g.tri(pt(i,.884,.091),pt(i-.615,1.468,.612),pt(i,1.704,2.114),0x026dcc,0x49fffe,0xffee8d)
+   }
+   const haste=build('Заём времени')
    g.mode=0
-   return {rose,spirit,charge,blast,dawn,song,riposte,spring,cyclone,falcon,shard,orbit,surge,zenith,slash,wave,sparks,arrow,bolt,heal,ice,rain,aegis,cut}
+   return {chains,haste,rose,spirit,charge,blast,dawn,song,riposte,spring,cyclone,falcon,shard,orbit,surge,zenith,slash,wave,sparks,arrow,bolt,heal,ice,rain,aegis,cut}
  }
  const master=pool()
  const packs=[master]
@@ -548,7 +583,7 @@ export function effects(s:Scene,mat:ShaderMaterial){
  }
  type Effect=keyof ReturnType<typeof pool>
  const running=new Map<typeof target,{elapsed:number,span:number,draw:(k:number)=>void}>()
- const next={rose:0,spirit:0,charge:0,blast:0,dawn:0,song:0,riposte:0,spring:0,cyclone:0,falcon:0,shard:0,orbit:0,surge:0,zenith:0,rain:0,ice:0,aegis:0,cut:0,slash:0,wave:0,sparks:0,arrow:0,bolt:0,heal:0}
+ const next={chains:0,haste:0,rose:0,spirit:0,charge:0,blast:0,dawn:0,song:0,riposte:0,spring:0,cyclone:0,falcon:0,shard:0,orbit:0,surge:0,zenith:0,rain:0,ice:0,aegis:0,cut:0,slash:0,wave:0,sparks:0,arrow:0,bolt:0,heal:0}
  function fx(name:Effect,span:number,draw:(obj:typeof target,k:number)=>void,delay=0){
    const item=packs[next[name]++%packs.length][name]
    item.setEnabled(false)
@@ -562,12 +597,14 @@ export function effects(s:Scene,mat:ShaderMaterial){
  },delay)}
  return {burst,wave,
   magic(p:Vector3,path:number){
-    const type=(['aegis','rain','ice','cut','surge','zenith','shard','orbit','cyclone','falcon','riposte','spring','dawn','song','charge','blast','rose','spirit'] as const)[path]
+    const type=(['aegis','rain','ice','cut','surge','zenith','shard','orbit','cyclone','falcon','riposte','spring','dawn','song','charge','blast','rose','spirit','chains','haste'] as const)[path]
     fx(type,type==='ice'?1.25:.81,(o,k)=>{
       o.position.copyFrom(p);o.rotation.y=0
       const scale=sin(PI*k)
       if(type==='riposte'){o.rotation.y=(k-.5)*1.44;o.scaling.setAll(scale)}
       if(type==='dawn'){o.rotation.y=1.5*k;o.scaling.set(1+.39*k,1.48*scale,1+.39*k)}
+      if(type==='chains'){o.rotation.y=3*k;o.scaling.set(1+.9*(1-k),scale,1+.9*(1-k))}
+      if(type==='haste'){o.rotation.y=6*k;o.scaling.set(.22+scale,scale*(.86+k),.22+scale)}
       if(type==='rose'){o.rotation.y=4*k;o.scaling.set(scale,.3+scale,scale)}
       if(type==='spirit'){o.rotation.y=6*k;o.position.y+=.439*k;o.scaling.setAll(scale)}
       if(type==='charge'){o.rotation.y=1.86*k;o.scaling.set(.51+k,1.04*scale,.51+k)}
@@ -606,7 +643,7 @@ export function effects(s:Scene,mat:ShaderMaterial){
        o.rotation.set(.3,k*12,0);o.scaling.setAll(special?.74:.39)
      })
      if(special)wave(dst,3.6,.24)
-    }else if(type==='grimoire'||type==='cannon'||type==='bow'||type==='crossbow'||type==='fan'||type==='harp'||type==='staff'){
+    }else if(type==='hourglass'||type==='grimoire'||type==='cannon'||type==='bow'||type==='crossbow'||type==='fan'||type==='harp'||type==='staff'){
      const arrow=type==='bow'
      for(let i=0;i<(special&&arrow?3:1);i++){
        fx(arrow?'arrow':'bolt',.29,(o,k)=>{
@@ -620,6 +657,7 @@ export function effects(s:Scene,mat:ShaderMaterial){
      else if(special&&!arrow)wave(dst,3.8,.29)
      if(type==='fan'&&special)fx('ice',.781,(o,k)=>{o.position.copyFrom(dst);o.scaling.set(2.07,sin(PI*k),2.07);o.rotation.y=k*1.7},.31)
     }else{
+     if(type==='flail')wave(dst,special?4.71:1.32,.229)
      if(type==='rapier'&&special)wave(dst,3.4,.198)
      if(type==='hammer')wave(dst,special?3.7:1.43,.164)
      if(type==='katana'&&special)fx('riposte',.45,(o,k)=>{o.position.copyFrom(dst);o.rotation.y=a;o.scaling.setAll(sin(PI*k))},.153)

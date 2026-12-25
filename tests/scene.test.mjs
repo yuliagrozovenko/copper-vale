@@ -112,11 +112,12 @@ test('В долине можно пройти от моста до пяти кр
    if(crown.parent.rotation.x>.1)throw Error('Failed to stand up')
    clone.dispose()
    if(first.root.getChildMeshes().some(m=>m.isDisposed()||!m.geometry))throw Error('Lost original model')
-   for(let i=0;i<62;i++){
-    if((i>=7&&i<=11)||i===19||i===24||i===30||i===36||i===42||i===48||i===54||i===60)continue
-    const model=hero(s,mat,3,i,i>=56?60:i>=50?54:i>=44?48:i>=38?42:i>=32?36:i>=26?30:9,i===55?2:false,-1,i%7,i>=38?1+i%2:0,i>=56)
+   for(let i=0;i<70;i++){
+    if((i>=7&&i<=11)||i===19||i===24||i===30||i===36||i===42||i===48||i===54||i===60||i===66)continue
+    const model=hero(s,mat,3,i,i>=62?66:i>=56?60:i>=50?54:i>=44?48:i>=38?42:i>=32?36:i>=26?30:9,i===55?2:false,-1,i%8,i>=38?1+i%2:0,i>=56)
     model.swing(true)
     model.pose(0,-16,0,0,0,1,.14)
+    if(i===62||i===63)fx.magic(foes[107].loc,i-44)
     if(i===56||i===57)fx.magic(foes[97].loc,i-40)
     if(i===50||i===51)fx.magic(foes[87].loc,i-36)
     if(i===44||i===45)fx.magic(foes[77].loc,i-32)
@@ -204,6 +205,16 @@ test('В долине можно пройти от моста до пяти кр
    if(note.position.x!==-62)throw Error('Missing star')
    update(25,0,-16)
    if(note.isEnabled()||s.meshes.length!==cave)throw Error('Abyss lifecycle')
+   update(26,95,72,false,undefined,{active:45,count:2,used:false,beacon:0})
+   const hand=s.getMeshByName('Стрелка'),pin=s.getMeshByName('Ключ времени'),town=s.meshes.length
+   if(!pin.isEnabled()||pin.position.x!==95||!hand.isEnabled())throw Error('Missing clock')
+   const angle=hand.rotation.x
+   update(27,104,56,true,undefined,{active:45,count:2,used:false,beacon:1})
+   if(pin.position.x!==104||angle===hand.rotation.x)throw Error('Tower animation')
+   update(28,106,70,false,undefined,{active:45,count:2,used:false,beacon:2})
+   if(pin.position.x!==106)throw Error('Missing hour key')
+   update(29,0,-16)
+   if(hand.isEnabled()||pin.isEnabled()||s.meshes.length!==town)throw Error('Clock lifecycle')
    for(const t of mat.getActiveTextures())if(t._texture)t._texture.isReady=true
    s.activeCamera.position.set(0,3,-20)
    s.activeCamera.setTarget(new Vector3(0,2,-14))
@@ -245,6 +256,10 @@ test('В долине можно пройти от моста до пяти кр
    assert.ok(queue.some(([a,b])=>Math.hypot(x-a/2,z-b/2)<.66))
  }
  for(const {x,z} of [...dials,...devices])assert.ok(queue.some(([a,b])=>Math.hypot(x-a/2,z-b/2)<1.9))
+ for(let x=53;x<76;x+=.25){
+   assert.ok(walkable(x,58),'Blocked passage at '+x)
+   assert.ok(Math.abs(ground(x,58)-ground(x+.25,58))<.2,'Clock bridge slope at '+x)
+ }
  for(let x=-34;x< -22;x+=.25){
    assert.ok(walkable(x,-48),'Blocked descent at '+x)
    assert.ok(Math.abs(ground(x,-48)-ground(x+.25,-48))<.18)

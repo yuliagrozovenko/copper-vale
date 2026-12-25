@@ -2,6 +2,7 @@ import {Geo,abs,cos,sin,blend,tone,vec,type P} from './geo'
 
 const brass=0xc28d49,light=0xffdb94,night=0x14182b,leather=0x41232b
 export function palette(shade:number,cape:number,armor:number){
+ if(armor===66)return {cape:blend(0xab0a14,cape,.16),cloth:0x151227,base:0x284458,gold:0xe69725,trim:0xffe5b3,jewel:0x73faff,hair:0x3f1c12,tier:10}
  if(armor===60)return {cape:blend(0x42178e,cape,.19),cloth:0x09182e,base:0x128191,gold:0xe9a456,trim:0xfff0da,jewel:0x6fffed,hair:0xe5defa,tier:9}
  if(armor===54)return {cape:blend(0xab0c33,cape,.13),cloth:0x101932,base:0x254285,gold:0xe79831,trim:0xfff2d5,jewel:0x58faff,hair:0xf1eddf,tier:8}
  if(armor===48)return {cape:blend(0x066354,cape,.17),cloth:0x10213a,base:0x138370,gold:0xe6972f,trim:0xffe6ae,jewel:0x44ffcd,hair:0xe5edff,tier:7}
@@ -28,7 +29,7 @@ function inlay(g:Geo,center:P,w:number,h:number,c:number){
 }
 // Swept profiles preserve the cheekbone, jaw and brow silhouettes in profile.
 export function portrait(g:Geo,p:Colors,look:number){
- const hair=look===6?0xd4c7ff:look===5?0xf9ead9:look===4?0xb7dcf6:look===3?0x1e1e3a:look===1?0x462331:look===2?0xa63626:p.hair,root=tone(hair,.42),tip=tone(hair,1.12)
+ const hair=look===7?0x682418:look===6?0xd4c7ff:look===5?0xf9ead9:look===4?0xb7dcf6:look===3?0x1e1e3a:look===1?0x462331:look===2?0xa63626:p.hair,root=tone(hair,.42),tip=tone(hair,1.12)
  const face=look===5?0x8e452d:look===1?0xb46a48:look===2?0xe29264:0xe6a681
  const head:[number,number,number,number,number][]=[
    [.008,.024,.044,.061,0xb27659],[.032,.068,.078,.032,0xd79578],
@@ -87,7 +88,21 @@ export function portrait(g:Geo,p:Colors,look:number){
    }
  }
  g.ball(0,.207,-.028,.137,.112,.14,hair,14,7)
- if(look===6){
+ if(look===7){
+   // A high braided ponytail with a lacquered comb and copper hairpins.
+   g.ball(0,.274,-.123,.096,.088,.107,hair,12,7)
+   for(let j=-7;j<=7;j++){
+     const x=.017*j,f=cos(j*3.44),c=blend(0x43172a,0xe05a24,.661+.289*f)
+     lock([[.37*x,.32,-.024],[x,.271,.086],[x*1.143+.036,.153+.063*cos(j*.32),.157-.081*abs(j)/7],[x*1.12+.053,.142+.062*cos(j*.35),.145-.077*abs(j)/7]],.027,c)
+     lock([[x,.172,-.06],[x*.74,.357,-.144],[x*.412,.342,-.225],[x*.886,.172,-.279],[x+.024*f,-.073,-.314],[x*.58,-.291+.091*f,-.371]],.03,c)
+   }
+   for(const d of [-1,1]){
+     for(let j=0;j<3;j++)lock([[d*.116,.215,.041-.048*j],[d*.149,.112,.048-.042*j],[d*(.133+j*.009),-.038,.123],[d*.122,-.119-.032*j,.121]],.021,0x9a3521)
+     g.mode=12;g.rod([0,.31,-.166],[.231*d,.396,-.112],.011,.005,p.gold,6)
+     g.mode=4;g.ball(.213*d,.391,-.118,.023,.023,.023,0xff591e,8,4)
+     g.mode=15
+   }
+ }else if(look===6){
    for(let j=-9;j<=9;j++){
      const x=.014*j,f=.019*cos(j*2.7),v=abs(x)*7
      lock([[x*.61,.289,.039],[x,.277,-.109],[x*1.17,.085,-.185],[x+f,-.118,-.218],[x*1.147,-.252,-.316],[x*.89+f,-.395+.073*sin(j),-.362]],.029,blend(hair,0x855de3,.369+.21*sin(j*4)))
@@ -292,6 +307,22 @@ export function pauldron(g:Geo,d:number,p:Colors){
    g.tube(0,y,0,w+.006,w+.011,.014,gold,10,1.08)
  }
  g.ball(.023*d,.018,0,.15,.112,.159,base,12,5,0,tone(base,1.28))
+ if(tier===10){
+   for(const f of [-1,1])for(let j=0;j<6;j++){
+     const t=j/5,z=f*(.15-.106*t),edge=a(.214+.123*t,.049+.246*t,z-.213*t)
+     const b=a(.09+.057*t,.026+.073*t,z+.014*f),tip=a(.342+.14*t,.06+.286*t,z-.267*t)
+     g.tri(a(.026,-.111,z),b,edge,p.cloth,0x5987a3,gold)
+     g.tri(b,edge,tip,base,gold,trim)
+     g.rod(b,tip,.014,.001,gold,6)
+   }
+   for(let j=0;j<16;j++){
+     const r=(i:number,w:number)=>a(.089+w*sin(i*.392699),.008+w*cos(i*.392699),.182)
+     g.quad(r(j,.068),r(j+1,.068),r(j+1,.084),r(j,.084),gold,trim)
+     g.rod(r(j,.081),r(j,.104),.009,.013,p.gold,4)
+   }
+   inlay(g,a(.089,.008,.184),.043,.061,p.jewel)
+   return
+ }
  if(tier===9){
    for(let j=0;j<9;j++){
      const t=j/8
@@ -418,6 +449,11 @@ export function mantle(g:Geo,p:Colors){
      g.tri(pt(u,.886),pt(u+.083,.95),pt(u+.16,.886),p.gold,p.trim,p.gold)
      g.tri(pt(u+.02,.886),pt(u+.083,.848),pt(u+.144,.886),p.trim,p.jewel,p.gold)
    }
+   if(p.tier===10)for(let i=0;i<48;i++){
+     const v=i*3.141593/48,at=(a:number,r:number)=>pt(.727*sin(a)*r,.47+.286*r*cos(a))
+     g.quad(at(v,.957),at(v,1),at(v+.066,1),at(v+.066,.957),p.gold,p.trim)
+     if(i%2===0)g.tri(at(v,.974),at(v+.054,.974),at(v,i%6?.854:.661),p.trim,p.gold,p.jewel)
+   }
    if(p.tier===9)for(let i=0;i<17;i++){
      const v=i/17,r=.62+.116*sin(v*9),q=r+.061*cos(v*9)
      g.tri(pt(r,.175+v*.621),pt(q+.102,.189+v*.621),pt(q,.203+v*.621),p.gold,p.trim,p.jewel)
@@ -454,6 +490,26 @@ export function mantle(g:Geo,p:Colors){
 
 // Distinguishing silhouettes for the courier, gardener and astronomer.
 export function insignia(g:Geo,p:Colors,role:number){
+ if(p.tier===10){
+   g.mode=12
+   for(const d of [-1,1]){
+     const a=(u:number,y:number,z:number)=>vec(d*u,y,z)
+     if(role===29){
+       g.ball(...a(.056,.138,.119),.061,.059,.022,p.gold,10,5)
+       g.ball(...a(.056,.138,.134),.046,.044,.014,p.base,10,5,0,p.jewel)
+       continue
+     }
+     g.rod(a(0,.207,.158),a(.139,.19,.076),.014,.016,p.gold,7)
+     for(let j=0;j<5;j++){
+       const w=j/4,u=a(.096,.186,.121-.082*w),tip=a(.177+.102*w,.438-.234*w,-.19*w)
+       g.tri(u,tip,a(.155,.135,.04),p.base,role===30?0xe43727:p.trim,0x346789)
+       g.rod(u,tip,.013,.001,p.gold,6)
+     }
+     g.ball(...a(.137,.165,.078),.034,.046,.039,p.gold,8,4)
+   }
+   if(role!==29)inlay(g,[0,.203,.161],.023,.047,p.jewel)
+   return
+ }
  if(p.tier===9){
    g.mode=12
    for(const d of [-1,1]){

@@ -216,7 +216,7 @@ export function abyssScene(s:Scene,mat:ShaderMaterial,low:boolean){
      last=t+.216;ox=x;oz=z
    }
    if(motes.isEnabled()!==near)motes.setEnabled(near)
-   const q=near&&tide&&tide.active>=36&&pendingDevice({tide})
+   const q=near&&tide&&tide.active>=36&&tide.active<42&&pendingDevice({tide})
    if(guide.isEnabled()!==!!q)guide.setEnabled(!!q)
    if(q){guide.position.set(q.x,ground(q.x,q.z)+3.46+.158*sin(t*3),q.z);guide.rotation.y=t*1.74}
    for(let i=0;i<school.length;i++){

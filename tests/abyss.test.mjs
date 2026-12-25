@@ -22,7 +22,7 @@ function setup(){
 test('Вход из оазиса, два алтаря и 45 уровней',()=>{
  assert.equal(level(175799),44)
  assert.equal(level(175800),45)
- assert.deepEqual(foes.map((_,i)=>i).filter(isBoss).slice(-2),[50,53])
+ assert.deepEqual(foes.slice(0,54).map((_,i)=>i).filter(isBoss).slice(-2),[50,53])
  assert.equal(nearestShrine(-36,-48),17)
  assert.equal(nearestShrine(-74,-51),18)
  const {go}=setup()
@@ -184,7 +184,7 @@ test('Формат 13 передаёт венец и округляет толь
  assert.equal(decoded.others[0].crown,true)
  assert.equal(decoded.others[0].x,1.557)
  assert.equal(decoded.others[0].weapon,57)
- assert.equal(decoded.mobs.length,98)
+ assert.equal(decoded.mobs.length,108)
  assert.equal(b.x,1.55673)
 })
 test('Тестовый венец снимается без награды, публичная сборка игнорирует имитацию',async()=>{

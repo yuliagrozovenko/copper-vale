@@ -1,3 +1,4 @@
+import {clockBounds,clockScene} from './clockwork'
 import {abyssScene,abyssBounds} from './abyss'
 import {tempestScene,tempestBounds} from './tempest'
 import {groveBounds,groveScene} from './grove'
@@ -228,7 +229,7 @@ export function world(scene:Scene,smallShadows=false){
  const g=new Geo(260000)
  terrain(g);cliffs(g);const {wheel,millY}=buildings(g);woods(g);expanse(g)
  const start=g.pos.length
- dawnScenery(g);coastBounds();astralBounds();oasisBounds();snowBounds();groveBounds();tempestBounds();abyssBounds()
+ dawnScenery(g);coastBounds();astralBounds();oasisBounds();snowBounds();groveBounds();tempestBounds();abyssBounds();clockBounds()
  const mat=painter(scene,bake(g,scene,smallShadows?1024:1536))
  const all=g.tiles('Долина',scene,mat,13,start)
  const tiles=all.filter(m=>!m.name.includes('rim'))
@@ -261,6 +262,7 @@ export function world(scene:Scene,smallShadows=false){
  meadowAir.setBoundingInfo(new BoundingInfo(new Vector3(-21,-3,-26),new Vector3(21,19,43)))
  meadowAir.freezeWorldMatrix()
  let moon:ReturnType<typeof temple>|undefined,dawn:ReturnType<typeof animateDawn>|undefined
+ let city:ReturnType<typeof clockScene>|undefined
  let abyss:ReturnType<typeof abyssScene>|undefined
  let tempest:ReturnType<typeof tempestScene>|undefined
  let grove:ReturnType<typeof groveScene>|undefined
@@ -272,6 +274,8 @@ export function world(scene:Scene,smallShadows=false){
  return {mat,update(t:number,x=0,z=0,economy=false,progress?:{step:number,active:boolean,count:number,mask:number},tide?:{active:number,count:number,used:boolean}){
    if(!coast&&x< -8&&z>3)coast=tideScene(scene,mat)
    coast?.(t,x,z,economy,tide)
+   if(!city&&z>45&&x>55&&(x>64||abs(z-58)<8))city=clockScene(scene,mat,smallShadows||economy)
+   city?.(t,x,z,economy,tide)
    if(!abyss&&z< -34&&x< -12&&(x< -22||abs(z+48)<8))abyss=abyssScene(scene,mat,smallShadows||economy)
    abyss?.(t,x,z,economy,tide)
    if(!tempest&&z< -34&&x>13&&(x>22||abs(z+51)<8))tempest=tempestScene(scene,mat,smallShadows||economy)
@@ -289,7 +293,7 @@ export function world(scene:Scene,smallShadows=false){
    if(!moon&&x>24&&z<6&&z> -35)moon=temple(scene,mat)
    moon?.(t,z<5&&z> -35?x:0)
    if(t>=last||abs(lastX-x)+abs(lastZ-z)>7){
-    const indoors=x< -31&&z< -34
+    const indoors=x< -31&&z< -34||x>69&&z>46
     for(const rim of skyline)if(rim.isEnabled()===indoors)rim.setEnabled(!indoors)
     for(const tile of tiles){
       const b=tile.getBoundingInfo().boundingSphere

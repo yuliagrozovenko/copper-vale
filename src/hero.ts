@@ -1,3 +1,4 @@
+import {weight} from './automata'
 import {feather as vane} from './skyborn'
 import {companion} from './fox'
 import {rig} from './rig'
@@ -60,7 +61,7 @@ export function hero(s:Scene,mat:ShaderMaterial,shade:number,wp=0,armor=7,plumes
    arms.push({arm,fore,side})
  }
  joint(body,'Доспех'+role,0,0,0,()=>{cuirass(g,p);robe(g,p,role)})
- const head=joint(body,role<0?'Венец':'Венец'+role,0,.593,.018,()=>{portrait(g,p,role<0?look:role>=25?[6,5,4][role-25]:role>=22?[5,1,2][role-22]:role>=19?[4,1,3][role-19]:role>=16?[3,1,2][role-16]:role>=13?[2,1,0][role-13]:role%3);insignia(g,p,role)})
+ const head=joint(body,role<0?'Венец':'Венец'+role,0,.593,.018,()=>{portrait(g,p,role<0?look:role>=28?[7,5,6][role-28]:role>=25?[6,5,4][role-25]:role>=22?[5,1,2][role-22]:role>=19?[4,1,3][role-19]:role>=16?[3,1,2][role-16]:role>=13?[2,1,0][role-13]:role%3);insignia(g,p,role)})
  const cloak=joint(body,'Плащ',0,0,0,()=>mantle(g,p))
  const wings=plumes?[-1,1].map(d=>joint(body,'Крыло рассвета'+d,.139*d,.425,-.272,()=>{
    g.mode=12
@@ -108,6 +109,7 @@ export function hero(s:Scene,mat:ShaderMaterial,shade:number,wp=0,armor=7,plumes
  const held=weapon(s,mat,wp)
  const kind=items[wp].kind,bow=kind==='crossbow'||kind==='bow',staff=kind==='lance'||kind==='cannon'||kind==='harp'||kind==='scythe'||kind==='staff'||kind==='trident',dagger=kind==='dagger'||kind==='sabre'
  held.parent=arms[1].fore;held.position.set(.007,-.297,.055)
+ const ball=kind==='flail'?piece(held,'Цепь '+wp,0,.739,0,()=>weight(g,items[wp].color)):null
  const offhand=dagger?weapon(s,mat,wp):null
  if(offhand){offhand.parent=arms[0].fore;offhand.position.set(-.007,-.297,.055)}
  // Far silhouettes share the same poses but do not animate individual fingers and joints.
@@ -185,6 +187,22 @@ export function hero(s:Scene,mat:ShaderMaterial,shade:number,wp=0,armor=7,plumes
      held.rotation.x=bow?.42+1.46*strike:staff?.27+1.29*strike:.83+2.32*strike-.44*wind
      held.rotation.y=kind==='disc'?t*2:staff?0:-.37*strike
      held.rotation.z=(bow||staff?-.18:-.83)*(1-strike)+wind*.87*sideSwing-.52*kneel
+     if(ball){
+       const right=arms[1]
+       right.arm.rotation.z+=.296*strike
+       right.arm.rotation.x-=.887*wind
+       held.rotation.set(.459+1.327*strike-right.arm.rotation.x-right.fore.rotation.x,.284*wind,-.68+.518*strike)
+       ball.rotation.set(-.42+.163*cos(3*t)+.47*amount*sin(phase)-2.51*strike,.66*wind,.767+.111*sin(2*t)+.961*wind*sideSwing)
+       body.rotation.y+=.448*sideSwing*wind
+     }
+     if(kind==='hourglass'){
+       const right=arms[1]
+       right.fore.rotation.x-=1.01-.374*strike
+       right.arm.rotation.z+=.129
+       held.position.z=.164+.052*sin(2.6*t)
+       held.rotation.set(.151-right.arm.rotation.x-right.fore.rotation.x,t*.56,-.446+2*PI*f)
+       arms[0].arm.rotation.z-=.68*strike
+     }
      if(kind==='rapier'){
        const right=arms[1]
        right.arm.rotation.x-=.33*wind

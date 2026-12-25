@@ -69,7 +69,7 @@ varying float mode,creature;
 uniform vec3 eye,avatar;
 uniform vec4 hazard;
 uniform float time;
-uniform sampler2D shadows,oasisDepth,snowDepth,groveDepth,tempestDepth,abyssDepth;
+uniform sampler2D shadows,oasisDepth,snowDepth,groveDepth,tempestDepth,abyssDepth,clockDepth;
 uniform float night;
 float hash(vec2 p){
  vec3 p3=fract(vec3(p.xyx)*.1031);
@@ -114,14 +114,15 @@ void main(){
     if(u<.96&&length(dir-u*focus)<1.17+.65*u)discard;
  }
  vec3 sun=normalize(vec3(-.73,1.,-.43));
+ float city=smoothstep(61.,76.,avatar.x)*smoothstep(43.,49.,avatar.z);
  float abyss=smoothstep(20.,34.,-avatar.x)*smoothstep(30.,36.,-avatar.z);
  float storm=smoothstep(20.,34.,eye.x)*smoothstep(30.,41.,-eye.z);
  float moon=(1.-storm)*smoothstep(42.,60.,eye.x)*(1.-smoothstep(-10.,-5.,eye.z));
  float grove=smoothstep(40.,51.,eye.z)*(1.-smoothstep(-15.,12.,eye.x));
- float winter=smoothstep(40.,51.,eye.z)*(1.-grove);
- float bloom=smoothstep(23.,35.,eye.x)*smoothstep(-11.,8.,eye.z)*(1.-winter);
+ float winter=(1.-city)*smoothstep(40.,51.,eye.z)*(1.-grove);
+ float bloom=(1.-city)*smoothstep(23.,35.,eye.x)*smoothstep(-11.,8.,eye.z)*(1.-winter);
  float astral=bloom*smoothstep(19.,31.,eye.z);
- float veil=smoothstep(47.,59.,eye.x)*smoothstep(1.,11.,eye.z)*(1.-winter);
+ float veil=(1.-city)*smoothstep(47.,59.,eye.x)*smoothstep(1.,11.,eye.z)*(1.-winter);
  float sanctuary=smoothstep(70.,81.,eye.x);
  float coast=smoothstep(13.,31.,-eye.x)*smoothstep(0.,11.,eye.z)*(1.-grove);
  float forge=coast*smoothstep(50.,62.,-eye.x);
@@ -143,6 +144,7 @@ void main(){
  mist=mix(mist,vec3(.967,.728,.758),storm);
  mist=mix(mist,mist*vec3(.21,.32,.54),night);
  mist=mix(mist,vec3(.036,.318,.476),abyss);
+ mist=mix(mist,mix(vec3(.714,.423,.433),vec3(.183,.136,.3),night),city);
  if(mode>8.5&&mode<9.5){
     float h=max(.01,ray.y);
     vec3 sky=mix(vec3(1.,.835,.633),vec3(.11,.31,.52),smoothstep(-.06,.53,h));
@@ -230,6 +232,13 @@ void main(){
       vec3 lunar=vec3(.026,.061,.17)+vec3(.137,.202,.299)*(clouds+pow(1.-h,3.));
       lunar+=vec3(.539,.765,1.)*(.44*pow(disk,51.)+smoothstep(.9961,.9967,disk)+stars);
       sky=mix(sky,lunar,night);
+    }
+    if(city>.001){
+      float k=max(0.,dot(ray,normalize(vec3(.87,.285,-.39))));
+      vec3 dusk=mix(vec3(1.,.51,.224),vec3(.205,.153,.391),smoothstep(.0,.63,h));
+      dusk=mix(dusk,vec3(.89,.36,.33),smoothstep(.41,.694,clouds)*.79);
+      dusk+=vec3(1.,.58,.218)*pow(k,14.)+vec3(1.,.96,.694)*smoothstep(.993,.994,k);
+      sky=mix(sky,dusk,city*(1.-night));
     }
     if(abyss>.001){
       float a=atan(ray.x,ray.z+.00001)*8.+time*.09;
@@ -365,6 +374,35 @@ void main(){
     if(hazard.z>0.){
       float range=distance(hazard.xy,p.xz);
       if(range<hazard.z)col=mix(col,range<hazard.w?vec3(.12,1.,.739):vec3(1.,.032,.04),.71+.1*sin(range*9.-time*9.));
+    }
+ }else if(mode>20.5&&p.x>=75.99&&p.z>=47.){
+    vec2 grid=p.xz*vec2(.831,1.31);
+    grid.x+=mod(floor(grid.y),2.)*.5;
+    vec2 edge=abs(fract(grid)-.5);
+    float grain=hash(floor(grid));
+    vec2 uv=p.xz-vec2(116.,64.);
+    float r=length(uv);
+    float lane=abs(p.z-58.-6.*smoothstep(83.,105.,p.x));
+    float path=min(lane-1.91,r-5.67);
+    float vein=noise(p.xz*2.7+.129*noise(p.xz*9.));
+    vec3 slate=mix(vec3(.172,.127,.208),vec3(.69,.431,.378),.69*grain+.31*vein);
+    col=mix(slate,slate*vec3(.43,.58,.841),1.-smoothstep(.13,.21,path));
+    col*=1.-.49*smoothstep(.424,.481,max(edge.x,edge.y));
+    float inlay=min(abs(path),abs(abs(path)-.223));
+    if(r<5.35){
+      float a=atan(uv.x,uv.y+.0001);
+      inlay=min(inlay,min(abs(r-3.72),abs(r-2.37-1.25*cos(12.*a))));
+      if(r>3.97&&r<5.22)inlay=min(inlay,abs(sin(a*30.))*.66);
+    }
+    col=mix(col,vec3(1.,.643,.183),1.-smoothstep(.014,.064,inlay));
+    col+=vec3(.613,.368,.172)*pow(max(0.,dot(reflect(ray,n),normalize(vec3(.89,.32,-.38)))),9.)*vein;
+    vec2 tex=(p.xz+vec2(.73,.43)*p.y-vec2(109.,73.))/74.+.5;
+    vec2 depth=texture2D(clockDepth,tex).rg;
+    float cover=smoothstep(.139,.36,(depth.x*256.+depth.y)*64./257.-10.-p.y);
+    col*=mix(vec3(1.),vec3(.51,.56,.831),cover);
+    if(hazard.z>0.){
+      float range=distance(hazard.xy,p.xz);
+      if(range<hazard.z)col=mix(col,range<hazard.w?vec3(.12,1.,.739):vec3(1.,.032,.04),.77+.1*sin(range*9.-time*9.));
     }
  }else if(mode>20.5&&p.z>=49.9){
     vec2 uv=p.xz;
@@ -576,6 +614,11 @@ void main(){
    col+=abyss*(.036+.22*light)*vec3(.146,.817,.94)*(.24+rim+smoothstep(3.,16.,dist));
    fog+=abyss*(1.-exp(-.029*max(.0,dist-9.)));
  }
+ if(city>.001){
+   float shaft=smoothstep(.646,.949,sin(p.x*.62-p.y*.827+p.z*.51+.33*sin(.42*time)));
+   col+=city*(1.-.53*night)*vec3(1.,.536,.186)*(.16*rim+.137*shaft*smoothstep(4.,27.,dist));
+   fog+=city*(1.-exp(-.009*max(.0,dist-11.)));
+ }
  if(storm>0.){
    float haze=1.-exp(-.026*max(0.,dist-17.));
    float spark=pow(max(0.,sin(time*.916+.571*sin(time*1.77))),26.);
@@ -590,8 +633,8 @@ void main(){
 }`
 export function painter(scene:Scene,shadows:RawTexture){
  const mat=new ShaderMaterial('Летнее солнце',scene,{vertexSource,fragmentSource},
- {attributes:['position','normal','color'],uniforms:['world','worldViewProjection','eye','time','avatar','hazard','jointPose','night'],samplers:['shadows','oasisDepth','snowDepth','groveDepth','tempestDepth','abyssDepth']})
- mat.backFaceCulling=false;mat.setTexture('shadows',shadows);mat.setTexture('oasisDepth',shadows);mat.setTexture('snowDepth',shadows);mat.setTexture('groveDepth',shadows);mat.setTexture('tempestDepth',shadows);mat.setTexture('abyssDepth',shadows);mat.setFloat('night',0)
+ {attributes:['position','normal','color'],uniforms:['world','worldViewProjection','eye','time','avatar','hazard','jointPose','night'],samplers:['shadows','oasisDepth','snowDepth','groveDepth','tempestDepth','abyssDepth','clockDepth']})
+ mat.backFaceCulling=false;mat.setTexture('shadows',shadows);mat.setTexture('oasisDepth',shadows);mat.setTexture('snowDepth',shadows);mat.setTexture('groveDepth',shadows);mat.setTexture('tempestDepth',shadows);mat.setTexture('abyssDepth',shadows);mat.setTexture('clockDepth',shadows);mat.setFloat('night',0)
  mat.onBindObservable.add(mesh=>{
    const palette=mesh?.metadata?.palette
    if(mesh&&palette)mesh.subMeshes[0].effect?.setMatrices('jointPose',palette)

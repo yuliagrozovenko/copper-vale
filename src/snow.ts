@@ -7,8 +7,8 @@ import {devices,pendingDevice} from '../shared/tide.mjs'
 const ink=0x171933,tile=0x223653,wood=0x441d27,red=0xc22922,gold=0xfdb44d,silk=0xffefb8,
  ice=0xcddeff,snow=0xfffaff,plum=0xc14064,shadow=0x6a7599
 const shrines=devices.filter(q=>q.quest>=18&&q.quest<24)
-const houses=[[32,50.9,2.1,2],[49,51,2,2],[61,61,2.25,2],[24,56,2.71,3],[34,68,1.64,1],[50,68,1.64,1],[23,76,2,3],[61,78,2.12,3]]
-const trees=[[38,52],[46,53.8],[34,55.7],[29,60],[55,58],[61,53],[51.8,64],[32,63],[23,62],[26,71],[36,73],[48,73],[56.6,70],[58,79],[31,80],[21,69],[62,69]]
+const houses=[[32,50.9,2.1,2],[49,51,2,2],[61,62.8,2.25,2],[24,56,2.71,3],[34,68,1.64,1],[50,68,1.64,1],[23,76,2,3],[61,78,2.12,3]]
+const trees=[[38,52],[46,53.8],[34,55.7],[29,60],[55,56.2],[61,53],[51.8,64],[32,63],[23,62],[26,71],[36,73],[48,73],[56.6,70],[58,79],[31,80],[21,69],[62,69]]
 const gates=[[42,55,3.55],[42,65,4.16],[42,70.5,4.85]]
 export function snowBounds(){
  for(const [x,z,r,h] of houses)block(x,z,r+.863,r+.863,ground(x,z)+h*(r+1.63)+.91)
@@ -140,7 +140,7 @@ function cedar(g:Geo,x:number,z:number,h:number){
 export function snowScene(s:Scene,mat:ShaderMaterial,low=false){
  const g=new Geo(64000)
  g.mode=21
- for(let z=50;z<90;z++)for(let x=14;x<70;x++){
+ for(let z=50;z<90;z++)for(let x=14;x<64;x++){
    const a=(u:number,v:number)=>vec(u,ground(u,v)+.014,v)
    g.quad(a(x,z),a(x+1,z),a(x+1,z+1),a(x,z+1),snow)
  }
@@ -159,6 +159,7 @@ export function snowScene(s:Scene,mat:ShaderMaterial,low=false){
  }
  for(let i=0;i<31;i++){
    const a=i/30*PI*1.48-.74*PI,x=42+39*sin(a),z=69+34*cos(a),h=19+11*cos(1.71*i)
+   if(x>62&&z>40&&z<96)continue
    const foot=g.ring(x,-3,z,18,16,10,i),rim=g.ring(x-2,h*.75,z,7,6,10,i),peak=g.ring(x+3,h+8,z,1.2,1.2,10,i)
    for(let j=0;j<10;j++)rim[j][1]+=3.29*sin(7.14*j+3.75*i)
    g.join(foot,rim,0x132745,shadow);g.join(rim,peak,ice,snow)
@@ -170,7 +171,7 @@ export function snowScene(s:Scene,mat:ShaderMaterial,low=false){
    else plumTree(g,x,z,4.45+.632*cos(x))
  }
  for(const d of [-1,1]){
-   for(let j=0;j<12;j++)cedar(g,42+d*(24+.73*sin(j*4)),51+3*j,6.51+2.411*cos(j*2.15))
+   for(let j=0;j<12;j++)if(d<0||j<1||j>4)cedar(g,42+d*(24+.73*sin(j*4)),51+3*j,6.51+2.411*cos(j*2.15))
    for(let j=0;j<8;j++){
      const z=51.2+j*3.85,x=42+d*3.1,y=ground(x,z)
      g.tube(x,y,z,.325,.167,.86,ink,7)

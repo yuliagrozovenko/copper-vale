@@ -4,11 +4,19 @@ import {classes,items,npcs,foes,level,regionAt} from '../shared/rules.mjs'
 import type {Snapshot,Profile} from './interface'
 
 const action=(cmd:string,i:number,label:string,disabled=false)=>'<button data-cmd="'+cmd+'" data-arg="'+i+'" '+(disabled?'disabled':'')+'>'+label+'</button>'
+const routes=['tide','stars','oasis','dragon','grove','tempest','abyss','clock']
+const titles=['Кузница прилива','Звёздный предел','Пески сапфира','Клятва дракона','Сердце рощи','Крылья бури','Зов глубин','Сердце времени']
+export const routePage=(index:number)=>index<0?'journal':routes[Math.floor(index/6)]
+export const routeTitle=(index:number)=>titles[Math.floor(index/6)].toUpperCase()
 const tab=(id:string,label:string)=>'<button data-tab="'+id+'">'+label+'</button>'
 const distance=(f:Snapshot,b:{x:number,z:number})=>Math.hypot(f.x-b.x,f.z-b.z)
-export function sailingObjective(f:Snapshot){
- const p=f.profile,q=current(p)
- if(!q)return 'Путь к побережью'
+export function sailingObjective(f:Snapshot,index=f.profile.tide.active){
+ const p=f.profile,q=contracts[index]
+ if(!current(p)){
+   if(p.tide.stories?.[chapterStart(index)])return 'Продолжить в журнале'
+   const n=npcs[q.npc]
+   return 'Говорить · '+n.name+' · '+Math.round(distance(f,n))+' м'
+ }
  const device=pendingDevice(p)
  if(device)return device.action+' · '+Math.round(distance(f,device))+' м'
  if(p.tide.count>=q.need)return 'Сдать · '+npcs[q.npc].name+' · '+Math.round(distance(f,npcs[q.npc]))+' м'
@@ -22,24 +30,27 @@ function details(f:Snapshot,i:number){
  const prize=again?'Повтор · +'+Math.round(q.xp/3)+' опыта · '+Math.round(q.coins/3)+' монет · 1 руда · 1 зелье':'+'+q.xp+' опыта · '+q.coins+' монет · 4 руды · 3 зелья'+(p.bag.includes(q.item)?'':' · '+items[q.item].name)
  let buttons=''
  if(active&&!done)buttons=tab('atlas','Цели на карте')
- if(!near&&(!active||done||distance(f,n)>24))buttons+=action('sail',i,q.npc===25?'В грот':q.npc===26?'К Кайру':q.npc===27?'В зал':q.npc===22?'В сады':q.npc===23?'К Руну':q.npc===24?'На верфь':q.npc===19?'В чащу':q.npc===20?'К Финну':q.npc===21?'К собору':q.npc===16?'В деревню':q.npc===17?'К Рэну':q.npc===18?'В храм':q.npc===13?'В оазис':q.npc===14?'К Фариду':q.npc===15?'Во дворец':q.npc===10?'В рощу':q.npc===11?'К Эрвину':q.npc===12?'В храм':q.npc===7?'В гавань':q.npc===8?'К Тареку':'В кузницу')
+ if(!near&&(!active||done||distance(f,n)>24))buttons+=action('sail',i,q.npc===28?'В квартал':q.npc===29?'К Браму':q.npc===30?'К башне':q.npc===25?'В грот':q.npc===26?'К Кайру':q.npc===27?'В зал':q.npc===22?'В сады':q.npc===23?'К Руну':q.npc===24?'На верфь':q.npc===19?'В чащу':q.npc===20?'К Финну':q.npc===21?'К собору':q.npc===16?'В деревню':q.npc===17?'К Рэну':q.npc===18?'В храм':q.npc===13?'В оазис':q.npc===14?'К Фариду':q.npc===15?'Во дворец':q.npc===10?'В рощу':q.npc===11?'К Эрвину':q.npc===12?'В храм':q.npc===7?'В гавань':q.npc===8?'К Тареку':'В кузницу')
  else if(done)buttons+=action('deliver',i,'Сдать задание')
  else if(!current(p))buttons+=action('contract',i,again?'Повторить':'Взять задание')
  return '<div class="chapter tideCard"><small>ЗАДАНИЕ '+(i%6+1)+' / 6　·　'+n.name+'</small><h3>'+q.name+'</h3><p>'+q.story+'</p>'+
- '<strong>'+(active?sailingObjective(f):regionAt(n.x,n.z)+' · '+foes[q.kind].name+' × '+q.need)+'</strong><p>'+prize+(!again&&i===41?' · Венец прилива':!again&&i===35?' · Крылья грозы':!again&&i===18?' · Белый лисёнок':!again&&i===23?' · Золотой окрас':'')+'</p><div class="actions">'+buttons+'</div></div>'
+ '<strong>'+(active?sailingObjective(f):regionAt(n.x,n.z)+' · '+foes[q.kind].name+' × '+q.need)+'</strong><p>'+prize+(!again&&i===47?' · Два чертежа':!again&&i===41?' · Венец прилива':!again&&i===35?' · Крылья грозы':!again&&i===18?' · Белый лисёнок':!again&&i===23?' · Золотой окрас':'')+'</p><div class="actions">'+buttons+'</div></div>'
 }
-export function tidePanel(f:Snapshot,speaker=-1,first=speaker>=25?36:speaker>=22?30:speaker>=19?24:speaker>=16?18:speaker>=13?12:speaker>=10?6:0){
- const p=f.profile,a=p.tide.active,i=suggested(p,first),page=first===36?'abyss':first===30?'tempest':first===24?'grove':first===18?'dragon':first===12?'oasis':first?'stars':'tide'
+export function tidePanel(f:Snapshot,speaker=-1,first=speaker>=28?42:speaker>=25?36:speaker>=22?30:speaker>=19?24:speaker>=16?18:speaker>=13?12:speaker>=10?6:0){
+ const p=f.profile,a=p.tide.active,i=suggested(p,first),page=routePage(first)
  const saved=p.tide.stories?.[first]??p.tide.paused
  const resume=saved&&chapterStart(saved.active)===first
  const other=a>=0&&chapterStart(a)!==first
  if(resume||other){
    const title=resume?'Отложено · '+contracts[saved.active].name:'В пути · '+current(p)!.name
    const info=other?'Прогресс текущего задания сохранится. Для продолжения вернитесь к его маршруту.':'Вы вернётесь к сохранённой цели.'
-   return '<div class="chapter tideCard"><h3>'+title+'</h3><p>'+info+'</p><div class="actions">'+action('chapter',first,resume?'Продолжить задание':'Сменить маршрут')+(other?tab(a>=36?'abyss':a>=30?'tempest':a>=24?'grove':a>=18?'dragon':a>=12?'oasis':a>=6?'stars':'tide','К текущему заданию'):'')+'</div></div>'
+   return '<div class="chapter tideCard"><h3>'+title+'</h3><p>'+info+'</p><div class="actions">'+action('chapter',first,resume?'Продолжить задание':'Сменить маршрут')+(other?tab(routePage(a),'К текущему заданию'):'')+'</div></div>'
  }
- const list=contracts.map((q,k)=>{
-   if(chapterStart(k)!==first||speaker>=0&&speaker!==q.npc)return ''
+ const order=Array.from({length:6},(_,n)=>first+n)
+ if(speaker>=0&&i!==-1)order.unshift(...order.splice(i-first,1))
+ const list=order.map(k=>{
+   const q=contracts[k]
+   if(speaker>=0&&speaker!==q.npc)return ''
    const known=available(p,k,f.sandbox?.pass),cleared=complete(p,k)
    const npc=npcs[q.npc],lv=foes[q.kind].level
    if(speaker>=0&&known&&a<0)return details(f,k)
@@ -49,7 +60,8 @@ export function tidePanel(f:Snapshot,speaker=-1,first=speaker>=25?36:speaker>=22
    return '<div class="voyageRow '+(cleared?'finished':!known?'locked':'')+'"><b>'+(cleared?'✓':k-first+1)+'</b><div><h3>'+q.name+'</h3><small>'+npc.name+' · <span class="'+(level(p.xp)<lv?'high':'')+'">Ур. '+lv+'</span> · '+status+'</small></div>'+button+'</div>'
  }).join('')
  if(speaker>=0)return (a>=0&&current(p)?.npc===speaker?details(f,a)+list:list)+'<div class="actions">'+tab(page,'Весь маршрут')+'</div>'
- return (i>=0?details(f,i):'<div class="chapter tideCard"><h3>'+(first===36?'Ныряльщики спасены':first===30?'Флот снова в небе':first===24?'Роща свободна':first===18?'Клятва исполнена':first===12?'Вода вернулась в оазис':first?'Звёзды вернулись':'Море свободно')+'</h3><p>Все шесть заданий пройдены. Любое можно повторить.</p></div>')+
+ return (i>=0?details(f,i):'<div class="chapter tideCard"><h3>'+(first===42?'Часы вновь идут':first===36?'Ныряльщики спасены':first===30?'Флот снова в небе':first===24?'Роща свободна':first===18?'Клятва исполнена':first===12?'Вода вернулась в оазис':first?'Звёзды вернулись':'Море свободно')+'</h3><p>Все шесть заданий пройдены. Любое можно повторить.</p></div>')+
+ (first===42?'<div class="actions">'+tab('school','Цепной страж и Хрономант')+'</div>':'')+
  (first===36?'<div class="actions">'+tab('school','Фехтовальщик и Заклинательница')+'</div>':'')+
  '<p class="fine">'+(f.sandbox?.pass?'Пропуск активен. Выберите любое задание.':'Пройдите задания по порядку.')+' Треугольник у названия показывает направление к цели. Указанный уровень — рекомендация.</p>'+list+
  '<div class="actions">'+tab('forge','Кузница')+tab('support','Условия доступа')+'</div>'+
@@ -89,10 +101,10 @@ export function stormButton(f:Snapshot){
 }
 export function support(f:Snapshot){
  const demo=f.sandbox
- return '<div class="chapter tideCard"><small>'+(demo?'ЛОКАЛЬНЫЙ ТЕСТ':'БЕСПЛАТНАЯ ВЕРСИЯ')+'</small><h3>'+(demo?'Проверка магазина':'Все задания доступны в игре')+'</h3><p>'+(demo?'Платёжная система отключена. Тестовые права действуют только на этом сервере.':'Сейчас в игре нет рекламы и списаний. Пройдите предыдущий этап, чтобы открыть следующий. Всё оружие и гравировки можно получить за игру.')+'</p><div class="actions">'+tab('abyss','Зов глубин')+tab('tempest','Крылья бури')+tab('grove','Сердце рощи')+tab('dragon','Клятва дракона')+tab('oasis','Пески сапфира')+tab('stars','Звёздный предел')+tab('tide','Побережье')+'</div></div>'+
+ return '<div class="chapter tideCard"><small>'+(demo?'ЛОКАЛЬНЫЙ ТЕСТ':'БЕСПЛАТНАЯ ВЕРСИЯ')+'</small><h3>'+(demo?'Проверка магазина':'Все задания доступны в игре')+'</h3><p>'+(demo?'Платёжная система отключена. Тестовые права действуют только на этом сервере.':'Сейчас в игре нет рекламы и списаний. Пройдите предыдущий этап, чтобы открыть следующий. Всё оружие и гравировки можно получить за игру.')+'</p><div class="actions">'+tab('clock','Сердце времени')+tab('abyss','Зов глубин')+tab('tempest','Крылья бури')+tab('grove','Сердце рощи')+tab('dragon','Клятва дракона')+tab('oasis','Пески сапфира')+tab('stars','Звёздный предел')+tab('tide','Побережье')+'</div></div>'+
  (demo?products.map((q,i)=>{
-    const owned=i===7?demo.pearl:i===6?demo.storm:i===5?demo.wardrobe:i===4?demo.gold:i===3?demo.forge:i===2?demo.craft:i?demo.pass:demo.noAds
+    const owned=i===8?demo.plans:i===7?demo.pearl:i===6?demo.storm:i===5?demo.wardrobe:i===4?demo.gold:i===3?demo.forge:i===2?demo.craft:i?demo.pass:demo.noAds
     return '<div class="chapter"><h3>'+q.name+'</h3><p>'+q.detail+'</p>'+(owned?'<strong>Активно</strong>':'<details class="tideMods"><summary>Проверить покупку</summary><p>Только имитация. Деньги не списываются.</p><div class="actions">'+action('simulateProduct',i,'Подтвердить тест')+tab('support','Отмена')+'</div></details>')+'</div>'
  }).join('')+'<div class="actions">'+action('simulateProduct',-1,'Сбросить тестовые покупки')+'</div><p class="fine">Восстановление при входе автоматическое. Пример паузы возможен при сдаче второго и следующих заданий, не чаще раза в 10 минут. В бою и с другими игроками пауз нет.</p>':
- '<div class="chapter"><h3>Как открыть всё бесплатно</h3><p>Начните любой из семи маршрутов с первого уровня. Проходите задания по порядку, добывайте руду и улучшайте оружие в кузнице. Закалка +4 доступна с уровня 25, +5 с уровня 35.</p><p>Шесть заданий одного маршрута открывают третий комплект. За помощь Юне вы получите лисёнка, за завершение «Клятвы дракона» — золотой окрас. Сдайте Илваре последнее задание верфи, чтобы получить крылья грозы. За спасение ныряльщиков Севера даст венец прилива.</p></div>')
+ '<div class="chapter"><h3>Как открыть всё бесплатно</h3><p>Начните любой из восьми маршрутов с первого уровня. Проходите задания по порядку, добывайте руду и улучшайте оружие в кузнице. Закалка +4 доступна с уровня 25, +5 с уровня 35.</p><p>Шесть заданий одного маршрута открывают третий комплект. За помощь Юне вы получите лисёнка, за завершение «Клятвы дракона» — золотой окрас. Сдайте Илваре последнее задание верфи, чтобы получить крылья грозы. За спасение ныряльщиков Севера даст венец прилива.</p><p>Сдайте Эвре «Сердце времени» и соберите 12 шестерёнок на оружие. С уровня 20 оно доступно в часовой мастерской.</p></div>')
 }

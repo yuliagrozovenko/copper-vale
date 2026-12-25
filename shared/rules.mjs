@@ -1,4 +1,4 @@
-import {inAbyss,inTempest,inGrove,inSnow,inOasis,inStars,inHarbour,onCauseway,tideProfile,spark} from './tide.mjs'
+import {inClock,inAbyss,inTempest,inGrove,inSnow,inOasis,inStars,inHarbour,onCauseway,tideProfile,spark} from './tide.mjs'
 // Display data and pure calculations are shared by the client and the Worker.
 export const items=[
  {kind:'sword',name:'Клинок дозора',power:16,price:0,level:1,color:0x9bdffc},
@@ -38,12 +38,12 @@ export const tasks=[
  {name:'Охотничий контракт',text:'Одолейте пятерых врагов',tip:'Повторяемое задание. После получения награды можно выполнить его снова.',stat:'hunt',need:5,xp:130,gold:60,item:-1,chapter:4}
 ]
 export const chapters=['','Южный луг','Медный мост','Врата замка','Свободная охота']
-export const thresholds=[0,80,190,340,540,800,1120,1530,2050,2700,3520,4450,5550,6800,8280,9900,11700,13700,15900,18300,21000,24000,27300,30900,34800,39000,43500,48300,53400,58800,64500,70500,76800,83400,90300,97500,105000,112800,120900,129300,138000,147000,156300,165900,175800]
+export const thresholds=[0,80,190,340,540,800,1120,1530,2050,2700,3520,4450,5550,6800,8280,9900,11700,13700,15900,18300,21000,24000,27300,30900,34800,39000,43500,48300,53400,58800,64500,70500,76800,83400,90300,97500,105000,112800,120900,129300,138000,147000,156300,165900,175800,186000,196500,207300,218400,229800]
 export const level=xp=>{let i=1;while(i<thresholds.length&&xp>=thresholds[i])i++;return i}
 export const cap=p=>105+(level(p.xp)-1)*13+(items[p.armor].hp||0)+blessing(p,1)
 export const power=p=>spark(p,items[p.weapon].power+3*(level(p.xp)-1)+(items[p.ring]?.power||0)+4*(p.forge[p.weapon]||0)+blessing(p,0))
 export const delay=idx=>moves[items[idx].kind].delay
-export const rare=(p,i)=>i===56||i===57||i===50||i===51||i===44||i===45||i===38||i===39||i===32||i===33||i===26||i===27||i===20||i===21?'base':i===58||i===52||i===46||i===22||i===40||i===34||i===28?'rare':i===59||i===53||i===47||i===23||i===41||i===35||i===29?'epic':i>=18?'legend':i>=16?'epic':i>=14?'rare':items[i].level>=5?'legend':items[i].level>=3?'rare':'base'
+export const rare=(p,i)=>i>=14?['base','rare','epic','legend'][tier(i)]:items[i].level>=5?'legend':items[i].level>=3?'rare':'base'
 export const forgeLevels=[1,1,1,25,35]
 export const forgeCost=(p,i)=>30+35*(p.forge[i]||0)
 export const progress=(p,q)=>Math.min(q.need,q.stat==='shards'?p.gems.length:p.stats[q.stat]||0)
@@ -71,7 +71,7 @@ items.push(
 )
 Object.assign(moves,{dagger:{name:'Рваная рана',range:2.85,delay:405,radius:3.35,rate:2.42,tip:'Два быстрых разреза в ближнем бою'}})
 export const rarity=['Обычный','Редкий','Эпический','Легендарный']
-export const tier=i=>i===56||i===57||i===50||i===51||i===44||i===45||i===38||i===39||i===32||i===33||i===26||i===27||i===20||i===21?0:i===58||i===52||i===46||i===22||i===40||i===28||i===34?1:i===59||i===53||i===47||i===23||i===41||i===29||i===35?2:i>=18?3:i>=16?2:i>=14?1:0
+export const tier=i=>i>=68?3:i>=20?[0,0,1,2,3,3][(i-20)%6]:i>=18?3:i>=16?2:i>=14?1:0
 export const npcs=[
  {x:-2.65,z:-13.55,name:'Элдан',role:'Капитан дозора',line:'Лес у западной дороги почернел за ночь. Нам нужны те, кто не боится выйти за стены.',color:5,wp:0},
  {x:36,z:-18,name:'Лиора',role:'Торговка',line:'Караван из Ровены так и не вернулся. Видишь дымы на западе? За ними исчезли мои люди.',color:1,wp:1},
@@ -88,8 +88,8 @@ export const jobs=[
 ]
 export const activeJob=p=>jobs[p.story]
 export const jobNPC=p=>{const task=activeJob(p);return task?(p.accepted&&p.count>=task.need?task.end:task.npc):-1}
-export const regionAt=(x,z)=>inAbyss(x,z)?(x> -34?'Спуск к приливу':x> -55?'Лазурный грот':'Зал Левиафана'):inTempest(x,z)?(x<34?'Мост ветров':x<54?'Сады грозы':'Небесная верфь'):inGrove(x,z)?(z<50?'Мост мотыльков':z<66?'Янтарная чаща':'Затопленный собор'):inSnow(x,z)?(z<50?'Мост облаков':z<66?'Деревня первых снегов':'Храм алого неба'):inOasis(x,z)?(z> -40?'Караванный путь':z> -55?'Оазис шафрана':'Дворец миражей'):inStars(x,z)?(x<75?'Роща созвездий':'Храм затмения'):inHarbour(x,z)?(x< -54?'Кузница прилива':'Бирюзовая гавань'):onCauseway(x,z)?'Соляной тракт':x>=31&&z>=-8?(z<12?"Мост фонарей":z<25?"Сады рассвета":"Обсерватория ветров"):x< -54?'Склеп праха':x< -23?'Чёрный бор':x>52?'Лунный разлом':x>24?'Ровена':z< -5.8?'Южный луг':z<12?'Медный мост':z<21?'Северный берег':'Врата замка'
-export const inside=(x,z)=>inAbyss(x,z)||inTempest(x,z)||inGrove(x,z)||inSnow(x,z)||inOasis(x,z)||inStars(x,z)||inHarbour(x,z)||onCauseway(x,z)||(Math.abs(x-42)<=2.31&&z>=-9&&z<=13)||(x>=31&&x<=52&&z>=12&&z<=41)||x*x/750+(z+1)**2/1010<=1.003||
+export const regionAt=(x,z)=>inClock(x,z)?(x<76?'Мост маятника':x<98?'Медный квартал':'Башня двенадцати'):inAbyss(x,z)?(x> -34?'Спуск к приливу':x> -55?'Лазурный грот':'Зал Левиафана'):inTempest(x,z)?(x<34?'Мост ветров':x<54?'Сады грозы':'Небесная верфь'):inGrove(x,z)?(z<50?'Мост мотыльков':z<66?'Янтарная чаща':'Затопленный собор'):inSnow(x,z)?(z<50?'Мост облаков':z<66?'Деревня первых снегов':'Храм алого неба'):inOasis(x,z)?(z> -40?'Караванный путь':z> -55?'Оазис шафрана':'Дворец миражей'):inStars(x,z)?(x<75?'Роща созвездий':'Храм затмения'):inHarbour(x,z)?(x< -54?'Кузница прилива':'Бирюзовая гавань'):onCauseway(x,z)?'Соляной тракт':x>=31&&z>=-8?(z<12?"Мост фонарей":z<25?"Сады рассвета":"Обсерватория ветров"):x< -54?'Склеп праха':x< -23?'Чёрный бор':x>52?'Лунный разлом':x>24?'Ровена':z< -5.8?'Южный луг':z<12?'Медный мост':z<21?'Северный берег':'Врата замка'
+export const inside=(x,z)=>inClock(x,z)||inAbyss(x,z)||inTempest(x,z)||inGrove(x,z)||inSnow(x,z)||inOasis(x,z)||inStars(x,z)||inHarbour(x,z)||onCauseway(x,z)||(Math.abs(x-42)<=2.31&&z>=-9&&z<=13)||(x>=31&&x<=52&&z>=12&&z<=41)||x*x/750+(z+1)**2/1010<=1.003||
  onMoon(x,z)||(x>52&&x<=60&&Math.abs(z+19)<=2.15)||
  (x>=-55&&x<=52&&z>=-30&&z<=-8)||
  (x>=-77&&x< -55&&z>=-26&&z<=-12&&(x<=-59||Math.abs(z+19)<=2.4))
@@ -106,6 +106,7 @@ export const prices=[9,8,36,64,95,125,155,185]
 export function upgrade(p){
  p.tide??=tideProfile()
  p.look??=0
+ p.cogs??=0
  p.tide.stories??={}
  if(p.tide.paused)p.tide.stories[6*Math.floor(p.tide.paused.active/6)]??=p.tide.paused
  p.dawn??={step:0,active:false,count:0,mask:0,plumes:false}
@@ -150,7 +151,7 @@ export const shrines=[
  {name:'Северный берег',x:0,z:13.6}
 ]
 export const nearestShrine=(x,z)=>shrines.reduce((i,q,k)=>
- (k<7||k<9&&inStars(x,z)||k>=9&&k<11&&inOasis(x,z)||k>=11&&k<13&&inSnow(x,z)||k>=13&&k<15&&inGrove(x,z)||k>=15&&k<17&&inTempest(x,z)||k>=17&&inAbyss(x,z))&&Math.hypot(q.x-x,q.z-z)<Math.hypot(shrines[i].x-x,shrines[i].z-z)?k:i,0)
+ (k<7||k<9&&inStars(x,z)||k>=9&&k<11&&inOasis(x,z)||k>=11&&k<13&&inSnow(x,z)||k>=13&&k<15&&inGrove(x,z)||k>=15&&k<17&&inTempest(x,z)||k>=17&&k<19&&inAbyss(x,z)||k>=19&&inClock(x,z))&&Math.hypot(q.x-x,q.z-z)<Math.hypot(shrines[i].x-x,shrines[i].z-z)?k:i,0)
 export const allied=(a,b)=>!!a.group&&a.group===b.group
 export const pvpLock=7000
 export const grace=8000
@@ -307,7 +308,7 @@ foes.push(
 monsterSkill.push('Рывок','Тайное пламя','Зимний вой','Снежный плен','Удар палицы','Дыхание дракона')
 camps.push([30,36,58],[30,46,58],[31,51,54],[31,59,57],[32,46,62],[33,27,64],[33,59,67],[34,30,74],[34,54,75],[35,42,78])
 shrines.push({name:'Деревня первых снегов',x:42,z:52},{name:'Храм алого неба',x:38,z:67})
-export const isBoss=k=>k===3||k===6||k===11||k>=14&&k<=53&&k%3===2
+export const isBoss=k=>k===3||k===6||k===11||k>=14&&k<=59&&k%3===2
 
 // Heart of the Grove. Append-only IDs keep previously acquired gear valid.
 items.push(
@@ -408,3 +409,40 @@ foes.push(
 monsterSkill.push('Всплеск','Разряд луны','Раковина','Пронзительный крик','Двойной разрез','Девятый вал')
 camps.push([48,-42,-55],[48,-43,-43],[49,-39,-63],[49,-49,-38],[50,-49,-50],[51,-56,-64],[51,-60,-38],[52,-66,-61],[52,-68,-42],[53,-74,-51])
 shrines.push({name:'Лазурный грот',x:-36,z:-48},{name:'Зал Левиафана',x:-57,z:-45})
+
+items.push(
+ {kind:'flail',name:'Утренняя звезда',power:27,level:1,price:0,color:0xffae58},
+ {kind:'hourglass',name:'Часы ученика',power:23,level:1,price:0,color:0x9feaff},
+ {kind:'flail',name:'Громовой шар',power:63,level:5,price:0,color:0x93f6ff},
+ {kind:'hourglass',name:'Вечерняя заря',power:110,level:8,price:0,color:0xff9f44},
+ {kind:'armor',name:'Латы хранителя эпох',hp:242,def:22,level:11,price:0,color:0xedb16c},
+ {kind:'flail',name:'Глас полуночи',power:132,level:17,price:0,color:0xe98aff},
+ {kind:'hourglass',name:'Пески вечности',power:142,level:20,price:0,color:0x55ffde},
+ {kind:'flail',name:'Осколок солнца',power:155,level:20,price:0,color:0xff6524}
+)
+export const clockRecipes=[68,69]
+export const cogCost=discount=>discount?6:12
+Object.assign(moves,{
+ flail:{name:'Круг цепей',range:4.03,delay:820,radius:5.5,rate:2.86,tip:'Цепь проходит по кругу и задевает монстров в радиусе 5,5 м'},
+ hourglass:{name:'Песчаный вихрь',range:15.5,delay:730,radius:5,rate:2.65,tip:'Вихрь накрывает монстров в радиусе 5 м от цели'}
+})
+classes.push(
+ {name:'Цепной страж',weapon:62,skill:'Кандалы',tip:'На 5 с снижает урон выбранного монстра на 35% для всей группы. В PvP замедляет противника на 2,4 с',range:7,rate:3.26,cd:9300,color:0xffab5c},
+ {name:'Хрономант',weapon:63,skill:'Заём времени',tip:'На 4 с сокращает паузу обычных ударов по монстрам на 45%. В PvP возвращает 20 маны',range:16,rate:2.49,cd:9700,color:0x82eaff}
+)
+npcs.push(
+ {x:79.4,z:56.2,name:'Лета',role:'Заводчица птиц',line:'Каждый вечер мои птицы приносили домой минуту света. Сегодня они вернулись с пустыми клювами.',color:5,wp:63},
+ {x:92.4,z:77.2,name:'Брам',role:'Часовой мастер',line:'Когда остановился Архонт, мы разобрали мост на детали. Теперь я знаю, как его запустить.',color:1,wp:64},
+ {x:101.6,z:53.4,name:'Эвра',role:'Хранительница башни',line:'В полночь мы проживаем последний день заново. Разомкни цепь маятника и подари городу утро.',color:2,wp:65}
+)
+foes.push(
+ {name:'Искрохвост',level:2,hp:113,hit:16,range:3.4,delay:1960,xp:82,coins:26},
+ {name:'Заводная сова',level:5,hp:325,hit:30,range:9,delay:1860,xp:166,coins:54},
+ {name:'Бронзовый краб',level:8,hp:1190,hit:48,range:6,delay:1900,xp:510,coins:178},
+ {name:'Часовая оса',level:12,hp:887,hit:52,range:8,delay:1750,xp:430,coins:136},
+ {name:'Рыцарь раскола',level:16,hp:1510,hit:68,range:6,delay:1660,xp:705,coins:205},
+ {name:'Архонт маятника',level:24,hp:6130,hit:106,range:14,delay:1570,xp:2390,coins:611}
+)
+monsterSkill.push('Вспышка','Кража мгновения','Тиски','Укол','Раскол','Полночь')
+camps.push([54,84,53],[54,85,64],[55,80,74],[55,93,53],[56,91,60],[57,99,77],[57,104,52],[58,110,76],[58,110,54],[59,116,64])
+shrines.push({name:'Медный квартал',x:78,z:58},{name:'Башня двенадцати',x:100,z:55})

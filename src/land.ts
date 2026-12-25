@@ -25,6 +25,8 @@ export function earth(x:number,z:number){
 }
 export function bridge(z:number){return .85+1.1*sin(PI*clamp((z+6.5)/19))}
 export function ground(x:number,z:number){
+ if(x>=76&&z>45)return 12.35+smooth(92,100,x)*2.65
+ if(x>64&&x<76&&abs(z-58)<2.51)return 8.15+smooth(64,76,x)*4.2
  if(x< -12&&z>=50)return 4.65+smooth(62,67,z)*2.65
  if(z>40&&abs(x+41)<3)return 2.2+smooth(41,50,z)*2.45
  if(z>=50)return 8.15+smooth(62,67,z)*2.65

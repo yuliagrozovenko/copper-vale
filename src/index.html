@@ -1,6 +1,7 @@
 <!doctype html><html lang="ru"><head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
-<title>Долина медных вод</title>
+<title>Долина медных вод · Сердце времени</title>
+<meta name="description" content="Сетевая ролевая игра в мире медных вод. Пройдите восемь маршрутов с друзьями, покорите Башню двенадцати и соберите легендарное оружие.">
 <meta name="theme-color" content="#122938">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23125961' d='M16 0 31 16 16 32 1 16Z'/%3E%3Cpath fill='%23ffda84' d='M16 4 22 17 16 27 10 17Z'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="/ui.css"></head>
@@ -60,6 +61,8 @@
 <symbol id="i-sabre" viewBox="0 0 40 40"><path fill="#fff1bc" d="M5 2Q5 21 28 30l1-4Q12 16 5 2M35 2Q35 21 12 30l-1-4Q28 16 35 2"/><path stroke="#ffae4d" stroke-width="3" d="m23 32 9-10m-5 5 9 10M17 32 8 22m5 5-9 10"/></symbol>
 <symbol id="i-katana" viewBox="0 0 40 40"><path d="M3 36l10-10" stroke="#f6614d" stroke-width="4"/><path d="M10 24Q30 11 36 2Q34 11 14 29Z" fill="#fcdeb8" stroke="#ff9881"/><path stroke="#ffbf52" stroke-width="3" d="M6 19l13 14"/></symbol>
 <symbol id="i-hammer" viewBox="0 0 40 40"><g transform="rotate(39 20 20)" stroke="#ffda91" stroke-width="2"><path d="M18 10h4v26h-4z" fill="#387873"/><path d="M6 6h28v12H6z" fill="#256858"/><path d="M4 4h4v16H4zm28 0h4v16h-4z" fill="#ffc863"/><path d="m20 3 6 9-6 9-6-9z" fill="#68ffdf"/></g></symbol>
+<symbol id="i-flail" viewBox="0 0 40 40"><path fill="none" stroke="#ffe0a2" stroke-width="2.7" d="M5 38 14 14m-5-2 10 4m-5-3Q21-4 30 12" /><path d="M30 7l2 6 6-1-2 6 4 4-6 2-2 6-5-4-6 1 1-6-4-4 6-3 1-6z" fill="#ffb448" stroke="#fff1ba"/><path d="M29 12l5 6-4 6-6-5z" fill="#aa320c"/></symbol>
+<symbol id="i-hourglass" viewBox="0 0 40 40"><path fill="#113c64" stroke="#ffe2a1" stroke-width="2" d="M9 5Q8 14 18 20 8 26 9 35H31Q32 26 22 20 32 14 31 5Z"/><path d="M11 10h18l-9 10zM12 33l8-7 8 7z" fill="#7bfffb"/><path d="M5 4h30M5 36h30" fill="none" stroke="#ffbf59" stroke-width="4"/><path d="M20 20v7" stroke="#7bfffb" stroke-width="1.5"/></symbol>
 <symbol id="i-rapier" viewBox="0 0 40 40"><path fill="#f3eaff" stroke="#bea9ff" d="M37 2 17 26l-3-3Z"/><path fill="none" stroke="#ffd99d" stroke-width="2.5" d="m4 36 11-11m-8-7 15 15M9 21C-1 35 9 40 20 30"/><path d="m10 24 6-4 5 5-6 6z" fill="#ff5881"/></symbol>
 <symbol id="i-grimoire" viewBox="0 0 40 40"><path d="M2 12q9-2 18 5 8-7 18-5v21q-10-2-18 4-9-6-18-4z" fill="#574bb0" stroke="#fdd79c" stroke-width="2"/><path d="M6 9q8-1 14 6 6-7 14-6v20q-8 0-14 5-6-5-14-5z" fill="#ffebba"/><path d="M20 14v20m-11-17 8 3m-8 2 8 3m6-5 8-3m-8 8 8-3" stroke="#634280" stroke-width="1.8"/><path d="m20 1 2 6 5 1-5 2-2 6-2-6-5-2 5-1z" fill="#6ffffd"/></symbol>
 <symbol id="i-lance" viewBox="0 0 40 40"><path d="M4 36 27 13" stroke="#ffe0a2" stroke-width="3"/><path d="M38 2 32 17 20 20 23 8Z" fill="#88edff" stroke="#fff1d2" stroke-width="1.5"/><path d="m22 18 16-16-5 15z" fill="#548eca"/><path d="M20 15Q4 14 2 28L21 19 10 30 23 21" fill="#ff685a"/><path stroke="#ffe0a2" stroke-width="2" d="m15 15 10 10"/></symbol>
@@ -115,9 +118,10 @@
 <dialog id="adTest"><h2>Проверка паузы</h2><p>Здесь может появиться реклама после задания. Это тест без рекламной сети.</p><button class="primary" id="adClose">Продолжить</button></dialog>
 <dialog id="panel">
 <button id="exit" aria-label="Закрыть"><svg><use href="#close"/></svg></button>
-<section id="menu" hidden><small class="caps">ЗОВ ГЛУБИН　/　1.3</small><h2>Долина медных вод</h2>
-<button data-panel="abyss" class="dawnBanner abyssBanner"><svg><use href="#i-grimoire"/></svg><span>Зов глубин<small>Лазурный грот · с 1 уровня</small></span></button>
+<section id="menu" hidden><small class="caps">СЕРДЦЕ ВРЕМЕНИ　/　1.4</small><h2>Долина медных вод</h2>
+<button data-panel="clock" class="dawnBanner clockBanner"><svg><use href="#i-hourglass"/></svg><span>Сердце времени<small>Медный квартал · с 1 уровня</small></span></button>
 <div class="travelGrid">
+<button data-panel="abyss" class="dawnBanner abyssBanner"><svg><use href="#i-grimoire"/></svg><span>Зов глубин<small>Лазурный грот</small></span></button>
 <button data-panel="tempest" class="dawnBanner stormBanner"><svg><use href="#i-lance"/></svg><span>Крылья бури<small>Небесная верфь</small></span></button>
 <button data-panel="grove" class="dawnBanner groveBanner"><svg><use href="#i-harp"/></svg><span>Сердце рощи<small>Путь к собору</small></span></button>
 <button data-panel="oasis" class="dawnBanner oasisBanner"><svg><use href="#i-sabre"/></svg><span>Пески сапфира<small>Оазис и дворец</small></span></button>
@@ -142,6 +146,7 @@
 <button data-panel="account"><svg><use href="#i-user"/></svg>Аккаунт</button>
 </div>
 <button class="primary" id="continue">Продолжить</button><p class="fine">Меню не останавливает бой. Для игры на разных устройствах откройте «Аккаунт».</p></section>
+<section id="clock" hidden><h2>Сердце времени</h2><div id="clockRoute"></div><details><summary>Как победить Архонта маятника</summary><p>Бегите внутрь бирюзового кольца. Сразу после вспышки отбегите от Архонта на семь метров. Когда появится малая метка, двигайтесь до второй вспышки.</p><p>«Кандалы» Цепного стража ослабляют удары Архонта на 5 секунд. «Заём времени» Хрономанта ускоряет обычные атаки на 4 секунды.</p><p>Сдайте финальное задание Эвре. С уровня 20 в кузнице можно собрать «Пески вечности» и «Осколок солнца» из шестерёнок.</p></details></section>
 <section id="abyss" hidden><h2>Зов глубин</h2><div id="abyssRoute"></div><details><summary>Как пережить девятый вал</summary><p>Когда Левиафан поднимает кольцо воды, бегите в бирюзовый центр. Перед ударом всей площадью отойдите на семь метров. Увидев маленький круг под ногами, двигайтесь до второй вспышки.</p><p>«Кровавая роза» лечит двумя обычными ударами. «Дух прилива» продолжает атаковать, пока вы уклоняетесь рядом с целью.</p></details></section>
 <section id="tempest" hidden><h2>Крылья бури</h2><div id="stormRoute"></div><details><summary>Как выполнить точный блок</summary><p>Перед ударом монстра кнопка блока на мгновение станет бирюзовой. Нажмите её или V в этот момент. Если удар попадёт в блок, серия заполнится и оружейный приём сразу будет готов. Гравировка «Точный расчёт» увеличивает время на реакцию с 0,65 до 1,05 с.</p></details></section>
 <section id="grove" hidden><h2>Сердце рощи</h2><div id="groveRoute"></div></section>
@@ -165,7 +170,7 @@
 <p class="fine">Сообщения видны 3 минуты. Нажмите на имя, чтобы скрыть автора до перезагрузки. Не сообщайте личные данные.</p></section>
 <section id="bag" hidden><h2>Рюкзак</h2><button class="primary" id="inspect">Осмотреть героя в 3D</button><div class="actions"><button data-tab="school">Классы и умения</button><button data-tab="account">Аккаунт</button></div><div class="actions" id="plumes"></div><div id="inventory"></div></section>
 <section id="forge" hidden><h2>Кузница</h2><div id="store"></div></section>
-<section id="journal" hidden><h2>Задания</h2><div class="actions"><button data-tab="abyss">Зов глубин</button><button data-tab="tempest">Крылья бури</button><button data-tab="grove">Сердце рощи</button><button data-tab="dragon">Клятва дракона</button><button data-tab="oasis">Пески сапфира</button><button data-tab="stars">Звёздный предел</button><button data-tab="tide">Задания побережья</button></div><div id="dawnJournal"></div><div id="campaign"></div><h3>Испытания долины</h3><div id="quests"></div></section>
+<section id="journal" hidden><h2>Задания</h2><div class="actions"><button data-tab="clock">Сердце времени</button><button data-tab="abyss">Зов глубин</button><button data-tab="tempest">Крылья бури</button><button data-tab="grove">Сердце рощи</button><button data-tab="dragon">Клятва дракона</button><button data-tab="oasis">Пески сапфира</button><button data-tab="stars">Звёздный предел</button><button data-tab="tide">Задания побережья</button></div><div id="dawnJournal"></div><div id="campaign"></div><h3>Испытания долины</h3><div id="quests"></div></section>
 <section id="friends" hidden><h2>Отряд и дуэли</h2>
 <p>Отправьте другу ссылку. Открыв её, он появится в этом же мире у моста.</p>
 <input readonly id="link" aria-label="Ссылка на мир">
@@ -173,8 +178,8 @@
 <div id="squad"></div><h3 id="rosterTitle">Сейчас в мире</h3><div id="roster"></div><p class="fine">Открытый PvP действует по всей карте. Выберите игрока касанием или прицелом (G), затем ударьте. Снять цель — X. Группа защищает от дружественного огня. Дуэль по согласию остаётся тренировкой без смерти.</p>
 </section>
 <section id="atlas" hidden><h2>Карта долины</h2>
-<canvas id="mapView" width="1080" height="970"></canvas>
-<div class="actions"><button data-tab="abyss">Зов глубин</button><button data-tab="tempest">Крылья бури</button><button data-tab="grove">Сердце рощи</button><button data-tab="dragon">Клятва дракона</button><button data-tab="oasis">Пески сапфира</button><button data-tab="stars">Звёздный предел</button><button data-tab="tide">Побережье</button><button data-tab="dawn">Сады рассвета</button><button data-tab="rift">Лунный разлом</button></div><p id="mapHelp">Золотая метка — вы, голубые — другие игроки. Фиолетовые метки обозначают кристаллы, красные — врагов, бирюзовые — собеседников. Звезда отмечает цель сюжета. В Сады грозы ведёт мост на востоке оазиса. В Янтарную чащу ведёт северный мост из гавани. К снежной деревне ведёт мост на севере за Обсерваторией. К оазису ведёт тропа на юге луга. Из Ровены идите на север по мосту к садам.</p>
+<canvas id="mapView" width="1210" height="970"></canvas>
+<div class="actions"><button data-tab="clock">Сердце времени</button><button data-tab="abyss">Зов глубин</button><button data-tab="tempest">Крылья бури</button><button data-tab="grove">Сердце рощи</button><button data-tab="dragon">Клятва дракона</button><button data-tab="oasis">Пески сапфира</button><button data-tab="stars">Звёздный предел</button><button data-tab="tide">Побережье</button><button data-tab="dawn">Сады рассвета</button><button data-tab="rift">Лунный разлом</button></div><p id="mapHelp">Золотая метка — вы, голубые — другие игроки. Фиолетовые метки обозначают кристаллы, красные — врагов, бирюзовые — собеседников. Звезда отмечает цель сюжета. Из снежной деревни на восток ведёт мост в Медный квартал. В Сады грозы ведёт мост на востоке оазиса. В Янтарную чащу ведёт северный мост из гавани. К снежной деревне ведёт мост на севере за Обсерваторией. К оазису ведёт тропа на юге луга. Из Ровены идите на север по мосту к садам.</p>
 </section>
 <section id="options" hidden><h2>Настройки</h2>
 <div class="field">Освещение<select id="lighting"><option value="auto">Время мира · 16 мин</option><option value="day">День</option><option value="night">Ночь</option></select></div>

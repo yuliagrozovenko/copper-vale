@@ -36,6 +36,9 @@ function circle(n:number){
   }
   return a
 }
+// Single-threaded mesh construction. The scratch table holds indices
+// into the current mesh only. Hash collisions never merge unequal vertices.
+const recent=new Uint16Array(8192)
 export class Geo{
   // Stage triangles contiguously. Upload indices only for meshes that
   // benefit from sharing vertices with identical shading attributes.
@@ -108,7 +111,12 @@ export class Geo{
   }
   tube(x:number,y:number,z:number,bottom:number,top:number,h:number,c:number,n=10,ratio=1,rot=0,c2=c){
     const l=this.ring(x,y,z,bottom,bottom*ratio,n,rot),u=this.ring(x,y+h,z,top,top*ratio,n,rot)
+    const start=this.count
     this.join(l,u,c,c2)
+    if(n>=8&&h&&bottom&&top&&ratio){
+      const slope=(bottom-top)/h
+      this.curve(start,(a,b,d)=>[(a-x),slope*(bottom-slope*(b-y)),(d-z)/(ratio*ratio)])
+    }
     for(let i=1;i<n-1;i++){
       if(top)this.tri(u[0],u[i+1],u[i],c2)
       if(bottom)this.tri(l[0],l[i],l[i+1],c)
@@ -130,7 +138,16 @@ export class Geo{
     this.join(low,up,c)
     for(let i=1;i<n-1;i++){if(rb)this.tri(up[0],up[i+1],up[i],c);if(ra)this.tri(low[0],low[i],low[i+1],c)}
   }
+  private curve(start:number,axis:(a:number,b:number,d:number)=>P){
+    const p=this.points,n=this.normals
+    for(let i=start*3;i<this.count*3;i++){
+      const j=3*i,k=4*i
+      const [x,y,z]=axis(p[j],p[j+1],p[j+2]),m=127/(sqrt(x*x+y*y+z*z)||1)
+      n[k]=Math.round(x*m);n[k+1]=Math.round(y*m);n[k+2]=Math.round(z*m)
+    }
+  }
   ball(x:number,y:number,z:number,sx:number,sy:number,sz:number,c:number,n=8,m=5,jitter=0,c2=c){
+    const start=this.count
     let prev:P[]=[]
     for(let k=0;k<=m;k++){
       let a=k/m*PI-PI/2
@@ -143,6 +160,11 @@ export class Geo{
         if(k<m)this.tri(prev[last],ring[i],ring[j],f?tone(t,r(1-f,1+f)):t)
       }
       prev=ring
+    }
+    // Analytic ellipsoid normals remove ridges on skin and polished metal.
+    // Jittered rocks, foliage and low-sided gems retain their cut faces.
+    if(!jitter&&n>=7&&sx&&sy&&sz){
+      this.curve(start,(a,b,d)=>[(a-x)/(sx*sx),(b-y)/(sy*sy),(d-z)/(sz*sz)])
     }
   }
   tiles(name:string,s:Scene,mat:ShaderMaterial,size=13,section=Infinity){
@@ -187,15 +209,21 @@ export class Geo{
       const ids=new Uint16Array(count)
       const n=new Uint32Array(normals.buffer,normals.byteOffset,count)
       const c=new Uint32Array(colors.buffer,colors.byteOffset,count)
+      const bits=new Uint32Array(positions.buffer,positions.byteOffset,count*3)
+      recent.fill(0,0,count<768?1024:8192)
+      const mask=count<768?1023:8191
       let used=0
       for(let i=0;i<count;i++){
-        const a=i*3,stop=Math.max(0,i-8)
-        let j=i-1
-        for(;j>=stop;j--){
-          const b=j*3
-          if(n[i]===n[j]&&c[i]===c[j]&&positions[a]===positions[b]&&positions[a+1]===positions[b+1]&&positions[a+2]===positions[b+2])break
+        const a=i*3
+        const h=Math.imul(bits[a],73)^Math.imul(bits[a+1],127)^bits[a+2]^n[i]^c[i]
+        const slot=Math.imul(h^(h>>>16),0x9e3779b1)>>>19&mask
+        const j=recent[slot]-1,b=j*3
+        if(j>=0&&n[i]===n[j]&&c[i]===c[j]&&positions[a]===positions[b]&&positions[a+1]===positions[b+1]&&positions[a+2]===positions[b+2]){
+          ids[i]=ids[j]
+        }else{
+          ids[i]=used++
+          recent[slot]=i+1
         }
-        ids[i]=j>=stop?ids[j]:used++
       }
       // The 16-bit index buffer also costs memory. Keep scattered triangles
       // unindexed when the complete upload would not shrink by at least 5%.
