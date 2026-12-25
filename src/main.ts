@@ -1,6 +1,7 @@
 import {dawnStep,dawnHunting,dawnSpeaker,dials,lenses,atDial,moonKind} from '../shared/dawn.mjs'
 import {trackDawn} from './dawn'
-import {expand} from '../shared/wire.mjs'
+import {current,contracts,pendingDevice,deviceHere} from '../shared/tide.mjs'
+import {unpack} from '../shared/wire.mjs'
 import {placeCrystals} from './relics'
 import {Engine} from '@babylonjs/core/Engines/engine'
 import {Scene} from '@babylonjs/core/scene'
@@ -51,6 +52,10 @@ async function start(){
  let retired=false,seq=0,latency=0,previousReply=0,inspection=false
  const latestInput={x:0,z:-16}
  const music=sound()
+ const ad=$<HTMLDialogElement>('adTest')
+ let adTimer=0
+ ad.addEventListener('close',()=>{clearTimeout(adTimer);music.pause(false)})
+ $('adClose').onclick=()=>ad.close()
  n=parseInt(key.slice(0,4),16)%names.length
  const engine=new Engine(view,true,{stencil:false,adaptToDeviceRatio:false,preserveDrawingBuffer:false,powerPreference:'high-performance'})
  const s=new Scene(engine),cam=new FreeCamera('Камера',new Vector3(0,3,-22),s)
@@ -170,7 +175,16 @@ async function start(){
    const source=local?player:guests.get(e.source)?.model
    const dist=from?hypot(x-from.x,z-from.z):99
    const vol=local||mine?.73:max(0,.52-dist/27)
-   if(e.type==='journey'&&local){
+   if(e.type==='device'&&local){
+     const at=new Vector3(e.x,ground(e.x,e.z),e.z)
+     fx.magic(at,4);fx.wave(at,3.8);music.play(8)
+   }else if(e.type==='sail'&&local){
+     clearAim();reset();panel.close()
+     angle=heading=e.index<2?-.53:e.index<4?.1:-.29;v=jump=vy=velX=velZ=0;pitch=.12
+     music.play(10);reward(regionAt(e.x,e.z))
+   }else if(e.type==='contractWin'&&local){
+     music.play(8);reward('Завершено · '+contracts[e.index].name);fx.magic(player.root.position.clone(),4)
+   }else if(e.type==='journey'&&local){
      clearAim();reset();panel.close()
      angle=heading=v=jump=vy=velX=velZ=0;pitch=.1
      music.play(10);reward(e.x<20?'Поговорите с Ивеной':regionAt(e.x,e.z))
@@ -206,10 +220,10 @@ async function start(){
      if(local&&e.path!==0){heading=atan2(to.x-from.x,to.z-from.z);lockUntil=t+.42}
      source?.swing(true);fx.swing(from,to,e.weapon,true)
      fx.magic(to,e.path);fx.wave(to,e.path===0?5:3.98,.14);fx.burst(to,.2)
-     if(vol){music.play([9,3,10,1][e.path],0,vol);music.play([0,3,8,5][e.path],.19,vol,.8)}
+     if(vol){music.play([9,3,10,1,4,5][e.path],0,vol);music.play([0,3,8,5,8,10][e.path],.19,vol,.8)}
      if(local)note(classes[e.path].skill)
    }else if(e.type==='drop'&&local){
-     reward(rarity[tier(e.item)]+' · '+items[e.item].name)
+     reward((e.item>=20?'В рюкзаке':rarity[tier(e.item)])+' · '+items[e.item].name)
      music.play(8,.1,.48,1.35);fx.heal(player.root.position.clone())
    }else if(e.type==='sold'&&local){
      reward('Продано · +'+e.coins+' монет');music.play(5)
@@ -228,13 +242,14 @@ async function start(){
      if(vol)music.play(8,0,vol);fx.heal(to);float(to,'+'+e.points,'#8effb7')
    }else if(e.type==='slam'){
      const kind=enemies.get(e.source)?.q.kind||0
-     if(vol)music.play([1,4,7,9,2,10,6,10,7,2,10,6][kind],0,vol)
+     if(vol)music.play([1,4,7,9,2,10,6,10,7,2,10,6,0,4,2,10,7,6][kind],0,vol)
      const impact=new Vector3(e.x,ground(e.x,e.z),e.z)
      fx.wave(impact,e.radius)
      if(kind===7&&e.radius<10)fx.magic(impact,2)
-     if(kind===5||kind===6||kind>=9)fx.magic(impact,kind===5||kind===9?2:kind===10?3:0)
+     if(kind>=12)fx.magic(impact,kind===13||kind===12?4:5)
+     else if(kind===5||kind===6||kind>=9)fx.magic(impact,kind===5||kind===9?2:kind===10?3:0)
    }else if(e.type==='fury'&&from&&hypot(from.x-x,from.z-z)<17){
-     fx.burst(from);fx.wave(from,4.6);note(enemies.get(e.source)?.q.kind===11?'Гнев Арктура · в кольце ищите бирюзовый центр!':'Ярость короны · берегитесь второй волны!')
+     fx.burst(from);fx.wave(from,4.6);note(enemies.get(e.source)?.q.kind===17?'Келтар ускоряет удары!':enemies.get(e.source)?.q.kind===11?'Гнев Арктура · в кольце ищите бирюзовый центр!':'Ярость короны · берегитесь второй волны!')
    }else if(e.type==='loot'&&local){
      reward('+'+e.xp+' опыта  ·  +'+e.coins+' монет'+(e.ore?'  ·  +'+e.ore+' руды':''))
      if(e.up){music.play(8);note('Новый уровень  ·  '+e.up);fx.wave(player.root.position.clone(),3.7);fx.heal(player.root.position.clone())}
@@ -335,7 +350,7 @@ async function start(){
   const cmd=queue[0]?.cmd
   try{
     latestInput.x=x;latestInput.z=z
-    const body=JSON.stringify({wire:6,session,seq:++seq,anchor:state?.anchor,revision:state?.revision,room,key,x,z,a:heading,j:jump,v,c,n,after,cmd})
+    const body=JSON.stringify({wire:7,session,seq:++seq,anchor:state?.anchor,revision:state?.revision,room,key,x,z,a:heading,j:jump,v,c,n,after,cmd})
     const response=await fetch('/play',{method:'POST',headers:{'content-type':'application/json'},cache:'no-store',body,signal:ab.signal})
     if(!response.ok){
       if(response.status===409){const status=await response.json()
@@ -350,13 +365,18 @@ async function start(){
       if(response.status===400&&cmd&&queue[0]?.cmd===cmd)queue.shift()
       throw Error('server')
     }
-    const data:Snapshot=expand(await response.json(),state)
+    const data:Snapshot=unpack(await response.json(),state)
     const rtt=performance.now()-began
     latency=latency?.75*latency+.25*rtt:rtt
     $('ping').textContent='Ответ сервера · '+Math.round(latency)+' мс'
     if(!data.id||!Array.isArray(data.others))throw Error('format')
     if(cmd&&queue[0]?.cmd===cmd)queue.shift()
     processFrame(data)
+    if(ad.open&&(data.dead||data.duel||data.others.length||data.mobs.some(m=>m.focus===data.id)))ad.close()
+    if(data.intermission&&data.sandbox&&!data.sandbox.noAds&&!ad.open){
+      panel.close();reset();ad.showModal();music.pause(true)
+      adTimer=window.setTimeout(()=>ad.close(),4000)
+    }
   }catch(err){
     failures++
     connected=!!state&&performance.now()-previousReply<3500
@@ -372,7 +392,7 @@ async function start(){
  }
  addEventListener('online',()=>{lastNet=-10000;void send()})
  addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
- addEventListener('pagehide',()=>{navigator.sendBeacon('/play',new Blob([JSON.stringify({key,room,leave:true,wire:6,session,seq:++seq})],{type:'application/json'}))})
+ addEventListener('pagehide',()=>{navigator.sendBeacon('/play',new Blob([JSON.stringify({key,room,leave:true,wire:7,session,seq:++seq})],{type:'application/json'}))})
  function canTarget(q?:MobState){
    return !!q&&!!q.hp&&!q.shield&&moonKind(q.kind)===onMoon(x,z)
  }
@@ -395,7 +415,7 @@ async function start(){
    const pos=position(id)
    if(!pos||!id){if(!auto)note('Поблизости нет противников');return}
    const mv=move(state.profile.weapon)
-   const reach=special&&mv.range<4?mv.radius:mv.range
+   const reach=special&&mv.radius>mv.range?mv.radius:mv.range
    if(hypot(pos.x-x,pos.z-z)>reach+.37){
      if(!pvp&&!state.duel&&id!==living()[0]?.q.id){selected=living()[0]?.q.id||'';fight(special,auto);return}
      if(!auto)note('Подойдите ближе или смените оружие')
@@ -431,8 +451,8 @@ async function start(){
        if(!state||tipId!==id||!state.hp)return
        const p=state.profile,school=classes[p.path],mv=move(p.weapon),cast=id==='cast'
        const name=cast?school.skill:mv.name
-       const reach=cast?school.range:mv.range<4?mv.radius:mv.range
-       const field=pvp?(cast?['Удар и защита на 5 с','Залп в одного героя','Замедление героя на 1,55 с','Усиленный удар по раненому'][p.path]:'Удар по выбранному игроку'):null
+       const reach=cast?school.range:mv.radius>mv.range?mv.radius:mv.range
+       const field=pvp?(cast?['Удар и защита на 5 с','Залп в одного героя','Замедление героя на 1,55 с','Усиленный удар по раненому','При попадании восстанавливает 18% здоровья','Усилен против целей выше 70% здоровья'][p.path]:'Удар по выбранному игроку'):null
        $('tipName').textContent=name+' · '+reach+' м'+(cast?' · 30 маны':'')
        $('tipText').textContent=field||(cast?school.tip:mv.tip)
        tip.hidden=false;skipClick=true
@@ -461,7 +481,7 @@ async function start(){
  function reset(){closeTip();discardCombat();held=false;pending=undefined;keys.clear();stickX=stickY=0;joy=-1;$('thumb').style.transform='none';touches.clear()}
  function doJump(){if(!state?.dead&&jump<=.002&&!panel.open)vy=6.1}
  function openPanel(id:string){
-   if(state?.dead||inspection)return
+   if(state?.dead||inspection||ad.open)return
    reset()
    for(let sec of panel.querySelectorAll('section'))sec.hidden=sec.id!==id
    ui.show(id)
@@ -475,14 +495,18 @@ async function start(){
    return p&&p.dawn.step===2&&dawnHunting(p)?atDial(x,z):-1
  }
  function interactNearby(){
+   const device=state&&deviceHere(state.profile,x,z)
+   if(device){enqueue('device',device.quest);return}
    const i=dialNear()
    if(i>=0)enqueue('dial',i)
    else openPanel('dialogue')
  }
+ $('tracker').onclick=()=>openPanel(state&&current(state.profile)?'tide':'journal')
  $('talk').onclick=interactNearby
  $('exit').onclick=()=>panel.close()
  panel.onclick=e=>{if(e.target===panel){let b=panel.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)panel.close()}}
  addEventListener('keydown',e=>{
+   if(ad.open)return
    if(panel.open){if(e.target instanceof HTMLInputElement||e.target instanceof HTMLSelectElement)return;if(['KeyM','KeyJ','KeyI','KeyP','KeyL'].includes(e.code))panel.close();return}
    if(e.metaKey||e.ctrlKey||e.altKey||e.repeat)return
    if(inspection){if(e.code==='Escape'||e.code==='KeyI')inspect(false);return}
@@ -500,6 +524,7 @@ async function start(){
    if(e.code==='KeyK')openPanel('school')
    if(e.code==='KeyC')cast()
    if(e.code==='KeyT'&&!$('talk').hidden)interactNearby()
+   if(e.code==='KeyB')openPanel('tide')
    if(e.code==='KeyH')openPanel('dawn')
    if(e.code==='Enter'){e.preventDefault();openPanel('chat');$('phrase').focus();return}
    if(e.code==='KeyQ')swap()
@@ -639,6 +664,9 @@ async function start(){
    ctx.beginPath()
    for(let i=-31;i<28;i+=.5)ctx.lineTo(path(i),i)
    ctx.strokeStyle='#e7c585';ctx.lineWidth=2.7;ctx.stroke()
+   ctx.fillStyle='#307382';ctx.fillRect(-53,10,24,30)
+   ctx.fillStyle='#773f3d';ctx.fillRect(-79,10,26,30)
+   ctx.fillStyle='#d5b06d';ctx.fillRect(-30,15,14,4);ctx.fillRect(-77,20,45,2)
    ctx.fillStyle='#986244';ctx.fillRect(-2,-6.5,4,19)
    ctx.fillStyle='#e2b569';ctx.fillRect(40,-17,4,43)
    ctx.fillStyle='#975d73';ctx.fillRect(31,12,21,14)
@@ -658,21 +686,24 @@ async function start(){
     ctx.closePath();ctx.fillStyle='#ffcb48';ctx.fill();ctx.strokeStyle='#6d2b1c';ctx.lineWidth=.21;ctx.stroke();ctx.restore()
    }
    const profile=state?.profile,story=profile?jobs[profile.story]:null
-   const dawn=profile&&state&&trackDawn(state),d=profile?.dawn
+   const route=profile&&current(profile),dawn=!route&&profile&&state&&trackDawn(state),d=profile?.dawn
+   const mechanism=profile&&pendingDevice(profile)
+   if(mechanism)star(mechanism.x,mechanism.z)
    if(dawn&&d&&dawnHunting(profile)){
      if(!d.step)lenses.forEach((v,i)=>{if(!(d.mask&(1<<i)))star(v.x,v.z)})
      if(d.step===2)star(dials[d.count].x,dials[d.count].z)
    }
    for(const [i,npc] of npcs.entries()){
-     if(dawn){if(i===dawnSpeaker(profile)&&!dawnHunting(profile))star(npc.x,npc.z);else marker(npc.x,npc.z,'#64ddbd',1.23)}
+     if(route){if(!mechanism&&route.npc===i&&profile!.tide.count===route.need)star(npc.x,npc.z);else marker(npc.x,npc.z,'#64ddbd',1.23)}
+     else if(dawn){if(i===dawnSpeaker(profile)&&!dawnHunting(profile))star(npc.x,npc.z);else marker(npc.x,npc.z,'#64ddbd',1.23)}
      else if(profile&&i===jobNPC(profile)&&(!profile.accepted||profile.count>=story!.need))star(npc.x,npc.z)
      else marker(npc.x,npc.z,'#64ddbd',1.23)
    }
-   for(let g of relics)if(!g.found){if(!dawn&&!story&&q?.stat==='shards')star(g.xx,g.zz);else marker(g.xx,g.zz,'#983cde',.98)}
+   for(let g of relics)if(!g.found){if(!route&&!dawn&&!story&&q?.stat==='shards')star(g.xx,g.zz);else marker(g.xx,g.zz,'#983cde',.98)}
    if(state)for(const m of [...state.mobs,...state.moon.actors])if(m.hp){
-     const goal=dawn?dawnHunting(profile)&&dawnStep(profile)?.kind===m.kind:story?profile?.accepted&&profile.count<story.need&&story.kind===m.kind:q?.stat==='f'+m.kind
+     const goal=route?profile!.tide.count<route.need&&route.kind===m.kind:dawn?dawnHunting(profile)&&dawnStep(profile)?.kind===m.kind:story?profile?.accepted&&profile.count<story.need&&story.kind===m.kind:q?.stat==='f'+m.kind
      if(goal)star(m.x,m.z)
-     else marker(m.x,m.z,'#c14737',m.kind===3||m.kind===11?1.35:.79)
+     else marker(m.x,m.z,'#c14737',m.kind===3||m.kind===11||m.kind===17||m.kind===14?1.35:.79)
    }
    for(let q of guests.values())marker(q.p.x,q.p.z,'#16e1ff',1)
    ctx.save();ctx.translate(x,z);ctx.rotate(-angle);ctx.beginPath();ctx.moveTo(0,2.4);ctx.lineTo(1.3,-1.2);ctx.lineTo(0,-.7);ctx.lineTo(-1.3,-1.2);ctx.closePath()
@@ -680,18 +711,19 @@ async function start(){
    ctx.resetTransform();ctx.textAlign='center';ctx.font='700 31px alegreya';ctx.fillStyle='white';ctx.lineWidth=6;ctx.strokeStyle='#2135359c'
    const label=(title:string,px:number,py:number)=>{ctx.strokeText(title,px,py);ctx.fillText(title,px,py)}
    label('Замок',531,68);label('Мельница',340,158);label('Водопад',644,173);label('Сады',932,176);label('Обсерватория',940,74)
+   label('Гавань',275,35);label('Кузница',114,35)
    label('Чёрный бор',297,318);label('Склеп',104,344);label('Ровена',762,317);label('Долина',536,541);label('Разлом',966,311)
  }
  function check(code:string,alt:string){return Number(keys.has(code)||keys.has(alt))}
  let hintAt=0
  function step(dt:number){
-   if(state?.dead||inspection){velX=velZ=v=0;return}
+   if(state?.dead||inspection||ad.open){velX=velZ=v=0;return}
    const f=check('KeyW','ArrowUp')-check('KeyS','ArrowDown')+stickY,lr=check('KeyD','ArrowRight')-check('KeyA','ArrowLeft')+stickX
    const speed=(sprint||keys.has('ShiftLeft')||keys.has('ShiftRight')?7.25:4.15)*(state&&state.slow>clock()?.52:1)/max(1,hypot(f,lr))
    const lerp=1-exp(-dt*17)
    velX+=((sin(angle)*f+cos(angle)*lr)*speed-velX)*lerp
    velZ+=((cos(angle)*f-sin(angle)*lr)*speed-velZ)*lerp
-   const settle=1-exp(-dt*17)
+   const settle=lerp
    const nx=x+dt*velX+smoothX*settle,nz=z+dt*velZ+smoothZ*settle
    if(walkable(nx,z))x=nx
    if(walkable(x,nz))z=nz
@@ -701,6 +733,27 @@ async function start(){
    jump=max(0,jump+vy*dt-8.6*dt*dt);vy=jump?vy-17.2*dt:0
  }
  const zone=new Vector4()
+ const markerAnchor=new Vector3(),projected=new Vector3()
+ const course=$('course')
+ function compass(){
+   const p=state?.profile,contract=p&&current(p)
+   if(!state||!contract||!p){
+     if(course.textContent!=='◆'){course.textContent='◆';course.style.transform=''}
+     return
+   }
+   let dest:{x:number,z:number}|undefined=pendingDevice(p)
+   if(!dest&&p.tide.count===contract.need)dest=npcs[contract.npc]
+   if(!dest){
+     let nearest=Infinity
+     for(const m of state.mobs)if(m.kind===contract.kind&&m.hp){
+       const d=(m.x-x)**2+(m.z-z)**2
+       if(d<nearest){nearest=d;dest=m}
+     }
+   }
+   const shape=dest?'▲':'◇'
+   if(course.textContent!==shape)course.textContent=shape
+   course.style.transform=dest?'rotate('+norm(atan2(dest.x-x,dest.z-z)-angle)+'rad)':''
+ }
  const eye=new Vector3(),target=new Vector3(),identity=Matrix.Identity()
  let viewDistance=zoom,prevAngle=100
  let tick=performance.now(),frames=0,total=0,loaded=false
@@ -737,6 +790,7 @@ async function start(){
      model.visible(true)
      model.pose(npc.x,npc.z,d<6?atan2(x-npc.x,z-npc.z):2.73,0,0,t,delta,d>(mobile?10:17))
    }
+   const serverNow=clock()
    const battle=state?.duel||pvp||state&&state.hostile>clock()||state?.moon.actors.length&&onMoon(x,z)||state?.mobs.some(q=>q.focus&&hypot(q.x-x,q.z-z)<18)
    const pace=failures?min(3200,135*2**min(5,failures-1)):queue.length?0:battle?max(25,111-latency):guests.size?(v>.15?max(38,142-latency):172):v>.12?168:665
    if(now-lastNet>pace&&!requesting)void send()
@@ -744,7 +798,7 @@ async function start(){
      for(const [id,obj] of enemies){
        const {model,q,tag}=obj
        const dist=hypot(q.x-x,q.z-z)
-       model.update(q,t,delta,clock(),dist<(mobile?21:30))
+       model.update(q,t,delta,serverNow,dist<(mobile?21:30))
        if(!model.root.isEnabled())continue
        const aim=position(q.focus)
        const yaw=aim?atan2(aim.x-q.x,aim.z-q.z):q.kind===7?-PI/2:PI+.31*sin(t+q.x)
@@ -753,7 +807,7 @@ async function start(){
      }
      const marked=position(state.duel||selected)
      const inRift=onMoon(x,z)
-     const lunar=inRift?state.moon.actors[0]:(x>28&&z>13?state.mobs.find(q=>q.kind===11):undefined)
+     const lunar=inRift?state.moon.actors[0]:x< -27&&z>8?state.mobs.find(q=>q.kind>=12&&q.wind&&q.focus===state!.id)||state.mobs.find(q=>q.kind>=12&&q.wind):(x>28&&z>13?state.mobs.find(q=>q.kind===11):undefined)
      const area=lunar?.wind&&!state.duel
      if(area&&lunar)zone.set(lunar.ax,lunar.az,lunar.radius,lunar.inner||0)
      else zone.set(0,0,0,0)
@@ -766,19 +820,20 @@ async function start(){
    if(inspection)target.y=h+1.04
    if(state?.dead)target.y=h+.06
    let radius=distance
+   const ex=sin(angle)*cos(pitch),ez=cos(angle)*cos(pitch),ey=sin(pitch)
    for(let d=.8;d<distance;d+=.3){
-     let a=x-sin(angle)*cos(pitch)*d,b=z-cos(angle)*cos(pitch)*d
-     const vaultWall=x< -55&&(a< -77.2||a> -59&&a< -54.7&&abs(b+19)>2.17||abs(b+19)>6.99||target.y+d*sin(pitch)>5.49)
-     if(vaultWall||ground(a,b)>target.y+d*sin(pitch)-.24||nearby(a,b).some(o=>((a-o.x)/o.rx)**2+((b-o.z)/o.rz)**2<.89&&o.rx>.49&&target.y+d*sin(pitch)<ground(o.x,o.z)+6.8)){radius=max(1.64,d-.34);break}
+     const a=x-ex*d,b=z-ez*d
+     const vaultWall=x< -55&&z<0&&(a< -77.2||a> -59&&a< -54.7&&abs(b+19)>2.17||abs(b+19)>6.99||target.y+d*ey>5.49)
+     if(vaultWall||ground(a,b)>target.y+d*ey-.24||nearby(a,b).some(o=>((a-o.x)/o.rx)**2+((b-o.z)/o.rz)**2<.89&&o.rx>.49&&target.y+d*ey<ground(o.x,o.z)+6.8)){radius=max(1.64,d-.34);break}
    }
    viewDistance=min(radius,viewDistance+(radius-viewDistance)*(1-exp(-delta*6)))
    radius=viewDistance
    target.y=min(target.y,h+max(1.15,.42*radius)+jump*.4)
-   eye.set(x-sin(angle)*cos(pitch)*radius,target.y+sin(pitch)*radius,z-cos(angle)*cos(pitch)*radius)
+   eye.set(x-ex*radius,target.y+ey*radius,z-ez*radius)
    if(shake>0){eye.y+=shake*sin(102*t)*.49;shake=max(0,shake-delta)}
    cam.position.copyFrom(eye);cam.setTarget(target)
    mat.setVector3('eye',eye);mat.setVector3('avatar',player.root.position);mat.setFloat('time',t)
-   update(t,x,z,quality.value==='low'||res<.8,state?.profile.dawn)
+   update(t,x,z,quality.value==='low'||res<.8,state?.profile.dawn,state?.profile.tide)
    for(let g of relics){
      if(g.found)continue
      g.gem.position.y=1.25+.13*sin(t*2.7+g.xx);g.gem.rotation.y=t*1.6
@@ -790,26 +845,30 @@ async function start(){
      const d=hypot(npc.x-x,npc.z-z)
      if(d<nearest&&!state?.dead&&!state?.duel){talk=npc.name;nearest=d}
      if(!model||d>15){tag.hidden=true;continue}
-     const pos=Vector3.Project(model.root.position.add(new Vector3(0,2.18,0)),identity,s.getTransformMatrix(),viewport)
+     markerAnchor.copyFrom(model.root.position);markerAnchor.y+=2.18
+     const pos=Vector3.ProjectToRef(markerAnchor,identity,s.getTransformMatrix(),viewport,projected)
      tag.hidden=pos.z<=0||pos.z>=1||!Number.isFinite(pos.x)
      if(!tag.hidden){
-       const quest=state&&(i===jobNPC(state.profile)||i===dawnSpeaker(state.profile))
+       const quest=state&&(i===jobNPC(state.profile)||i===dawnSpeaker(state.profile)||i===current(state.profile)?.npc&&!pendingDevice(state.profile))
        const title=(quest?'✦ ':'')+npc.name
        if(tag.textContent!==title){tag.className='tag npc';tag.textContent=title}
        tag.style.left=Math.round(pos.x)+'px';tag.style.top=Math.round(pos.y)+'px'
      }
    }
+   const device=state?.hp&&!state.duel&&deviceHere(state.profile,x,z)
    const dial=state?.hp&&!state.duel?dialNear():-1
-   if(dial>=0)talk=dials[dial].name
+   if(device)talk=device.action
+   else if(dial>=0)talk=dials[dial].name
    const talkBtn=$('talk')
    if(talkBtn.dataset.name!==talk){
-     talkBtn.hidden=!talk;talkBtn.dataset.name=talk;talkBtn.classList.toggle('lightDial',dial>=0);talkBtn.textContent=(mobile?'':'T　')+(dial>=0?'Зажечь · ':'Говорить · ')+talk
+     talkBtn.hidden=!talk;talkBtn.dataset.name=talk;talkBtn.classList.toggle('lightDial',dial>=0||!!device);talkBtn.textContent=(mobile?'':'T　')+(device?'':dial>=0?'Зажечь · ':'Говорить · ')+talk
    }
    for(const [id,obj] of enemies){
      const {model,q,tag}=obj
      const show=q.hp>0&&hypot(q.x-x,q.z-z)<(q.kind===3||q.kind>=6?21:13)&&!state?.duel
      if(!show){tag.hidden=true;continue}
-     const pos=Vector3.Project(model.loc.add(new Vector3(0,model.height+.22,0)),identity,s.getTransformMatrix(),viewport)
+     markerAnchor.copyFrom(model.loc);markerAnchor.y+=model.height+.22
+     const pos=Vector3.ProjectToRef(markerAnchor,identity,s.getTransformMatrix(),viewport,projected)
      tag.hidden=pos.z<=0||pos.z>=1||!Number.isFinite(pos.x)||pos.x<-50||pos.x>innerWidth+50
      if(tag.hidden)continue
      const info=foes[q.kind]
@@ -819,7 +878,8 @@ async function start(){
    }
    for(let q of guests.values()){
      if(!q.model.root.isEnabled()){q.tag.hidden=true;continue}
-     let label=Vector3.Project(q.model.root.position.add(new Vector3(0,2.36,0)),identity,s.getTransformMatrix(),viewport)
+     markerAnchor.copyFrom(q.model.root.position);markerAnchor.y+=2.36
+     const label=Vector3.ProjectToRef(markerAnchor,identity,s.getTransformMatrix(),viewport,projected)
      q.tag.hidden=label.z<=0||label.z>=1||!Number.isFinite(label.x)
      q.tag.style.left=label.x+'px';q.tag.style.top=label.y+'px'
    }
@@ -832,7 +892,7 @@ async function start(){
    })
    }
    if(t-openedAt>.088){
-    openedAt=t;ui.timers(clock())
+    openedAt=t;ui.timers(serverNow);compass()
     for(const action of ['cast','special'])$(action).classList.toggle('buffered',pending?.skill===action)
     const region=regionAt(x,z)
     if($('region').textContent!==region)$('region').textContent=region

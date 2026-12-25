@@ -1,4 +1,5 @@
-import {compact,legacyFrame} from './shared/wire.mjs'
+import {products,recordFinish} from './shared/store.mjs'
+import {compact,quiet,beforeTide} from './shared/wire.mjs'
 import {inside} from './shared/rules.mjs'
 import {simulate,createRealm} from './battle.mjs'
 // Legacy presence endpoint used by pre-RPG clients. It has no access to hero saves.
@@ -31,7 +32,7 @@ export async function sync(request,db,now=Date.now()){
 function Bufferless(bytes){return Array.from(new Uint8Array(bytes),n=>n.toString(16).padStart(2,'0')).join('')}
 export function handle(req,env,files){
  let path=new URL(req.url).pathname
- if(path==='/play')return play(req,env.DB)
+ if(path==='/play')return play(req,env.DB,Date.now(),env.sandbox instanceof Map?env.sandbox:null)
  if(path==='/presence')return sync(req,env.DB)
  if(path==='/')path='/index.html'
  if(!Object.hasOwn(files,path))return new Response('Not found',{status:404})
@@ -42,7 +43,7 @@ export function handle(req,env,files){
 
 // Compare-and-swap guards the simulation tick. D1 batches are transactional:
 // only the writer that won this revision may checkpoint the modified profiles.
-export async function play(req,db,now=Date.now()){
+export async function play(req,db,now=Date.now(),sandbox=null){
  if(req.method!=='POST'||!req.headers.get('content-type')?.startsWith('application/json'))return send({},405)
  if(req.headers.get('sec-fetch-site')==='cross-site')return send({},403)
  const text=await req.text()
@@ -51,7 +52,7 @@ export async function play(req,db,now=Date.now()){
  try{p=JSON.parse(text)}catch{return send({},400)}
  if(!p||typeof p.room!=='string'||typeof p.key!=='string'||!/^[a-z0-9]{5,12}$/.test(p.room)||!/^[0-9a-f]{32}$/.test(p.key))return send({},400)
  const {room,x,z,a,j,v,c,n,cmd}=p
- const slim=p.wire===5||p.wire===6
+ const modern=p.wire===7,slim=p.wire===5||p.wire===6||modern
  if(slim&&(!Number.isSafeInteger(p.seq)||p.seq<1||typeof p.session!=='string'||!/^[a-f0-9]{12}$/.test(p.session)))return send({},400)
  if(!p.leave&&(![x,z,a,j,v,c,n].every(Number.isFinite)||!inside(x,z)||Math.abs(a)>4||j<0||j>2||v<0||v>9||![n,c].every(Number.isInteger)||n<0||n>11||c<0||c>5))return send({},400)
  if(cmd&&(!['string','number'].includes(typeof cmd.arg)||typeof cmd.type!=='string'||typeof cmd.nonce!=='string'||!/^[a-f0-9]{8,32}$/.test(cmd.nonce)))return send({},400)
@@ -60,6 +61,10 @@ export async function play(req,db,now=Date.now()){
  const hash=async v=>Bufferless(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v))).slice(0,24)
  const guest=await hash('vale-'+p.key)
  const id=visitor?await hash('member-'+visitor):guest
+ // The sandbox exists only in the explicitly selected loopback dev server.
+ // Entitlements are never taken from the client or persisted in a game save.
+ const account=modern?sandbox?.get(id)||{finished:0,nextAd:0}:null
+ const demo=modern&&sandbox instanceof Map
  const stamp=crypto.randomUUID()
  for(let attempt=0;attempt<7;attempt++){
    const row=await db.prepare('SELECT rev,state FROM realms WHERE room=?').bind(room).first()
@@ -88,7 +93,7 @@ export async function play(req,db,now=Date.now()){
      }
    }
    if(visitor)p.n=profile?.portrait??w.players[id]?.profile.portrait??p.n
-   const frame=simulate(w,id,p,profile,now)
+   const frame=simulate(w,id,p,profile,now,false,demo&&!!account.tide_pass)
    if(!p.leave&&!frame.full){
      const actor=w.players[id]
      if(slim){
@@ -117,8 +122,23 @@ export async function play(req,db,now=Date.now()){
    const [updated]=await db.batch(stmts)
    if(updated.meta.changes===1){
      if(p.leave)return send(frame)
-     const packet=p.wire===6?frame:legacyFrame(frame)
-     return send(slim?compact(packet,p.revision,w.players[id].revision,p.wire===6):packet)
+     const a=w.players[id]
+     if(demo){
+       if(cmd?.type==='simulateProduct'&&Number.isInteger(cmd.arg)){
+         const product=products[cmd.arg]
+         if(product)account[product.id]=true
+         else if(cmd.arg===-1)account.no_ads=account.tide_pass=false
+       }
+       if(frame.events.some(e=>e.num> (account.last?.[room]||0)&&e.type==='contractWin'&&e.source===id)){
+         account.last??={};account.last[room]=frame.ordinal
+         if(recordFinish(frame,a,account))frame.intermission=true
+       }
+       sandbox.set(id,account)
+       frame.sandbox={pass:!!account.tide_pass,noAds:!!account.no_ads}
+     }
+     if(modern)return send(quiet(compact(frame,p.revision,a.revision,true)))
+     const packet=beforeTide(frame,p.wire)
+     return send(slim?compact(packet,p.revision,a.revision,p.wire===6):packet)
    }
  }
  return send({retry:true},503)

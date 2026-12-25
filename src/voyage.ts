@@ -1,0 +1,61 @@
+import {contracts,complete,current,suggested,available,pendingDevice,temperings,mod} from '../shared/tide.mjs'
+import {products} from '../shared/store.mjs'
+import {items,npcs,foes,level,regionAt} from '../shared/rules.mjs'
+import type {Snapshot,Profile} from './interface'
+
+const action=(cmd:string,i:number,label:string,disabled=false)=>'<button data-cmd="'+cmd+'" data-arg="'+i+'" '+(disabled?'disabled':'')+'>'+label+'</button>'
+const tab=(id:string,label:string)=>'<button data-tab="'+id+'">'+label+'</button>'
+const distance=(f:Snapshot,b:{x:number,z:number})=>Math.hypot(f.x-b.x,f.z-b.z)
+export function sailingObjective(f:Snapshot){
+ const p=f.profile,q=current(p)
+ if(!q)return 'Путь к побережью'
+ const device=pendingDevice(p)
+ if(device)return device.action+' · '+Math.round(distance(f,device))+' м'
+ if(p.tide.count>=q.need)return 'Сдать · '+npcs[q.npc].name+' · '+Math.round(distance(f,npcs[q.npc]))+' м'
+ let nearest=Infinity
+ for(const m of f.mobs)if(m.kind===q.kind&&m.hp)nearest=Math.min(nearest,distance(f,m))
+ return foes[q.kind].name+' · '+p.tide.count+'/'+q.need+(nearest<Infinity?' · '+Math.round(nearest)+' м':' · Возрождение')
+}
+function details(f:Snapshot,i:number){
+ const p=f.profile,q=contracts[i],active=i===p.tide.active,n=npcs[q.npc],again=complete(p,i),near=distance(f,n)<=4.4
+ const done=active&&p.tide.count===q.need&&!pendingDevice(p)
+ const prize=again?'Повтор · +'+Math.round(q.xp/3)+' опыта · '+Math.round(q.coins/3)+' монет · 1 руда · 1 зелье':'+'+q.xp+' опыта · '+q.coins+' монет · 4 руды · 3 зелья'+(p.bag.includes(q.item)?'':' · '+items[q.item].name)
+ let buttons=''
+ if(active&&!done)buttons=tab('atlas','Цели на карте')
+ if(!near&&(!active||done||distance(f,n)>24))buttons+=action('sail',i,q.npc===7?'В гавань':q.npc===8?'К Тареку':'В кузницу')
+ else if(done)buttons+=action('deliver',i,'Сдать задание')
+ else if(!current(p))buttons+=action('contract',i,again?'Повторить':'Взять задание')
+ return '<div class="chapter tideCard"><small>ЗАДАНИЕ '+(i+1)+' / 6　·　'+n.name+'</small><h3>'+q.name+'</h3><p>'+q.story+'</p>'+
+ '<strong>'+(active?sailingObjective(f):regionAt(n.x,n.z)+' · '+foes[q.kind].name+' × '+q.need)+'</strong><p>'+prize+'</p><div class="actions">'+buttons+'</div></div>'
+}
+export function tidePanel(f:Snapshot,speaker=-1){
+ const p=f.profile,a=p.tide.active,i=suggested(p)
+ const list=contracts.map((q,k)=>{
+   if(speaker>=0&&speaker!==q.npc)return ''
+   const known=available(p,k,f.sandbox?.pass),cleared=complete(p,k)
+   const npc=npcs[q.npc],lv=foes[q.kind].level
+   if(speaker>=0&&known&&a<0)return details(f,k)
+   const status=cleared?'Пройдено':!known?'После задания '+k:k===a?'В работе':'Доступно'
+   let button=''
+   if(known&&(a<0||a===k))button=distance(f,npc)>4.4?action('sail',k,'К герою'):tab('dialogue','Говорить')
+   return '<div class="voyageRow '+(cleared?'finished':!known?'locked':'')+'"><b>'+(cleared?'✓':k+1)+'</b><div><h3>'+q.name+'</h3><small>'+npc.name+' · <span class="'+(level(p.xp)<lv?'high':'')+'">Ур. '+lv+'</span> · '+status+'</small></div>'+button+'</div>'
+ }).join('')
+ if(speaker>=0)return (a>=0&&current(p)?.npc===speaker?details(f,a)+list:list)+'<div class="actions">'+tab('tide','Весь маршрут')+'</div>'
+ return (i>=0?details(f,i):'<div class="chapter tideCard"><h3>Море свободно</h3><p>Все шесть заданий пройдены. Любое можно повторить.</p></div>')+
+ '<p class="fine">Пройдите задания по порядку. Треугольник у названия показывает направление к цели. Указанный уровень — рекомендация.</p>'+list+
+ '<div class="actions">'+tab('forge','Кузница')+tab('support','Условия доступа')+'</div>'+
+ (a>=0?'<details class="tideMods"><summary>Отказаться от задания</summary><p>Только текущая цель и её счётчик будут сброшены.</p><div class="actions">'+action('withdraw',a,'Отказаться')+tab('tide','Назад')+'</div></details>':'')
+}
+export function smith(p:Profile){
+ const item=items[p.weapon]
+ return '<details class="tideMods"><summary>Гравировка · '+item.name+'</summary><p>Для каждого оружия можно выбрать один эффект. Замена стоит руду и стирает предыдущий узор.</p>'+
+ temperings.map((q,i)=>'<div class="voyageRow"><b>✧</b><div><h3>'+q.name+'</h3><small>'+q.tip+'</small></div>'+action('temper',i,mod(p)===i?'Нанесено':q.cost+' руды',mod(p)===i||p.ore<q.cost)+'</div>').join('')+'</details>'
+}
+export function support(f:Snapshot){
+ const demo=f.sandbox
+ return '<div class="chapter tideCard"><small>'+(demo?'ЛОКАЛЬНЫЙ ТЕСТ':'БЕСПЛАТНАЯ ВЕРСИЯ')+'</small><h3>'+(demo?'Проверка магазина':'Все задания доступны в игре')+'</h3><p>'+(demo?'Платёжная система отключена. Тестовые права действуют только на этом сервере.':'Сейчас в игре нет рекламы и списаний. Пройдите предыдущий этап, чтобы открыть следующий. Всё оружие и гравировки можно получить за игру.')+'</p><div class="actions">'+tab('tide','К заданиям')+'</div></div>'+
+ (demo?products.map((q,i)=>{
+    const owned=i?demo.pass:demo.noAds
+    return '<div class="chapter"><h3>'+q.name+'</h3><p>'+q.detail+'</p>'+(owned?'<strong>Активно</strong>':'<details class="tideMods"><summary>Проверить покупку</summary><p>Только имитация. Деньги не списываются.</p><div class="actions">'+action('simulateProduct',i,'Подтвердить тест')+tab('support','Отмена')+'</div></details>')+'</div>'
+ }).join('')+'<div class="actions">'+action('simulateProduct',-1,'Сбросить тестовые покупки')+'</div><p class="fine">Восстановление при входе автоматическое. Пример паузы возможен после второго задания, не чаще раза в 10 минут. В бою и с другими игроками пауз нет.</p>':'')
+}

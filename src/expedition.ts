@@ -1,3 +1,4 @@
+import {support,tidePanel} from './voyage'
 import {dawnPanel} from './dawn'
 import {trials,runes,onMoon,classes,items,stock,level,prices,supply,jobs,npcs,jobNPC,regionAt,rarity,tier} from '../shared/rules.mjs'
 import type {Snapshot,Profile} from './interface'
@@ -38,11 +39,13 @@ function stockRows(f:Snapshot,sell=false){
 export function extraPane(id:string,f:Snapshot,name:(n:number,id:string)=>string){
  const p=f.profile
  const k=nearest(f.x,f.z),npc=npcs[k]
+ if(id==='tide')$('route').innerHTML=tidePanel(f)
+ if(id==='support')$('provisions').innerHTML=support(f)
  if(id==='dawn')$('dawnContent').innerHTML=dawnPanel(f)
  if(id==='journal')$('dawnJournal').innerHTML=dawnPanel(f,true)
  if(id==='school')$('lessons').innerHTML=school(p)
  if(id==='journal')$('campaign').innerHTML=story(f,-1)
- if(id==='dialogue')$('conversation').innerHTML=npc?'<small>'+npc.role.toUpperCase()+'</small><h2>'+npc.name+'</h2><p>«'+npc.line+'»</p>'+(k>=4?dawnPanel(f,true):story(f,k))+(k===1?'<h3>Лавка Лиоры</h3><div class="actions">'+tab('forge','Купить снаряжение')+'</div>'+stockRows(f,true):''):'<p>Подойдите к собеседнику ближе.</p>'
+ if(id==='dialogue')$('conversation').innerHTML=npc?'<small>'+npc.role.toUpperCase()+'</small><h2>'+npc.name+'</h2><p>«'+npc.line+'»</p>'+(k>=7?tidePanel(f,k):k>=4?dawnPanel(f,true):story(f,k))+(k===1?'<h3>Лавка Лиоры</h3><div class="actions">'+tab('forge','Купить снаряжение')+'</div>'+stockRows(f,true):''):'<p>Подойдите к собеседнику ближе.</p>'
  if(id==='market'){
    const sale=f.others.filter(q=>q.sale)
    $('offers').innerHTML='<p class="fine">У вас '+p.coins+' монет. В сделке участвует одна единица товара. Товар и оплата передаются сразу.</p><h3>Предложения игроков</h3>'+

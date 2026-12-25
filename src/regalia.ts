@@ -2,6 +2,7 @@ import {Geo,abs,cos,sin,blend,tone,vec,type P} from './geo'
 
 const brass=0xc28d49,light=0xffdb94,night=0x14182b,leather=0x41232b
 export function palette(shade:number,cape:number,armor:number){
+ if(armor===24)return {cape,cloth:0x102039,base:0x185762,gold:0xe79852,trim:0xffe6a3,jewel:0x69fcff,hair:0xf9e3ce,tier:3}
  const base=[0x44475b,0x849fbb,0x4c446a][armor-7]
  return {cape,cloth:blend(cape,night,.57),base,gold:armor===8?0xd4dce6:brass,trim:armor===8?0xc2ecff:light,
    jewel:[0x60ffe8,0xff6587,0x62c5ff,0xd18aff,0x97ffbb,0xffa631][shade],
@@ -254,13 +255,40 @@ export function mantle(g:Geo,p:Colors){
      }
    }
    g.tri(pt(0,.24),pt(.146,.402),pt(0,.601),p.trim,p.jewel,p.gold)
+   // Gold thread at the hem follows the same wind displacement as the cape.
+   for(let j=0;j<6;j++){
+     const u=j/6
+     g.tri(pt(u,.886),pt(u+.083,.95),pt(u+.16,.886),p.gold,p.trim,p.gold)
+     g.tri(pt(u+.02,.886),pt(u+.083,.848),pt(u+.144,.886),p.trim,p.jewel,p.gold)
+   }
+   if(p.tier===3)for(let j=0;j<5;j++){
+     const u=.064*j
+     g.tri(pt(.65+u,.59-u),pt(.36+u,.673-u),pt(.06+u,.801-u*.22),p.gold,p.jewel,p.trim)
+   }
  }
  g.mode=0
 }
 
 // Distinguishing silhouettes for the courier, gardener and astronomer.
 export function insignia(g:Geo,p:Colors,role:number){
- if(role<4)return
+ if(role<4&&p.tier!==3)return
+ if(role>=7||p.tier===3){
+   g.mode=12
+   if(role===7){
+     g.tube(0,.237,0,.324,.19,.076,p.cloth,10,.88)
+     g.tube(0,.285,0,.168,.143,.112,p.base,10)
+     g.tube(0,.285,0,.178,.177,.024,p.gold,10)
+   }else if(role===8){
+     g.tube(0,.207,0,.165,.151,.117,p.base,8)
+     for(const d of [-1,1])g.rod([.118*d,.236,0],[.266*d,.398,-.126],.074,.003,p.trim,6)
+   }else for(const d of [-1,1])for(let i=0;i<4;i++){
+     const pt:P=[d*(.046+.023*i),.207-.019*i,.109-i*.024]
+     g.rod(pt,[d*(.125+.052*i),.342+.052*(3-i),-.087-.066*i],.042,.002,i%2?p.trim:p.gold,5)
+     g.mode=4;g.ball(...pt,.023,.032,.024,p.jewel,6,3);g.mode=12
+   }
+   inlay(g,[0,.228,.151],.036,.078,p.jewel)
+   g.mode=0;return
+ }
  if(role===4){
    g.mode=13;g.tube(0,.248,-.015,.169,.085,.106,p.cape,14)
    g.mode=12;g.tube(0,.244,-.015,.172,.177,.024,p.trim,14)

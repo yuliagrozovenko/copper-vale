@@ -2,6 +2,7 @@ import {items} from '../shared/rules.mjs'
 // All sounds are recordings. The SFX file stores 11 cues in 1.8 s slots.
 export function sound(){
  let ctx:AudioContext|undefined,bank:AudioBuffer|undefined,song:AudioBuffer|undefined
+ let muted=false
  let music:GainNode,fx:GainNode
  const knobs=['music','effects'].map(id=>document.getElementById(id) as HTMLInputElement)
  const mix=()=>{
@@ -14,7 +15,7 @@ export function sound(){
    knob.oninput=()=>{mix();try{localStorage.setItem('vale.'+knob.id,knob.value)}catch{}}
  })
  const unlock=()=>{
-   if(document.hidden)return
+   if(document.hidden||muted)return
    if(ctx){if(ctx.state!=='running')void ctx.resume().catch(()=>{});return}
    if(!window.AudioContext)return
    const c=ctx=new AudioContext()
@@ -46,9 +47,13 @@ export function sound(){
  function swing(w:number,strong:boolean,vol:number){
    const kind=items[w].kind
    if(kind==='bow'){play(3,0,vol);if(strong){play(3,.093,vol,.89);play(3,.196,vol,1.12)}}
-   if(kind==='sword'||kind==='axe'){play(1,.02,vol,kind==='axe'?.68:1);if(strong)play(7,.21,vol)}
+   if(kind==='sword'||kind==='axe'||kind==='trident'){play(1,.02,vol,kind==='axe'?.68:1);if(strong)play(7,.21,vol)}
    if(kind==='dagger'){play(1,0,vol,1.44);play(5,.148,vol);if(strong)play(0,.255,vol,1.27)}
-   if(kind==='staff'){play(4,.03,vol);if(strong)play(10,.18,vol)}
+   if(kind==='staff'||kind==='disc'){play(4,.03,vol);if(strong)play(10,.18,vol)}
  }
- return {play,swing}
+ return {play,swing,pause(value:boolean){
+   muted=value
+   if(muted)void ctx?.suspend().catch(()=>{})
+   else if(ctx)unlock()
+ }}
 }

@@ -40,3 +40,29 @@ export function expand(frame,last){
  frame.mobs=list
  return frame
 }
+
+// Protocol 7 omits fields in their resting state. Retain the full packet shape
+// for the game loop, including independent empty arrays for each snapshot.
+const defaults={hostile:0,shelter:0,attacker:'',grave:null,group:'',ask:'',mana:100,
+ duel:'',invite:'',dead:0,correct:false,message:'',member:false,anchor:0,ordinal:0,
+ guard:0,slow:0,burn:0,expires:0,limit:0}
+export function quiet(frame){
+ for(const [k,v] of Object.entries(defaults))if(frame[k]===v)delete frame[k]
+ for(const k of ['events','chat','others'])if(!frame[k].length)delete frame[k]
+ if(!frame.moon?.phase&&!frame.moon?.report&&!(frame.moon?.ready>frame.now))delete frame.moon
+ return frame
+}
+export function unpack(frame,last){
+ return expand({...defaults,events:[],others:[],chat:[],moon:{actors:[],phase:0,ends:0,mode:0,ready:0},...frame},last)
+}
+// Older clients do not have the new materials, gear or class tables.
+const oldGear=i=>i===24?9:i===21||i===23?1:i>=20?0:i
+const legacyHero=p=>({...p,weapon:oldGear(p.weapon),armor:oldGear(p.armor),path:p.path>=4?0:p.path})
+export function beforeTide(frame,wire){
+ const p=frame.profile
+ const q={...frame,mobs:frame.mobs.slice(0,28),others:frame.others.map(legacyHero),
+   profile:{...legacyHero(p),bag:[...new Set(p.bag.map(oldGear))]},
+   grave:frame.grave?.shrine>=5?{...frame.grave,kind:3,shrine:0}:frame.grave,
+   events:frame.events.filter(e=>!(e.weapon>=20||e.item>=20||e.path>=4))}
+ return wire===6?q:legacyFrame(q)
+}

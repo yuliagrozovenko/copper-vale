@@ -1,0 +1,35 @@
+// Fixed view for relative comparisons, not a GPU or FPS test.
+import {NullEngine} from '@babylonjs/core/Engines/nullEngine'
+import {Scene} from '@babylonjs/core/scene'
+import {FreeCamera} from '@babylonjs/core/Cameras/freeCamera'
+import {Vector3} from '@babylonjs/core/Maths/math.vector'
+import {world} from '../src/world'
+import {hero} from '../src/hero'
+
+const engine=new NullEngine(),scene=new Scene(engine)
+let draws=0,vertices=0
+engine.drawArraysType=(_mode,_start,n)=>{draws++;vertices+=n}
+new FreeCamera('view',new Vector3(0,3,-22),scene)
+const start=performance.now()
+const {mat,update}=world(scene)
+const ms=Math.round(performance.now()-start),rssMiB=Math.round(process.resourceUsage().maxRSS/1024)
+const heroA=hero(scene,mat,0),heroB=hero(scene,mat,0)
+const count=()=>heroB.root.getChildMeshes().filter(m=>m.isEnabled()).reduce((v,m)=>v+m.getTotalVertices(),0)
+heroA.pose(0,-16,0,0,0,1,.1)
+heroB.pose(1,-16,0,0,0,1,.1)
+const nearHero=count()
+heroB.pose(1,-16,0,0,0,1,.1,true)
+const farHero=count()
+for(const texture of mat.getActiveTextures()){
+ const handle=texture.getInternalTexture()
+ if(handle)handle.isReady=true
+}
+update(.1,0,-16)
+for(let i=0;i<5;i++){
+ draws=vertices=0
+ scene.render()
+ await new Promise(resolve=>setTimeout(resolve,20))
+}
+if(!draws||!vertices||!nearHero||!farHero)throw Error('Empty frame')
+console.log(JSON.stringify({ms,rssMiB,nearHero,farHero,draws,vertices}))
+engine.dispose()

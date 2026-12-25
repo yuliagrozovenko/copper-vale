@@ -73,8 +73,10 @@ void main(){
  float moon=smoothstep(42.,60.,eye.x)*(1.-smoothstep(-10.,-5.,eye.z));
  float bloom=smoothstep(23.,35.,eye.x)*smoothstep(-11.,8.,eye.z);
  float astral=bloom*smoothstep(19.,31.,eye.z);
- float woods=smoothstep(18.,39.,-eye.x);
- float tomb=smoothstep(52.,61.,-eye.x);
+ float coast=smoothstep(13.,31.,-eye.x)*smoothstep(0.,11.,eye.z);
+ float forge=coast*smoothstep(50.,62.,-eye.x);
+ float woods=smoothstep(18.,39.,-eye.x)*(1.-coast);
+ float tomb=smoothstep(52.,61.,-eye.x)*(1.-coast);
  vec3 light=normalize(vec3(-.34,.235,1.));
  float glow=max(0.,dot(ray,light));
  vec3 mist=mix(vec3(.673,.694,.735),vec3(.19,.317,.36),woods);
@@ -82,6 +84,7 @@ void main(){
  mist=mix(mist,mix(vec3(1.,.736,.646),vec3(.375,.353,.625),astral),bloom);
  mist=mix(mist,vec3(.091,.059,.098),tomb);
  mist=mix(mist,vec3(.144,.185,.365),moon);
+ mist=mix(mist,mix(vec3(.58,.866,.895),vec3(.53,.225,.21),forge),coast);
  if(mode>8.5&&mode<9.5){
     float h=max(.01,ray.y);
     vec3 sky=mix(vec3(1.,.835,.633),vec3(.11,.31,.52),smoothstep(-.06,.53,h));
@@ -91,6 +94,13 @@ void main(){
     sky+=vec3(.25,.135,.04)*pow(max(0.,dot(ray,normalize(vec3(-.68,.48,1.)))),6.);
     sky+=vec3(.82,.59,.21)*pow(glow,22.)+vec3(1.,.84,.77)*smoothstep(.9988,.9994,glow);
     sky=mix(sky,vec3(.135,.249,.29),woods*.82);
+    if(coast>0.){
+      vec3 sea=mix(vec3(.89,.97,.94),vec3(.043,.39,.66),smoothstep(.0,.63,h));
+      vec3 smoke=mix(vec3(1.,.50,.22),vec3(.082,.066,.215),smoothstep(.0,.62,h));
+      vec3 band=mix(sea,smoke,forge);
+      band=mix(band,mix(vec3(1.),vec3(.532,.289,.264),forge),.82*smoothstep(.43,.64,clouds));
+      sky=mix(sky,band+vec3(1.,.61,.39)*pow(glow,36.),coast);
+    }
     if(bloom>0.){
       vec3 dawn=mix(vec3(1.,.644,.431),vec3(.258,.34,.657),smoothstep(.0,.49,h));
       dawn=mix(dawn,mix(vec3(.81,.43,.4),vec3(.036,.054,.21),smoothstep(.02,.51,h)),astral);
@@ -117,7 +127,8 @@ void main(){
  vec3 n=normalize(N+vec3(.00001));
  if(dot(n,ray)>0.)n=-n;
  float lit=max(dot(sun,n),0.);
- float sh=dist<78.?shadow(n):0.;
+ float sh=0.;
+ if(dist<66.&&mode!=4.&&mode!=7.&&mode!=10.)sh=dist<24.?shadow(n):shade((p.xz+vec2(.73,.43)*p.y+vec2(12.,-6.))/144.+.5,.17);
  vec3 col=base*(vec3(.48,.54,.67)+n.y*.105+vec3(.76,.552,.323)*lit*(1.-sh));
  col*=1.-sh*vec3(.155,.105,.043);
  float rim=pow(1.-abs(dot(n,ray)),3.);
@@ -143,6 +154,7 @@ void main(){
  }else if(mode<2.5){
     float water=noise(vec2(p.x*3.+p.z*2.,p.y*.45+time*3.));
     col=mix(base,vec3(1.),water*water);
+    if(p.x< -52.)col=vec3(1.4,.15,.02)+vec3(.75,.78,.09)*water*water;
  }else if(mode<3.5){
     col*=.81+.21*noise(p.xz*.87);
  }else if(mode<4.5){
@@ -151,6 +163,16 @@ void main(){
     col=base*(.85+.22*lit)+vec3(.38,.47,.6)*rim+vec3(1.,.77,.35)*pow(max(dot(reflect(ray,n),sun),0.),14.);
  }else if(mode>6.5&&mode<7.5){
     col=base;
+ }else if(mode>18.5){
+    vec2 grid=p.xz*vec2(.75,1.45);
+    grid.x+=floor(grid.y)*.5;
+    vec2 edge=abs(fract(grid)-.5);
+    float joint=max(edge.x,edge.y);
+    float grain=hash(floor(grid));
+    col*=(.85+.22*grain+.082*noise(p.xz*18.))*(1.-.39*smoothstep(.454,.499,joint));
+    float wet=pow(max(0.,dot(reflect(ray,n),sun)),15.)*(.46+.33*grain);
+    col+=mix(vec3(.39,.66,.72),vec3(.76,.19,.05),forge)*wet;
+    col+=vec3(.083,.066,.049)*smoothstep(.41,.451,joint)*(1.-smoothstep(.453,.47,joint));
  }else if(mode>11.5){
     vec3 fill=normalize(vec3(.32,.68,.79));
     float bounce=max(dot(n,fill),0.);
@@ -228,10 +250,21 @@ void main(){
       }
       col=mix(col,dusk,moon);
     }
-    if(p.x< -53.){
+    if(p.x< -53.&&p.z<0.){
       vec2 dz=vec2(mod(p.x+2.5,5.)-2.5,abs(p.z+19.)-4.75);
       float halo=1./(1.+.48*dot(dz,dz)+.21*pow(abs(p.y+.7),2.));
       col+=mix(vec3(.99,.33,.13),vec3(.08,.63,1.),mod(floor((p.x+2.5)/5.)+1.,2.))*halo*(.86+.06*sin(time*5.));
+    }
+ }
+ if(coast>0.){
+    col*=mix(vec3(1.),vec3(.97,1.056,1.103),coast);
+    if(forge>0.){
+      float heat=1./(1.+.014*dot(p.xz-vec2(-67.,41.),p.xz-vec2(-67.,41.)));
+      col=mix(col,col*vec3(.99,.74,.77)+vec3(.72,.19,.031)*heat*(.68+rim+.08*sin(time*4.+p.x)),forge);
+    }
+    if(hazard.z>0.&&mode>18.5){
+      float d=distance(hazard.xy,p.xz);
+      if(d<hazard.z)col=mix(col,d<hazard.w?vec3(.02,1.,.79):vec3(1.,.055,.097),.54+.082*sin(d*8.-time*9.));
     }
  }
  fog+=moon*(1.-exp(-.037*max(0.,dist-21.)));

@@ -1,0 +1,27 @@
+import {build} from 'esbuild'
+import {mkdir} from 'node:fs/promises'
+import {execFileSync} from 'node:child_process'
+import {localDB} from '../localdb.mjs'
+import {play} from '../server.mjs'
+
+await mkdir('.dev',{recursive:true})
+const outfile='.dev/benchmark.mjs'
+await build({entryPoints:['scripts/meadow.ts'],platform:'node',bundle:true,format:'esm',outfile})
+const samples=Array.from({length:5},()=>JSON.parse(execFileSync(process.execPath,[outfile],{encoding:'utf8'}).trim().split('\n').at(-1)))
+const median=k=>samples.map(x=>x[k]).sort((a,b)=>a-b)[2]
+console.table(Object.fromEntries(['ms','rssMiB','draws','vertices','nearHero','farHero'].map(k=>[k,median(k)])))
+
+const db=localDB(),ack=[null,null]
+let bytes=0,count=0
+for(let seq=1;seq<=52;seq++){
+ for(let i=0;i<2;i++){
+   const session=(i?'b':'a').repeat(12)
+   const body=JSON.stringify({x:i*1.55,z:-16,room:'bench',key:session.padEnd(32,'c'),j:0,a:0,v:0,c:i,n:i,after:0,wire:7,session,seq,anchor:0,revision:ack[i]})
+   const r=await play(new Request('https://game.local/play',{method:'POST',headers:{'content-type':'application/json'},body}),db,100000+seq*198)
+   if(!r.ok)throw Error('Network failed')
+   const raw=await r.text()
+   ack[i]=JSON.parse(raw).revision
+   if(seq>2){count++;bytes+=Buffer.byteLength(raw)}
+ }
+}
+console.log('Средняя длина ответа /play в байтах по '+count+' пакетам — '+bytes/count)

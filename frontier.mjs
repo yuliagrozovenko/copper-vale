@@ -1,3 +1,4 @@
+import {tideHit} from './shared/tide.mjs'
 import {allied,cap,classes,items,moves,power,nearestShrine,shrines,respawnDelay,standDelay,grace,pvpLock,skills} from './shared/rules.mjs'
 
 export function fieldAttack(w,a,t,id,emit,hit){
@@ -10,7 +11,7 @@ export function fieldAttack(w,a,t,id,emit,hit){
  const p=a.profile,mv=moves[items[p.weapon].kind],school=classes[p.path]
  const cast=t==='pvpCast',special=t==='pvpSpecial'
  const distance=Math.hypot(a.x-b.x,a.z-b.z)
- const reach=cast?school.range:special&&mv.range<4?mv.radius:mv.range
+ const reach=cast?school.range:special&&(mv.range<4||items[p.weapon].kind==='trident')?mv.radius:mv.range
  if(distance>reach+.5)return 'Подойдите ближе'
  if(a.cd.attack>now||special&&a.cd.special>now||cast&&a.cd.cast>now)return 'Умение восстанавливается'
  if(cast&&a.mana<30)return 'Нужно 30 маны'
@@ -23,12 +24,17 @@ export function fieldAttack(w,a,t,id,emit,hit){
  if(cast){
    a.mana-=30;a.cd.cast=now+school.cd
    rate=school.rate*(1+p.ranks[p.path]*.17)
+   if(p.path===4){
+     const old=a.hp;a.hp=Math.min(cap(p),old+Math.round(.18*cap(p)))
+     if(a.hp>old)emit(w,'heal',a.id,a.id,{points:a.hp-old})
+   }
+   if(p.path===5&&b.hp>cap(b.profile)*.7)rate*=1.6
    if(p.path===0)a.guard=now+5000
    if(p.path===2)b.slow=now+1550
    if(p.path===3&&b.hp<cap(b.profile)*.5)rate*=2
    emit(w,'cast',a.id,p.path===0?a.id:b.id,{path:p.path,weapon:school.weapon})
  }else{
-   if(special)a.cd.special=now+skills.special
+   if(special){a.cd.special=now+skills.special;tideHit(a,cap,emit,w)}
    emit(w,'swing',a.id,b.id,{weapon:p.weapon,special})
  }
  // A high-level opponent cannot one-shot a fresh hero. Armour still applies.

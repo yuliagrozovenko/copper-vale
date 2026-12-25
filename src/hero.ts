@@ -60,7 +60,7 @@ export function hero(s:Scene,mat:ShaderMaterial,shade:number,wp=0,armor=7,plumes
    g.mode=4;g.ball(.066*d,.051,-.042,.045,.059,.044,p.jewel,6,4);g.mode=0
  })):null
  const held=weapon(s,mat,wp)
- const kind=items[wp].kind,bow=kind==='bow',staff=kind==='staff',dagger=kind==='dagger'
+ const kind=items[wp].kind,bow=kind==='bow',staff=kind==='staff'||kind==='trident',dagger=kind==='dagger'
  held.parent=arms[1].fore;held.position.set(.007,-.297,.055)
  const offhand=dagger?weapon(s,mat,wp):null
  if(offhand){offhand.parent=arms[0].fore;offhand.position.set(-.007,-.297,.055)}
@@ -135,8 +135,12 @@ export function hero(s:Scene,mat:ShaderMaterial,shade:number,wp=0,armor=7,plumes
        arm.rotation.z+=side*(side>0?.66:.29)*collapse
      }
      held.rotation.x=bow?.42+1.46*strike:staff?.27+1.29*strike:.83+2.32*strike-.44*wind
-     held.rotation.y=staff?0:-.37*strike
+     held.rotation.y=kind==='disc'?t*2:staff?0:-.37*strike
      held.rotation.z=(bow||staff?-.18:-.83)*(1-strike)+wind*.87*sideSwing-.52*kneel
+     if(kind==='trident'){
+       held.rotation.x=.31+strike*1.04-arms[1].fore.rotation.x-arms[1].arm.rotation.x
+       held.position.z=.055+.315*strike
+     }
      if(offhand)offhand.rotation.set(1.07+strike*1.7,.1,.88-strike-.6*wind)
      for(const {side,thigh,calf} of legs){
        thigh.rotation.z=side*(.056+.17*strike+.08*collapse)

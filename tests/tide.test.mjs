@@ -1,0 +1,194 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {createRealm,simulate} from '../battle.mjs'
+import {play} from '../server.mjs'
+import {localDB} from '../localdb.mjs'
+import {adInterval,recordFinish} from '../shared/store.mjs'
+import {contracts,complete,stops,pendingDevice} from '../shared/tide.mjs'
+import {npcs,foes,cap,level,power,threat,inside,classes} from '../shared/rules.mjs'
+import {unpack} from '../shared/wire.mjs'
+
+const start={a:0,v:0,j:0,x:0,z:-16,n:0,c:0}
+let nonce=0
+const command=(type,arg=0)=>({type,arg,nonce:(++nonce).toString(16).padStart(12,'0')})
+function session(pass=false){
+ const w=createRealm()
+ let tm=200000
+ const go=(ms=0,type,arg=0,pos={})=>{
+   const a=w.players.h
+   return simulate(w,'h',{...start,wire:7,anchor:a?.revive,x:a?.x??0,z:a?.z??-16,...pos,cmd:type?command(type,arg):undefined},null,tm+=ms,false,pass)
+ }
+ go()
+ const a=w.players.h,p=a.profile
+ const move=(x,z)=>{
+   const n=Math.max(1,Math.ceil(Math.hypot(x-a.x,z-a.z)/2.5))
+   for(let j=n;j>0;j--){
+     const f=go(460,null,0,{x:a.x+(x-a.x)/j,z:a.z+(z-a.z)/j})
+     assert.ok(!f.correct,'Не прошла проверка перемещения')
+   }
+ }
+ return {go,w,a,p,move}
+}
+test('Побережье открывается с первого уровня. Защита от ложных наград и пропуска заданий',()=>{
+ const {go,p}=session()
+ assert.match(go(1,'contract').message,/Подойдите/)
+ assert.match(go(1,'sail',5).message,/предыдущее/)
+ assert.match(go(1,'sail',5,{pass:true,sandbox:{pass:true}}).message,/предыдущее/)
+ go(1,'sail');go(1,'contract')
+ assert.equal(p.tide.active,0)
+ assert.match(go(1,'deliver').message,/Сначала/)
+ assert.equal(p.tide.done,0)
+ for(const loc of stops)assert.ok(inside(loc.x,loc.z))
+ const skip=session(true)
+ skip.go(1,'sail',5);skip.go(1,'contract',5)
+ assert.equal(skip.p.tide.active,5)
+ assert.equal(skip.p.tide.done,0);assert.equal(skip.p.xp,0)
+ assert.equal(power(p),power(skip.p))
+ assert.equal(cap(p),cap(skip.p))
+})
+// No changes to hero stats, enemy health, timers or resources. All actions
+// below, including walking to a target, go through the normal simulation.
+function run(pass,path){
+ const {w,a,p,go,move}=session(pass),steps=[]
+ go(50,'path',path)
+ for(const [i,q] of contracts.entries()){
+   const n=npcs[q.npc]
+   if(i){
+     go(5900)
+     for(const gear of [20,21,22,23,24])if(p.bag.includes(gear))go(60,'equip',gear)
+     if(p.tide.mods[p.weapon]===undefined&&p.ore>=2)go(60,'temper',0)
+     go(60,'rank')
+   }
+   const sailing=go(1,'sail',i)
+   assert.ok(Math.hypot(a.x-n.x,a.z-n.z)<4.4,'Переход '+i+' '+sailing.message)
+   go(40,'contract',i)
+   assert.equal(p.tide.active,i)
+   let attacks=0
+   for(const mob of w.mobs.filter(m=>m.kind===q.kind)){
+     if(p.tide.count>=q.need)break
+     move(mob.x,mob.z-2.28)
+     for(let round=0;round<240&&mob.hp;round++){
+       const t=w.clock
+       const danger=w.mobs.find(o=>o.wind>t+170&&threat(o,a.x,a.z))
+       if(danger&&!(a.cd.parry>t)&&!a.parry)go(160,'parry')
+       else if(a.hp<cap(p)*.49&&!(a.cd.heal>t)&&p.potions)go(160,'heal')
+       else if(a.cd.attack>t)go(160)
+       else{
+          const attack=a.mana>=30&&!(a.cd.cast>t)?'cast':a.cd.special>t?'attack':'special'
+          go(160,attack,mob.id);attacks++
+       }
+       assert.ok(a.hp,'Поражение на этапе '+(i+1))
+     }
+     assert.equal(mob.hp,0,'Недостаточно урона на этапе '+(i+1))
+   }
+   assert.equal(p.tide.count,q.need,'Цели этапа '+(i+1))
+   const device=pendingDevice(p)
+   if(device){
+     assert.match(go(1,'device',i).message,/Сначала/)
+     move(device.x,device.z-1)
+     go(1,'device',i)
+     assert.equal(p.tide.used,true)
+     assert.equal(pendingDevice(p),undefined)
+   }
+   const dest=stops[q.npc-7]
+   move(dest.x,dest.z)
+   const result=go(1,'deliver',i)
+   assert.ok(complete(p,i),result.message)
+   assert.ok(p.bag.includes(q.item))
+   const xp=p.xp
+   go(1,'deliver',i);assert.equal(p.xp,xp)
+   steps.push([i,level(p.xp),p.xp,attacks])
+ }
+ assert.equal(p.tide.done,63)
+ assert.equal(p.story,0);assert.equal(p.dawn.step,0)
+ return steps
+}
+for(const [path,hero] of classes.entries())test(hero.name+' проходит все шесть заданий с пропуском и без него',()=>{
+ const free=run(false,path),withPass=run(true,path)
+ assert.deepEqual(free.map(q=>q.slice(0,3)),withPass.map(q=>q.slice(0,3)))
+})
+test('Суммарное здоровье целей растёт от задания к заданию',()=>{
+ for(let i=1;i<contracts.length;i++){
+   const health=j=>foes[contracts[j].kind].hp*contracts[j].need
+   assert.ok(health(i)>health(i-1))
+ }
+})
+test('Каждое оружие хранит свою гравировку. Срабатывание одно за приём',()=>{
+ const {w,go,p,a}=session()
+ go(1,'path',5)
+ assert.equal(p.weapon,21);assert.equal(p.ranks.length,6)
+ const base=power(p)
+ assert.match(go(1,'temper',0).message,/руды/)
+ p.ore=12
+ go(1,'temper',0);assert.equal(power(p),Math.round(base*1.12));assert.equal(p.ore,10)
+ go(1,'temper',0);assert.equal(p.ore,10)
+ go(1,'path',4);go(1,'temper',1)
+ assert.equal(p.tide.mods[20],1);assert.equal(p.tide.mods[21],0)
+ a.hp=35;a.regen=w.clock
+ go(1,'special',w.mobs[1].id)
+ assert.equal(a.hp,35+Math.ceil(cap(p)*.12))
+ assert.match(go(20,'temper',2).message,/боя/)
+ go(6000,'temper',2);a.mana=15
+ go(1,'special',w.mobs[0].id);assert.equal(Math.floor(a.mana),35)
+})
+test('Тестовый магазин восстанавливает права локально. Обычный сервер их не выдаёт',async()=>{
+ const db=localDB(),shop=new Map()
+ let seq=0,last
+ async function post(t,i=0,demo=shop,key='a'){
+   const body={...start,x:last?.x??0,z:last?.z??-16,wire:7,session:'a'.repeat(12),seq:++seq,room:'ships',key:key.repeat(32),revision:last?.revision,anchor:last?.anchor,cmd:t?command(t,i):undefined,leave:t==='leave'}
+   const result=await play(new Request('https://game.local/play',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)}),db,200000+seq*500,demo)
+   assert.equal(result.status,200)
+   if(body.leave){last=null;return}
+   last=unpack(await result.json(),last)
+   return last
+ }
+ assert.equal((await post('simulateProduct',1,null)).sandbox,undefined)
+ assert.match((await post('sail',5,null)).message,/предыдущее/)
+ await post('simulateProduct',1);await post('simulateProduct',0)
+ assert.deepEqual(last.sandbox,{pass:true,noAds:true})
+ assert.equal(last.mobs.length,38);assert.equal(last.moon.phase,0)
+ assert.equal((await post('sail',5)).x,stops[2].x)
+ await post('leave')
+ assert.equal((await post(null)).sandbox.pass,true)
+ await post('leave')
+ assert.equal((await post(null,0,shop,'b')).sandbox.pass,false)
+})
+test('Рекламная пауза разрешена только после второго задания, вне боя и без других игроков',()=>{
+ const {go,a}=session(),account={finished:0,nextAd:0}
+ const f=go(10)
+ assert.equal(recordFinish(f,a,account),false)
+ assert.equal(recordFinish(f,a,account),true)
+ assert.equal(recordFinish({...f,now:f.now+adInterval-1},a,account),false)
+ f.now+=adInterval
+ for(const extra of [{duel:'a'},{hp:0},{others:[{}]},{mobs:[{focus:f.id}]},{hostile:f.now+5}])
+   assert.equal(recordFinish({...f,...extra},a,account),false)
+ assert.equal(recordFinish(f,a,{...account,no_ads:true}),false)
+ assert.equal(recordFinish(f,a,account),true)
+})
+test('Пауза приходит только один раз при сдаче второго контракта, покупка отключает показ',async()=>{
+ for(const noAds of [false,true]){
+   const db=localDB(),shop=new Map()
+   let seq=0,now=200000,last
+   const post=async(ms,type,arg=0)=>{
+     const body={...start,x:last?.x??0,z:last?.z??-16,wire:7,session:'b'.repeat(12),seq:++seq,room:'pirates',key:'b'.repeat(32),revision:last?.revision,anchor:last?.anchor,after:last?.ordinal,cmd:type?command(type,arg):undefined}
+     const result=await play(new Request('https://game.local/play',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)}),db,now+=ms,shop)
+     assert.equal(result.status,200)
+     last=unpack(await result.json(),last)
+     return last
+   }
+   await post(1,'path',5)
+   if(noAds)await post(1,'simulateProduct',0)
+   await post(1,'sail')
+   for(let round=0;round<2;round++){
+     await post(6000,'contract')
+     for(const i of [28,29]){
+       for(let turn=0;turn<6&&last.mobs[i].hp;turn++)await post(880,'attack',last.mobs[i].id)
+     }
+     assert.equal(last.profile.tide.count,2)
+     const f=await post(10400,'deliver')
+     assert.equal(!!f.intermission,round===1&&!noAds)
+     assert.equal((await post(1,'deliver')).intermission,undefined)
+   }
+   assert.equal(shop.get(last.id).finished,2)
+ }
+})

@@ -1,3 +1,4 @@
+import {inHarbour,onCauseway,tideProfile,spark} from './tide.mjs'
 // Display data and pure calculations are shared by the client and the Worker.
 export const items=[
  {kind:'sword',name:'Клинок дозора',power:16,price:0,level:1,color:0x9bdffc},
@@ -37,12 +38,12 @@ export const tasks=[
  {name:'Охотничий контракт',text:'Одолейте пятерых врагов',tip:'Повторяемое задание. После получения награды можно выполнить его снова.',stat:'hunt',need:5,xp:130,gold:60,item:-1,chapter:4}
 ]
 export const chapters=['','Южный луг','Медный мост','Врата замка','Свободная охота']
-export const thresholds=[0,80,190,340,540,800,1120,1530,2050,2700]
-export const level=xp=>thresholds.filter(q=>xp>=q).length
+export const thresholds=[0,80,190,340,540,800,1120,1530,2050,2700,3520,4450,5550,6800,8280]
+export const level=xp=>{let i=1;while(i<thresholds.length&&xp>=thresholds[i])i++;return i}
 export const cap=p=>105+(level(p.xp)-1)*13+(items[p.armor].hp||0)+blessing(p,1)
-export const power=p=>items[p.weapon].power+3*(level(p.xp)-1)+(items[p.ring]?.power||0)+4*(p.forge[p.weapon]||0)+blessing(p,0)
+export const power=p=>spark(p,items[p.weapon].power+3*(level(p.xp)-1)+(items[p.ring]?.power||0)+4*(p.forge[p.weapon]||0)+blessing(p,0))
 export const delay=idx=>moves[items[idx].kind].delay
-export const rare=(p,i)=>i>=18?'legend':i>=16?'epic':i>=14?'rare':items[i].level>=5?'legend':items[i].level>=3?'rare':'base'
+export const rare=(p,i)=>i===20||i===21?'base':i===22?'rare':i===23?'epic':i>=18?'legend':i>=16?'epic':i>=14?'rare':items[i].level>=5?'legend':items[i].level>=3?'rare':'base'
 export const forgeCost=(p,i)=>30+35*(p.forge[i]||0)
 export const progress=(p,q)=>Math.min(q.need,q.stat==='shards'?p.gems.length:p.stats[q.stat]||0)
 export const skills={heal:12000,special:4600}
@@ -69,7 +70,7 @@ items.push(
 )
 Object.assign(moves,{dagger:{name:'Рваная рана',range:2.85,delay:405,radius:3.35,rate:2.42,tip:'Два быстрых разреза в ближнем бою'}})
 export const rarity=['Обычный','Редкий','Эпический','Легендарный']
-export const tier=i=>i>=18?3:i>=16?2:i>=14?1:0
+export const tier=i=>i===20||i===21?0:i===22?1:i===23?2:i>=18?3:i>=16?2:i>=14?1:0
 export const npcs=[
  {x:-2.65,z:-13.55,name:'Элдан',role:'Капитан дозора',line:'Лес у западной дороги почернел за ночь. Нам нужны те, кто не боится выйти за стены.',color:5,wp:0},
  {x:36,z:-18,name:'Лиора',role:'Торговка',line:'Караван из Ровены так и не вернулся. Видишь дымы на западе? За ними исчезли мои люди.',color:1,wp:1},
@@ -86,8 +87,8 @@ export const jobs=[
 ]
 export const activeJob=p=>jobs[p.story]
 export const jobNPC=p=>{const task=activeJob(p);return task?(p.accepted&&p.count>=task.need?task.end:task.npc):-1}
-export const regionAt=(x,z)=>x>=31&&z>=-8?(z<12?"Мост фонарей":z<25?"Сады рассвета":"Обсерватория ветров"):x< -54?'Склеп праха':x< -23?'Чёрный бор':x>52?'Лунный разлом':x>24?'Ровена':z< -5.8?'Южный луг':z<12?'Медный мост':z<21?'Северный берег':'Врата замка'
-export const inside=(x,z)=>(Math.abs(x-42)<=2.31&&z>=-9&&z<=13)||(x>=31&&x<=52&&z>=12&&z<=41)||x*x/750+(z+1)**2/1010<=1.003||
+export const regionAt=(x,z)=>inHarbour(x,z)?(x< -54?'Кузница прилива':'Бирюзовая гавань'):onCauseway(x,z)?'Соляной тракт':x>=31&&z>=-8?(z<12?"Мост фонарей":z<25?"Сады рассвета":"Обсерватория ветров"):x< -54?'Склеп праха':x< -23?'Чёрный бор':x>52?'Лунный разлом':x>24?'Ровена':z< -5.8?'Южный луг':z<12?'Медный мост':z<21?'Северный берег':'Врата замка'
+export const inside=(x,z)=>inHarbour(x,z)||onCauseway(x,z)||(Math.abs(x-42)<=2.31&&z>=-9&&z<=13)||(x>=31&&x<=52&&z>=12&&z<=41)||x*x/750+(z+1)**2/1010<=1.003||
  onMoon(x,z)||(x>52&&x<=60&&Math.abs(z+19)<=2.15)||
  (x>=-55&&x<=52&&z>=-30&&z<=-8)||
  (x>=-77&&x< -55&&z>=-26&&z<=-12&&(x<=-59||Math.abs(z+19)<=2.4))
@@ -102,11 +103,13 @@ export const monsterSkill=['Удар','Огненный круг','Раскол'
 export const stock=['Руда','Зелье',...items.slice(14).map(q=>q.name)]
 export const prices=[9,8,36,64,95,125,155,185]
 export function upgrade(p){
+ p.tide??=tideProfile()
  p.dawn??={step:0,active:false,count:0,mask:0,plumes:false}
  p.stats.deaths??=0;p.stats.pvp??=0
  p.moonDust??=0;p.rune??=-1;p.runes??=[0,0,0];p.stats.moon??=0;p.stats.eclipse??=0
  p.path??=0;p.story??=0;p.accepted??=false;p.count??=0;p.ranks??=[0,0,0,0];p.loot??={}
- for(let k of [4,5,6,9,10,11])p.stats['f'+k]??=0
+ while(p.ranks.length<classes.length)p.ranks.push(0)
+ for(let k of [4,5,6,9,10,11,12,13,14,15,16,17])p.stats['f'+k]??=0
  return p
 }
 export function supply(p,i){return i===0?p.ore:i===1?p.potions:(p.loot[i+12]||0)}
@@ -164,3 +167,37 @@ foes.push(
 monsterSkill.push('Ледяные рога','Пыльца сна','Солнечный удар')
 camps.push([9,35,18.3],[9,36,22.4],[9,46.6,15.8],[10,47.5,21.5],[10,33.6,24.8],[10,51,26.8],[11,42,34.4])
 shrines.push({name:'Сады рассвета',x:41,z:13.6})
+
+// Tides of the Forge. Keep previous gear and trade indices unchanged.
+items.push(
+ {kind:'trident',name:'Острога прилива',power:21,level:1,price:0,color:0x50f8ec},
+ {kind:'disc',name:'Кольцо зари',power:18,level:1,price:0,color:0xffb956},
+ {kind:'trident',name:'Зуб Карапаса',power:45,level:4,price:0,color:0x65bfff},
+ {kind:'disc',name:'Затмение',power:61,level:6,price:0,color:0xff5e94},
+ {kind:'armor',name:'Латы из орихалка',hp:103,def:10,level:8,price:0,color:0x72efff},
+ {kind:'trident',name:'Шторм Келтара',power:91,level:9,price:0,color:0xff793e}
+)
+Object.assign(moves,{
+ trident:{name:'Девятый вал',range:4.7,delay:795,radius:5.35,rate:2.24,tip:'Волна поражает всех врагов в радиусе 5,35 м'},
+ disc:{name:'Возвратный бросок',range:12,delay:740,radius:3.6,rate:2.52,tip:'Круг лезвий поражает цель и врагов в радиусе 3,6 м'}
+})
+classes.push(
+ {name:'Страж прилива',weapon:20,skill:'Прибой',tip:'Волна у выбранной цели восстанавливает герою 18% здоровья при попадании',range:7,rate:1.75,cd:10200,color:0x58ede3},
+ {name:'Танцор солнца',weapon:21,skill:'Зенит',tip:'Один точный бросок. По цели с запасом здоровья выше 70% урон растёт в 1,6 раза',range:14,rate:2.55,cd:8800,color:0xffb54a}
+)
+npcs.push(
+ {x:-30.9,z:14.5,name:'Эйна',role:'Капитан «Иволги»',line:'Слышишь колокол? Прилив унёс наш якорь. Команда ждёт на пирсе.',color:0,wp:20},
+ {x:-51.1,z:19.2,name:'Тарек',role:'Мастер цепей',line:'Раньше эта кузница держала море в узде. Теперь она кипятит его.',color:5,wp:3},
+ {x:-65,z:21,name:'Сольвейг',role:'Хранительница горнила',line:'Расплавленное сердце нужно остудить, пока город ещё стоит.',color:3,wp:23}
+)
+foes.push(
+ {name:'Рифовый краб',level:1,hp:66,hit:10,range:3,delay:2160,xp:35,coins:10},
+ {name:'Парусник',level:3,hp:154,hit:17,range:7,delay:2010,xp:56,coins:18},
+ {name:'Карапас',level:5,hp:488,hit:28,range:4.5,delay:1960,xp:177,coins:56},
+ {name:'Пепельный скат',level:7,hp:360,hit:32,range:8,delay:1830,xp:141,coins:42},
+ {name:'Латник глубин',level:9,hp:635,hit:43,range:6,delay:1750,xp:220,coins:77},
+ {name:'Келтар, кузнец бурь',level:12,hp:1970,hit:64,range:10,delay:1550,xp:510,coins:170}
+)
+monsterSkill.push('Щелчок клешней','Разряд','Камнелом','Угли','Отбой','Сердце горнила')
+camps.push([12,-37,15],[12,-44,14],[13,-35,26],[13,-44,25],[14,-41,35],[15,-59,13],[15,-71,14],[16,-59,30],[16,-74,28],[17,-67,36])
+shrines.push({name:'Бирюзовая гавань',x:-32.4,z:16.5},{name:'Кузница прилива',x:-63,z:22})

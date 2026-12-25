@@ -529,3 +529,28 @@ body.viewing>:not(#view,#skyline,#showcase),body:has(#death:not([hidden])) :is(#
  .dawnCard{padding:12px}
  .dawnCard h3{font-size:22px}
 }
+.dawnBanner.tideBanner{background:linear-gradient(90deg,#061721f7,#0a2837da 41%,transparent 72%),url(/tide.webp) center 52%/cover;color:#c5fffa;border-color:#82c3bb99}
+.tideBanner small{color:#c3ebea}.tideBanner svg{filter:drop-shadow(0 1px 5px #12c3c973)}
+#tracker.atSea{border-color:#6bdfd4;background:linear-gradient(90deg,#102739ec,#0a384ab8,transparent)}
+#tracker.atSea #storyTag{color:#91ffed}
+.tideCard{border-color:#85bfb474;background:linear-gradient(125deg,#183844,#141927 85%);margin-bottom:14px}
+.tideCard strong,.tideCard>small{color:#91f5e6}
+.tideCard button:first-child{background:linear-gradient(#c0f6e8,#72bbb8);color:#071e2b;border-color:#bafff7}
+.voyageRow{display:grid;grid-template-columns:37px 1fr auto;align-items:center;text-align:left;gap:12px;padding:12px 0;border-bottom:1px solid #e8d2a41f}
+.voyageRow>b{display:grid;place-items:center;aspect-ratio:1;border:1px solid #73d3d375;color:#93fff4;border-radius:50%;background:#102830;font:700 21px alegreya,serif}
+.voyageRow.finished>b{background:#0d493b}.voyageRow.locked>b{background:#182330;color:#b1bac8;border-color:#8b9cac57}
+.voyageRow h3{margin:0 0 4px;line-height:1.13}
+.voyageRow small{font-size:14px;color:#c2d7d9;line-height:1.4}.voyageRow .high{color:#f7b578}
+.voyageRow button,.tideCard button,.tideMods button,#provisions button{min-height:44px;padding:9px 13px;font-size:15px;line-height:1.26}
+.voyageRow button{color:#f8e6bb;border:1px solid #e1bf736e;background:#27303a;border-radius:4px}
+.tideMods{border:1px solid #efcd994d;background:#131e2bc2;padding:0 12px;margin:12px 0}
+.tideMods summary{cursor:pointer;color:#a6ebdf;padding:14px 0;font-size:16px}
+#panel:has(#tide:not([hidden])){width:min(576px,96vw)}
+#panel .tideCard p,#provisions p,.tideMods p{font-size:16px;line-height:1.48}
+#adTest{max-width:min(400px,94vw);text-align:center}
+@media(max-width:500px){
+ .voyageRow{grid-template-columns:27px 1fr auto;gap:8px}.voyageRow button{padding:8px;font-size:14px}
+ .voyageRow h3{font-size:18px}.voyageRow>b{font-size:17px}
+ .tideCard{padding:12px}.tideCard h3{font-size:23px}
+}
+#tracker.atSea #course{display:inline-block;color:#85ffee;vertical-align:1px;font-size:15px;line-height:1;text-shadow:0 0 7px #49e5eb9c}

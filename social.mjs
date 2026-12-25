@@ -1,3 +1,4 @@
+import {current} from './shared/tide.mjs'
 import {dawnStep} from './shared/dawn.mjs'
 import {items,classes,level,prices,supply,npcs,jobs,jobNPC,tier,rarity} from './shared/rules.mjs'
 
@@ -8,12 +9,14 @@ const change=(p,i,n)=>{
 }
 export function earn(w,player,kind,emit){
  const p=player.profile
+ const q=current(p)
+ if(q?.kind===kind)p.tide.count=Math.min(q.need,p.tide.count+1)
  const dawn=dawnStep(p)
  if(p.dawn.active&&dawn?.kind===kind)p.dawn.count=Math.min(dawn.need,p.dawn.count+1)
  if(p.accepted&&jobs[p.story]?.kind===kind)p.count=Math.min(jobs[p.story].need,p.count+1)
- const roll=Math.random(),boss=kind===3||kind===6||kind===11
+ const roll=Math.random(),boss=kind===3||kind===6||kind===11||kind===14||kind===17
  if(!boss&&roll>.42)return
- const band=kind===6||kind===11?3:boss?2:kind>=4?(roll<.08?3:2):kind===2&&roll<.15?2:1
+ const band=kind===6||kind===11||kind===14||kind===17?3:boss?2:kind>=4?(roll<.08?3:2):kind===2&&roll<.15?2:1
  const index=12+band*2+Math.floor(Math.random()*2)
  if(p.bag.includes(index))change(p,index-12,1)
  else p.bag.push(index)

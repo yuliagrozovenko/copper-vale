@@ -1,3 +1,4 @@
+import {coastBounds,tideScene} from './coast'
 import {dawnScenery,animateDawn} from './gardens'
 import {temple} from './moon'
 import {expanse} from './expanse'
@@ -38,7 +39,7 @@ function terrain(g:Geo){
   for(let j=-69;j<=77;j++){
     const a=point(i,j),idx=j+69
     // Leave the covered vault exterior and remote side valleys on a coarse grid.
-    if(i>-146&&idx>0){
+    if(i>-146&&idx>0&&!(i< -52&&j>13)){
       const b=prev[idx],c=prev[idx-1],d=cur[idx-1]
       g.tri(c.p,b.p,a.p,c.c,b.c,a.c);g.tri(a.p,d.p,c.p,a.c,d.c,c.c)
     }
@@ -59,8 +60,9 @@ function cliffs(g:Geo){
    g.ball(x,y,z,w,h,w*.81,c,n,4,.19,tone(c,1.24))
  }
  for(let a=0;a<tau;a+=.115){
-  const radius=r(61,95),x=sin(a)*radius*(sin(a)<0?2.46:1.94),z=cos(a)*radius
+  let radius=r(61,95),x=sin(a)*radius*(sin(a)<0?2.46:1.94),z=cos(a)*radius
   if(x>12&&x<72&&z>41)continue
+  if(x< -18&&z>10)z+=43
   let h=r(14,32)+(abs(sin(a*3.1))*10),w=r(16,26)
   if(cos(a)>.92)h*=.66
   if(cos(a)>.79&&abs(sin(a))>.32)h+=7
@@ -79,7 +81,7 @@ function cliffs(g:Geo){
  }
  for(let a=0;a<tau;a+=.039){
    let x=sin(a)*34,z=cos(a)*39
-   if(z>18&&x<15&&x>-22||x>23&&z> -8)continue
+   if(z>18&&x<15||x>23&&z> -8||x< -21&&z>6)continue
    if(z< -2&&z> -35)x=x<0?-91+sin(a*14)*3:113+sin(a*14)*3
    let h=r(5,14)
    for(let j=0;j<3;j++)boulder(x+r(-3,3),z+r(-3,3),h*j/3,r(3.2,6),h*.61,0x686780)
@@ -107,7 +109,7 @@ function cliffs(g:Geo){
  }
  for(let j=0;j<108;j++){
    let x=r(-31,31),z=r(-30,29),w=r(.24,1.67)
-   if(x>28&&z>10||abs(x)<4.4||abs(z-15)<3||abs(z+19)<4||abs(z)<8||crystals.some(([a,b])=>hypot(a-x,b-z)<w+2))continue
+   if(x< -17&&z>10||x>28&&z>10||abs(x)<4.4||abs(z-15)<3||abs(z+19)<4||abs(z)<8||crystals.some(([a,b])=>hypot(a-x,b-z)<w+2))continue
    boulder(x,z,earth(x,z)-.13,w,w*r(.63,1.15),tone(rock,r(.78,1.06)),6)
    if(w>.53)block(x,z,w*1.08)
  }
@@ -115,7 +117,7 @@ function cliffs(g:Geo){
 function woods(g:Geo){
  function pine(x:number,z:number,h:number,bg=false){
    let y=earth(x,z)-.44
-   if(abs(z+19)<2.86&&abs(x)>18)return
+   if(abs(z+19)<2.86&&abs(x)>18||x< -16&&abs(z-17)<3)return
    if(!bg)block(x,z,h*.045+.28)
    g.tube(x,y,z,h*.04,h*.016,h*.8,0x794435,5)
    let c=pick([0x1d6050,0x236859,0x2a7660,0x205d4b,0x336d54])
@@ -154,7 +156,7 @@ function woods(g:Geo){
  for(let i=0;i<146;i++){
    let a=tau*i/146,d=r(26,38),x=sin(a)*d,z=cos(a)*d
    if(z>15&&abs(x)<14||abs(z-3)<7||abs(x)>23&&z< -6)continue
-   if(x>28&&z>10)continue
+   if(x>28&&z>10||x< -19&&z>8)continue
    pine(x,z,r(4.5,11),d>29)
  }
  for(let [x,z,h,c] of [[-6.1,-9.6,8.5,0],[7.06,-8.6,8.5,1],[9.8,-13.6,7.6,0],[-8,-17.5,7.3,1],[5.3,-22,6.6,3],[-13,-24,8,2],[-16.9,-14.5,6.3,0],[-7,12.5,6.5,1],[6.3,16.9,7.8,0],[-12.5,22,6.4,0],[15,26,8.3,1],[20,-14,9,1],[-19,11,8,0]])maple(x,z,h,c)
@@ -165,7 +167,7 @@ function meadow(g:Geo){
  for(let i=0;i<11800;i++){
    let x=r(-24,24),z=r(-28,26)
    if(i<2200){x=r(-7,7);z=r(-21,-6)}
-   if(abs(x-path(z))<r(1.55,2.5)||z<right(x)+1.2&&z>left(x)-1.2||z<-8&&abs(z+19+2.35*sin(x*.4))<1.1||abs(z-15-.67*sin(x*.6))<1.07)continue
+   if(x< -17&&z>13||abs(x-path(z))<r(1.55,2.5)||z<right(x)+1.2&&z>left(x)-1.2||z<-8&&abs(z+19+2.35*sin(x*.4))<1.1||abs(z-15-.67*sin(x*.6))<1.07)continue
    let y=earth(x,z)-.076
    let c=pick([0xa3bc3c,0x99c448,0x609e3b,0xc0c535,0x9db53d])
    let h=r(.153,.465)
@@ -184,7 +186,7 @@ function meadow(g:Geo){
  }
  for(let i=0;i<290;i++){
    let x=r(-27,27),z=r(-27,29),w=r(.34,1.28)
-   if(abs(x)<5||earth(x,z)<.38||abs(z-15)<2.1||abs(z+19)<3)continue
+   if(x< -17&&z>12||abs(x)<5||earth(x,z)<.38||abs(z-15)<2.1||abs(z+19)<3)continue
    g.ball(x,earth(x,z)-.14,z,w,w*.81,w*.86,0x276933,6,3,.29,pick([0x81b541,0x8aaa23,0xaac53d]))
  }
  g.mode=0
@@ -212,7 +214,7 @@ export function world(scene:Scene,smallShadows=false){
  const g=new Geo(260000)
  terrain(g);cliffs(g);const {wheel,millY}=buildings(g);woods(g);expanse(g)
  const start=g.pos.length
- dawnScenery(g)
+ dawnScenery(g);coastBounds()
  const mat=painter(scene,bake(g,scene,smallShadows?1024:1536))
  const tiles=g.tiles('Долина',scene,mat,13,start).filter(m=>!m.name.includes('rim'))
  meadow(g)
@@ -242,28 +244,41 @@ export function world(scene:Scene,smallShadows=false){
    leaves.push(g.make('Лепестки',scene,mat))
  }
  const moon=temple(scene,mat),dawn=animateDawn(scene,mat)
+ let coast:ReturnType<typeof tideScene>|undefined
  let last=0,lastX=0,lastZ=0
- return {mat,update(t:number,x=0,z=0,economy=false,progress?:{step:number,active:boolean,count:number,mask:number}){
+ return {mat,update(t:number,x=0,z=0,economy=false,progress?:{step:number,active:boolean,count:number,mask:number},tide?:{active:number,count:number,used:boolean}){
+   if(!coast&&x< -8&&z>3)coast=tideScene(scene,mat)
+   coast?.(t,x,z,economy,tide)
    dawn(t,x,z,progress)
    moon(t,x)
    if(t>=last||abs(lastX-x)+abs(lastZ-z)>7){
     for(const tile of tiles){
       const b=tile.getBoundingInfo().boundingSphere
       const garden=tile.name.includes('garden')
-      const d=(garden?(economy?20:28):(economy?32:51))+b.radius
+      const d=(garden?(economy?20:28):(economy?28:41))+b.radius
       const visible=(!garden||x>15||z>10)&&(b.center.x-x)**2+(b.center.z-z)**2<d*d
       if(tile.isEnabled()!==visible)tile.setEnabled(visible)
     }
     for(let patch of grass){
       const b=patch.getBoundingInfo().boundingSphere
-      const d=(economy?11:24)+b.radius
+      const d=(economy?9:18)+b.radius
       const visible=(b.center.x-x)**2+(b.center.z-z)**2<d*d
       if(patch.isEnabled()!==visible)patch.setEnabled(visible)
     }
     last=t+.27;lastX=x;lastZ=z
    }
+   const center=x*x+z*z<40*40
+   if(sails.isEnabled()!==center)sails.setEnabled(center)
+   if(!center){
+     if(leaves[0].isEnabled()){for(const l of leaves)l.setEnabled(false);for(const b of birds)b.setEnabled(false)}
+     return
+   }
+   if(!leaves[0].isEnabled())for(const l of leaves)l.setEnabled(true)
    sails.rotation.z=t*.39
    birds.forEach((b,j)=>{
+    const visible=!economy||j<3
+    if(b.isEnabled()!==visible)b.setEnabled(visible)
+    if(!visible)return
     let a=t*.147+j*.154
     b.position.set(sin(a)*19,12+j*.62+cos(t+j),22+cos(a)*19)
     b.rotation.y=a+PI/2;b.scaling.y=sin(t*5+j*.7)

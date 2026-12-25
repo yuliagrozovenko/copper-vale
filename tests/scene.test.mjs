@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {build} from 'esbuild'
+import {devices,stops} from '../shared/tide.mjs'
 import {lenses,dials,dawnStart,dawnLandings} from '../shared/dawn.mjs'
 import {writeFile,mkdir} from 'node:fs/promises'
 test('В долине можно пройти от моста до пяти кристаллов, увидеть второго героя и анимировать прыжок',async()=>{
@@ -68,11 +69,12 @@ test('В долине можно пройти от моста до пяти кр
    if(crown.parent.rotation.x>.1)throw Error('Failed to stand up')
    clone.dispose()
    if(first.root.getChildMeshes().some(m=>m.isDisposed()||!m.geometry))throw Error('Lost original model')
-   for(let i=0;i<20;i++){
-    if((i>=7&&i<=11)||i===19)continue
+   for(let i=0;i<26;i++){
+    if((i>=7&&i<=11)||i===19||i===24)continue
     const model=hero(s,mat,3,i,9)
     model.swing(true)
     model.pose(0,-16,0,0,0,1,.14)
+    if(i===20||i===21)fx.magic(foes[30].loc,i-16)
     fx.swing(model.root.position,foes[0].loc,i,true)
     fx.update(.13,1,foes[0].loc,mobs)
     foes.forEach((f,j)=>f.update(mobs[j],1+i,.1,5000,true))
@@ -80,6 +82,15 @@ test('В долине можно пройти от моста до пяти кр
     model.dispose()
    }
    if(s.meshes.length!==count)throw Error('Equipment leaked meshes')
+   update(3,-39,26,false,undefined,{active:1,count:2,used:false})
+   s.render()
+   if(!s.getMeshByName('Сигнальный огонь').isEnabled())throw Error('Missing beacon')
+   const coastMeshes=s.meshes.length
+   update(4,-62,19,true,undefined,{active:3,count:2,used:false})
+   s.render()
+   if(!s.getMeshByName('Клапан топки').isEnabled())throw Error('Missing valve')
+   update(5,-40,26,false,undefined,{active:1,count:2,used:true})
+   if(s.getMeshByName('Сигнальный огонь').isEnabled()||s.meshes.length!==coastMeshes)throw Error('Coast geometry lifecycle')
    export {camps,npcs}
    for(let i=0;i<3;i++){
     update(i*.1)
@@ -106,11 +117,11 @@ test('В долине можно пройти от моста до пяти кр
   }
  }
  for(const [x,z] of [...crystals,...npcs.map(q=>[q.x,q.z]),...camps.map(([,x,z])=>[x,z]),[0,27],[0,2],[55,-19],[70,-19],[70,-13.4],[70,-24.6]])assert.ok(queue.some(([a,b])=>Math.hypot(x-a/2,z-b/2)<.65),'Inaccessible '+x+', '+z)
- for(const {x,z} of [...lenses,dawnStart,...dawnLandings]){
+ for(const {x,z} of [...lenses,dawnStart,...dawnLandings,...stops]){
    assert.ok(walkable(x,z),'Blocked arrival or lens')
    assert.ok(queue.some(([a,b])=>Math.hypot(x-a/2,z-b/2)<.66))
  }
- for(const {x,z} of dials)assert.ok(queue.some(([a,b])=>Math.hypot(x-a/2,z-b/2)<1.9))
+ for(const {x,z} of [...dials,...devices])assert.ok(queue.some(([a,b])=>Math.hypot(x-a/2,z-b/2)<1.9))
  for(let z=-19;z<13;z+=.25)assert.ok(walkable(42,z),'Bridge closed at '+z)
  second.dispose();assert.equal(second.root.isDisposed(),true)
  engine.dispose()

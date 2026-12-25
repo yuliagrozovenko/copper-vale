@@ -6,6 +6,7 @@ export const path=(z:number)=>.67*sin((z+4)*.52)*smooth(-5,-12,z)+1.4*sin((z-10)
 export const terrace=(z:number)=>3.2+clamp((z-24)/4)*2
 export const lanternBridge=(z:number)=>3.2+sin(PI*clamp((z+9)/21))*.95
 export function earth(x:number,z:number){
+ if(x< -28&&z>6)return -1.7
  if(x>=30&&z>=11.4)return terrace(z)
  if(x>=30&&z>=-10&&z< -6)return 3.2
  if(x>=30&&z>=-6)return mix(-1.6,3.2,max(1-smooth(-6,-4,z),smooth(9,11.4,z)))
@@ -20,10 +21,12 @@ export function earth(x:number,z:number){
    land=mix(land,3.11+.18*sin(z*.49)+.13*cos(x),smooth(21,29,x))
    land=mix(land,-2.4,smooth(47,59,-x))
  }
- return mix(-1.4,land,smooth(-1.8,2.1,bank))
+ return mix(mix(-1.4,land,smooth(-1.8,2.1,bank)),-1.7,smooth(19,27,-x)*smooth(6,14,z))
 }
 export function bridge(z:number){return .85+1.1*sin(PI*clamp((z+6.5)/19))}
 export function ground(x:number,z:number){
+ if(x<=-28&&z>=8)return 2.2+smooth(52,56,-x)*2.6
+ if(x< -18&&abs(z-17)<2.78)return mix(earth(-18,z),2.2,smooth(18,28,-x))+.35*sin(PI*clamp((-x-18)/10))
  if(abs(x-42)<2.57&&z>=-9&&z<=12)return lanternBridge(z)
  if(x>=49&&z< -6)return mix(earth(x,z),3.2,smooth(49,50,x))
  let h=earth(x,z)

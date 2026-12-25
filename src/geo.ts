@@ -159,8 +159,10 @@ export class Geo{
       const suffix=key>18000?'rim'+key:key>8000?'garden'+key:key
       const m=new Mesh(name+suffix,s),v=new VertexData()
       v.positions=pos.subarray(first*9,end*9);v.normals=normals.subarray(first*9,end*9)
-      v.colors=colors.subarray(first*12,end*12);m.isUnIndexed=true
-      v.applyToMesh(m);m.material=mat;m.isPickable=false
+      v.colors=colors.subarray(first*12,end*12)
+      // Build global bounds first. Enabling drawArrays before applyToMesh makes
+      // Babylon scan a nonexistent index array when it constructs the submesh.
+      v.applyToMesh(m);m.isUnIndexed=true;m.material=mat;m.isPickable=false
       m.freezeWorldMatrix();parts.push(m)
     }
     this.count=0
@@ -168,11 +170,10 @@ export class Geo{
   }
   make(name:string,s:Scene,mat:ShaderMaterial){
     const mesh=new Mesh(name,s),v=new VertexData()
-    mesh.isUnIndexed=true
     v.positions=this.points.slice(0,this.count*9)
     v.normals=this.normals.slice(0,this.count*9)
     v.colors=this.colors.slice(0,this.count*12)
-    v.applyToMesh(mesh);mesh.material=mat;mesh.isPickable=false
+    v.applyToMesh(mesh);mesh.isUnIndexed=true;mesh.material=mat;mesh.isPickable=false
     this.count=0
     return mesh
   }

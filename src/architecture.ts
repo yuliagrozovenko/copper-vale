@@ -88,7 +88,7 @@ export function buildings(g:Geo){
    block(11*s,29,6,1.9)
  }
  for(let i=-2;i<=2;i++)g.box(1.13*i,10.22,27.28,.68,.78,.9,plaster)
- for(let i=0;i<6;i++)arch(-14.6-i*7.9,5.7-i*.26,32-i*2.7,3.36,4.48,2.15,10)
+ for(let i=0;i<2;i++)arch(-14.6-i*7.9,5.7-i*.26,32-i*2.7,3.36,4.48,2.15,10)
  function lantern(x:number,y:number,z:number,k:number){
   trim(x,y,z,.17*k,.18*k,timber,6)
   g.tube(x,y+.1*k,z,.21*k,.265*k,.59*k,0xff8734,6,1,0,0xffebb2)

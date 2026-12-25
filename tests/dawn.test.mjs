@@ -66,12 +66,12 @@ test('Две истории ведутся одновременно. Линзы 
 })
 test('Урон в кольце Арктура, безопасный центр и блок. Умения луны не пересекаются с лагерями',()=>{
  const {w,a,at,go}=setup()
- const boss=w.mobs.at(-1)
+ const boss=w.mobs[27]
  at(boss);boss.hp=223;boss.fury=true;boss.focus=a.id;boss.next=w.clock
  const f=go('a',1)
  assert.ok(boss.wind);assert.equal(boss.inner,3.6)
  const frame=expand(compact(f,undefined,'version',true))
- const ring=frame.mobs.at(-1)
+ const ring=frame.mobs[27]
  assert.ok(threat(ring,ring.x+5,ring.z));assert.ok(!threat(ring,ring.x,ring.z))
  assert.equal(ring.id,'m30')
  const hp=a.hp
@@ -113,15 +113,15 @@ test('Клиенты 0.5 и 0.6 видят один мир. Прогресс п�
    const f=await r.json()
    if(changes.leave)return
    if(id==='b'){assert.equal(f.mobs.length,21);assert.equal(f.sparse,undefined)}
-   else {assert.ok(f.sparse);assert.ok(f.mobs.length<28)}
+   else {assert.ok(f.sparse);assert.ok(f.mobs.length<28);assert.ok(f.mobs.every(row=>row[0]<28))}
    const frame=expand(f,last)
    states[id]=frame
    return frame
  }
  const a=await post('a',command('dawnTravel'))
  const b=await post('b')
- assert.equal(b.others[0].id,a.id);assert.equal(a.mobs.length,28)
- assert.equal(a.mobs.at(-1).hp,foes[11].hp)
+ assert.equal(b.others[0].id,a.id);assert.equal(a.mobs.length,38)
+ assert.equal(a.mobs[27].hp,foes[11].hp)
  await post('a',command('dawnTake'))
  const portal=await post('a',command('dawnTravel'))
  assert.equal(portal.x,42)
@@ -135,7 +135,7 @@ test('Клиенты 0.5 и 0.6 видят один мир. Прогресс п�
 test('Кольцо Арктура поражает обоих героев на краю даже после гибели цели. Центр безопасен',()=>{
  const {w,a,at,go}=setup()
  go('b');go('c')
- const boss=w.mobs.at(-1),b=w.players.b,c=w.players.c
+ const boss=w.mobs[27],b=w.players.b,c=w.players.c
  at({x:boss.x+5,z:boss.z})
  b.x=boss.x-5;b.z=c.z=boss.z;c.x=boss.x
  a.hp=1;boss.hp=200;boss.fury=true;boss.focus=a.id;boss.next=w.clock
@@ -155,7 +155,7 @@ test('Обновление мира 0.5 сохраняет награды, ст�
  w.mobs.length=21
  w.mobs[0].hp=0;w.mobs[0].until=w.clock+7000
  const f=go('b',100)
- assert.equal(f.mobs.length,28);assert.equal(f.mobs[0].hp,0)
+ assert.equal(f.mobs.length,38);assert.equal(f.mobs[0].hp,0)
  assert.equal(f.others[0].id,a.id)
  const save=go('a',100).profile
  assert.equal(save.coins,777);assert.equal(save.stats.pvp,4)

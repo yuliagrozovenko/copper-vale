@@ -31,12 +31,23 @@ test('Панель героя обрабатывает сетевой снимо
  ui.show('dawn')
  assert.match(get('dawnContent').innerHTML,/Ивен/)
  assert.match(get('dawnContent').innerHTML,/dawnTravel/)
+ ui.show('tide')
+ assert.match(get('route').innerHTML,/В гавань/)
+ assert.match(get('route').innerHTML,/Сердце горнила/)
+ ui.show('support')
+ assert.doesNotMatch(get('provisions').innerHTML,/simulateProduct/)
+ ui.update({...f,sandbox:{pass:false,noAds:false}},3)
+ ui.show('support')
+ assert.match(get('provisions').innerHTML,/Подтвердить тест/)
+ assert.match(get('provisions').innerHTML,/Отмена/)
+ ui.update(f,3)
  ui.show('bag')
  assert.match(get('inventory').innerHTML,/Лук следопыта/)
  get('panel').click({target:{closest:()=>({dataset:{cmd:'equip',arg:'1'}})}})
  assert.deepEqual(commands[1],['equip',1])
  ui.show('forge')
  assert.match(get('store').innerHTML,/Звездочёт/)
+ assert.match(get('store').innerHTML,/Гравировка/)
  f.profile.stats.f0=2
  ui.show('journal')
  assert.match(get('quests').innerHTML,/Забрать награду/)
@@ -75,7 +86,7 @@ test('Панель героя обрабатывает сетевой снимо
  assert.match(get('conversation').innerHTML,/dawnFinish/)
  assert.match(get('storyTag').textContent,/УГАСШЕЕ СОЛНЦЕ/)
  assert.match(get('objective').textContent,/Сдать/)
- const bossFight={...garden,x:42,z:31,mobs:[{...a.mobs.at(-1),focus:'hero',wind:70000,inner:3.6}]}
+ const bossFight={...garden,x:42,z:31,mobs:[{...a.mobs[27],focus:'hero',wind:70000,inner:3.6}]}
  ui.update(bossFight,3)
  assert.match(get('bossTitle').textContent,/центр кольца/)
 
