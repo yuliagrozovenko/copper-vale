@@ -1,5 +1,8 @@
 import {Mesh} from '@babylonjs/core/Meshes/mesh'
 import {VertexBuffer} from '@babylonjs/core/Buffers/buffer'
+import {Geometry} from '@babylonjs/core/Meshes/geometry'
+import {BoundingInfo} from '@babylonjs/core/Culling/boundingInfo'
+import {Vector3} from '@babylonjs/core/Maths/math.vector'
 import {VertexData} from '@babylonjs/core/Meshes/mesh.vertexData'
 import {ShaderMaterial} from '@babylonjs/core/Materials/shaderMaterial'
 import type {Scene} from '@babylonjs/core/scene'
@@ -181,16 +184,18 @@ export class Geo{
       if(tile){next[tile.end]=t;tile.end=t;tile.count++}
       else tiles.set(key,{count:1,first:t,end:t})
     }
+    // Copy the four bytes of each normal and colour in a single operation.
+    const sourceN=new Uint32Array(this.normals.buffer),sourceC=new Uint32Array(this.colors.buffer)
     const parts:Mesh[]=[]
     for(const [key,{first,count}] of tiles){
       const pos=new Float32Array(count*9),normals=new Int8Array(count*12),colors=new Uint8Array(count*12)
+      const tileN=new Uint32Array(normals.buffer),tileC=new Uint32Array(colors.buffer)
       for(let t=first,out=0;out<count;out++,t=next[t]){
         for(let j=0;j<3;j++){
-          const a=t*9+j*3,b=out*9+j*3,c=t*12+j*4,d=out*12+j*4
+          const a=t*9+j*3,b=out*9+j*3,c=t*3+j,d=out*3+j
           pos[b]=p[a];pos[b+1]=p[a+1];pos[b+2]=p[a+2]
-          normals[d]=this.normals[c];normals[d+1]=this.normals[c+1];normals[d+2]=this.normals[c+2]
-          colors[d]=this.colors[c];colors[d+1]=this.colors[c+1];colors[d+2]=this.colors[c+2]
-          colors[d+3]=64+this.colors[c+3]
+          tileN[d]=sourceN[c];tileC[d]=sourceC[c]
+          colors[4*d+3]+=64
         }
       }
       const suffix=key>18000?'rim'+key:key>8000?'garden'+key:key
@@ -205,6 +210,16 @@ export class Geo{
     // Quads, fans and bevels often repeat the last few vertices. Keep a seam
     // wherever a normal, colour, material or joint differs, even at the same point.
     const count=positions.length/3
+    // Tiled scenery uses a fixed grid of 1/256 m, rigged figures 1/16384 m.
+    // Flags are per mesh. Distant outliers can retain full precision.
+    let scale=colors[3]>=96?16384:colors[3]>=64?256:0
+    if(scale===256){
+      for(let i=0;i<positions.length;i++)if(abs(positions[i])>=127.99){
+        for(let j=3;j<colors.length;j+=4)colors[j]-=64
+        scale=0;break
+      }
+    }
+    const stride=scale?14:20
     if(count>=96&&count<=65535){
       const ids=new Uint16Array(count)
       const n=new Uint32Array(normals.buffer,normals.byteOffset,count)
@@ -227,7 +242,7 @@ export class Geo{
       }
       // The 16-bit index buffer also costs memory. Keep scattered triangles
       // unindexed when the complete upload would not shrink by at least 5%.
-      if(used*20+count*2<=count*19){
+      if(used*stride+count*2<=count*stride*.95){
         let next=0
         for(let i=0;i<count;i++)if(ids[i]===next){
           const a=i*3,b=next*3
@@ -243,12 +258,32 @@ export class Geo{
     // A standalone tile already owns its arrays. Trim compacted buffers
     // and detach temporary ranges before the builder reuses its memory.
     if(positions.buffer===this.points.buffer||positions.byteLength!==positions.buffer.byteLength){
-      positions=positions.slice()
+      if(!scale)positions=positions.slice()
       normals=normals.slice()
       colors=colors.slice()
     }
-    v.positions=positions
-    v.applyToMesh(mesh)
+    if(scale){
+      const packed=new Int16Array(positions.length)
+      let lx=Infinity,ly=Infinity,lz=Infinity,hx=-Infinity,hy=-Infinity,hz=-Infinity
+      for(let i=0;i<positions.length;i+=3){
+        const x=Math.round(positions[i]*scale),y=Math.round(positions[i+1]*scale),z=Math.round(positions[i+2]*scale)
+        packed[i]=x;packed[i+1]=y;packed[i+2]=z
+        lx=min(lx,x);ly=min(ly,y);lz=min(lz,z)
+        hx=max(hx,x);hy=max(hy,y);hz=max(hz,z)
+      }
+      if(min(lx,ly,lz)<-32767||max(hx,hy,hz)>32767)throw Error('Vertex out of bounds '+name)
+      // Bounds must stay in metres even though the attribute is normalized.
+      const geo=new Geometry(Geometry.RandomId(),s)
+      geo.useBoundingInfoFromGeometry=true
+      geo._boundingInfo=new BoundingInfo(new Vector3(lx/scale,ly/scale,lz/scale),new Vector3(hx/scale,hy/scale,hz/scale))
+      const options={size:3,stride:6,useBytes:true,normalized:true,type:VertexBuffer.SHORT}
+      geo.setVerticesBuffer(new VertexBuffer(s.getEngine(),packed,'position',options),packed.length/3)
+      geo.applyToMesh(mesh)
+      if(v.indices)geo.setIndices(v.indices)
+    }else{
+      v.positions=positions
+      v.applyToMesh(mesh)
+    }
     const opts={normalized:true,stride:4,useBytes:true}
     mesh.setVerticesBuffer(new VertexBuffer(s.getEngine(),normals,'normal',{...opts,size:3,type:VertexBuffer.BYTE}))
     mesh.setVerticesBuffer(new VertexBuffer(s.getEngine(),colors,'color',{...opts,size:4,type:VertexBuffer.UNSIGNED_BYTE}))

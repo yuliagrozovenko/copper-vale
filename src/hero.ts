@@ -1,3 +1,4 @@
+import {escutcheon} from './lions'
 import {weight} from './automata'
 import {feather as vane} from './skyborn'
 import {companion} from './fox'
@@ -61,7 +62,7 @@ export function hero(s:Scene,mat:ShaderMaterial,shade:number,wp=0,armor=7,plumes
    arms.push({arm,fore,side})
  }
  joint(body,'Доспех'+role,0,0,0,()=>{cuirass(g,p);robe(g,p,role)})
- const head=joint(body,role<0?'Венец':'Венец'+role,0,.593,.018,()=>{portrait(g,p,role<0?look:role>=28?[7,5,6][role-28]:role>=25?[6,5,4][role-25]:role>=22?[5,1,2][role-22]:role>=19?[4,1,3][role-19]:role>=16?[3,1,2][role-16]:role>=13?[2,1,0][role-13]:role%3);insignia(g,p,role)})
+ const head=joint(body,role<0?'Венец':'Венец'+role,0,.593,.018,()=>{portrait(g,p,role<0?look:role>=31?[8,9,6][role-31]:role>=28?[7,5,6][role-28]:role>=25?[6,5,4][role-25]:role>=22?[5,1,2][role-22]:role>=19?[4,1,3][role-19]:role>=16?[3,1,2][role-16]:role>=13?[2,1,0][role-13]:role%3);insignia(g,p,role)})
  const cloak=joint(body,'Плащ',0,0,0,()=>mantle(g,p))
  const wings=plumes?[-1,1].map(d=>joint(body,'Крыло рассвета'+d,.139*d,.425,-.272,()=>{
    g.mode=12
@@ -107,8 +108,9 @@ export function hero(s:Scene,mat:ShaderMaterial,shade:number,wp=0,armor=7,plumes
  }):null
  const pet=fox?companion(s,mat,root,fox):null
  const held=weapon(s,mat,wp)
- const kind=items[wp].kind,bow=kind==='crossbow'||kind==='bow',staff=kind==='lance'||kind==='cannon'||kind==='harp'||kind==='scythe'||kind==='staff'||kind==='trident',dagger=kind==='dagger'||kind==='sabre'
+ const kind=items[wp].kind,bow=kind==='warbow'||kind==='crossbow'||kind==='bow',staff=kind==='lance'||kind==='cannon'||kind==='harp'||kind==='scythe'||kind==='staff'||kind==='trident',dagger=kind==='dagger'||kind==='sabre'
  held.parent=arms[1].fore;held.position.set(.007,-.297,.055)
+ const shield=kind==='bastard'?piece(arms[0].fore,'Львиный щит',-.058,-.225,.217,()=>escutcheon(g)):null
  const ball=kind==='flail'?piece(held,'Цепь '+wp,0,.739,0,()=>weight(g,items[wp].color)):null
  const offhand=dagger?weapon(s,mat,wp):null
  if(offhand){offhand.parent=arms[0].fore;offhand.position.set(-.007,-.297,.055)}
@@ -159,14 +161,14 @@ export function hero(s:Scene,mat:ShaderMaterial,shade:number,wp=0,armor=7,plumes
      body.rotation.y=cos(phase)*amount*.087+wind*(bow?.68:1.04*sideSwing)+(charge&&!bow&&!staff?2*PI*f:0)
      body.rotation.z=sin(recoil*29)*recoil*.57+.12*kneel
      if(halo){halo.rotation.y=.54*t;halo.position.y=.48+.032*sin(2.4*t)}
-     head.rotation.y=.076*sin(t*1.94)-.135*wind+.89*collapse
+     head.rotation.y=.074*sin(t*1.94)+.024*amount*sin(phase-.54)-.135*wind+.89*collapse
      head.rotation.x=.032*sin(t*2)-.075*amount+.23*kneel-.37*collapse
      wings?.forEach((wing,i)=>{
        const d=i?1:-1
        wing.rotation.z=d*(.049*sin(t*2.7)+.23*air+.19*strike-.24*kneel)
        wing.rotation.y=d*(.084+.25*amount+.073*cos(t*2.7))
      })
-     cloak.rotation.x=.26*amount+.13*strike+.026*sin(t*3)+.12*air-.22*kneel
+     cloak.rotation.x=(.318+.067*sin(2*phase-.69))*amount+.13*strike+.026*sin(t*3)+.12*air-.22*kneel
      cloak.position.z=-.048*amount-.06*air;cloak.rotation.z=.065*sin(phase)*amount-.2*wind
      for(const {side,arm,fore} of arms){
        arm.rotation.x=side*amount*sin(phase)*.7-.035-.15*air
@@ -187,6 +189,21 @@ export function hero(s:Scene,mat:ShaderMaterial,shade:number,wp=0,armor=7,plumes
      held.rotation.x=bow?.42+1.46*strike:staff?.27+1.29*strike:.83+2.32*strike-.44*wind
      held.rotation.y=kind==='disc'?t*2:staff?0:-.37*strike
      held.rotation.z=(bow||staff?-.18:-.83)*(1-strike)+wind*.87*sideSwing-.52*kneel
+     if(shield){
+       const left=arms[0],right=arms[1]
+       left.arm.rotation.x=-.533-.183*amount-.419*wind
+       left.fore.rotation.x=-.687+.28*strike
+       left.arm.rotation.z=-.234+.11*strike
+       shield.rotation.set(-left.fore.rotation.x-left.arm.rotation.x+.041*sin(t*2),-.485+.276*wind,.173)
+       right.arm.rotation.x-=.351*wind
+       held.rotation.set(.603-right.arm.rotation.x-right.fore.rotation.x+1.612*strike-.362*wind,.187+sideSwing*.517*strike,-.613+1.316*wind*sideSwing)
+       body.rotation.y+=.313*wind
+     }
+     if(kind==='warbow'){
+       arms[0].arm.rotation.z+=.634*strike
+       arms[0].fore.rotation.x-=.628*strike
+       held.rotation.set(.17-arms[1].fore.rotation.x-arms[1].arm.rotation.x,.117-.29*strike,-.37+.297*strike)
+     }
      if(ball){
        const right=arms[1]
        right.arm.rotation.z+=.296*strike

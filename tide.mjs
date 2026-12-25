@@ -1,4 +1,4 @@
-import {chapterStart,contracts,available,complete,current,pendingDevice,deviceHere,stops,temperings} from './shared/tide.mjs'
+import {finishContract,chapterStart,contracts,available,complete,current,pendingDevice,deviceHere,stops,temperings} from './shared/tide.mjs'
 import {npcs,items,moves} from './shared/rules.mjs'
 
 export function tideAction(w,a,t,i,emit,reward,clearFocus,pass,craft){
@@ -34,7 +34,7 @@ export function tideAction(w,a,t,i,emit,reward,clearFocus,pass,craft){
    d.beacon=(d.beacon||0)+1
    d.used=!pendingDevice(p)
    emit(w,'device',a.id,a.id,{x:device.x,z:device.z,index:i})
-   return i===43?(d.used?'В окнах горит свет':'Осталась южная катушка'):i===45?['','Секунды идут','Минуты идут','Часы запущены'][d.beacon]:i===37?(d.used?'Оба фонаря горят':'Остался северный фонарь'):i===39?(['','♪ Раковина','♫ Луна','Ворота поют!'][d.beacon]):i===31?(d.used?'Маяки зажжены':'Остался северный маяк'):i===33?'Штурвалы · '+d.beacon+' / 3':i===25?(d.used?'Вода засияла':'Теперь восточная кувшинка'):i===27?'Струны · '+d.beacon+' / 3':i===19?(d.used?'Фонари зажжены':'Осталась западная чаша'):i===21?'Колокола · '+d.beacon+' / 3':i===13?(d.used?'Чаша наполнена':'Шлюз открыт'):i===15?'Отражения · '+d.beacon+' / 3':i===1?'Маяк зажжён':i===3?'Топка остыла':i===9?'Призма повёрнута':'Созвездие · '+d.beacon+' / 3'
+   return i===49?(d.used?'Письма прочитаны':'К синей печати'):i===51?['','За дом','За город','За короля!'][d.beacon]:i===43?(d.used?'В окнах горит свет':'Осталась южная катушка'):i===45?['','Секунды идут','Минуты идут','Часы запущены'][d.beacon]:i===37?(d.used?'Оба фонаря горят':'Остался северный фонарь'):i===39?(['','♪ Раковина','♫ Луна','Ворота поют!'][d.beacon]):i===31?(d.used?'Маяки зажжены':'Остался северный маяк'):i===33?'Штурвалы · '+d.beacon+' / 3':i===25?(d.used?'Вода засияла':'Теперь восточная кувшинка'):i===27?'Струны · '+d.beacon+' / 3':i===19?(d.used?'Фонари зажжены':'Осталась западная чаша'):i===21?'Колокола · '+d.beacon+' / 3':i===13?(d.used?'Чаша наполнена':'Шлюз открыт'):i===15?'Отражения · '+d.beacon+' / 3':i===1?'Маяк зажжён':i===3?'Топка остыла':i===9?'Призма повёрнута':'Созвездие · '+d.beacon+' / 3'
  }
  if(t==='withdraw'&&i===d.active){
    d.active=-1;d.count=0;d.used=false;d.beacon=0
@@ -58,7 +58,7 @@ export function tideAction(w,a,t,i,emit,reward,clearFocus,pass,craft){
  if(d.active!==i||d.count<q.need)return 'Сначала выполните цель'
  if(pendingDevice(p))return pendingDevice(p).action
  const repeat=complete(p,i)
- if(!repeat)d.done+=2**i
+ if(!repeat)finishContract(p,i)
  d.active=-1;d.count=0;d.used=false;d.beacon=0
  reward(w,a,Math.round(q.xp/(repeat?3:1)),Math.round(q.coins/(repeat?3:1)),repeat?1:4,repeat?1:3)
  if(!p.bag.includes(q.item)){p.bag.push(q.item);emit(w,'drop',a.id,a.id,{item:q.item})}

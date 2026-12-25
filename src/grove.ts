@@ -134,7 +134,7 @@ function cluster(g:Geo,x:number,z:number,w:number){
 export function groveScene(s:Scene,mat:ShaderMaterial,low:boolean){
  const g=new Geo(94000)
  g.mode=21
- for(let x=-70;x<-13;x++)for(let z=50;z<91;z++){
+ for(let x=-63;x<-13;x++)for(let z=50;z<91;z++){
    const point=(i:number,j:number)=>vec(i,ground(i,j)+.016,j)
    g.quad(point(x,z),point(x,z+1),point(x+1,z+1),point(x+1,z),viridian)
  }
@@ -170,6 +170,7 @@ export function groveScene(s:Scene,mat:ShaderMaterial,low:boolean){
  for(const d of [-1,1]){
    for(let i=0;i<8;i++){
      const x=-41+d*(27.3+.89*sin(i)),z=51+i*5.2,h=15+7*cos(i*3.59)
+     if(d<0&&abs(z-63)<8)continue
      g.tube(x,0,z,6.166,3.32,h,slate,8,1,i,viridian)
      if(i%2===0){
        g.mode=2
@@ -220,7 +221,7 @@ export function groveScene(s:Scene,mat:ShaderMaterial,low:boolean){
  const guide=g.make('Звезда рощи',s,mat)
  let last=-1,ox=0,oz=0
  return (t:number,x:number,z:number,economy:boolean,tide?:{active:number,count:number,used:boolean})=>{
-   const near=z>30&&x< -11
+   const near=z>30&&x< -11&&x> -87
    if(t>=last||abs(x-ox)+abs(z-oz)>4){
      for(const m of tiles){
        const {center:b,radius}=m.getBoundingInfo().boundingSphere

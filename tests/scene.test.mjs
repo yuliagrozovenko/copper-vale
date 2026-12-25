@@ -97,6 +97,19 @@ test('В долине можно пройти от моста до пяти кр
      if(!indices.length||indices.length%3||indices.some(i=>i>=mesh.getTotalVertices()))throw Error('Invalid indices '+mesh.name)
    }
    const crown=clone.figure
+   const positions=crown.getVertexBuffer('position')
+   if(!positions.normalized||positions.byteStride!==6)throw Error('Unpacked hero')
+   const meters=m=>{
+     const data=m.getVerticesData('position')
+     if(m.getVertexBuffer('position').normalized){
+       for(let i=0;i<data.length;i++)data[i]*=32767/256
+     }
+     return data
+   }
+   const testTile=sample.tiles('sample',s,mat)[0]
+   const {minimum,maximum}=testTile.getBoundingInfo().boundingBox
+   if(!testTile.getVertexBuffer('position').normalized||maximum.y!==2||minimum.x!==-2||Math.abs(meters(testTile)[4]-2)>.0001)throw Error('Clipping bounds in wrong units')
+   testTile.dispose()
    for(const key of ['normal','color']){
      const channel=crown.getVertexBuffer(key)
      if(!channel.normalized||channel.byteStride!==4)throw Error('Unpacked hero channel '+key)
@@ -112,11 +125,12 @@ test('В долине можно пройти от моста до пяти кр
    if(crown.parent.rotation.x>.1)throw Error('Failed to stand up')
    clone.dispose()
    if(first.root.getChildMeshes().some(m=>m.isDisposed()||!m.geometry))throw Error('Lost original model')
-   for(let i=0;i<70;i++){
-    if((i>=7&&i<=11)||i===19||i===24||i===30||i===36||i===42||i===48||i===54||i===60||i===66)continue
-    const model=hero(s,mat,3,i,i>=62?66:i>=56?60:i>=50?54:i>=44?48:i>=38?42:i>=32?36:i>=26?30:9,i===55?2:false,-1,i%8,i>=38?1+i%2:0,i>=56)
+   for(let i=0;i<76;i++){
+    if((i>=7&&i<=11)||i===19||i===24||i===30||i===36||i===42||i===48||i===54||i===60||i===66||i===74)continue
+    const model=hero(s,mat,3,i,i>=70?74:i>=62?66:i>=56?60:i>=50?54:i>=44?48:i>=38?42:i>=32?36:i>=26?30:9,i===55?2:false,-1,i%10,i>=38?1+i%2:0,i>=56)
     model.swing(true)
     model.pose(0,-16,0,0,0,1,.14)
+    if(i===70||i===71)fx.magic(foes[117].loc,i-50)
     if(i===62||i===63)fx.magic(foes[107].loc,i-44)
     if(i===56||i===57)fx.magic(foes[97].loc,i-40)
     if(i===50||i===51)fx.magic(foes[87].loc,i-36)
@@ -173,7 +187,7 @@ test('В долине можно пройти от моста до пяти кр
    update(16,-59,69,false,undefined,{active:27,count:2,used:false,beacon:0})
    for(const t of mat.getActiveTextures())if(t._texture)t._texture.isReady=true
    for(const tile of s.meshes.filter(m=>m.name.startsWith('Долина'))){
-     const verts=tile.getVerticesData('position')
+     const verts=meters(tile)
      const positions=tile.isUnIndexed?verts:Array.from(tile.getIndices()).flatMap(i=>[verts[3*i],verts[3*i+1],verts[3*i+2]])
      for(let i=0;i<positions.length;i+=9){
        const x=[positions[i],positions[i+3],positions[i+6]]
@@ -215,6 +229,16 @@ test('В долине можно пройти от моста до пяти кр
    if(pin.position.x!==106)throw Error('Missing hour key')
    update(29,0,-16)
    if(hand.isEnabled()||pin.isEnabled()||s.meshes.length!==town)throw Error('Clock lifecycle')
+   if(s.getMeshByName('Знамя спасения'))throw Error('City loaded at spawn')
+   update(30,-96,73,false,undefined,{active:51,count:2,used:false,beacon:0})
+   const seal=s.getMeshByName('Печать Вальгарда'),flag=s.getMeshByName('Знамя спасения'),city=s.meshes.length
+   if(!seal.isEnabled()||seal.position.x!==-96||flag.isEnabled())throw Error('First oath')
+   update(31,-102,51,true,undefined,{active:51,count:2,used:false,beacon:1})
+   if(seal.position.z!==51)throw Error('Second oath')
+   update(32,-118,64,true,undefined,undefined,{x:-118,z:68.85})
+   if(seal.isEnabled()||!flag.isEnabled()||flag.position.z!==68.85)throw Error('Missing standard')
+   update(33,0,-16)
+   if(flag.isEnabled()||s.getMeshByName('Листопад').isEnabled()||s.meshes.length!==city)throw Error('City lifecycle')
    for(const t of mat.getActiveTextures())if(t._texture)t._texture.isReady=true
    s.activeCamera.position.set(0,3,-20)
    s.activeCamera.setTarget(new Vector3(0,2,-14))
@@ -256,6 +280,10 @@ test('В долине можно пройти от моста до пяти кр
    assert.ok(queue.some(([a,b])=>Math.hypot(x-a/2,z-b/2)<.66))
  }
  for(const {x,z} of [...dials,...devices])assert.ok(queue.some(([a,b])=>Math.hypot(x-a/2,z-b/2)<1.9))
+ for(let x=-78;x< -62;x+=.25){
+   assert.ok(walkable(x,63),'Blocked city bridge at '+x)
+   assert.ok(Math.abs(ground(x,63)-ground(x+.25,63))<.14,'City bridge slope at '+x)
+ }
  for(let x=53;x<76;x+=.25){
    assert.ok(walkable(x,58),'Blocked passage at '+x)
    assert.ok(Math.abs(ground(x,58)-ground(x+.25,58))<.2,'Clock bridge slope at '+x)

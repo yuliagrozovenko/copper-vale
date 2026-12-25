@@ -11,7 +11,8 @@ export function legacyFrame(frame){
 export function compact(frame,ack,revision,sparse=false,offsets=false){
  const mobs=[]
  for(const [i,m] of frame.mobs.entries()){
-   const engaged=m.focus||m.wind||m.frozen>frame.now||m.fury
+   const marked=m.marks>0&&m.markEnd>frame.now&&m.hp>0
+   const engaged=m.focus||m.wind||m.frozen>frame.now||m.fury||marked
    if(sparse&&!engaged&&m.hp===foes[m.kind].hp&&(m.x-frame.x)**2+(m.z-frame.z)**2>34**2)continue
    // Encode healthy mobs as centimetre offsets from the camp. The packet
    // remains self-contained, so a dropped reply never desynchronises the map.
@@ -23,7 +24,8 @@ export function compact(frame,ack,revision,sparse=false,offsets=false){
    const row=[Math.round(m.x*100),Math.round(m.z*100),m.hp]
    if(engaged){
      row.push(m.focus,m.wind,Math.round(m.ax*100),Math.round(m.az*100),m.radius,m.frozen||0,!!m.fury,m.threatens!==false)
-     if(m.inner)row.push(m.inner)
+     if(marked)row.push(m.inner||0,m.marks,m.markEnd)
+     else if(m.inner)row.push(m.inner)
    }
    if(sparse)row.unshift(i)
    mobs.push(row)
@@ -52,8 +54,8 @@ export function expand(frame,last){
      list[i]={...resting,x:resting.x+row[0]/100,z:resting.z+row[1]/100}
      continue
    }
-   const [x,z,hp,focus='',wind=0,ax=0,az=0,radius=0,frozen=0,fury=false,threatens=true,inner=0]=row
-   list[i]={id:campId(i),kind:camps[i][0],x:x/100,z:z/100,hp,focus,wind,ax:ax/100,az:az/100,radius,frozen,fury,threatens,inner}
+   const [x,z,hp,focus='',wind=0,ax=0,az=0,radius=0,frozen=0,fury=false,threatens=true,inner=0,marks,markEnd]=row
+   list[i]={id:campId(i),kind:camps[i][0],x:x/100,z:z/100,hp,focus,wind,ax:ax/100,az:az/100,radius,frozen,fury,threatens,inner,...(marks?{marks,markEnd}:{})}
  }
  frame.mobs=list
  return frame
@@ -220,4 +222,17 @@ export function beforeClock(f){
   profile:{...hero(p),sets,bag:p.bag.filter(i=>i<62),tide:{...t,mods,active:t.active>=42?-1:t.active,paused:t.paused?.active>=42?undefined:t.paused}},
   grave:f.grave?.kind>=54||f.grave?.shrine>=19?{...f.grave,kind:3,shrine:0}:f.grave,
   events:f.events.filter(e=>!(e.type==='assembled'||e.weapon>=62||e.item>=62||e.path>=18||['device','contractWin','sail'].includes(e.type)&&e.index>=42))}
+}
+
+// Older clients do not have maps, profiles or quest definitions for Valgard.
+export function beforeLion(f){
+ const hero=h=>({...h,look:h.look>=8?0:h.look,weapon:h.weapon>=70?0:h.weapon,armor:h.armor===74?9:h.armor,path:h.path>=20?0:h.path})
+ const p=f.profile,t=p.tide
+ const mods=Object.fromEntries(Object.entries(t.mods).filter(([id,k])=>Number(id)<70&&k<10))
+ const sets=p.sets&&Object.fromEntries(Object.entries(p.sets).filter(([,q])=>q.weapon<70&&q.path<20&&q.armor<70))
+ const stories=Object.fromEntries(Object.entries(t.stories||{}).filter(([key])=>Number(key)<48))
+ return {...f,mobs:f.mobs.slice(0,108),others:f.others.map(hero),
+  profile:{...hero(p),sets,bag:p.bag.filter(i=>i<70),tide:{...t,mods,stories,active:t.active>=48?-1:t.active,paused:t.paused?.active>=48?undefined:t.paused}},
+  grave:f.grave?.kind>=60||f.grave?.shrine>=21?{...f.grave,kind:3,shrine:0}:f.grave,
+  events:f.events.filter(e=>!(e.weapon>=70||e.item>=70||e.path>=20||['device','contractWin','sail'].includes(e.type)&&e.index>=48))}
 }

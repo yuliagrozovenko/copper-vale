@@ -46,11 +46,12 @@ export function sound(){
  }
  function swing(w:number,strong:boolean,vol:number){
    const kind=items[w].kind
-   if(kind==='bow'||kind==='crossbow'){play(3,0,vol);if(strong){play(3,.093,vol,.89);play(3,.196,vol,1.12)}}
+   if(kind==='warbow'||kind==='bow'||kind==='crossbow'){play(3,0,vol);if(strong){play(3,.093,vol,.89);play(3,.196,vol,1.12)}}
    if(kind==='cannon'){play(7,.034,vol,.67);play(0,.271,vol,strong?.64:.81)}
    if(kind==='hammer'){play(1,.058,vol,.61);play(7,.19,vol,strong?.77:.95)}
    if(kind==='harp'){play(4,.05,vol,1.31);if(strong)play(10,.205,vol,1.1)}
    if(kind==='lance'||kind==='sword'||kind==='axe'||kind==='trident'||kind==='scythe'){play(1,.02,vol,kind==='axe'?.68:1);if(strong)play(7,.21,vol)}
+   if(kind==='bastard'){play(1,.052,vol,.78);play(9,.197,vol*.65,strong?.74:1.04)}
    if(kind==='flail'){play(1,.018,vol,.68);play(7,.238,vol,strong?.8:1.26)}
    if(kind==='hourglass'){play(4,.018,vol,1.31);play(10,.198,vol,strong?.76:1.18)}
    if(kind==='grimoire'){play(4,.02,vol,.82);play(10,.153,vol,strong?1.28:.97)}

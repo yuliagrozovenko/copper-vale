@@ -1,7 +1,9 @@
+import {crest} from './lions'
 import {Geo,abs,cos,sin,blend,tone,vec,type P} from './geo'
 
 const brass=0xc28d49,light=0xffdb94,night=0x14182b,leather=0x41232b
 export function palette(shade:number,cape:number,armor:number){
+ if(armor===74)return {cape:blend(0x9e001e,cape,.083),cloth:0x171529,base:0x899bae,gold:0xd99637,trim:0xffe6a2,jewel:0xed280e,hair:0x39172b,tier:11}
  if(armor===66)return {cape:blend(0xab0a14,cape,.16),cloth:0x151227,base:0x284458,gold:0xe69725,trim:0xffe5b3,jewel:0x73faff,hair:0x3f1c12,tier:10}
  if(armor===60)return {cape:blend(0x42178e,cape,.19),cloth:0x09182e,base:0x128191,gold:0xe9a456,trim:0xfff0da,jewel:0x6fffed,hair:0xe5defa,tier:9}
  if(armor===54)return {cape:blend(0xab0c33,cape,.13),cloth:0x101932,base:0x254285,gold:0xe79831,trim:0xfff2d5,jewel:0x58faff,hair:0xf1eddf,tier:8}
@@ -29,7 +31,33 @@ function inlay(g:Geo,center:P,w:number,h:number,c:number){
 }
 // Swept profiles preserve the cheekbone, jaw and brow silhouettes in profile.
 export function portrait(g:Geo,p:Colors,look:number){
- const hair=look===7?0x682418:look===6?0xd4c7ff:look===5?0xf9ead9:look===4?0xb7dcf6:look===3?0x1e1e3a:look===1?0x462331:look===2?0xa63626:p.hair,root=tone(hair,.42),tip=tone(hair,1.12)
+ if(look===9){
+   // Full visor, embossed jaws and a mane swept down the neck.
+   g.mode=12
+   g.ball(0,.144,-.027,.158,.181,.172,0x253049,16,9,0,0xacc4d3)
+   for(const d of [-1,1]){
+     const a=(u:number,y:number,z:number)=>vec(d*u,y,z)
+     for(let i=0;i<12;i++){
+       const t=i/11,root=a(.087+.074*sin(t*3),.269-t*.176,.081-t*.176)
+       const mid=a(.154+.07*sin(t*4.77),.36-.229*t,.069-t*.29)
+       const tip=a(.241+.083*sin(t*4.56),.449-.55*t,-.031-.322*t)
+       g.tri(root,mid,tip,0x879baa,0xf2f9ff,0xe6bf8c)
+       g.rod(mid,tip,.027,.001,0xe4e5e9,6)
+       g.rod(root,mid,.037,.024,i%4?0xb7c7d7:p.gold,7)
+     }
+     for(let i=0;i<5;i++){
+       const t=i*.044
+       g.rod(a(.128,.219-t,.034),a(.093,.131-t,.149),.042,.016,i%2?0x566680:p.gold,6)
+     }
+     g.tri(a(0,.151,.184),a(.155,.19,.021),a(.099,.052,.066),night)
+     g.rod(a(.018,.138,.176),a(.12,.167,.105),.019,.011,light,6)
+     g.mode=4;g.rod(a(.027,.131,.176),a(.119,.153,.102),.008,.006,0xff461a,5)
+     g.mode=12
+     for(let i=0;i<4;i++)g.rod(a(.023*i,.093,.162-i*.008),a(.018*i,-.023+i*.01,.128),.011,.005,p.gold)
+   }
+   crest(g,0,.24,.163,.134);g.mode=0;return
+ }
+ const hair=look===8?0x271d21:look===7?0x682418:look===6?0xd4c7ff:look===5?0xf9ead9:look===4?0xb7dcf6:look===3?0x1e1e3a:look===1?0x462331:look===2?0xa63626:p.hair,root=tone(hair,.42),tip=tone(hair,1.12)
  const face=look===5?0x8e452d:look===1?0xb46a48:look===2?0xe29264:0xe6a681
  const head:[number,number,number,number,number][]=[
    [.008,.024,.044,.061,0xb27659],[.032,.068,.078,.032,0xd79578],
@@ -88,7 +116,19 @@ export function portrait(g:Geo,p:Colors,look:number){
    }
  }
  g.ball(0,.207,-.028,.137,.112,.14,hair,14,7)
- if(look===7){
+ if(look===8){
+   for(let j=-13;j<=13;j++){
+     const x=.0097*j,u=cos(j*3.13),c=blend(0x1e131b,0x72422b,.433+.246*u)
+     lock([[.032,.295,-.057],[x*.617,.323,.064],[x,.257,.114],[x-.048,.167+.046*sin(j*.347),.133-.045*abs(x)*7]],.018,c)
+     lock([[x,.213,-.104],[x*.917,.281,-.128],[x*1.13,.098,-.178],[x+.013*u,-.172,-.236],[x+.028*u,-.328+.091*sin(j),-.36]],.021,c)
+   }
+   for(const d of [-1,1])for(let i=0;i<5;i++){
+     const z=.066-.021*i
+     lock([[d*.075,.28,z],[d*.122,.207,z+.019],[d*.125,.076,.098-i*.027],[d*.157,-.057,.087],[d*.144,-.183+.061*sin(i),.173]],.017,tone(hair,1.51-.16*i))
+     g.ball(.061*d,.104-.005*i,.108+i*.001,.002,.002,.002,0xb36a51,4,2)
+   }
+   g.mode=0;return
+ }else if(look===7){
    // A high braided ponytail with a lacquered comb and copper hairpins.
    g.ball(0,.274,-.123,.096,.088,.107,hair,12,7)
    for(let j=-7;j<=7;j++){
@@ -293,6 +333,7 @@ export function cuirass(g:Geo,p:Colors){
  inlay(g,[0,.068,.168],.048,.057,p.jewel)
  g.tube(0,.5,0,.143,.133,.079,night,12,.87)
  g.tube(0,.568,0,.134,.138,.016,gold,12,.86)
+ if(tier===11)crest(g,0,.381,.206,.098)
  inlay(g,[0,.467,.19],.04,.071,p.jewel)
  g.mode=0
 }
@@ -307,6 +348,15 @@ export function pauldron(g:Geo,d:number,p:Colors){
    g.tube(0,y,0,w+.006,w+.011,.014,gold,10,1.08)
  }
  g.ball(.023*d,.018,0,.15,.112,.159,base,12,5,0,tone(base,1.28))
+ if(tier===11){
+   for(let i=0;i<8;i++){
+     const t=i/7,base=a(.141,.058,.129-.267*t),tip=a(.286+.061*sin(3.14*t),.202-.109*t,.121-.422*t)
+     g.tri(base,tip,a(.231,-.083,.076-.22*t),0x202838,p.trim,gold)
+     g.rod(base,tip,.024,.002,i%2?trim:gold,6)
+   }
+   crest(g,.061*d,.023,.174,.159)
+   return
+ }
  if(tier===10){
    for(const f of [-1,1])for(let j=0;j<6;j++){
      const t=j/5,z=f*(.15-.106*t),edge=a(.214+.123*t,.049+.246*t,z-.213*t)
@@ -449,6 +499,11 @@ export function mantle(g:Geo,p:Colors){
      g.tri(pt(u,.886),pt(u+.083,.95),pt(u+.16,.886),p.gold,p.trim,p.gold)
      g.tri(pt(u+.02,.886),pt(u+.083,.848),pt(u+.144,.886),p.trim,p.jewel,p.gold)
    }
+   if(p.tier===11)for(let i=0;i<28;i++){
+     const t=i/28,a=(v:number)=>pt(.89*sin(v*3.142),.448+.303*cos(v*3.142))
+     g.rod(a(t),a(t+.036),.008,.008,p.trim,4)
+     if(i%2===0)g.tri(a(t),a(t+.061),pt(.697*sin(t*3.142),.426+.22*cos(t*3.142)),p.gold,p.trim,0xec975a)
+   }
    if(p.tier===10)for(let i=0;i<48;i++){
      const v=i*3.141593/48,at=(a:number,r:number)=>pt(.727*sin(a)*r,.47+.286*r*cos(a))
      g.quad(at(v,.957),at(v,1),at(v+.066,1),at(v+.066,.957),p.gold,p.trim)
@@ -490,6 +545,17 @@ export function mantle(g:Geo,p:Colors){
 
 // Distinguishing silhouettes for the courier, gardener and astronomer.
 export function insignia(g:Geo,p:Colors,role:number){
+ if(p.tier===11){
+   if(role!==32){
+     g.mode=12
+     for(const d of [-1,1]){
+       g.rod([0,.214,.147],[.137*d,.184,.023],.009,.013,p.gold,6)
+       for(let j=0;j<5;j++)g.rod([d*(.046+j*.019),.204,.148-j*.018],[d*(.087+j*.028),.296+.092*sin(j*.56),.08-j*.032],.014,.001,p.trim,5)
+     }
+     inlay(g,[0,.21,.162],.018,.032,p.jewel)
+   }
+   g.mode=0;return
+ }
  if(p.tier===10){
    g.mode=12
    for(const d of [-1,1]){

@@ -24,8 +24,14 @@ export const temperings=[
 ]
 export const tideProfile=()=>({active:-1,done:0,count:0,used:false,mods:{}})
 // Do not truncate existing progress to a signed 32-bit mask. JSON numbers
-// represent all 48 flags exactly, including the boundary between 31 and 32.
-export const complete=(p,i)=>!!contracts[i]&&Math.floor(p.tide.done/2**i)%2===1
+// represent 48 flags per page exactly. Keep the original page for old clients.
+const flags=(p,i)=>i<48?p.tide.done:p.tide.medals||0
+export const complete=(p,i)=>!!contracts[i]&&Math.floor(flags(p,i)/2**(i%48))%2===1
+export function finishContract(p,i){
+ if(complete(p,i)||!contracts[i])return
+ if(i<48)p.tide.done+=2**i
+ else p.tide.medals=(p.tide.medals||0)+2**(i-48)
+}
 export const available=(p,i,pass=false)=>!!contracts[i]&&(i===chapterStart(i)||pass||complete(p,i-1)||complete(p,i)||p.tide.active===i)
 export const current=p=>contracts[p.tide.active]
 export function suggested(p,first=0){
@@ -132,7 +138,7 @@ devices.push(
 )
 // Northern grove.
 export const inGrove=(x,z)=>x>=-63&&x<=-19&&z>=50&&z<=82||Math.abs(x+41)<2.33&&z>40&&z<50
-export const extraSet=p=>[0,6,12,18,24,30,36,42].some(first=>Math.floor(p.tide.done/2**first)%64===63)
+export const extraSet=p=>areas.some((_,j)=>Math.floor(flags(p,j*6)/2**(j*6%48))%64===63)
 temperings.push({name:'Созвучие',cost:6,tip:'Два обычных удара вместо трёх заряжают усиленный приём против монстров'})
 export const strikesNeeded=p=>mod(p)===6?2:3
 contracts.push(
@@ -230,10 +236,34 @@ devices.push(
  {quest:45,x:104,z:56,name:'Минуты',action:'Выставить минуты'},
  {quest:45,x:106,z:70,name:'Часы',action:'Выставить часы'}
 )
+export const inLion=(x,z)=>x>=-124&&x<=-76&&z>=50&&z<=84||x< -63&&x> -76&&Math.abs(z-63)<2.36
+temperings.push({name:'Второе дыхание',cost:7,tip:'Заряженный приём по монстру снимает 5 с с ожидания зелья'})
+contracts.push(
+ {name:'Разорённый рынок',npc:31,kind:60,need:2,xp:390,coins:122,item:70,
+  story:'Два вепря опрокинули тележку с зерном. Найди их по обе стороны главной улицы. Заходи в таверну после боя, я помогу залечить раны.'},
+ {name:'Чужие письма',npc:31,kind:61,need:2,xp:790,coins:183,item:71,
+  story:'Сбей двух ястребов с приказами короля. Отнеси оба письма к печатям. Сначала к красной у лавок, потом к синей у кузницы.'},
+ {name:'Железная шкура',npc:32,kind:62,need:1,xp:1380,coins:290,item:72,
+  story:'Когда медведь встаёт на дыбы, видна щель в броне. Бей во время замаха, но не оставайся под лапами. От рёва прячься в центре кольца.'},
+ {name:'Присяга павших',npc:32,kind:63,need:2,xp:2270,coins:413,item:73,
+  story:'Убей двух гончих, пока пепел не прожёг доспех. Подними знамёна в порядке клятвы караула. За дом, за город, за короля!'},
+ {name:'Последний караул',npc:33,kind:64,need:2,xp:3100,coins:612,item:74,
+  story:'Вызывай гвардейцев по одному. Их мечи бьют дважды, каждый раз в новое место. За два осколка клинка отдам тебе латы отца.'},
+ {name:'Львиный престол',npc:33,kind:65,need:1,xp:5370,coins:1080,item:75,
+  story:'Ищи золотое знамя внутри бирюзового островка, он меняет сторону. После вспышки беги от короля. Перед двумя выпадами не останавливайся. Вернись ко мне за мечом и шлемом.'}
+)
+stops.push({x:-78,z:63},{x:-92,z:76},{x:-102,z:56})
+devices.push(
+ {quest:49,x:-89,z:53,name:'Красная печать',action:'Вскрыть красную печать'},
+ {quest:49,x:-87,z:78,name:'Синяя печать',action:'Вскрыть синюю печать'},
+ {quest:51,x:-96,z:73,name:'Дом',action:'За дом'},
+ {quest:51,x:-102,z:51,name:'Город',action:'За город'},
+ {quest:51,x:-106,z:72,name:'Корона',action:'За короля'}
+)
 export const chapterStart=i=>Math.floor(i/6)*6
 // Show the next local speaker between hand-ins, without starting a quest
 // or losing an active objective in another part of the world.
-const areas=[inHarbour,inStars,inOasis,inSnow,inGrove,inTempest,inAbyss,inClock]
+const areas=[inHarbour,inStars,inOasis,inSnow,inGrove,inTempest,inAbyss,inClock,inLion]
 export function trackedJob({profile:p,x,z}){
  if(current(p))return p.tide.active
  for(let j=0;j<areas.length;j++)if(areas[j](x,z)){
