@@ -1,4 +1,4 @@
-import {tideHit} from './shared/tide.mjs'
+import {resolveHit,tideHit} from './shared/tide.mjs'
 import {allied,cap,classes,items,moves,power,nearestShrine,shrines,respawnDelay,standDelay,grace,pvpLock,skills} from './shared/rules.mjs'
 
 export function fieldAttack(w,a,t,id,emit,hit){
@@ -15,12 +15,13 @@ export function fieldAttack(w,a,t,id,emit,hit){
  if(distance>reach+.5)return 'Подойдите ближе'
  if(a.cd.attack>now||special&&a.cd.special>now||cast&&a.cd.cast>now)return 'Умение восстанавливается'
  if(cast&&a.mana<30)return 'Нужно 30 маны'
+ const retaliation=a.attacker===b.id&&a.hostile>now
  a.shelter=0
  a.battle=b.battle=now
  a.hostile=b.hostile=now+pvpLock
  b.attacker=a.id
  a.cd.attack=now+(cast?530:mv.delay)
- let rate=special?mv.rate:1
+ let rate=special?mv.rate*resolveHit(a,cap):1
  if(cast){
    a.mana-=30;a.cd.cast=now+school.cd
    rate=school.rate*(1+p.ranks[p.path]*.17)
@@ -32,6 +33,8 @@ export function fieldAttack(w,a,t,id,emit,hit){
    if(p.path===6)b.guard=0
    if(p.path===8)a.cd.special=now
    if(p.path===9&&distance>=8)rate*=1.65
+   if(p.path===10&&retaliation)rate*=1.5
+   if(p.path===11)spring(w,a,emit)
    if(p.path===7)stars(w,a,emit)
    if(p.path===0)a.guard=now+5000
    if(p.path===2)b.slow=now+1550
@@ -47,7 +50,7 @@ export function fieldAttack(w,a,t,id,emit,hit){
 export function fall(w,source,p,emit){
  const player=!!source.profile,now=w.clock
  p.dead=now+respawnDelay;p.v=p.j=p.burn=p.slow=p.guard=p.shelter=0
- p.hostile=0;p.parry=p.invite=p.ask=p.attacker=''
+ p.counter=p.hostile=0;p.parry=p.invite=p.ask=p.attacker=''
  p.grave={at:now,who:source.id,n:player?source.n:null,kind:player?-1:source.kind,shrine:nearestShrine(p.x,p.z)}
  p.profile.stats.deaths++
  if(player)source.profile.stats.pvp++
@@ -70,5 +73,13 @@ export function stars(w,a,emit){
    const old=q.mana
    q.mana=Math.min(100,q.mana+15)
    if(q.mana>old)emit(w,'starlight',a.id,q.id,{points:Math.round(q.mana-old)})
+ }
+}
+
+export function spring(w,a,emit){
+ for(const q of Object.values(w.players)){
+   if(q!==a&&(!allied(q,a)||a.duel||q.duel||!q.hp||Math.hypot(q.x-a.x,q.z-a.z)>9))continue
+   const max=cap(q.profile),points=Math.min(max-q.hp,Math.ceil(max*.13))
+   if(points>0){q.hp+=points;emit(w,'heal',a.id,q.id,{points})}
  }
 }

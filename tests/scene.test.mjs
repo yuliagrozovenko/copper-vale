@@ -17,7 +17,7 @@ test('В долине можно пройти от моста до пяти кр
    import {camps,npcs} from './shared/rules.mjs'
    import {hero} from './src/hero'
    import {placeCrystals} from './src/relics'
-   export {ground,walkable,crystals} from './src/land'
+   export {ground,walkable,crystals,blocksCamera} from './src/land'
    const engine=new NullEngine(),s=new Scene(engine)
    new FreeCamera('view',new Vector3(0,4,-21),s)
    const {mat,update}=world(s)
@@ -80,11 +80,12 @@ test('В долине можно пройти от моста до пяти кр
    if(crown.parent.rotation.x>.1)throw Error('Failed to stand up')
    clone.dispose()
    if(first.root.getChildMeshes().some(m=>m.isDisposed()||!m.geometry))throw Error('Lost original model')
-   for(let i=0;i<38;i++){
-    if((i>=7&&i<=11)||i===19||i===24||i===30||i===36)continue
-    const model=hero(s,mat,3,i,i>=32?36:i>=26?30:9,false,-1,i%3)
+   for(let i=0;i<44;i++){
+    if((i>=7&&i<=11)||i===19||i===24||i===30||i===36||i===42)continue
+    const model=hero(s,mat,3,i,i>=38?42:i>=32?36:i>=26?30:9,false,-1,i%4,i>=38?1+i%2:0)
     model.swing(true)
     model.pose(0,-16,0,0,0,1,.14)
+    if(i===38||i===39)fx.magic(foes[67].loc,i-28)
     if(i===32||i===33)fx.magic(foes[48].loc,i-24)
     if(i===26||i===27)fx.magic(foes[43].loc,i-20)
     if(i===20||i===21)fx.magic(foes[30].loc,i-16)
@@ -124,6 +125,15 @@ test('В долине можно пройти от моста до пяти кр
    if(mirror.position.x!==18)throw Error('Wrong mirror')
    update(12,0,-16)
    if(mirror.isEnabled()||s.meshes.length!==south||s.meshes.some(m=>m.name.startsWith('Шафран')&&m.isEnabled()))throw Error('Oasis lifecycle')
+   update(13,24,67,false,undefined,{active:21,count:2,used:false,beacon:0})
+   const lotus=s.getMeshByName('Зимний лотос'),north=s.meshes.length
+   if(!lotus.isEnabled()||lotus.position.x!==24)throw Error('Missing ice bell')
+   update(14,60,72,true,undefined,{active:21,count:2,used:false,beacon:1})
+   if(lotus.position.x!==60)throw Error('Wrong bell')
+   const tile=s.meshes.find(m=>m.getVertexBuffer('normal')?.byteStride===4)
+   if(!tile||!tile.getVertexBuffer('normal').normalized||!tile.getVertexBuffer('color').normalized)throw Error('Unpacked terrain')
+   update(15,0,-16)
+   if(lotus.isEnabled()||s.meshes.length!==north)throw Error('Winter scene lifecycle')
    s.activeCamera.position.set(0,3,-20)
    s.activeCamera.setTarget(new Vector3(0,2,-14))
    palettes.clear()
@@ -138,8 +148,11 @@ test('В долине можно пройти от моста до пяти кр
    Effect.prototype.setMatrices=set
    export {gems,first,second,s,engine}
  `,resolveDir:process.cwd()},platform:'node',bundle:true,format:'esm',outfile:'.dev/test-scene.mjs'})
- const {gems,first,second,s,engine,ground,walkable,crystals,camps,npcs}=await import('../.dev/test-scene.mjs')
+ const {gems,first,second,s,engine,ground,walkable,crystals,camps,npcs,blocksCamera}=await import('../.dev/test-scene.mjs')
  assert.equal(gems.length,5)
+ assert.equal(blocksCamera(50.76,52.82,10),true)
+ assert.equal(walkable(50.76,52.82),false)
+ assert.equal(blocksCamera(42,52,10),false)
  assert.equal(first.root.position.z,-14)
  assert.ok(Math.abs(second.root.position.y-ground(1,-15)-.7)<1e-4)
  assert.ok(s.getTotalVertices()>100000)

@@ -1,4 +1,5 @@
 import {Mesh} from '@babylonjs/core/Meshes/mesh'
+import {VertexBuffer} from '@babylonjs/core/Buffers/buffer'
 import {VertexData} from '@babylonjs/core/Meshes/mesh.vertexData'
 import {ShaderMaterial} from '@babylonjs/core/Materials/shaderMaterial'
 import type {Scene} from '@babylonjs/core/scene'
@@ -148,23 +149,35 @@ export class Geo{
       if(tile)tile.count++
       else tiles.set(key,{count:1,first:0,end:0})
     }
-    const parts:Mesh[]=[],pos=new Float32Array(p.length),normals=new Float32Array(p.length)
-    const colors=new Float32Array(this.count*12)
+    // Static geometry never uses joint IDs. Keep 32-bit world positions,
+    // a signed normal padded to four bytes, and exact 8-bit RGB + material.
+    const parts:Mesh[]=[],pos=new Float32Array(p.length),normals=new Int8Array(this.count*12)
+    const colors=new Uint8Array(this.count*12)
     let offset=0
     for(const q of tiles.values()){q.first=q.end=offset;offset+=q.count}
     for(let t=0;t<keys.length;t++){
       const out=tiles.get(keys[t])!.end++
-      for(let j=0;j<9;j++){pos[out*9+j]=p[t*9+j];normals[out*9+j]=this.normals[t*9+j]}
-      for(let j=0;j<12;j++)colors[out*12+j]=this.colors[t*12+j]
+      for(let j=0;j<3;j++){
+        const a=t*9+j*3,b=out*9+j*3,c=t*12+j*4,d=out*12+j*4
+        for(let v=0;v<3;v++){
+          pos[b+v]=p[a+v]
+          normals[d+v]=Math.round(this.normals[a+v]*127)
+          colors[d+v]=Math.round(this.colors[c+v]*255)
+        }
+        colors[d+3]=64+this.colors[c+3]
+      }
     }
     for(const [key,{first,end}] of tiles){
       const suffix=key>18000?'rim'+key:key>8000?'garden'+key:key
       const m=new Mesh(name+suffix,s),v=new VertexData()
-      v.positions=pos.subarray(first*9,end*9);v.normals=normals.subarray(first*9,end*9)
-      v.colors=colors.subarray(first*12,end*12)
+      v.positions=pos.subarray(first*9,end*9)
       // Build global bounds first. Enabling drawArrays before applyToMesh makes
       // Babylon scan a nonexistent index array when it constructs the submesh.
-      v.applyToMesh(m);m.isUnIndexed=true;m.material=mat;m.isPickable=false
+      v.applyToMesh(m)
+      const opts={normalized:true,stride:4,useBytes:true}
+      m.setVerticesBuffer(new VertexBuffer(s.getEngine(),normals.subarray(first*12,end*12),'normal',{...opts,size:3,type:VertexBuffer.BYTE}))
+      m.setVerticesBuffer(new VertexBuffer(s.getEngine(),colors.subarray(first*12,end*12),'color',{...opts,size:4,type:VertexBuffer.UNSIGNED_BYTE}))
+      m.isUnIndexed=true;m.material=mat;m.isPickable=false
       m.freezeWorldMatrix();parts.push(m)
     }
     this.count=0

@@ -1,3 +1,4 @@
+import {companion} from './fox'
 import {rig} from './rig'
 import {feather} from './bestiary'
 import {weapon} from './actors'
@@ -12,7 +13,7 @@ import {insignia,robe,palette,portrait,cuirass,mantle,pauldron,gauntlet,greave} 
 
 export const capes=[0x165864,0x851d37,0x2d51a1,0x662f84,0x24513d,0x9d491d]
 const models=new WeakMap<Scene,Map<string,Mesh>>()
-export function hero(s:Scene,mat:ShaderMaterial,shade:number,wp=0,armor=7,plumes=false,role=-1,look=0){
+export function hero(s:Scene,mat:ShaderMaterial,shade:number,wp=0,armor=7,plumes=false,role=-1,look=0,fox=0){
  const g=new Geo(),p=palette(shade,capes[shade%6],armor)
  const root=new TransformNode('Следопыт',s),body=new TransformNode('Тело',s)
  body.parent=root
@@ -58,7 +59,7 @@ export function hero(s:Scene,mat:ShaderMaterial,shade:number,wp=0,armor=7,plumes
    arms.push({arm,fore,side})
  }
  joint(body,'Доспех'+role,0,0,0,()=>{cuirass(g,p);robe(g,p,role)})
- const head=joint(body,role<0?'Венец':'Венец'+role,0,.593,.018,()=>{portrait(g,p,role<0?look:role>=13?[2,1,0][role-13]:role%3);insignia(g,p,role)})
+ const head=joint(body,role<0?'Венец':'Венец'+role,0,.593,.018,()=>{portrait(g,p,role<0?look:role>=16?[3,1,2][role-16]:role>=13?[2,1,0][role-13]:role%3);insignia(g,p,role)})
  const cloak=joint(body,'Плащ',0,0,0,()=>mantle(g,p))
  const wings=plumes?[-1,1].map(d=>joint(body,'Крыло рассвета'+d,.139*d,.425,-.272,()=>{
    g.mode=12
@@ -82,6 +83,7 @@ export function hero(s:Scene,mat:ShaderMaterial,shade:number,wp=0,armor=7,plumes
    figure=g.make('Фигура',s,mat);figure.parent=body;cache.set(key,figure)
  }
  const animate=rig(figure,joints,body)
+ const pet=fox?companion(s,mat,root,fox):null
  const held=weapon(s,mat,wp)
  const kind=items[wp].kind,bow=kind==='crossbow'||kind==='bow',staff=kind==='scythe'||kind==='staff'||kind==='trident',dagger=kind==='dagger'||kind==='sabre'
  held.parent=arms[1].fore;held.position.set(.007,-.297,.055)
@@ -124,6 +126,7 @@ export function hero(s:Scene,mat:ShaderMaterial,shade:number,wp=0,armor=7,plumes
      shadowNode.scaling.set(1/(1+jump*.68),1,(1+collapse*2.7)/(1+jump*.68))
      const reduced=distant&&!dead&&!drop
      if(far.isEnabled()!==reduced){far.setEnabled(reduced);body.setEnabled(!reduced)}
+     pet?.(x,z,a,jump,v,t,distant||dead)
      if(reduced){far.position.y=v>.14?.054*abs(sin(t*8)):.008*sin(t*3);return}
      amount+=(clamp(v/3.5)-amount)*clamp(dt*12)
      phase+=dt*(6.4+v*1.19)
@@ -160,6 +163,14 @@ export function hero(s:Scene,mat:ShaderMaterial,shade:number,wp=0,armor=7,plumes
      held.rotation.x=bow?.42+1.46*strike:staff?.27+1.29*strike:.83+2.32*strike-.44*wind
      held.rotation.y=kind==='disc'?t*2:staff?0:-.37*strike
      held.rotation.z=(bow||staff?-.18:-.83)*(1-strike)+wind*.87*sideSwing-.52*kneel
+     if(kind==='fan'){
+       arms[1].fore.rotation.x-=.52+.38*strike
+       held.rotation.set(.8+1.12*strike,.94*wind,-.68-.45*wind-.089*cos(t*1.7))
+     }
+     if(kind==='katana'){
+       arms[1].arm.rotation.z+=.51*wind*sideSwing
+       held.rotation.set(.83+2.357*strike-.989*wind,.449*sideSwing,-.492+wind*1.36*sideSwing)
+     }
      if(kind==='orb'){
        held.position.set(.25,.07*sin(3*t)-.43,.186+strike*.27)
        held.rotation.set(.17*sin(t),t*1.82,.28*cos(2*t))

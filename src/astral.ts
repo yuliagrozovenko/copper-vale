@@ -145,7 +145,7 @@ export function astralScene(s:Scene,mat:ShaderMaterial){
  const guide=g.make('Звёздный обелиск',s,mat)
  let last=-1,ox=0,oz=0
  return (t:number,x:number,z:number,low:boolean,tide?:{active:number,count:number,used:boolean})=>{
-   const near=x>32&&z>0
+   const near=x>32&&z>0&&z<60
    if(t>last||Math.abs(x-ox)+Math.abs(z-oz)>4){
      for(const m of chunks){
        const {center:b,radius}=m.getBoundingInfo().boundingSphere

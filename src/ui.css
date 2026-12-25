@@ -585,3 +585,21 @@ body.viewing>:not(#view,#skyline,#showcase,#note),body:has(#death:not([hidden]))
  #lookBar{top:var(--top);left:var(--left);transform:none}
  #lookBar b{min-width:84px;font-size:16px}
 }
+.dawnBanner.dragonBanner{background:linear-gradient(90deg,#100f20f5,#230e21ad 48%,transparent 84%),url(/dragon.webp) center 45%/cover;color:#ffe9cf;border-color:#ffc59da3;min-height:112px}
+.dragonBanner small{color:#ffd8d2}.dragonBanner svg{filter:drop-shadow(0 1px 5px #ff8c60)}
+.dawnBanner.spiritBanner{background:radial-gradient(ellipse at 75% 16%,#793758,#20223c);border-color:#d29199ac;color:#ffe2cc}
+.travelGrid .oasisBanner{min-height:76px}
+#panel:has(#dragon:not([hidden])){width:min(576px,96vw)}
+#dragon .tideCard,.foxCard{border:1px solid #e8a88a6e;background:linear-gradient(137deg,#482436,#192234 76%)}
+#dragon .tideCard strong,#dragon .tideCard>small{color:#ffe1bc}
+#dragon .tideCard button:first-child{background:linear-gradient(#ffeede,#f2ac88);border-color:#ffcc98;color:#371930}
+#plumes{flex-wrap:wrap}
+.foxCard{width:100%;padding:12px 15px;border-radius:8px;margin:6px 0}
+.foxCard p{color:#f3dcc8;font-size:15px;margin:6px 0 12px}
+#plumes .foxCard button{flex:1 1 80px;padding:6px 9px}
+#cast.counter{box-shadow:0 0 17px #ff6740,inset 0 0 11px #fab243;border-color:#fff1b1}
+@media(max-width:540px),(max-height:520px){
+ .dawnBanner.dragonBanner{min-height:89px;font-size:23px}
+ .travelGrid .oasisBanner{min-height:71px}
+ .foxCard .actions{flex-wrap:wrap;gap:4px}
+}

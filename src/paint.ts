@@ -14,8 +14,13 @@ void main(){
  vec3 a=position;
  float index=floor(color.a/64.);
  float tag=color.a-index*64.;
+ bool terrain=tag>.245&&tag<.5;
+ if(terrain)tag=floor(tag*255.+.5)-64.;
  creature=step(31.5,tag);
  mode=tag-32.*creature;
+ // Fade foreground branches, lanterns and pillars like creatures. Exclude
+ // snow, leaves (separate cutout) and everything attached to the player.
+ if(terrain&&a.z>47.&&(mode==0.||mode==4.||mode==12.))creature=1.;
  if(mode>25.5){
     float j=mode-26.,angle=time*.147+j*.154;
     a.y=a.y*sin(time*5.+j*.7)+12.+j*.62+cos(time+j);
@@ -59,7 +64,7 @@ varying float mode,creature;
 uniform vec3 eye,avatar;
 uniform vec4 hazard;
 uniform float time;
-uniform sampler2D shadows,oasisDepth;
+uniform sampler2D shadows,oasisDepth,snowDepth;
 float hash(vec2 p){
  vec3 p3=fract(vec3(p.xyx)*.1031);
  p3+=dot(p3,p3.yzx+33.33);
@@ -104,9 +109,10 @@ void main(){
  }
  vec3 sun=normalize(vec3(-.73,1.,-.43));
  float moon=smoothstep(42.,60.,eye.x)*(1.-smoothstep(-10.,-5.,eye.z));
- float bloom=smoothstep(23.,35.,eye.x)*smoothstep(-11.,8.,eye.z);
+ float winter=smoothstep(40.,51.,eye.z);
+ float bloom=smoothstep(23.,35.,eye.x)*smoothstep(-11.,8.,eye.z)*(1.-winter);
  float astral=bloom*smoothstep(19.,31.,eye.z);
- float veil=smoothstep(47.,59.,eye.x)*smoothstep(1.,11.,eye.z);
+ float veil=smoothstep(47.,59.,eye.x)*smoothstep(1.,11.,eye.z)*(1.-winter);
  float sanctuary=smoothstep(70.,81.,eye.x);
  float coast=smoothstep(13.,31.,-eye.x)*smoothstep(0.,11.,eye.z);
  float forge=coast*smoothstep(50.,62.,-eye.x);
@@ -123,6 +129,7 @@ void main(){
  mist=mix(mist,mix(vec3(.58,.866,.895),vec3(.53,.225,.21),forge),coast);
  mist=mix(mist,mix(vec3(.30,.33,.62),vec3(.39,.187,.412),sanctuary),veil);
  mist=mix(mist,vec3(1.,.693,.439),sands);
+ mist=mix(mist,vec3(.817,.713,.825),winter);
  if(mode>8.5&&mode<9.5){
     float h=max(.01,ray.y);
     vec3 sky=mix(vec3(1.,.835,.633),vec3(.11,.31,.52),smoothstep(-.06,.53,h));
@@ -183,6 +190,13 @@ void main(){
       desert+=vec3(.62,.343,.142)*pow(disk,26.)+vec3(1.,.8,.57)*smoothstep(.9973,.9978,disk);
       sky=mix(sky,desert,sands);
     }
+    if(winter>0.){
+      float disk=max(0.,dot(ray,normalize(vec3(-.25,.236,1.))));
+      vec3 dusk=mix(vec3(1.,.616,.447),vec3(.186,.25,.486),smoothstep(.0,.56,h));
+      dusk=mix(dusk,vec3(.972,.642,.697),.69*smoothstep(.43,.75,clouds));
+      dusk+=vec3(.74,.227,.157)*pow(disk,29.)+vec3(1.,.73,.54)*smoothstep(.9957,.9963,disk);
+      sky=mix(sky,dusk,winter);
+    }
     gl_FragColor=vec4(mix(sky,mist,tomb),1.);return;
  }
  vec3 n=normalize(N+vec3(.00001));
@@ -228,6 +242,36 @@ void main(){
     col=base*(.85+.22*lit)+vec3(.38,.47,.6)*rim+vec3(1.,.77,.35)*pow(max(dot(reflect(ray,n),sun),0.),14.);
  }else if(mode>6.5&&mode<7.5){
     col=base;
+ }else if(mode>20.5&&p.z>=49.9){
+    vec2 uv=p.xz;
+    float grain=noise(uv*1.52);
+    float frost=noise(uv*21.);
+    vec2 tex=(uv+vec2(.73,.43)*p.y-vec2(49.,67.))/74.+.5;
+    float cover=0.;
+    for(int i=0;i<4;i++){
+      vec2 off=vec2(float(i/2),mod(float(i),2.))-.5;
+      vec2 a=texture2D(snowDepth,tex+.0015*off).rg;
+      cover+=.25*smoothstep(.19,.42,(a.x*256.+a.y)*64./257.-10.-p.y);
+    }
+    float d=distance(uv,vec2(42.,78.));
+    float path=abs(p.x-42.)+.31*grain;
+    col=mix(vec3(.693,.748,.901),vec3(1.,.957,.924),.287+grain*.59+frost*.163);
+    col+=.156*step(.813,frost)*max(0.,sin(uv.x*13.+time*2.15));
+    if(path<2.1||d<7.36||p.z>71.5){
+      vec2 u=uv*vec2(.89,1.47);u.x+=.5*mod(floor(u.y),2.);
+      float border=max(abs(fract(u.x)-.5),abs(fract(u.y)-.5));
+      vec3 stone=vec3(.273,.319,.422)*(.75+grain*.34+.25*hash(floor(u)))+.116*frost;
+      stone*=1.-.39*smoothstep(.432,.48,border);
+      float rim=abs(d-5.824);
+      stone=mix(stone,vec3(1.,.486,.144),1.-smoothstep(.04,.081,min(rim,abs(rim-.29))));
+      stone+=vec3(.26,.177,.149)*pow(max(0.,dot(reflect(ray,n),normalize(vec3(-.25,.22,1.)))),15.);
+      col=mix(stone,col,smoothstep(.38,.84,grain*.54+frost*.23+.44*smoothstep(1.46,2.1,path)*smoothstep(6.76,7.36,d)));
+    }
+    col*=mix(vec3(1.),vec3(.561,.64,.823),cover);
+    if(hazard.z>0.){
+      float range=distance(hazard.xy,p.xz);
+      if(range<hazard.z)col=mix(col,range<hazard.w?vec3(.02,1.,.79):vec3(1.,.042,.05),.66+.084*sin(range*8.-time*9.));
+    }
  }else if(mode>20.5){
     vec2 uv=p.xz;
     float grain=noise(uv*1.6)+.27*noise(uv*16.);
@@ -386,6 +430,10 @@ void main(){
    col*=mix(vec3(1.),vec3(1.08,1.008,.93),sands);
    fog+=sands*(1.-exp(-.022*max(0.,dist-28.)));
  }
+ if(winter>0.){
+   if(mode<3.5||mode>10.5&&mode<12.5)col=mix(col,col*vec3(.91,.929,1.089)+vec3(.147,.058,.068)*rim,winter);
+   fog+=winter*(1.-exp(-.027*max(0.,dist-19.)));
+ }
  fog+=moon*(1.-exp(-.037*max(0.,dist-21.)));
  col=mix(col,mist,clamp(fog,0.,.975));
  col+=vec3(.25,.148,.065)*pow(glow,12.)*(1.-woods)*(1.-moon)*(1.-veil)*(.32+fog);
@@ -394,8 +442,8 @@ void main(){
 }`
 export function painter(scene:Scene,shadows:RawTexture){
  const mat=new ShaderMaterial('Летнее солнце',scene,{vertexSource,fragmentSource},
- {attributes:['position','normal','color'],uniforms:['world','worldViewProjection','eye','time','avatar','hazard','jointPose'],samplers:['shadows','oasisDepth']})
- mat.backFaceCulling=false;mat.setTexture('shadows',shadows);mat.setTexture('oasisDepth',shadows)
+ {attributes:['position','normal','color'],uniforms:['world','worldViewProjection','eye','time','avatar','hazard','jointPose'],samplers:['shadows','oasisDepth','snowDepth']})
+ mat.backFaceCulling=false;mat.setTexture('shadows',shadows);mat.setTexture('oasisDepth',shadows);mat.setTexture('snowDepth',shadows)
  mat.onBindObservable.add(mesh=>{
    const palette=mesh?.metadata?.palette
    if(mesh&&palette)mesh.subMeshes[0].effect?.setMatrices('jointPose',palette)

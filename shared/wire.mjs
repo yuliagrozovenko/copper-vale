@@ -82,9 +82,31 @@ export function light(frame,latest=false){
  if(!Object.values(out.cd).some(t=>t>out.now))delete out.cd
  return out
 }
+// Group three-byte camp offsets into a single base64 string. Damaged and
+// engaged creatures still have their full row in the same standalone frame.
+export function packed(frame){
+ const peers=frame.others,out=light(frame,true)
+ if(out.others)out.others.forEach((tuple,j)=>{
+   const fox=peers[j].fox
+   if(fox){tuple[20]=peers[j].look||0;tuple[21]=fox}
+   else if(!tuple[20]&&!tuple[19]&&!tuple[18]&&!tuple[17]&&!tuple[16])tuple.length=16
+ })
+ let data='',used=0
+ for(const entry of out.mobs){
+   if(typeof entry==='number')data+=String.fromCharCode(entry>>>16,entry>>8&255,entry&255)
+   else out.mobs[used++]=entry
+ }
+ out.mobs.length=used
+ if(data)out.mobs.push(btoa(data))
+ return out
+}
 export function unpack(frame,last){
- if(Array.isArray(frame.others?.[0]))frame.others=frame.others.map(([id,x,z,a,j,v,c,n,age,shelter,hp,max,lv,weapon,armor,path,duel,group,sale,plumes,look])=>
-   ({id,x,z,a,j,v,c,n,age,shelter,hp,max,lv,weapon,armor,path,duel,group,sale:sale??undefined,plumes:plumes||undefined,...(look?{look}:{})}))
+ if(frame.sparse&&typeof frame.mobs.at(-1)==='string'){
+   const data=atob(frame.mobs.pop())
+   for(let j=0;j<data.length;j+=3)frame.mobs.push(data.charCodeAt(j)<<16|data.charCodeAt(j+1)<<8|data.charCodeAt(j+2))
+ }
+ if(Array.isArray(frame.others?.[0]))frame.others=frame.others.map(([id,x,z,a,j,v,c,n,age,shelter,hp,max,lv,weapon,armor,path,duel='',group='',sale,plumes,look,fox])=>
+   ({id,x,z,a,j,v,c,n,age,shelter,hp,max,lv,weapon,armor,path,duel,group,sale:sale??undefined,plumes:plumes||undefined,...(look?{look}:{}),...(fox?{fox}:{})}))
  frame.cd??={attack:0,special:0,heal:0}
  return expand({...defaults,events:[],others:[],chat:[],moon:{actors:[],phase:0,ends:0,mode:0,ready:0},...frame},last)
 }
@@ -118,4 +140,14 @@ export function beforeOasis(f){
   profile:{...hero(p),bag:p.bag.filter(i=>i<32),tide:{...t,mods,active:t.active>=12?-1:t.active,paused:t.paused?.active>=12?undefined:t.paused}},
   grave:f.grave?.kind>=24||f.grave?.shrine>=9?{...f.grave,kind:3,shrine:0}:f.grave,
   events:f.events.filter(e=>!(e.weapon>=32||e.item>=32||e.path>=8||['device','contractWin','sail'].includes(e.type)&&e.index>=12))}
+}
+
+export function beforeDragon(f){
+ const hero=h=>({...h,look:h.look===3?0:h.look,weapon:h.weapon>=38?0:h.weapon,armor:h.armor===42?9:h.armor,path:h.path>=10?0:h.path})
+ const p=f.profile,t=p.tide
+ const mods=Object.fromEntries(Object.entries(t.mods).filter(([id,k])=>Number(id)<38&&k<5))
+ return {...f,mobs:f.mobs.slice(0,58),others:f.others.map(hero),
+  profile:{...hero(p),bag:p.bag.filter(i=>i<38),tide:{...t,mods,active:t.active>=18?-1:t.active,paused:t.paused?.active>=18?undefined:t.paused}},
+  grave:f.grave?.kind>=30||f.grave?.shrine>=11?{...f.grave,kind:3,shrine:0}:f.grave,
+  events:f.events.filter(e=>!(e.weapon>=38||e.item>=38||e.path>=10||['device','contractWin','sail'].includes(e.type)&&e.index>=18))}
 }

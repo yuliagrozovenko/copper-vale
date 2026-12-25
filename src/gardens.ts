@@ -143,10 +143,12 @@ function observatory(g:Geo){
    const a=PI*(i/12-.5),h=6.9+cos(a)*3.24
    const pt=(v:number,dy:number)=>vec(x+9.34*sin(v),y+dy,z+8.8*cos(v))
    const [px,,pz]=pt(a,0)
+   if(i!==6){
    pier(g,px,y,pz,h,.59)
    block(px,pz,.59)
    g.tube(px,y+h,pz,.57,.07,i%2?1.57:3.71,i%2?bronze:teal,7)
    lamp(g,px,y+h+(i%2?1.57:3.71),pz)
+   }
    if(i<12){
      const b=a+PI/12
      for(const d of [5.06,5.46])g.rod(pt(a,d),pt(b,d),.19,.19,d===5.46?bronze:indigo,6)
@@ -199,6 +201,7 @@ export function dawnScenery(g:Geo){
    const a=tau*i/22,x=42+cos(a)*26,z=36+sin(a)*20
    if(z<22||x<25||x>48)continue
    const h=r(12,28)
+   if(z>40)continue
    g.tube(x,-3,z,9,3,h,0x353853,7,1,a,0x87657b)
    g.tube(x,h-3,z,3,.03,6,0x96748a,7,1,a,0xffebe1)
  }

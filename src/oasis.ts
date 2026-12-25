@@ -8,7 +8,7 @@ const blue=0x0b677b,lapis=0x10385d,aqua=0x49fcf3,cream=0xffdb9c,ivory=0xffefb5,g
  terracotta=0x99402a,red=0xc83623,dark=0x361b2c,wood=0x753120
 const palms=[[-20,-41],[-10,-46],[-6,-48],[1,-41],[4,-42],[10,-46],[13,-41],[19,-48],[16,-50],[-19,-51],[-7,-55],[9,-57],[-20,-66],[20,-66],[4.4,-35],[9.6,-38]]
 const pillars=[-20,-12,-4,4,12,20]
-const mirrors=devices.filter(q=>q.quest>=12)
+const mirrors=devices.filter(q=>q.quest>=12&&q.quest<18)
 export function oasisBounds(){
  for(const [x,z] of palms)block(x,z,.49)
  for(const x of pillars)block(x,-55,.64)
@@ -214,7 +214,7 @@ export function oasisScene(s:Scene,mat:ShaderMaterial,lowDetail=false){
    }
    if(dust.isEnabled()!==near)dust.setEnabled(near)
    if(near)dust.position.set(1.43*sin(t*.4),.366*cos(t),sin(t*.53))
-   const d=near&&tide&&tide.active>=12&&pendingDevice({tide})
+   const d=near&&tide&&tide.active>=12&&tide.active<18&&pendingDevice({tide})
    if(guide.isEnabled()!==!!d)guide.setEnabled(!!d)
    if(d){guide.position.set(d.x,ground(d.x,d.z)+2.936+.14*sin(t*3),d.z);guide.rotation.z=t;guide.rotation.y=t*.62}
  }

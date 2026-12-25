@@ -8,7 +8,7 @@ export function tideAction(w,a,t,i,emit,reward,clearFocus,pass,craft){
  // Only the tracked chapter receives kill credit. A switch stores its
  // exact progress, including the next star. All inventory remains shared.
  if(t==='chapter'){
-   if(i!==0&&i!==6&&i!==12||current(p)&&chapterStart(d.active)===i)return 'Этот маршрут уже выбран'
+   if(!contracts[i]||chapterStart(i)!==i||current(p)&&chapterStart(d.active)===i)return 'Этот маршрут уже выбран'
    const resume=d.stories[i]
    if(current(p))d.stories[chapterStart(d.active)]={active:d.active,count:d.count,used:d.used,beacon:d.beacon||0}
    delete d.stories[i]
@@ -34,7 +34,7 @@ export function tideAction(w,a,t,i,emit,reward,clearFocus,pass,craft){
    d.beacon=(d.beacon||0)+1
    d.used=!pendingDevice(p)
    emit(w,'device',a.id,a.id,{x:device.x,z:device.z,index:i})
-   return i===13?(d.used?'Чаша наполнена':'Шлюз открыт'):i===15?'Отражения · '+d.beacon+' / 3':i===1?'Маяк зажжён':i===3?'Топка остыла':i===9?'Призма повёрнута':'Созвездие · '+d.beacon+' / 3'
+   return i===19?(d.used?'Фонари зажжены':'Осталась западная чаша'):i===21?'Колокола · '+d.beacon+' / 3':i===13?(d.used?'Чаша наполнена':'Шлюз открыт'):i===15?'Отражения · '+d.beacon+' / 3':i===1?'Маяк зажжён':i===3?'Топка остыла':i===9?'Призма повёрнута':'Созвездие · '+d.beacon+' / 3'
  }
  if(t==='withdraw'&&i===d.active){
    d.active=-1;d.count=0;d.used=false;d.beacon=0

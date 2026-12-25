@@ -25,6 +25,8 @@ export function earth(x:number,z:number){
 }
 export function bridge(z:number){return .85+1.1*sin(PI*clamp((z+6.5)/19))}
 export function ground(x:number,z:number){
+ if(z>=50)return 8.15+smooth(62,67,z)*2.65
+ if(z>41&&abs(x-42)<3)return 5.2+smooth(41,50,z)*2.95
  if(z<=-40)return 8.6+smooth(52,56,-z)*2.5
  if(z< -30&&abs(x-7)<3.15)return mix(earth(x,z),8.6,smooth(30,39,-z))
  if(x>52&&z>9)return 5.2+smooth(73,77,x)*2.5
@@ -36,13 +38,13 @@ export function ground(x:number,z:number){
  if(abs(x)<2.57&&z>=-6.5&&z<=12.5)h=max(h,bridge(z))
  return h
 }
-export const obstacles:{x:number,z:number,rx:number,rz:number}[]=[]
+export const obstacles:{x:number,z:number,rx:number,rz:number,wall?:number}[]=[]
 const cells=new Map<number,typeof obstacles>()
 const cell=(x:number,z:number)=>Math.floor(x/4)*256+Math.floor(z/4)
 const empty:typeof obstacles=[]
 export const nearby=(x:number,z:number)=>cells.get(cell(x,z))||empty
-export function block(x:number,z:number,rx:number,rz=rx){
- const o={x,z,rx,rz}
+export function block(x:number,z:number,rx:number,rz=rx,wall?:number){
+ const o={x,z,rx,rz,wall}
  obstacles.push(o)
  for(let i=Math.floor((x-rx)/4);i<=Math.floor((x+rx)/4);i++){
    for(let j=Math.floor((z-rz)/4);j<=Math.floor((z+rz)/4);j++){
@@ -53,10 +55,24 @@ export function block(x:number,z:number,rx:number,rz=rx){
    }
  }
 }
+// A square pavilion needs its corners protected too. The extra walking
+// clearance leaves room for the character and the camera's near plane.
+export function blocksCamera(x:number,z:number,y:number){
+ const group=nearby(x,z)
+ for(let i=0;i<group.length;i++){
+   const o=group[i]
+   if(o.rx<=.49)continue
+   const dx=abs(x-o.x),dz=abs(z-o.z)
+   if(o.wall){
+     if(dx<o.rx-.52&&dz<o.rz-.52&&y<o.wall)return true
+   }else if((dx/o.rx)**2+(dz/o.rz)**2<.89&&y<ground(o.x,o.z)+6.8)return true
+ }
+ return false
+}
 export function walkable(x:number,z:number){
  if(!inside(x,z))return false
  if(x>30&&z>=-8&&z<12)return true
  if(z>-5.9&&z<12.1&&abs(x)>2.01&&(abs(x)<2.78||earth(x,z)<.14))return false
- return !nearby(x,z).some(o=>((x-o.x)/o.rx)**2+((z-o.z)/o.rz)**2<1)
+ return !nearby(x,z).some(o=>o.wall?abs(x-o.x)<o.rx&&abs(z-o.z)<o.rz:((x-o.x)/o.rx)**2+((z-o.z)/o.rz)**2<1)
 }
 export {gems as crystals} from '../shared/rules.mjs'

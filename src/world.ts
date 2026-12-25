@@ -1,3 +1,4 @@
+import {snowBounds,snowScene} from './snow'
 import {oasisBounds,oasisScene} from './oasis'
 import {astralBounds,astralScene} from './astral'
 import {coastBounds,tideScene} from './coast'
@@ -64,7 +65,7 @@ function cliffs(g:Geo){
  }
  for(let a=0;a<tau;a+=.115){
   let radius=r(61,95),x=sin(a)*radius*(sin(a)<0?2.46:1.94),z=cos(a)*radius
-  if(x>12&&x<72&&z>41)continue
+  if(x>12&&x<82&&z>41)continue
   if(z< -36&&abs(x)<55)z-=62
   if(x>66&&z>0)x+=32
   if(x< -18&&z>10)z+=43
@@ -221,7 +222,7 @@ export function world(scene:Scene,smallShadows=false){
  const g=new Geo(260000)
  terrain(g);cliffs(g);const {wheel,millY}=buildings(g);woods(g);expanse(g)
  const start=g.pos.length
- dawnScenery(g);coastBounds();astralBounds();oasisBounds()
+ dawnScenery(g);coastBounds();astralBounds();oasisBounds();snowBounds()
  const mat=painter(scene,bake(g,scene,smallShadows?1024:1536))
  const tiles=g.tiles('Долина',scene,mat,13,start).filter(m=>!m.name.includes('rim'))
  meadow(g)
@@ -252,6 +253,7 @@ export function world(scene:Scene,smallShadows=false){
  meadowAir.setBoundingInfo(new BoundingInfo(new Vector3(-21,-3,-26),new Vector3(21,19,43)))
  meadowAir.freezeWorldMatrix()
  let moon:ReturnType<typeof temple>|undefined,dawn:ReturnType<typeof animateDawn>|undefined
+ let snow:ReturnType<typeof snowScene>|undefined
  let oasis:ReturnType<typeof oasisScene>|undefined
  let stars:ReturnType<typeof astralScene>|undefined
  let coast:ReturnType<typeof tideScene>|undefined
@@ -259,6 +261,8 @@ export function world(scene:Scene,smallShadows=false){
  return {mat,update(t:number,x=0,z=0,economy=false,progress?:{step:number,active:boolean,count:number,mask:number},tide?:{active:number,count:number,used:boolean}){
    if(!coast&&x< -8&&z>3)coast=tideScene(scene,mat)
    coast?.(t,x,z,economy,tide)
+   if(!snow&&z>31&&abs(x-42)<29)snow=snowScene(scene,mat,smallShadows||economy)
+   snow?.(t,x,z,economy,tide)
    if(!oasis&&z< -25&&abs(x)<27)oasis=oasisScene(scene,mat,smallShadows||economy)
    oasis?.(t,x,z,economy,tide)
    if(!stars&&x>35&&z>5)stars=astralScene(scene,mat)

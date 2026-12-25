@@ -1,4 +1,4 @@
-import {chapterStart,contracts,complete,current,suggested,available,pendingDevice,temperings,mod} from '../shared/tide.mjs'
+import {hasFox,foxColor,chapterStart,contracts,complete,current,suggested,available,pendingDevice,temperings,mod} from '../shared/tide.mjs'
 import {products} from '../shared/store.mjs'
 import {items,npcs,foes,level,regionAt} from '../shared/rules.mjs'
 import type {Snapshot,Profile} from './interface'
@@ -22,21 +22,21 @@ function details(f:Snapshot,i:number){
  const prize=again?'Повтор · +'+Math.round(q.xp/3)+' опыта · '+Math.round(q.coins/3)+' монет · 1 руда · 1 зелье':'+'+q.xp+' опыта · '+q.coins+' монет · 4 руды · 3 зелья'+(p.bag.includes(q.item)?'':' · '+items[q.item].name)
  let buttons=''
  if(active&&!done)buttons=tab('atlas','Цели на карте')
- if(!near&&(!active||done||distance(f,n)>24))buttons+=action('sail',i,q.npc===13?'В оазис':q.npc===14?'К Фариду':q.npc===15?'Во дворец':q.npc===10?'В рощу':q.npc===11?'К Эрвину':q.npc===12?'В храм':q.npc===7?'В гавань':q.npc===8?'К Тареку':'В кузницу')
+ if(!near&&(!active||done||distance(f,n)>24))buttons+=action('sail',i,q.npc===16?'В деревню':q.npc===17?'К Рэну':q.npc===18?'В храм':q.npc===13?'В оазис':q.npc===14?'К Фариду':q.npc===15?'Во дворец':q.npc===10?'В рощу':q.npc===11?'К Эрвину':q.npc===12?'В храм':q.npc===7?'В гавань':q.npc===8?'К Тареку':'В кузницу')
  else if(done)buttons+=action('deliver',i,'Сдать задание')
  else if(!current(p))buttons+=action('contract',i,again?'Повторить':'Взять задание')
  return '<div class="chapter tideCard"><small>ЗАДАНИЕ '+(i%6+1)+' / 6　·　'+n.name+'</small><h3>'+q.name+'</h3><p>'+q.story+'</p>'+
- '<strong>'+(active?sailingObjective(f):regionAt(n.x,n.z)+' · '+foes[q.kind].name+' × '+q.need)+'</strong><p>'+prize+'</p><div class="actions">'+buttons+'</div></div>'
+ '<strong>'+(active?sailingObjective(f):regionAt(n.x,n.z)+' · '+foes[q.kind].name+' × '+q.need)+'</strong><p>'+prize+(!again&&i===18?' · Белый лисёнок':!again&&i===23?' · Золотой окрас':'')+'</p><div class="actions">'+buttons+'</div></div>'
 }
-export function tidePanel(f:Snapshot,speaker=-1,first=speaker>=13?12:speaker>=10?6:0){
- const p=f.profile,a=p.tide.active,i=suggested(p,first),page=first===12?'oasis':first?'stars':'tide'
+export function tidePanel(f:Snapshot,speaker=-1,first=speaker>=16?18:speaker>=13?12:speaker>=10?6:0){
+ const p=f.profile,a=p.tide.active,i=suggested(p,first),page=first===18?'dragon':first===12?'oasis':first?'stars':'tide'
  const saved=p.tide.stories?.[first]??p.tide.paused
  const resume=saved&&chapterStart(saved.active)===first
  const other=a>=0&&chapterStart(a)!==first
  if(resume||other){
    const title=resume?'Отложено · '+contracts[saved.active].name:'В пути · '+current(p)!.name
    const info=other?'Прогресс текущего задания сохранится. Для продолжения вернитесь к его маршруту.':'Вы вернётесь к сохранённой цели.'
-   return '<div class="chapter tideCard"><h3>'+title+'</h3><p>'+info+'</p><div class="actions">'+action('chapter',first,resume?'Продолжить задание':'Сменить маршрут')+(other?tab(a>=12?'oasis':a>=6?'stars':'tide','К текущему заданию'):'')+'</div></div>'
+   return '<div class="chapter tideCard"><h3>'+title+'</h3><p>'+info+'</p><div class="actions">'+action('chapter',first,resume?'Продолжить задание':'Сменить маршрут')+(other?tab(a>=18?'dragon':a>=12?'oasis':a>=6?'stars':'tide','К текущему заданию'):'')+'</div></div>'
  }
  const list=contracts.map((q,k)=>{
    if(chapterStart(k)!==first||speaker>=0&&speaker!==q.npc)return ''
@@ -49,7 +49,7 @@ export function tidePanel(f:Snapshot,speaker=-1,first=speaker>=13?12:speaker>=10
    return '<div class="voyageRow '+(cleared?'finished':!known?'locked':'')+'"><b>'+(cleared?'✓':k-first+1)+'</b><div><h3>'+q.name+'</h3><small>'+npc.name+' · <span class="'+(level(p.xp)<lv?'high':'')+'">Ур. '+lv+'</span> · '+status+'</small></div>'+button+'</div>'
  }).join('')
  if(speaker>=0)return (a>=0&&current(p)?.npc===speaker?details(f,a)+list:list)+'<div class="actions">'+tab(page,'Весь маршрут')+'</div>'
- return (i>=0?details(f,i):'<div class="chapter tideCard"><h3>'+(first===12?'Вода вернулась в оазис':first?'Звёзды вернулись':'Море свободно')+'</h3><p>Все шесть заданий пройдены. Любое можно повторить.</p></div>')+
+ return (i>=0?details(f,i):'<div class="chapter tideCard"><h3>'+(first===18?'Клятва исполнена':first===12?'Вода вернулась в оазис':first?'Звёзды вернулись':'Море свободно')+'</h3><p>Все шесть заданий пройдены. Любое можно повторить.</p></div>')+
  '<p class="fine">'+(f.sandbox?.pass?'Пропуск активен. Выберите любое задание.':'Пройдите задания по порядку.')+' Треугольник у названия показывает направление к цели. Указанный уровень — рекомендация.</p>'+list+
  '<div class="actions">'+tab('forge','Кузница')+tab('support','Условия доступа')+'</div>'+
  (a>=0?'<details class="tideMods"><summary>Отказаться от задания</summary><p>Только текущая цель и её счётчик будут сброшены.</p><div class="actions">'+action('withdraw',a,'Отказаться')+tab(page,'Назад')+'</div></details>':'')
@@ -59,11 +59,19 @@ export function smith(p:Profile,craft=false){
  return '<details class="tideMods"><summary>Гравировка · '+item.name+'</summary><p>Для каждого оружия можно выбрать один эффект. Замена стирает предыдущий узор.'+(craft?' Тестовый мастер работает без руды.':'')+'</p>'+
  temperings.map((q,i)=>'<div class="voyageRow"><b>✧</b><div><h3>'+q.name+'</h3><small>'+q.tip+'</small></div>'+action('temper',i,mod(p)===i?'Нанесено':craft?'Нанести':q.cost+' ед. руды',mod(p)===i||!craft&&p.ore<q.cost)+'</div>').join('')+'</details>'
 }
+export function foxButton(f:Snapshot){
+ const p=f.profile,color=foxColor(p),gold=complete(p,23)||f.sandbox?.gold
+ if(!hasFox(p))return '<div class="foxCard"><h3>Лисёнок</h3><p>Выполните задание Юны «Следы под снегом», чтобы получить спутника.</p>'+tab('dragon','К Юне')+'</div>'
+ return '<div class="foxCard"><h3>Лисёнок · '+['отдыхает','белый','золотой'][color]+'</h3>'+
+ '<p>Если здоровья меньше половины, при ударе по монстру лисёнок восстанавливает 10% раз в 14 с. В PvP лечение отключено.</p>'+
+ '<div class="actions">'+action('fox',1,'Белый',color===1)+action('fox',2,'Золотой',!gold||color===2)+action('fox',0,'Отдыхать',!color)+'</div>'+
+ (gold?'':'<p>Победите Рэйна и сдайте последнее задание, чтобы открыть золотой окрас.</p>')+'</div>'
+}
 export function support(f:Snapshot){
  const demo=f.sandbox
- return '<div class="chapter tideCard"><small>'+(demo?'ЛОКАЛЬНЫЙ ТЕСТ':'БЕСПЛАТНАЯ ВЕРСИЯ')+'</small><h3>'+(demo?'Проверка магазина':'Все задания доступны в игре')+'</h3><p>'+(demo?'Платёжная система отключена. Тестовые права действуют только на этом сервере.':'Сейчас в игре нет рекламы и списаний. Пройдите предыдущий этап, чтобы открыть следующий. Всё оружие и гравировки можно получить за игру.')+'</p><div class="actions">'+tab('oasis','Пески сапфира')+tab('stars','Звёздный предел')+tab('tide','Побережье')+'</div></div>'+
+ return '<div class="chapter tideCard"><small>'+(demo?'ЛОКАЛЬНЫЙ ТЕСТ':'БЕСПЛАТНАЯ ВЕРСИЯ')+'</small><h3>'+(demo?'Проверка магазина':'Все задания доступны в игре')+'</h3><p>'+(demo?'Платёжная система отключена. Тестовые права действуют только на этом сервере.':'Сейчас в игре нет рекламы и списаний. Пройдите предыдущий этап, чтобы открыть следующий. Всё оружие и гравировки можно получить за игру.')+'</p><div class="actions">'+tab('dragon','Клятва дракона')+tab('oasis','Пески сапфира')+tab('stars','Звёздный предел')+tab('tide','Побережье')+'</div></div>'+
  (demo?products.map((q,i)=>{
-    const owned=i===3?demo.forge:i===2?demo.craft:i?demo.pass:demo.noAds
+    const owned=i===4?demo.gold:i===3?demo.forge:i===2?demo.craft:i?demo.pass:demo.noAds
     return '<div class="chapter"><h3>'+q.name+'</h3><p>'+q.detail+'</p>'+(owned?'<strong>Активно</strong>':'<details class="tideMods"><summary>Проверить покупку</summary><p>Только имитация. Деньги не списываются.</p><div class="actions">'+action('simulateProduct',i,'Подтвердить тест')+tab('support','Отмена')+'</div></details>')+'</div>'
  }).join('')+'<div class="actions">'+action('simulateProduct',-1,'Сбросить тестовые покупки')+'</div><p class="fine">Восстановление при входе автоматическое. Пример паузы возможен при сдаче второго и следующих заданий, не чаще раза в 10 минут. В бою и с другими игроками пауз нет.</p>':'')
 }
