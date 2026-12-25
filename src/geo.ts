@@ -1,0 +1,121 @@
+import {Mesh} from '@babylonjs/core/Meshes/mesh'
+import {VertexData} from '@babylonjs/core/Meshes/mesh.vertexData'
+import {ShaderMaterial} from '@babylonjs/core/Materials/shaderMaterial'
+import type {Scene} from '@babylonjs/core/scene'
+import {RawTexture} from '@babylonjs/core/Materials/Textures/rawTexture'
+import {Texture} from '@babylonjs/core/Materials/Textures/texture'
+import {Constants} from '@babylonjs/core/Engines/constants'
+import '@babylonjs/core/Engines/Extensions/engine.rawTexture'
+
+export type P=[number,number,number]
+export const {sin,cos,hypot,sqrt,PI,abs,max,min,pow,atan2,exp}=Math, tau=2*PI
+export const clamp=(v:number,a=0,b=1)=>max(a,min(v,b))
+export const mix=(a:number,b:number,t:number)=>a+(b-a)*t
+export const smooth=(a:number,b:number,x:number)=>{let t=clamp((x-a)/(b-a));return t*t*(3-2*t)}
+let seed=819
+export function r(a=0,b=1){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return a+(b-a)*seed/4294967296}
+export function pick<T>(list:T[]){return list[Math.floor(r(0,list.length))]}
+export function add(a:P,b:P):P{return [a[0]+b[0],a[1]+b[1],a[2]+b[2]]}
+export function sub(a:P,b:P):P{return [a[0]-b[0],a[1]-b[1],a[2]-b[2]]}
+export function mul(a:P,k:number):P{return [a[0]*k,a[1]*k,a[2]*k]}
+export function cross(a:P,b:P):P{return [a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]}
+export function unit(a:P){return mul(a,1/(hypot(...a)||1))}
+export function tone(n:number,f:number){return (clamp((n>>16)*f,0,255)<<16)|(clamp(((n>>8)&255)*f,0,255)<<8)|clamp((n&255)*f,0,255)}
+export function blend(a:number,b:number,t:number){t=clamp(t);return (mix(a>>16,b>>16,t)<<16)|(mix((a>>8)&255,(b>>8)&255,t)<<8)|mix(a&255,b&255,t)}
+export function vec(x:number,y:number,z:number):P{return [x,y,z]}
+
+export class Geo{
+  pos:number[]=[]; colors:number[]=[]; normals:number[]=[]; indices:number[]=[]
+  mode=0
+  tri(a:P,b:P,d:P,col:number,c2=col,c3=col){
+    let normal=unit(cross(sub(b,a),sub(d,a)))
+    let k=this.pos.length/3
+    this.pos.push(...a,...b,...d);this.indices.push(k,k+1,k+2)
+    this.normals.push(...normal,...normal,...normal)
+    for(let n of [col,c2,c3])this.colors.push((n>>16)/255,((n>>8)&255)/255,(n&255)/255,this.mode)
+  }
+  quad(a:P,b:P,d:P,e:P,c:number,top=c){
+    this.tri(a,b,d,c,c,top);this.tri(d,e,a,top,top,c)
+  }
+  // Polygon profiles around the vertical axis, with optional taper, offsets and rough edges.
+  ring(x:number,y:number,z:number,rx:number,rz:number,sides=8,rot=0,jitter=0){
+    let arr:P[]=[]
+    for(let i=0;i<sides;i++){let a=tau*i/sides+rot;let m=1+r(-jitter,jitter)
+      arr.push([x+cos(a)*rx*m,y,z+sin(a)*rz*m])}
+    return arr
+  }
+  join(low:P[],high:P[],c:number,d=c,rand=0){
+    for(let i=0;i<low.length;i++){
+      let j=(i+1)%low.length,f=1+r(-rand,rand)
+      this.quad(low[j],low[i],high[i],high[j],tone(c,f),tone(d,f))
+    }
+  }
+  tube(x:number,y:number,z:number,bottom:number,top:number,h:number,c:number,n=10,ratio=1,rot=0,c2=c){
+    const l=this.ring(x,y,z,bottom,bottom*ratio,n,rot),u=this.ring(x,y+h,z,top,top*ratio,n,rot)
+    this.join(l,u,c,c2)
+    for(let i=1;i<n-1;i++){
+      if(top)this.tri(u[0],u[i+1],u[i],c2)
+      if(bottom)this.tri(l[0],l[i],l[i+1],c)
+    }
+  }
+  box(x:number,y:number,z:number,w:number,h:number,d:number,c:number,rot=0){
+    const u=cos(rot),v=sin(rot)
+    const a=([-1,1,1,-1]).map((s,i)=>{let t=i<2?-1:1;return vec(x+(s*w*u+t*d*v)*.5,y-h*.5,z+(t*d*u-s*w*v)*.5)})
+    const b=a.map(p=>add(p,[0,h,0]))
+    this.join(a,b,c);this.quad(b[3],b[2],b[1],b[0],c);this.quad(a[0],a[1],a[2],a[3],c)
+  }
+  rod(a:P,b:P,ra:number,rb:number,c:number,n=6){
+    let dir=unit(sub(b,a)),u=unit(cross(dir,abs(dir[2])<.9?[0,0,1]:[0,1,0])),v=cross(u,dir)
+    let low:P[]=[],up:P[]=[]
+    for(let i=0;i<n;i++){
+      let delta=add(mul(u,cos(tau*i/n)),mul(v,sin(tau*i/n)))
+      low.push(add(a,mul(delta,ra)));up.push(add(b,mul(delta,rb)))
+    }
+    this.join(low,up,c)
+    for(let i=1;i<n-1;i++){if(rb)this.tri(up[0],up[i+1],up[i],c);if(ra)this.tri(low[0],low[i],low[i+1],c)}
+  }
+  ball(x:number,y:number,z:number,sx:number,sy:number,sz:number,c:number,n=8,m=5,jitter=0,c2=c){
+    let prev:P[]=[]
+    for(let k=0;k<=m;k++){
+      let a=k/m*PI-PI/2
+      let ring=this.ring(x,y+sin(a)*sy,z,sx*cos(a),sz*cos(a),n,k%2*PI/n,jitter)
+      if(jitter)for(let p of ring)p[1]+=r(-1,1)*jitter*sy*cos(a)
+      if(k)for(let i=0;i<n;i++){
+        const j=(i+1)%n, next=k%2?i:j, last=k%2?j:i
+        let t=blend(c,c2,(k-.5)/m),f=jitter*.44
+        if(k>1)this.tri(prev[j],prev[i],ring[next],tone(t,r(1-f,1+f)))
+        if(k<m)this.tri(prev[last],ring[i],ring[j],tone(t,r(1-f,1+f)))
+      }
+      prev=ring
+    }
+  }
+  make(name:string,s:Scene,mat:ShaderMaterial){
+    const mesh=new Mesh(name,s),v=new VertexData()
+    v.positions=new Float32Array(this.pos);v.normals=new Float32Array(this.normals);v.colors=new Float32Array(this.colors)
+    v.indices=this.pos.length/3>65534?new Uint32Array(this.indices):new Uint16Array(this.indices)
+    v.applyToMesh(mesh);mesh.material=mat;mesh.isPickable=false
+    this.pos=[];this.normals=[];this.colors=[];this.indices=[]
+    return mesh
+  }
+}
+// Orthographic height map of the fixed scenery as seen from the sun.
+export function bake(geo:Geo,s:Scene){
+ const n=1536,span=84,raw=new Float32Array(n*n).fill(-10),p=geo.pos
+ const u=(i:number)=>((p[i]+p[i+1]*.73)/span+.5)*n-.5
+ const v=(i:number)=>((p[i+2]+p[i+1]*.43-6)/span+.5)*n-.5
+ for(let i=0;i<p.length;i+=9){
+  let x=u(i),y=v(i),a=u(i+3)-x,b=v(i+3)-y,d=u(i+6)-x,e=v(i+6)-y
+  const area=a*e-b*d;if(abs(area)<.001)continue
+  let l=max(0,Math.ceil(x+min(0,a,d))),rt=min(n-1,x+max(0,a,d))
+  let bottom=min(n-1,y+max(0,b,e))
+  for(let j=max(0,Math.ceil(y+min(0,b,e)));j<=bottom;j++){
+   for(let k=l;k<=rt;k++){
+    let f=((k-x)*e-(j-y)*d)/area,t=((j-y)*a-(k-x)*b)/area
+    if(f>=0&&t>=0&&f+t<=1)raw[j*n+k]=max(raw[j*n+k],p[i+1]*(1-f-t)+p[i+4]*f+p[i+7]*t)
+   }
+  }
+ }
+ const bytes=new Uint8Array(n*n*4)
+ for(let i=0;i<n*n;i++){let val=Math.round(clamp((raw[i]+10)/64)*65535);bytes[i*4]=val>>8;bytes[i*4+1]=val&255;bytes[i*4+3]=255}
+ return RawTexture.CreateRGBATexture(bytes,n,n,s,false,false,Texture.NEAREST_SAMPLINGMODE,Constants.TEXTURETYPE_UNSIGNED_BYTE)
+}

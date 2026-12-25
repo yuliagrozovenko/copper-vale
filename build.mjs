@@ -1,0 +1,22 @@
+import {build} from 'esbuild'
+import {mkdir,readFile,writeFile,cp} from 'node:fs/promises'
+import {pathToFileURL} from 'node:url'
+export async function compile(){
+ const out=await build({entryPoints:['src/main.ts'],format:'esm',target:'es2022',minify:true,bundle:true,write:false,legalComments:'eof'})
+ let css=await readFile('src/ui.css','utf8')
+ for(let [font,w] of [['alegreya',700],['manrope',600]])for(let sub of ['latin','cyrillic']){
+   const buf=await readFile('node_modules/@fontsource/'+font+'/files/'+font+'-'+sub+'-'+w+'-normal.woff2')
+   css+='\n@font-face{font-family:'+font+';font-weight:'+w+';font-display:swap;unicode-range:'+(sub==='latin'?'U+0000-024F,U+2000-206F':'U+0400-052F,U+2116')+';src:url(data:font/woff2;base64,'+buf.toString('base64')+') format("woff2")}'
+ }
+ const licenses=(await Promise.all(['@babylonjs/core/license.md','@babylonjs/core/NOTICE.md','@fontsource/alegreya/LICENSE','@fontsource/manrope/LICENSE'].map(async name=>name+'\n'+await readFile('node_modules/'+name,'utf8')))).join('\n\n')
+ const files={'/licenses.txt':['text/plain;charset=utf-8',licenses],'/index.html':['text/html;charset=utf-8',await readFile('src/index.html','utf8')],'/app.js':['text/javascript;charset=utf-8',out.outputFiles[0].text],'/ui.css':['text/css;charset=utf-8',css]}
+ return files
+}
+if(import.meta.url===pathToFileURL(process.argv[1]).href){
+ const assets=await compile()
+ await mkdir('dist/server',{recursive:true})
+ await cp('.openai','dist/.openai',{recursive:true})
+ await cp('drizzle','dist/drizzle',{recursive:true})
+ await writeFile('dist/server/index.js',(await readFile('server.mjs','utf8'))+'\nconst files='+JSON.stringify(assets)+';\nexport default { fetch(request,env){return handle(request,env,files)} };')
+ console.log('Код клиента:',assets['/app.js'][1].length)
+}

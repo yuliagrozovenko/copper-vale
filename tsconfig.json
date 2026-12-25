@@ -1,0 +1,1 @@
+{"compilerOptions":{"module":"ESNext","target":"ES2022","lib":["DOM","DOM.Iterable","ES2022"],"moduleResolution":"bundler","strict":true,"skipLibCheck":true,"noEmit":true,"allowImportingTsExtensions":true},"include":["src"]}

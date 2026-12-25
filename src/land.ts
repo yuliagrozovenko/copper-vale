@@ -1,0 +1,26 @@
+import {abs,clamp,cos,exp,hypot,max,min,mix,PI,sin,smooth} from './geo'
+export const left=(x:number)=>-3.6+sin(x*.35)*.86+sin(x*.8)*.52
+export const right=(x:number)=>9.4+sin(x*.42)*.65+sin(x*.96)*.45
+export const path=(z:number)=>.67*sin((z+4)*.52)*smooth(-5,-12,z)+1.4*sin((z-10)*.36)*smooth(9,15,z)
+export function earth(x:number,z:number){
+ let bank=max(left(x)-z,z-right(x))
+ let rough=sin(x*.45+sin(z))*.11+.11*cos(.51*z-x*.21)+.53*sin(.25*x)*cos(.24*z)
+ let valley=.82+smooth(10,31,z)*3.9+smooth(7,28,abs(x))*2.3+smooth(-21,-37,z)*4.7
+ let hill=2.4*exp(-((x-17)**2+(z-17)**2)/63)+1.4*exp(-((x+15)**2+(z+13)**2)/51)
+ let land=valley+hill+rough*(.07+.93*smooth(1.6,5.6,abs(x-path(z))))
+ return mix(-1.4,land,smooth(-1.8,2.1,bank))
+}
+export function bridge(z:number){return .85+1.1*sin(PI*clamp((z+6.5)/19))}
+export function ground(x:number,z:number){
+ let h=earth(x,z)
+ if(abs(x)<2.57&&z>=-6.5&&z<=12.5)h=max(h,bridge(z))
+ return h
+}
+export const obstacles:{x:number,z:number,rx:number,rz:number}[]=[]
+export function block(x:number,z:number,rx:number,rz=rx){obstacles.push({x,z,rx,rz})}
+export function walkable(x:number,z:number){
+ if(x*x/750+(z+1)**2/1010>1)return false
+ if(z>-5.9&&z<12.1&&abs(x)>2.01&&(abs(x)<2.78||earth(x,z)<.14))return false
+ return !obstacles.some(o=>((x-o.x)/o.rx)**2+((z-o.z)/o.rz)**2<1)
+}
+export const crystals=[[-4.7,-8],[6.4,14.4],[-14,-19],[-6.5,23.4],[15,-14.5]]
