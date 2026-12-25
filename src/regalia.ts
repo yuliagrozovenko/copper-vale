@@ -29,16 +29,19 @@ export function portrait(g:Geo,p:Colors){
    [.155,.11,.116,.002,0xd19980],[.19,.114,.122,0,0xf5c4a4],
    [.233,.105,.114,-.004,face],[.269,.071,.084,-.014,face],
    [.288,.015,.025,-.014,face]]
- g.mode=14
+ g.mode=18
  let prev:P[]=[]
  for(let i=0;i<head.length;i++){
    const [y,rx,rz,z,c]=head[i]
-   const ring=g.ring(0,y,z,rx,rz,20)
+   const ring=g.ring(0,y,z,rx,rz,28)
    if(i)g.join(prev,ring,head[i-1][4],c)
    prev=ring
  }
+ g.mode=14
  for(const d of [-1,1]){
    const pt=(x:number,y:number,z:number)=>vec(x*d,y,z)
+   // A shadow under the brow, two lashes and a warm lower lip.
+   g.tri(pt(.024,.158,.121),pt(.084,.159,.087),pt(.049,.146,.119),0xd79175,0xad7060,0x855051)
    // Nose, lip line, tapered ears, upper and lower eyelids.
    g.tri(pt(0,.15,.122),pt(.016,.095,.12),pt(0,.099,.146),face,0xd99574,0xffccad)
    g.tri(pt(0,.099,.146),pt(.016,.095,.12),pt(0,.09,.122),0xa55c51)
@@ -55,6 +58,8 @@ export function portrait(g:Geo,p:Colors){
    g.mode=16
    g.rod(left,pt(.049,.151,.121),.0025,.005,0x231522,5)
    g.rod(pt(.049,.151,.121),pt(.094,.16,.089),.005,.0001,night,5)
+   for(let i=0;i<3;i++)g.rod(pt(.064+.006*i,.153,.113-.005*i),pt(.083+.005*i,.165,.099-.005*i),.0025,.0001,night,4)
+   g.rod(pt(.041,.13,.119),pt(.079,.145,.096),.001,.002,0x753440,4)
    g.mode=14
    g.rod(pt(.019,.166,.122),pt(.07,.178,.105),.002,.005,0x442335,4)
    g.rod(pt(.07,.178,.105),pt(.098,.166,.073),.005,.001,0x442335,4)
@@ -95,6 +100,11 @@ export function portrait(g:Geo,p:Colors){
    for(let j=0;j<4;j++){
      const t=j/3
      lock([[d*.013,.306,.04],[d*(.062+.038*t),.259,.111-t*.032],[d*(.109+.025*t),.162,.097-t*.019],[d*(.123+.018*t),.042,.118-t*.1],[d*(.149+.036*t),-.157+t*.095,.186-t*.19]],.027,tone(hair,.81+.08*j))
+   }
+   // The front curls follow the temples instead of ending at the cheek.
+   for(let i=0;i<5;i++){
+     const q=i*.004
+     lock([[.017*d,.294,.035],[d*(.082+q),.232,.101],[d*(.109+q),.137,.103],[d*(.091+q),.054,.129],[d*(.119+q),-.073-q*4,.197]],.008,tone(hair,.66+.12*i))
    }
    g.mode=12
    g.rod([0,.187,.134],[.103*d,.225,.112],.012,.015,p.gold)
@@ -137,6 +147,13 @@ export function cuirass(g:Geo,p:Colors){
      g.tri(peak,v,a(.125,.443+i*.028,.147),base,gold,base)
      g.rod(u,peak,.008,.009,gold,5);g.rod(peak,v,.009,.002,trim,4)
    }
+   // Braided shoulder chains, inlaid with enamel drops.
+   for(let i=0;i<9;i++){
+     const t=i/8
+     g.mode=12
+     g.ball(...a(.052+.147*t,.427+.109*t*t,.198-.054*t),.009,.011,.009,i%2?p.gold:p.trim,5,3)
+   }
+   inlay(g,a(.13,.444,.181),.012,.025,p.jewel)
    // Split tassets leave the greaves visible during the stride.
    for(let i=0;i<3;i++){
      const o=.083*i,y=.055-i*.085,w=.177+.026*i
@@ -237,6 +254,45 @@ export function mantle(g:Geo,p:Colors){
      }
    }
    g.tri(pt(0,.24),pt(.146,.402),pt(0,.601),p.trim,p.jewel,p.gold)
+ }
+ g.mode=0
+}
+
+// Distinguishing silhouettes for the courier, gardener and astronomer.
+export function insignia(g:Geo,p:Colors,role:number){
+ if(role<4)return
+ if(role===4){
+   g.mode=13;g.tube(0,.248,-.015,.169,.085,.106,p.cape,14)
+   g.mode=12;g.tube(0,.244,-.015,.172,.177,.024,p.trim,14)
+   for(let j=0;j<4;j++)g.rod([.096,.244,.079],[.164+j*.028,.45-j*.025,-.091],.034,.001,j%2?p.cape:light,5)
+ }else if(role===5){
+   for(let i=0;i<13;i++){
+     const a=(i-6)*.221,x=.144*sin(a),z=.145*cos(a),y=.23+.01*cos(8*a)
+     for(let j=0;j<5;j++){
+       const u=j*1.257
+       g.mode=13;g.ball(x+.023*sin(u),y+.023*cos(u),z,.019,.019,.018,i%2?0xff94a4:0xffe6bc,5,3)
+     }
+     g.mode=4;g.ball(x,y,z+.016,.011,.014,.014,light,5,3)
+   }
+ }else{
+   g.mode=13
+   g.tube(0,.215,-.029,.365,.282,.041,p.cloth,16)
+   g.tube(0,.256,-.029,.184,.076,.26,p.cape,12)
+   g.rod([0,.492,-.027],[.159,.563,-.18],.081,.001,p.cape,8)
+   g.mode=12;g.tube(0,.217,-.029,.368,.366,.009,p.gold,16)
+   g.tube(0,.287,-.029,.178,.166,.024,p.trim,12)
+   g.mode=4;g.ball(.167,.547,-.186,.027,.039,.029,p.jewel)
+ }
+ g.mode=0
+}
+export function robe(g:Geo,p:Colors,role:number){
+ if(role<4)return
+ g.mode=13
+ const w=role===4?.29:.39,h=role===4?-.5:-.875
+ g.tube(0,h,0,w,.163,-h+.065,p.cloth,16,.91,0,p.cape)
+ for(let j=0;j<16;j++){
+   const at=(k:number,r:number,y:number)=>vec(r*cos(k*.3927),y,.91*r*sin(k*.3927))
+   g.tri(at(j,w+.01,h+.012),at(j+1,w+.01,h+.012),at(j+.5,w-.019,h+.212),p.gold,p.trim,p.cape)
  }
  g.mode=0
 }

@@ -86,8 +86,8 @@ export const jobs=[
 ]
 export const activeJob=p=>jobs[p.story]
 export const jobNPC=p=>{const task=activeJob(p);return task?(p.accepted&&p.count>=task.need?task.end:task.npc):-1}
-export const regionAt=(x,z)=>x< -54?'Склеп праха':x< -23?'Чёрный бор':x>52?'Лунный разлом':x>24?'Ровена':z< -5.8?'Южный луг':z<12?'Медный мост':z<21?'Северный берег':'Врата замка'
-export const inside=(x,z)=>x*x/750+(z+1)**2/1010<=1.003||
+export const regionAt=(x,z)=>x>=31&&z>=-8?(z<12?"Мост фонарей":z<25?"Сады рассвета":"Обсерватория ветров"):x< -54?'Склеп праха':x< -23?'Чёрный бор':x>52?'Лунный разлом':x>24?'Ровена':z< -5.8?'Южный луг':z<12?'Медный мост':z<21?'Северный берег':'Врата замка'
+export const inside=(x,z)=>(Math.abs(x-42)<=2.31&&z>=-9&&z<=13)||(x>=31&&x<=52&&z>=12&&z<=41)||x*x/750+(z+1)**2/1010<=1.003||
  onMoon(x,z)||(x>52&&x<=60&&Math.abs(z+19)<=2.15)||
  (x>=-55&&x<=52&&z>=-30&&z<=-8)||
  (x>=-77&&x< -55&&z>=-26&&z<=-12&&(x<=-59||Math.abs(z+19)<=2.4))
@@ -102,10 +102,11 @@ export const monsterSkill=['Удар','Огненный круг','Раскол'
 export const stock=['Руда','Зелье',...items.slice(14).map(q=>q.name)]
 export const prices=[9,8,36,64,95,125,155,185]
 export function upgrade(p){
+ p.dawn??={step:0,active:false,count:0,mask:0,plumes:false}
  p.stats.deaths??=0;p.stats.pvp??=0
  p.moonDust??=0;p.rune??=-1;p.runes??=[0,0,0];p.stats.moon??=0;p.stats.eclipse??=0
  p.path??=0;p.story??=0;p.accepted??=false;p.count??=0;p.ranks??=[0,0,0,0];p.loot??={}
- for(let k of [4,5,6])p.stats['f'+k]??=0
+ for(let k of [4,5,6,9,10,11])p.stats['f'+k]??=0
  return p
 }
 export function supply(p,i){return i===0?p.ore:i===1?p.potions:(p.loot[i+12]||0)}
@@ -148,3 +149,18 @@ export const pvpLock=7000
 export const grace=8000
 export const respawnDelay=10000
 export const standDelay=2200
+
+// Gardens of Dawn and the Wind Observatory. Append-only indices preserve saves.
+npcs.push(
+ {x:4.8,z:-13.65,name:'Ивена',role:'Вестница рассвета',line:'В Ровене уже полдень, а за мостом всё ещё не взошло солнце.',color:2,wp:1},
+ {x:38.7,z:13.8,name:'Саэль',role:'Хранительница сада',line:'Здесь лепестки помнят каждый рассвет. Слышишь шелест?',color:4,wp:12},
+ {x:38,z:25.65,name:'Мейр',role:'Астроном',line:'Лишь тот, кто знает ход светил, сможет вернуть свет.',color:3,wp:17}
+)
+foes.push(
+ {name:'Белый олень',level:2,hp:79,hit:12,range:3.1,delay:1860,xp:39,coins:12},
+ {name:'Зеркальный мотылёк',level:3,hp:107,hit:15,range:6.5,delay:2090,xp:47,coins:15},
+ {name:'Арктур, птица солнца',level:5,hp:535,hit:24,range:9.5,delay:1800,xp:174,coins:62}
+)
+monsterSkill.push('Ледяные рога','Пыльца сна','Солнечный удар')
+camps.push([9,35,18.3],[9,36,22.4],[9,46.6,15.8],[10,47.5,21.5],[10,33.6,24.8],[10,51,26.8],[11,42,34.4])
+shrines.push({name:'Сады рассвета',x:41,z:13.6})

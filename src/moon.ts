@@ -78,7 +78,7 @@ export function temple(s:Scene,mat:ShaderMaterial){
  // Basalt needles and suspended fragments over the sea.
  for(let i=0;i<68;i++){
    const a=r(-2.41,2.41),[x,,z]=polar(a,r(23,54),0),h=r(6,23),w=r(1.4,4.3)
-   if(Math.abs(a)<.29)continue
+   if(Math.abs(a)<.29||x<60&&z> -6)continue
    const floating=i%3===0,y=floating?r(10,22):.08
    g.tube(x,floating?y-h*.4:-3,z,floating?0:w*1.5,w,floating?h*.4:h*.64,onyx,6,.86,a,slate)
    g.tube(x,floating?y:y-3.08+h*.64,z,w,.04,h*(floating?.19:.36),slate,6,.86,a,0x837699)

@@ -24,6 +24,17 @@ export function tone(n:number,f:number){return (clamp((n>>16)*f,0,255)<<16)|(cla
 export function blend(a:number,b:number,t:number){t=clamp(t);return (mix(a>>16,b>>16,t)<<16)|(mix((a>>8)&255,(b>>8)&255,t)<<8)|mix(a&255,b&255,t)}
 export function vec(x:number,y:number,z:number):P{return [x,y,z]}
 
+// Reuse a unit circle for tubes, tapered limbs and stacked rings.
+const circles=new Map<number,Float64Array>()
+function circle(n:number){
+  let a=circles.get(n)
+  if(!a){
+    a=new Float64Array(2*n)
+    for(let i=0;i<n;i++){a[i*2]=cos(tau*i/n);a[i*2+1]=sin(tau*i/n)}
+    circles.set(n,a)
+  }
+  return a
+}
 export class Geo{
   // Every triangle has its own normals and colours. Sequential indices only
   // duplicate data, so use drawArrays and contiguous staging buffers.
@@ -69,15 +80,17 @@ export class Geo{
   }
   // Polygon profiles around the vertical axis, with optional taper, offsets and rough edges.
   ring(x:number,y:number,z:number,rx:number,rz:number,sides=8,rot=0,jitter=0){
-    let arr:P[]=[]
-    for(let i=0;i<sides;i++){let a=tau*i/sides+rot;let m=1+r(-jitter,jitter)
-      arr.push([x+cos(a)*rx*m,y,z+sin(a)*rz*m])}
+    const arr:P[]=[],a=circle(sides),u=cos(rot),v=sin(rot)
+    for(let i=0;i<sides;i++){
+      const c=a[2*i],s=a[2*i+1],m=1+r(-jitter,jitter)
+      arr.push([x+(c*u-s*v)*rx*m,y,z+(c*v+s*u)*rz*m])
+    }
     return arr
   }
   join(low:P[],high:P[],c:number,d=c,rand=0){
     for(let i=0;i<low.length;i++){
       let j=(i+1)%low.length,f=1+r(-rand,rand)
-      this.quad(low[j],low[i],high[i],high[j],tone(c,f),tone(d,f))
+      this.quad(low[j],low[i],high[i],high[j],rand?tone(c,f):c,rand?tone(d,f):d)
     }
   }
   tube(x:number,y:number,z:number,bottom:number,top:number,h:number,c:number,n=10,ratio=1,rot=0,c2=c){
@@ -96,10 +109,10 @@ export class Geo{
   }
   rod(a:P,b:P,ra:number,rb:number,c:number,n=6){
     let dir=unit(sub(b,a)),u=unit(cross(dir,abs(dir[2])<.9?[0,0,1]:[0,1,0])),v=cross(u,dir)
-    let low:P[]=[],up:P[]=[]
+    const low:P[]=[],up:P[]=[],angles=circle(n)
     for(let i=0;i<n;i++){
-      let delta=add(mul(u,cos(tau*i/n)),mul(v,sin(tau*i/n)))
-      low.push(add(a,mul(delta,ra)));up.push(add(b,mul(delta,rb)))
+      const co=angles[2*i],si=angles[2*i+1],x=u[0]*co+v[0]*si,y=u[1]*co+v[1]*si,z=u[2]*co+v[2]*si
+      low.push([a[0]+x*ra,a[1]+y*ra,a[2]+z*ra]);up.push([b[0]+x*rb,b[1]+y*rb,b[2]+z*rb])
     }
     this.join(low,up,c)
     for(let i=1;i<n-1;i++){if(rb)this.tri(up[0],up[i+1],up[i],c);if(ra)this.tri(low[0],low[i],low[i+1],c)}
@@ -110,38 +123,43 @@ export class Geo{
       let a=k/m*PI-PI/2
       let ring=this.ring(x,y+sin(a)*sy,z,sx*cos(a),sz*cos(a),n,k%2*PI/n,jitter)
       if(jitter)for(let p of ring)p[1]+=r(-1,1)*jitter*sy*cos(a)
+      const t=blend(c,c2,(k-.5)/m),f=jitter*.44
       if(k)for(let i=0;i<n;i++){
         const j=(i+1)%n, next=k%2?i:j, last=k%2?j:i
-        let t=blend(c,c2,(k-.5)/m),f=jitter*.44
         if(k>1)this.tri(prev[j],prev[i],ring[next],tone(t,r(1-f,1+f)))
         if(k<m)this.tri(prev[last],ring[i],ring[j],tone(t,r(1-f,1+f)))
       }
       prev=ring
     }
   }
-  tiles(name:string,s:Scene,mat:ShaderMaterial,size=13){
-    const tiles=new Map<string,number[]>(),p=this.pos
-    for(let i=0;i<p.length;i+=9){
-      const x=Math.floor((p[i]+p[i+3]+p[i+6])/3/size)
-      const z=Math.floor((p[i+2]+p[i+5]+p[i+8])/3/size)
-      let key=x< -7||x>4||Math.abs(z)>3?'rim'+Math.sign(x)+','+Math.sign(z):x+','+z
-      let list=tiles.get(key)
-      if(!list){list=[];tiles.set(key,list)}
-      list.push(i)
+  tiles(name:string,s:Scene,mat:ShaderMaterial,size=13,section=Infinity){
+    const tiles=new Map<number,{count:number,first:number,end:number}>(),p=this.pos
+    // Count then scatter straight into disjoint slices of three contiguous buffers.
+    const keys=new Int32Array(this.count)
+    const stride=size*3
+    for(let i=0,t=0;i<p.length;i+=9,t++){
+      const x=Math.floor((p[i]+p[i+3]+p[i+6])/stride)
+      const z=Math.floor((p[i+2]+p[i+5]+p[i+8])/stride)
+      const key=i>=section?10000+x*128+z:x< -7||x>4||Math.abs(z)>3?20000+Math.sign(x)*128+Math.sign(z):x*128+z
+      keys[t]=key
+      const tile=tiles.get(key)
+      if(tile)tile.count++
+      else tiles.set(key,{count:1,first:0,end:0})
     }
-    const parts:Mesh[]=[]
-    for(const [key,list] of tiles){
-      // Copy once into the final buffers to avoid another set of growable JS arrays.
-      const vertices=list.length*3
-      const pos=new Float32Array(vertices*3),normals=new Float32Array(vertices*3)
-      const colors=new Float32Array(vertices*4)
-      let k=0,h=0
-      for(const i of list){
-        for(let j=i;j<i+9;j++){pos[k]=p[j];normals[k++]=this.normals[j]}
-        for(let j=i/3*4;j<i/3*4+12;j++)colors[h++]=this.colors[j]
-      }
-      const m=new Mesh(name+key,s),v=new VertexData()
-      v.positions=pos;v.normals=normals;v.colors=colors;m.isUnIndexed=true
+    const parts:Mesh[]=[],pos=new Float32Array(p.length),normals=new Float32Array(p.length)
+    const colors=new Float32Array(this.count*12)
+    let offset=0
+    for(const q of tiles.values()){q.first=q.end=offset;offset+=q.count}
+    for(let t=0;t<keys.length;t++){
+      const out=tiles.get(keys[t])!.end++
+      for(let j=0;j<9;j++){pos[out*9+j]=p[t*9+j];normals[out*9+j]=this.normals[t*9+j]}
+      for(let j=0;j<12;j++)colors[out*12+j]=this.colors[t*12+j]
+    }
+    for(const [key,{first,end}] of tiles){
+      const suffix=key>18000?'rim'+key:key>8000?'garden'+key:key
+      const m=new Mesh(name+suffix,s),v=new VertexData()
+      v.positions=pos.subarray(first*9,end*9);v.normals=normals.subarray(first*9,end*9)
+      v.colors=colors.subarray(first*12,end*12);m.isUnIndexed=true
       v.applyToMesh(m);m.material=mat;m.isPickable=false
       m.freezeWorldMatrix();parts.push(m)
     }
@@ -160,23 +178,29 @@ export class Geo{
   }
 }
 // Orthographic height map of the fixed scenery as seen from the sun.
-export function bake(geo:Geo,s:Scene){
- const n=1536,span=144,raw=new Float32Array(n*n).fill(-10),p=geo.pos
+export function bake(geo:Geo,s:Scene,n=1536){
+ const span=144,raw=new Float32Array(n*n).fill(-10),p=geo.pos
  const u=(i:number)=>((p[i]+p[i+1]*.73+12)/span+.5)*n-.5
  const v=(i:number)=>((p[i+2]+p[i+1]*.43-6)/span+.5)*n-.5
  for(let i=0;i<p.length;i+=9){
   let x=u(i),y=v(i),a=u(i+3)-x,b=v(i+3)-y,d=u(i+6)-x,e=v(i+6)-y
   const area=a*e-b*d;if(abs(area)<.001)continue
-  let l=max(0,Math.ceil(x+min(0,a,d))),rt=min(n-1,x+max(0,a,d))
-  let bottom=min(n-1,y+max(0,b,e))
-  for(let j=max(0,Math.ceil(y+min(0,b,e)));j<=bottom;j++){
-   for(let k=l;k<=rt;k++){
-    let f=((k-x)*e-(j-y)*d)/area,t=((j-y)*a-(k-x)*b)/area
-    if(f>=0&&t>=0&&f+t<=1)raw[j*n+k]=max(raw[j*n+k],p[i+1]*(1-f-t)+p[i+4]*f+p[i+7]*t)
+  const left=Math.max(0,Math.ceil(x+Math.min(0,a,d))),right=Math.floor(Math.min(n-1,x+Math.max(0,a,d)))
+  if(left>right)continue
+  const bottom=Math.min(n-1,y+Math.max(0,b,e))
+  const fStep=e/area,tStep=-b/area,x0=left-x
+  const start=p[i+1],dh1=p[i+4]-start,dh2=p[i+7]-start
+  for(let j=Math.max(0,Math.ceil(y+Math.min(0,b,e)));j<=bottom;j++){
+   let f=(x0*e-(j-y)*d)/area,t=((j-y)*a-x0*b)/area
+   const row=j*n
+   for(let k=left;k<=right;k++,f+=fStep,t+=tStep){
+    if(f<0||t<0||f+t>1)continue
+    const h=start+dh1*f+dh2*t
+    if(h>raw[row+k])raw[row+k]=h
    }
   }
  }
  const bytes=new Uint8Array(n*n*4)
- for(let i=0;i<n*n;i++){let val=Math.round(clamp((raw[i]+10)/64)*65535);bytes[i*4]=val>>8;bytes[i*4+1]=val&255;bytes[i*4+3]=255}
+ for(let i=0;i<n*n;i++){let val=Math.min(65535,((raw[i]+10)*1023.984375+.5)|0);bytes[i*4]=val>>8;bytes[i*4+1]=val&255;bytes[i*4+3]=255}
  return RawTexture.CreateRGBATexture(bytes,n,n,s,false,false,Texture.NEAREST_SAMPLINGMODE,Constants.TEXTURETYPE_UNSIGNED_BYTE)
 }

@@ -1,3 +1,4 @@
+import {dawnBeast} from './bestiary'
 import {sentinel,prism} from './moon'
 import type {Scene} from '@babylonjs/core/scene'
 import type {ShaderMaterial} from '@babylonjs/core/Materials/shaderMaterial'
@@ -88,14 +89,15 @@ export function circle(g:Geo,color:number,start=0,end=tau,w=.048,steps=40,teeth=
  g.mode=0
 }
 export function creature(s:Scene,mat:ShaderMaterial,m:MobState){
- const g=new Geo(),root=new TransformNode('Противник',s),k=m.kind,boss=k===3||k===6||k===7
+ const g=new Geo(),root=new TransformNode('Противник',s),k=m.kind,boss=k===3||k===6||k===7||k===11
  const dark=0x212441,trim=boss?0xb88444:0x718496,glow=boss?0xff6524:k===1?0xffdc5c:0x45fffe
  const limbs:TransformNode[]=[]
- const size=[.87,.82,1.04,1.54,.99,1.09,1.83,1.31,1][k]
+ const size=[.87,.82,1.04,1.54,.99,1.09,1.83,1.31,1,.91,.89,1.34][k]
  const guardian=k===7?sentinel(g,s,mat):null
  if(guardian){
    for(const wing of guardian.wings){wing.parent=root;limbs.push(wing)}
- }else if(k===8)prism(g)
+ }else if(k>=9)dawnBeast(g,k,s,mat,root,limbs)
+ else if(k===8)prism(g)
  else if(k===4){
    g.ball(0,.84,0,.33,.41,.81,0x141721,10,6,.12,0x586579)
    g.ball(0,1.04,.46,.398,.51,.5,0x242632,9,5,.15,0x596878)
@@ -196,13 +198,14 @@ export function creature(s:Scene,mat:ShaderMaterial,m:MobState){
  const shadow=g.make('След',s,mat)
  const loc=new Vector3(m.x,ground(m.x,m.z),m.z)
  let health=m.hp,fall=0,stagger=0,appear=0
- const height=[1.54,2.1,2.52,4.18,1.71,2.73,4.86,5.08,2.65][k]
+ const height=[1.54,2.1,2.52,4.18,1.71,2.73,4.86,5.08,2.65,2.85,3.01,5.65][k]
  return {root,loc,height,update(p:MobState,time:number,dt:number,now:number,visible:boolean){
    if(health>0&&p.hp<=0)fall=.54
    if(health>p.hp)stagger=.27
    if(!health&&p.hp)appear=.37
    health=p.hp;fall=max(0,fall-dt);stagger=max(0,stagger-dt);appear=max(0,appear-dt)
    const enabled=visible&&(health>0||fall>0)
+   if(enabled&&!root.isEnabled()){loc.x=p.x;loc.z=p.z}
    if(root.isEnabled()!==enabled){root.setEnabled(enabled);shadow.setEnabled(enabled)}
    if(!enabled)return
    const age=((p.frozen||0)>now?0:time)+Number(p.id.slice(1))*2
@@ -218,6 +221,9 @@ export function creature(s:Scene,mat:ShaderMaterial,m:MobState){
      root.position.y+=.49+.132*sin(age*2.4)+strike*.55
      torso.rotation.x=.055*sin(age*2)-strike*.24
    }
+   if(k===9){torso.rotation.x=strike*.26;root.position.y+=.043*abs(sin(age*5))}
+   if(k===10)root.position.y+=1.67+.27*sin(age*2.7)+strike*.27
+   if(k===11){root.position.y+=1.09+.21*cos(age*2.5)+strike*.65;root.rotation.x=strike*.19}
    if(k===8){root.position.y+=.084*sin(age*2.6);torso.rotation.y=time*1.93}
    if(k===4){root.position.y+=.046*abs(sin(age*12));root.rotation.x=strike*.28}
    if(k===5||k===6){root.position.y+=.147+.13*sin(age*2);root.rotation.x=-strike*.27}
@@ -227,6 +233,14 @@ export function creature(s:Scene,mat:ShaderMaterial,m:MobState){
      if(k===7){
        limb.rotation.z=d*(.12+.172*sin(age*1.88)+strike*.26)
        limb.rotation.y=d*(.08+.216*cos(age*1.88)-strike*.35)
+     }else if(k===11){
+       limb.rotation.z=d*(.196+.31*sin(age*2.58)+strike*.64)
+       limb.rotation.y=d*(.14+.16*cos(age*2.58))
+     }else if(k===10){
+       limb.rotation.z=d*(.12+.169*sin(age*8.6))
+       limb.rotation.y=d*(.28+.85*sin(age*8.6))
+     }else if(k===9){
+       limb.rotation.x=(index===0||index===3?1:-1)*sin(age*7)*(p.focus?.36:.047)
      }else if(k===4){limb.rotation.x=(index===0||index===3?1:-1)*sin(age*12)*(p.focus?.58:.087)}
      else if(k===1){limb.rotation.z=d*sin(age*12)*.542;limb.rotation.y=d*(.26+.26*cos(age*12))}
      else{limb.rotation.x=-.37-.221*sin(age*3+d)-2.34*strike;limb.position.y=1.28+.132*sin(age*3+d)+strike*.428}

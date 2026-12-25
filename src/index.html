@@ -100,7 +100,8 @@
 <div id="note" role="status"></div>
 <dialog id="panel">
 <button id="exit" aria-label="Закрыть"><svg><use href="#close"/></svg></button>
-<section id="menu" hidden><small class="caps">ОТКРЫТЫЙ МИР　/　0.5</small><h2>Долина медных вод</h2>
+<section id="menu" hidden><small class="caps">САДЫ РАССВЕТА　/　0.6</small><h2>Долина медных вод</h2>
+<button data-panel="dawn" class="dawnBanner"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="20" fill="none" stroke="currentColor"/><circle cx="32" cy="32" r="12" fill="#ffca7c"/><path d="M32 0 35 15 29 15ZM64 32 49 35 49 29ZM32 64 35 49 29 49ZM0 32 15 35 15 29ZM8 8 24 18 18 24ZM56 8 40 18 46 24ZM56 56 40 46 46 40ZM8 56 24 46 18 40Z" fill="currentColor"/></svg><span>Сады рассвета<small>Открыть историю · получить крылья</small></span></button>
 <button data-panel="rift" class="moonBanner"><svg><use href="#i-moon"/></svg><span>Лунный разлом<small>Мировой босс и руны</small></span></button>
 <div class="menuGrid">
 <button data-panel="bag"><svg><use href="#i-bag"/></svg>Рюкзак</button>
@@ -114,6 +115,7 @@
 <button data-panel="account"><svg><use href="#i-user"/></svg>Аккаунт</button>
 <button data-panel="options"><svg><use href="#gear"/></svg>Настройки</button></div>
 <button class="primary" id="continue">Продолжить</button><p class="fine">Меню не останавливает бой. Для игры на разных устройствах откройте «Аккаунт».</p></section>
+<section id="dawn" hidden><h2>Сады рассвета</h2><div id="dawnContent"></div></section>
 <section id="rift" hidden><h2>Лунный разлом</h2>
 <div class="moonCover"><span>Аэлис</span><small>СТРАЖ ЛУНЫ</small></div>
 <div id="trial"></div>
@@ -126,9 +128,9 @@
 <section id="chat" hidden><h2>Чат</h2><div id="chatList" role="log"></div>
 <form id="sendChat"><select id="channel" aria-label="Канал"><option value="chat">Мир</option><option value="groupchat">Группа</option></select><input id="phrase" type="text" maxlength="120" autocomplete="off" placeholder="Написать…" aria-label="Сообщение"><button type="submit" aria-label="Отправить">➤</button></form>
 <p class="fine">Сообщения видны 3 минуты. Нажмите на имя, чтобы скрыть автора до перезагрузки. Не сообщайте личные данные.</p></section>
-<section id="bag" hidden><h2>Рюкзак</h2><button class="primary" id="inspect">Осмотреть героя в 3D</button><div class="actions"><button data-tab="school">Классы и умения</button><button data-tab="account">Аккаунт</button></div><div id="inventory"></div></section>
+<section id="bag" hidden><h2>Рюкзак</h2><button class="primary" id="inspect">Осмотреть героя в 3D</button><div class="actions"><button data-tab="school">Классы и умения</button><button data-tab="account">Аккаунт</button></div><div class="actions" id="plumes"></div><div id="inventory"></div></section>
 <section id="forge" hidden><h2>Кузница</h2><div id="store"></div></section>
-<section id="journal" hidden><h2>Задания</h2><div id="campaign"></div><h3>Испытания долины</h3><div id="quests"></div></section>
+<section id="journal" hidden><h2>Задания</h2><div id="dawnJournal"></div><div id="campaign"></div><h3>Испытания долины</h3><div id="quests"></div></section>
 <section id="friends" hidden><h2>Отряд и дуэли</h2>
 <p>Отправьте другу ссылку. Открыв её, он появится в этом же мире у моста.</p>
 <input readonly id="link" aria-label="Ссылка на мир">
@@ -137,7 +139,7 @@
 </section>
 <section id="atlas" hidden><h2>Карта долины</h2>
 <canvas id="mapView" width="1080" height="630"></canvas>
-<div class="actions"><button data-tab="rift">Лунный разлом</button></div><p id="mapHelp">Золотая метка — вы, голубые — другие игроки. Фиолетовые метки обозначают кристаллы, красные — врагов, бирюзовые — собеседников. Звезда отмечает цель сюжета.</p>
+<div class="actions"><button data-tab="dawn">Сады рассвета</button><button data-tab="rift">Лунный разлом</button></div><p id="mapHelp">Золотая метка — вы, голубые — другие игроки. Фиолетовые метки обозначают кристаллы, красные — врагов, бирюзовые — собеседников. Звезда отмечает цель сюжета. Из Ровены идите на север по мосту к садам и обсерватории.</p>
 </section>
 <section id="options" hidden><h2>Настройки</h2>
 <div class="field">Детализация<select id="quality"><option value="auto">Авто</option><option value="low">Экономная</option><option value="high">Высокая</option></select></div>
@@ -146,7 +148,7 @@
 <small id="ping"></small><small id="performance">Измеряем частоту кадров…</small>
 <label class="field">Расстояние камеры<input id="zoom" type="range" min="3" max="9" step=".1" value="6.85"></label>
 <div class="field">Цвет плаща<div id="swatches"></div></div>
-<div id="instructions"></div><p class="fine">G — выбрать соперника, X — снять цель. Касание игрока выбирает его, повторное атакует. Для осмотра героя откройте рюкзак. L — Лунный разлом. V — блок одного удара монстра с восстановлением 15 маны, перезарядка 8,5 с. F — атака, E — умение оружия, C — умение класса, K — классы, T — диалог, Q — смена оружия, R — зелье. I — рюкзак, J — задания, P — отряд. Выберите врага касанием или щелчком. Удерживайте атаку для серии ударов. Выходите из красных кругов.</p>
+<div id="instructions"></div><p class="fine">H — Сады рассвета, T — говорить или зажечь светило. G — выбрать соперника, X — снять цель. Касание игрока выбирает его, повторное атакует. Для осмотра героя откройте рюкзак. L — Лунный разлом. V — блок одного удара монстра с восстановлением 15 маны, перезарядка 8,5 с. F — атака, E — умение оружия, C — умение класса, K — классы, T — диалог, Q — смена оружия, R — зелье. I — рюкзак, J — задания, P — отряд. Выберите врага касанием или щелчком. Удерживайте атаку для серии ударов. Выходите из красных кругов.</p>
 <button class="primary" id="full">На весь экран</button>
 <button id="home">Вернуться к мосту</button>
 </section><button id="back">Главное меню</button></dialog>

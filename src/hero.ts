@@ -1,3 +1,4 @@
+import {feather} from './bestiary'
 import {weapon} from './actors'
 import {items} from '../shared/rules.mjs'
 import {TransformNode} from '@babylonjs/core/Meshes/transformNode'
@@ -6,11 +7,11 @@ import type {Scene} from '@babylonjs/core/scene'
 import type {ShaderMaterial} from '@babylonjs/core/Materials/shaderMaterial'
 import {Geo,PI,abs,cos,sin,clamp,smooth} from './geo'
 import {ground} from './land'
-import {palette,portrait,cuirass,mantle,pauldron,gauntlet,greave} from './regalia'
+import {insignia,robe,palette,portrait,cuirass,mantle,pauldron,gauntlet,greave} from './regalia'
 
 export const capes=[0x165864,0x851d37,0x2d51a1,0x662f84,0x24513d,0x9d491d]
 const models=new WeakMap<Scene,Map<string,Mesh>>()
-export function hero(s:Scene,mat:ShaderMaterial,shade:number,wp=0,armor=7){
+export function hero(s:Scene,mat:ShaderMaterial,shade:number,wp=0,armor=7,plumes=false,role=-1){
  const g=new Geo(),p=palette(shade,capes[shade%6],armor)
  const root=new TransformNode('Следопыт',s),body=new TransformNode('Тело',s)
  body.parent=root
@@ -44,9 +45,20 @@ export function hero(s:Scene,mat:ShaderMaterial,shade:number,wp=0,armor=7){
    const fore=piece(arm,'Наруч'+side,0,-.318,0,()=>gauntlet(g,side,p))
    arms.push({arm,fore,side})
  }
- piece(body,'Доспех',0,0,0,()=>cuirass(g,p))
- const head=piece(body,'Венец',0,.593,.018,()=>portrait(g,p))
+ piece(body,'Доспех'+role,0,0,0,()=>{cuirass(g,p);robe(g,p,role)})
+ const head=piece(body,role<0?'Венец':'Венец'+role,0,.593,.018,()=>{portrait(g,p);insignia(g,p,role)})
  const cloak=piece(body,'Плащ',0,0,0,()=>mantle(g,p))
+ const wings=plumes?[-1,1].map(d=>piece(body,'Крыло рассвета'+d,.139*d,.425,-.272,()=>{
+   g.mode=12
+   for(let j=0;j<3;j++){
+     for(let i=0;i<10;i++){
+       const k=i/9,m=1-j*.2
+       feather(g,[d*.17*k,k*.19,-.036*j],[d*(.263+.63*k)*m,(-.63+1.31*k)*m+.06*j,-.309+.079*k-.038*j],.086-.014*j,[p.cloth,p.cape,p.gold][j],[p.gold,p.jewel,p.trim][j])
+     }
+   }
+   g.rod([0,0,0],[d*.366,.285,-.104],.051,.004,p.gold,6)
+   g.mode=4;g.ball(.066*d,.051,-.042,.045,.059,.044,p.jewel,6,4);g.mode=0
+ })):null
  const held=weapon(s,mat,wp)
  const kind=items[wp].kind,bow=kind==='bow',staff=kind==='staff',dagger=kind==='dagger'
  held.parent=arms[1].fore;held.position.set(.007,-.297,.055)
@@ -99,6 +111,11 @@ export function hero(s:Scene,mat:ShaderMaterial,shade:number,wp=0,armor=7){
      body.rotation.z=sin(recoil*29)*recoil*.57+.12*kneel
      head.rotation.y=.076*sin(t*1.94)-.135*wind+.89*collapse
      head.rotation.x=.032*sin(t*2)-.075*amount+.23*kneel-.37*collapse
+     wings?.forEach((wing,i)=>{
+       const d=i?1:-1
+       wing.rotation.z=d*(.049*sin(t*2.7)+.23*air+.19*strike-.24*kneel)
+       wing.rotation.y=d*(.084+.25*amount+.073*cos(t*2.7))
+     })
      cloak.rotation.x=.26*amount+.13*strike+.026*sin(t*3)+.12*air-.22*kneel
      cloak.position.z=-.048*amount-.06*air;cloak.rotation.z=.065*sin(phase)*amount-.2*wind
      for(const {side,arm,fore} of arms){

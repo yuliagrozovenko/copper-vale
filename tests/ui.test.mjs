@@ -28,6 +28,9 @@ test('Панель героя обрабатывает сетевой снимо
  assert.equal(get('invite').hidden,false)
  get('accept').onclick()
  assert.deepEqual(commands,[['accept',b.id]])
+ ui.show('dawn')
+ assert.match(get('dawnContent').innerHTML,/Ивен/)
+ assert.match(get('dawnContent').innerHTML,/dawnTravel/)
  ui.show('bag')
  assert.match(get('inventory').innerHTML,/Лук следопыта/)
  get('panel').click({target:{closest:()=>({dataset:{cmd:'equip',arg:'1'}})}})
@@ -66,5 +69,14 @@ test('Панель героя обрабатывает сетевой снимо
  ui.update({...strike,grave:null,dead:0,shelter:73700,now:65700},3)
  assert.ok(get('death').hidden)
  assert.match(get('ailment').textContent,/Защита/)
+ const garden={...a,x:41,z:13.6,profile:{...a.profile,dawn:{active:true,step:0,count:3,mask:7,plumes:false}}}
+ ui.update(garden,3);ui.show('dialogue')
+ assert.match(get('conversation').innerHTML,/Саэль/)
+ assert.match(get('conversation').innerHTML,/dawnFinish/)
+ assert.match(get('storyTag').textContent,/УГАСШЕЕ СОЛНЦЕ/)
+ assert.match(get('objective').textContent,/Сдать/)
+ const bossFight={...garden,x:42,z:31,mobs:[{...a.mobs.at(-1),focus:'hero',wind:70000,inner:3.6}]}
+ ui.update(bossFight,3)
+ assert.match(get('bossTitle').textContent,/центр кольца/)
 
 })

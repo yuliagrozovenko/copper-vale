@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {build} from 'esbuild'
+import {lenses,dials,dawnStart,dawnLandings} from '../shared/dawn.mjs'
 import {writeFile,mkdir} from 'node:fs/promises'
 test('В долине можно пройти от моста до пяти кристаллов, увидеть второго героя и анимировать прыжок',async()=>{
  await mkdir('.dev',{recursive:true})
@@ -42,6 +43,14 @@ test('В долине можно пройти от моста до пяти кр
    }
    if(!s.getMeshByName('Укрытие').isEnabled()||!s.getMeshByName('Маховые перья').isEnabled())throw Error('Missing arena effects')
    if(!drawn)throw Error('Missing drawArrays submissions')
+   update(1.37,42,-5,true,{active:true,step:0,mask:1,count:1})
+   if(s.getMeshByName('Светило 0').isEnabled()||!s.getMeshByName('Светило 1').isEnabled())throw Error('Missing personal lenses')
+   update(1.57,42,30)
+   if(!s.getMeshByName('Орбита 1').isEnabled())throw Error('Missing orrery')
+   const plumed=hero(s,mat,3,5,9,true)
+   plumed.pose(42,12,0,0,3,1,.1)
+   if(plumed.root.getChildMeshes().filter(m=>m.name.startsWith('Крыло рассвета')).length!==2)throw Error('Missing wings')
+   plumed.dispose()
    const count=s.meshes.length
    const clone=hero(s,mat,0)
    const visible=()=>clone.root.getChildMeshes().filter(m=>m.isEnabled())
@@ -97,6 +106,12 @@ test('В долине можно пройти от моста до пяти кр
   }
  }
  for(const [x,z] of [...crystals,...npcs.map(q=>[q.x,q.z]),...camps.map(([,x,z])=>[x,z]),[0,27],[0,2],[55,-19],[70,-19],[70,-13.4],[70,-24.6]])assert.ok(queue.some(([a,b])=>Math.hypot(x-a/2,z-b/2)<.65),'Inaccessible '+x+', '+z)
+ for(const {x,z} of [...lenses,dawnStart,...dawnLandings]){
+   assert.ok(walkable(x,z),'Blocked arrival or lens')
+   assert.ok(queue.some(([a,b])=>Math.hypot(x-a/2,z-b/2)<.66))
+ }
+ for(const {x,z} of dials)assert.ok(queue.some(([a,b])=>Math.hypot(x-a/2,z-b/2)<1.9))
+ for(let z=-19;z<13;z+=.25)assert.ok(walkable(42,z),'Bridge closed at '+z)
  second.dispose();assert.equal(second.root.isDisposed(),true)
  engine.dispose()
 })

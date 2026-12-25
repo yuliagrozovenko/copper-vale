@@ -15,7 +15,7 @@ void main(){
  if(mode==3.) a.x+=.048*sin(2.1*time+a.x*.9+a.z*1.6)*sin(a.y*4.);
  if(mode==10.) a.y+=.061*sin(time*10.+a.x*13.+a.y*6.);
  if(mode==13.)a.z+=.042*max(.0,.32-a.y)*sin(time*2.89+a.x*6.+a.y*4.);
- if(mode>=16.){
+ if(mode==16.||mode==17.){
    float blink=1.-smoothstep(.021,.11,abs(mod(time+1.24+abs(world[3].x)*.41,4.27)-2.13));
    a.y=mix(a.y,.133+.045*abs(a.x),blink);
    mode=mode==17.?4.:14.;
@@ -24,7 +24,12 @@ void main(){
  if(mode==11.) a.x+=.083*sin(time*1.63+a.x*.76+a.z*.61)*smoothstep(2.,11.,a.y);
  if(mode==6.) a.z+=.044*sin(time*3.+a.x*2.)+.057*cos(time*2.7+a.y*1.13);
  p=(world*vec4(a,1.)).xyz;
- N=mat3(world)*normal; base=color.rgb;
+ vec3 local=normal;
+ if(mode==18.){
+    local=normalize(vec3(a.x*1.23,(a.y-.152)*.72,a.z));
+    mode=14.;
+ }
+ N=mat3(world)*local; base=color.rgb;
  gl_Position=worldViewProjection*vec4(a,1.);
 }`
 const fragmentSource=`
@@ -58,14 +63,23 @@ float shadow(vec3 norm){
 void main(){
  vec3 dir=p-eye;
  vec3 ray=normalize(dir);float dist=length(dir);
+ // Fade foreground foliage along the eye-to-hero line, including overhead leaves.
+ if(mode>10.5&&mode<11.5){
+    vec3 focus=avatar+vec3(0.,1.16,0.)-eye;
+    float u=dot(dir,focus)/max(.001,dot(focus,focus));
+    if(u<.96&&length(dir-u*focus)<1.17+.65*u)discard;
+ }
  vec3 sun=normalize(vec3(-.73,1.,-.43));
- float moon=smoothstep(42.,60.,eye.x);
+ float moon=smoothstep(42.,60.,eye.x)*(1.-smoothstep(-10.,-5.,eye.z));
+ float bloom=smoothstep(23.,35.,eye.x)*smoothstep(-11.,8.,eye.z);
+ float astral=bloom*smoothstep(19.,31.,eye.z);
  float woods=smoothstep(18.,39.,-eye.x);
  float tomb=smoothstep(52.,61.,-eye.x);
  vec3 light=normalize(vec3(-.34,.235,1.));
  float glow=max(0.,dot(ray,light));
  vec3 mist=mix(vec3(.673,.694,.735),vec3(.19,.317,.36),woods);
  mist+=vec3(.43,.227,.072)*pow(glow,6.)*(1.-woods);
+ mist=mix(mist,mix(vec3(1.,.736,.646),vec3(.375,.353,.625),astral),bloom);
  mist=mix(mist,vec3(.091,.059,.098),tomb);
  mist=mix(mist,vec3(.144,.185,.365),moon);
  if(mode>8.5&&mode<9.5){
@@ -77,6 +91,13 @@ void main(){
     sky+=vec3(.25,.135,.04)*pow(max(0.,dot(ray,normalize(vec3(-.68,.48,1.)))),6.);
     sky+=vec3(.82,.59,.21)*pow(glow,22.)+vec3(1.,.84,.77)*smoothstep(.9988,.9994,glow);
     sky=mix(sky,vec3(.135,.249,.29),woods*.82);
+    if(bloom>0.){
+      vec3 dawn=mix(vec3(1.,.644,.431),vec3(.258,.34,.657),smoothstep(.0,.49,h));
+      dawn=mix(dawn,mix(vec3(.81,.43,.4),vec3(.036,.054,.21),smoothstep(.02,.51,h)),astral);
+      dawn+=vec3(.99,.78,.62)*step(.991,hash(floor(ray.xz/(h+.35)*162.)))*astral;
+      dawn=mix(dawn,vec3(1.,.774,.684),.54*smoothstep(.55,.79,clouds));
+      sky=mix(sky,dawn+vec3(1.,.48,.21)*pow(glow,18.),bloom);
+    }
     if(moon>0.){
       vec3 night=mix(vec3(.33,.31,.57),vec3(.008,.015,.092),smoothstep(.0,.54,h));
       vec2 star=ray.xz/(h+.48)*176.;
@@ -146,7 +167,7 @@ void main(){
       float stitch=noise(vec2(p.x*125.+p.z*180.,p.y*300.));
       col=base*(.57+key*.7+.125*stitch)+.1*rim;
     }else if(mode<14.5){
-      col=base*(.83+.32*key)+vec3(.19,.084,.063)*rim;
+      col=base*(.732+.403*key)+vec3(.22,.094,.069)*rim;
     }else{
       float strand=noise(vec2((p.x+p.z)*211.,p.y*9.));
       col=base*(.61+key*.47+.19*strand)+vec3(.27,.29,.34)*pow(max(0.,1.-abs(n.y-.28)),5.)+.16*rim;
@@ -176,6 +197,14 @@ void main(){
    float d=length(off-vec2(.73,.43)*(k+h));
    float shadowWidth=.255+.094*sin(k*1.64);
    if(h>=-.055&&h<1.6)col*=1.-vec3(.39,.31,.15)*(1.-sh*.68)*(1.-smoothstep(shadowWidth-.06,shadowWidth+.13,d));
+ }
+ if(bloom>0.){
+   col*=mix(vec3(1.),mix(vec3(1.09,.944,.92),vec3(.877,.83,1.08),astral),bloom);
+   if(mode>7.5&&mode<8.5&&p.z>=12.)col+=vec3(.116,.059,.02)*noise(p.xz*4.)*bloom;
+   if(p.z>23.&&hazard.z>0.&&p.y<5.55&&mode<8.5){
+     float d=distance(hazard.xy,p.xz);
+     if(d<hazard.z)col=mix(col,d<hazard.w?vec3(.11,.91,.76):vec3(1.,.084,.124),.52+.08*sin(d*6.-time*9.));
+   }
  }
  float luma=dot(col,vec3(.27,.60,.13));
  if(mode<3.5||mode>5.5&&mode<9.5||mode>10.5&&mode<11.5){

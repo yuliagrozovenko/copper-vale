@@ -511,3 +511,21 @@ body.viewing>:not(#view,#skyline,#showcase),body:has(#death:not([hidden])) :is(#
 #skillTip strong{display:block;color:#ffdf9a;font:700 18px/1.35 alegreya,serif}
 #skillTip span{font-size:14px;color:#dfefff}
 @media(max-height:500px){#skillTip{top:29%}}
+
+.dawnBanner{width:100%;margin-bottom:9px;min-height:104px;display:flex;align-items:center;text-align:left;gap:14px;padding:12px 15px;border:1px solid #d5aa7699;color:#ffe0a2;background:linear-gradient(90deg,#18101ff5,#2b1425de 41%,transparent 73%),url(/dawn.webp) center 46%/cover;text-shadow:0 2px 6px #160c17;font:700 23px/1.1 alegreya,serif}
+.dawnBanner svg{width:38px;height:38px;flex-shrink:0;filter:drop-shadow(0 0 8px #ffaa685c)}
+.dawnBanner small{display:block;color:#ffddc6;font:600 13px/1.6 manrope,sans-serif}
+.dawnCard{background:linear-gradient(116deg,#3b2736,#1f2036);border-color:#bb7c59a8}
+.dawnCard strong{color:#8ce7e6}.dawnCard small{color:#ffcb90}
+.dawnCard .actions{margin-top:13px;gap:8px;flex-wrap:wrap}
+.dawnCard .actions button,.dawnCard button,#plumes button{min-height:44px}
+.dawnCard button:first-child{background:linear-gradient(#f6d4a0,#c79765);color:#251524;border-color:#ffe6ad;font-weight:700}
+#tracker.dawn{border-color:#f5ab72;background:linear-gradient(90deg,#351d2de8,#29233ca9,transparent)}
+#tracker.dawn #storyTag{color:#ffcc90}
+#talk.lightDial{border-color:#8efaff;color:#b1ffff}
+@media(max-width:500px){
+ .dawnBanner{background-position:center,54% center;min-height:88px;padding:10px;font-size:20px;gap:9px}
+ .dawnBanner small{font-size:12px;max-width:180px}
+ .dawnCard{padding:12px}
+ .dawnCard h3{font-size:22px}
+}

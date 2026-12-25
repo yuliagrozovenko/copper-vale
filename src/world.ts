@@ -1,3 +1,4 @@
+import {dawnScenery,animateDawn} from './gardens'
 import {temple} from './moon'
 import {expanse} from './expanse'
 import {Scene} from '@babylonjs/core/scene'
@@ -22,15 +23,21 @@ function terrain(g:Geo){
   if(z<-8)d=min(d,abs(z+19+2.35*sin(x*.4)*smooth(26,12,abs(x)))+.5)
   if(z>10)d=min(d,abs(z-15-.67*sin(x*.6))+.92)
   let col=blend(grass,blend(0xc18951,0xffdb94,.28+f*.42),max(1-smooth(1.32,2.38,d),1-smooth(.5,1.8,bank)))
+  if(x>29&&z>10){
+    const road=min(abs(x-42),abs(z-15.5)+.46,abs(z-21)+.36)
+    col=blend(blend(0x356757,0xa3b66b,f),0xe2bf98,1-smooth(1.45,2.4,road))
+    if(z>24)col=blend(col,0x514967,smooth(24,28,z))
+  }
   if(y<.1)col=0xb3a47e
   if(x< -54)col=0x464451
   return {p:vec(x,y,z),c:tone(col,r(.964,1.035))}
  }
  let prev:ReturnType<typeof point>[]=[]
- for(let i=-146;i<=107;i++){
+ for(let i=-146;i<=107;i+=i<-48||i>48?2:1){
   const cur=[]
   for(let j=-69;j<=77;j++){
     const a=point(i,j),idx=j+69
+    // Leave the covered vault exterior and remote side valleys on a coarse grid.
     if(i>-146&&idx>0){
       const b=prev[idx],c=prev[idx-1],d=cur[idx-1]
       g.tri(c.p,b.p,a.p,c.c,b.c,a.c);g.tri(a.p,d.p,c.p,a.c,d.c,c.c)
@@ -53,6 +60,7 @@ function cliffs(g:Geo){
  }
  for(let a=0;a<tau;a+=.115){
   const radius=r(61,95),x=sin(a)*radius*(sin(a)<0?2.46:1.94),z=cos(a)*radius
+  if(x>12&&x<72&&z>41)continue
   let h=r(14,32)+(abs(sin(a*3.1))*10),w=r(16,26)
   if(cos(a)>.92)h*=.66
   if(cos(a)>.79&&abs(sin(a))>.32)h+=7
@@ -71,7 +79,7 @@ function cliffs(g:Geo){
  }
  for(let a=0;a<tau;a+=.039){
    let x=sin(a)*34,z=cos(a)*39
-   if(z>18&&x<15&&x>-22)continue
+   if(z>18&&x<15&&x>-22||x>23&&z> -8)continue
    if(z< -2&&z> -35)x=x<0?-91+sin(a*14)*3:113+sin(a*14)*3
    let h=r(5,14)
    for(let j=0;j<3;j++)boulder(x+r(-3,3),z+r(-3,3),h*j/3,r(3.2,6),h*.61,0x686780)
@@ -93,13 +101,13 @@ function cliffs(g:Geo){
  }
  for(let j=0;j<150;j++){
    let x=r(-32,32),z=pick([left(x),right(x)])+r(-.6,.6)
-   if(abs(x)<3.15)continue
+   if(abs(x)<3.15||x>28)continue
    let w=r(.22,1.34)
    boulder(x,z,-.18,w,w*r(.58,1.29),tone(rock,r(.85,1.25)),6)
  }
  for(let j=0;j<108;j++){
    let x=r(-31,31),z=r(-30,29),w=r(.24,1.67)
-   if(abs(x)<4.4||abs(z-15)<3||abs(z+19)<4||abs(z)<8||crystals.some(([a,b])=>hypot(a-x,b-z)<w+2))continue
+   if(x>28&&z>10||abs(x)<4.4||abs(z-15)<3||abs(z+19)<4||abs(z)<8||crystals.some(([a,b])=>hypot(a-x,b-z)<w+2))continue
    boulder(x,z,earth(x,z)-.13,w,w*r(.63,1.15),tone(rock,r(.78,1.06)),6)
    if(w>.53)block(x,z,w*1.08)
  }
@@ -146,6 +154,7 @@ function woods(g:Geo){
  for(let i=0;i<146;i++){
    let a=tau*i/146,d=r(26,38),x=sin(a)*d,z=cos(a)*d
    if(z>15&&abs(x)<14||abs(z-3)<7||abs(x)>23&&z< -6)continue
+   if(x>28&&z>10)continue
    pine(x,z,r(4.5,11),d>29)
  }
  for(let [x,z,h,c] of [[-6.1,-9.6,8.5,0],[7.06,-8.6,8.5,1],[9.8,-13.6,7.6,0],[-8,-17.5,7.3,1],[5.3,-22,6.6,3],[-13,-24,8,2],[-16.9,-14.5,6.3,0],[-7,12.5,6.5,1],[6.3,16.9,7.8,0],[-12.5,22,6.4,0],[15,26,8.3,1],[20,-14,9,1],[-19,11,8,0]])maple(x,z,h,c)
@@ -168,7 +177,9 @@ function meadow(g:Geo){
      let f=pick([0xffdb30,0xfffee4,0xff7048,0xc896ff,0xffffff])
      let a=vec(x,y,z),b=vec(x+.08,y+h+.09,z)
      g.tri(a,[x+.032,y,z],b,0x4c9228)
-     g.ball(...b,.084,.085,.081,f,4,2,.13)
+     const [px,py,pz]=b
+     g.tri([px-.079,py+.058,pz-.04],[px,py-.05,pz],[px+.08,py+.048,pz+.03],f,0xeb9f40,f)
+     g.tri([px-.04,py+.06,pz+.076],[px,py-.05,pz],[px+.047,py+.07,pz-.075],f,0xeb9f40,f)
    }
  }
  for(let i=0;i<290;i++){
@@ -197,11 +208,13 @@ function water(g:Geo){
  }
  g.mode=0
 }
-export function world(scene:Scene){
+export function world(scene:Scene,smallShadows=false){
  const g=new Geo(260000)
  terrain(g);cliffs(g);const {wheel,millY}=buildings(g);woods(g);expanse(g)
- const mat=painter(scene,bake(g,scene))
- const tiles=g.tiles('Долина',scene,mat).filter(m=>!m.name.includes('rim'))
+ const start=g.pos.length
+ dawnScenery(g)
+ const mat=painter(scene,bake(g,scene,smallShadows?1024:1536))
+ const tiles=g.tiles('Долина',scene,mat,13,start).filter(m=>!m.name.includes('rim'))
  meadow(g)
  const grass=g.tiles('Луг',scene,mat,10)
  water(g)
@@ -228,21 +241,24 @@ export function world(scene:Scene){
    }
    leaves.push(g.make('Лепестки',scene,mat))
  }
- const moon=temple(scene,mat)
+ const moon=temple(scene,mat),dawn=animateDawn(scene,mat)
  let last=0,lastX=0,lastZ=0
- return {mat,update(t:number,x=0,z=0,economy=false){
+ return {mat,update(t:number,x=0,z=0,economy=false,progress?:{step:number,active:boolean,count:number,mask:number}){
+   dawn(t,x,z,progress)
    moon(t,x)
    if(t>=last||abs(lastX-x)+abs(lastZ-z)>7){
     for(const tile of tiles){
       const b=tile.getBoundingInfo().boundingSphere
-      const d=(economy?42:77)+b.radius
-      const visible=(b.center.x-x)**2+(b.center.z-z)**2<d*d
+      const garden=tile.name.includes('garden')
+      const d=(garden?(economy?20:28):(economy?32:51))+b.radius
+      const visible=(!garden||x>15||z>10)&&(b.center.x-x)**2+(b.center.z-z)**2<d*d
       if(tile.isEnabled()!==visible)tile.setEnabled(visible)
     }
     for(let patch of grass){
       const b=patch.getBoundingInfo().boundingSphere
       const d=(economy?11:24)+b.radius
-      patch.setEnabled((b.center.x-x)**2+(b.center.z-z)**2<d*d)
+      const visible=(b.center.x-x)**2+(b.center.z-z)**2<d*d
+      if(patch.isEnabled()!==visible)patch.setEnabled(visible)
     }
     last=t+.27;lastX=x;lastZ=z
    }

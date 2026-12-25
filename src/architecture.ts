@@ -174,10 +174,10 @@ export function buildings(g:Geo){
  home(-17,-9.6,5.4,4.3,4.3,patina);home(10,-23,5.9,4.5,4.7,0xa84433)
  home(-2,-30,6.6,4,4.4,0xc55a35);home(19,-6.8,4.8,4.7,4.2,slate)
  for(let j=0;j<4;j++){
-   for(let d of [-1,1])home(26+j*8.15,-19+d*9.38,5.6+j*.29,4.5+j%2,4.77,(j+d)%2?slate:0x79412f)
+   for(let d of [-1,1])if(j!==2||d<0)home(26+j*8.15,-19+d*9.38,5.6+j*.29,4.5+j%2,4.77,(j+d)%2?slate:0x79412f)
  }
  tower(52,-12,1.9,2.5,10,5.7);tower(53,-26,1.6,2.1,8,5.5)
- arch(38,7,-4,3.1,4,2.3)
+
  let millY=earth(-15,14.1)
  g.tube(-15,millY-2,14.1,2.9,1.51,9.1,plaster,10)
  g.tube(-15,millY+7,14.1,2.4,0,3.6,0xb43e28,10)

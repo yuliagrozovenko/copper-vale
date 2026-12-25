@@ -1,3 +1,5 @@
+import {moonKind,campId} from './shared/dawn.mjs'
+import {gatherLight,dawnAction} from './dawn.mjs'
 import {fieldAttack,fall,respawn} from './frontier.mjs'
 import {advanceMoon,moonFrame,moonCommand,enemiesFor,attackable,moonHit} from './moon.mjs'
 import {blessing,threat} from './shared/rules.mjs'
@@ -6,7 +8,7 @@ import {classes,upgrade,supply,items,moves,skills,foes,camps,gems,tasks,cap,powe
 const {min,max,hypot,cos,sin,atan2,round}=Math
 const close=(p,q)=>hypot(p.x-q.x,p.z-q.z)
 const alive=(q)=>q.hp>0
-const spawn=(k)=>({id:'m'+k,kind:camps[k][0],x:camps[k][1],z:camps[k][2],hp:foes[camps[k][0]].hp,until:0,hits:{},focus:'',next:0,wind:0,radius:0,ax:0,az:0})
+const spawn=(k)=>({id:campId(k),kind:camps[k][0],x:camps[k][1],z:camps[k][2],hp:foes[camps[k][0]].hp,until:0,hits:{},focus:'',next:0,wind:0,radius:0,ax:0,az:0})
 export const createRealm=()=>({players:{},chat:[],mobs:camps.map((_,i)=>spawn(i)),events:[],ordinal:0,clock:0})
 const pose=q=>({x:q.x,z:q.z,a:q.a,j:q.j,v:q.v,c:q.c,n:q.n})
 function enter(id,p,profile,now){
@@ -36,7 +38,7 @@ function hit(w,a,b,damage,slam=false){
  if(!alive(b))return
  const now=w.clock
  if(b.profile&&b.shelter>now&&!b.duel)return
- if(b.kind>=7)return moonHit(w,a,b,damage,emit,reward)
+ if(moonKind(b.kind))return moonHit(w,a,b,damage,emit,reward)
  if(b.profile&&a.id===b.parry&&b.parryUntil>=now&&slam){
    b.parry='';b.mana=min(100,b.mana+15);b.battle=now
    emit(w,'parry',b.id,a.id)
@@ -56,12 +58,12 @@ function hit(w,a,b,damage,slam=false){
  const kind=foes[b.kind]
  b.hits[a.id]=now
  if(!b.focus){b.focus=a.id;b.next=now+420}
- if(b.kind===3&&b.hp>0&&b.hp*2<=kind.hp&&!b.fury){
+ if((b.kind===3||b.kind===11)&&b.hp>0&&b.hp*2<=kind.hp&&!b.fury){
   b.fury=true
   emit(w,'fury',b.id,a.id)
  }
  if(alive(b))return
- b.until=now+(b.kind===3||b.kind===6?34000:b.kind===4?18000:14500);b.focus='';b.wind=0
+ b.until=now+(b.kind===3||b.kind===6||b.kind===11?34000:b.kind===4?18000:14500);b.focus='';b.wind=0
  emit(w,'fall',a.id,b.id)
  const contributors=new Set()
  for(const [id,at] of Object.entries(b.hits)){
@@ -107,6 +109,7 @@ function advance(w,now){
    }
  }
  advanceMoon(w,hit,emit)
+ const players=Object.values(w.players)
  for(const [index,m] of w.mobs.entries()){
    if(!alive(m)){
      if(now>=m.until)w.mobs[index]=spawn(index)
@@ -115,15 +118,19 @@ function advance(w,now){
    const [,ox,oz]=camps[index],kind=foes[m.kind]
    if(m.frozen>now)continue
    if(!m.focus&&m.kind>=4){
-     const targets=Object.values(w.players).filter(q=>alive(q)&&!q.duel&&!(q.shelter>now)&&now-q.seen<3200&&close(q,m)<(m.kind===6?10:6.25)&&hypot(q.x-ox,q.z-oz)<10)
-     const first=targets.sort((a,b)=>close(a,m)-close(b,m))[0]
+     let first,best=m.kind===6?10:m.kind===11?7.2:m.kind===10?4.7:m.kind===9?3.5:6.25
+     for(const q of players){
+       if(!alive(q)||q.duel||q.shelter>now||now-q.seen>=3200||Math.abs(q.x-m.x)>=best||Math.abs(q.z-m.z)>=best)continue
+       const distance=close(q,m)
+       if(distance<best&&hypot(q.x-ox,q.z-oz)<10){first=q;best=distance}
+     }
      if(first){m.focus=first.id;m.next=now+450}
    }
    const q=w.players[m.focus]
    if(!q||!alive(q)||q.duel||q.shelter>now||now-q.seen>3500||hypot(q.x-ox,q.z-oz)>15.8){
-     m.focus='';m.wind=0
+     m.focus='';m.wind=m.inner=0
      const phase=now*.001+index*2
-     const k=min(1,dt*1.65),r=m.kind===3?0:.45
+     const k=min(1,dt*1.65),r=m.kind===3||m.kind===11?0:.45
      m.x+=(ox+sin(phase)*r-m.x)*k;m.z+=(oz+cos(.7*phase)*r-m.z)*k
      if(m.hp<kind.hp&&now-(m.heal||0)>2000){m.hp=min(kind.hp,m.hp+5);m.heal=now;if(m.hp===kind.hp)m.fury=false}
      continue
@@ -131,27 +138,41 @@ function advance(w,now){
    const distance=close(m,q)
    if(m.wind){
      if(now<m.wind)continue
-     m.wind=0;m.next=now+kind.delay
+     m.next=now+kind.delay
      emit(w,'slam',m.id,q.id,{x:m.ax,z:m.az,radius:m.radius})
-     for(let target of Object.values(w.players)){
+     // A lethal first hit can clear focus and the wind-up. Keep this impact
+     // immutable so the rest of the party is tested against the same ring.
+     const impact={ax:m.ax,az:m.az,radius:m.radius,inner:m.inner,wind:m.wind}
+     for(let target of players){
        if(!alive(target)||target.duel||target.shelter>now||(m.kind<4&&!(target.id in m.hits)))continue
-       if(hypot(target.x-m.ax,target.z-m.az)<m.radius){
+       if(threat(impact,target.x,target.z)){
          if(hit(w,m,target,kind.hit,true))continue
+         if(!alive(target))continue
+         if(m.kind===9)target.slow=now+1650
+         if(m.kind===10)target.mana=max(0,target.mana-18)
          if(m.kind===5)target.slow=now+2500
          if(m.kind===6)target.burn=now+3450
        }
      }
-     if(m.fury&&m.radius<4){
+     m.wind=0;m.inner=0
+     if(m.focus&&m.kind===3&&m.fury&&m.radius<4){
        // A second, larger shockwave centered on the boss, with its own dodge window.
        m.wind=now+1550;m.ax=m.x;m.az=m.z;m.radius=5.1
      }
    }else if(distance>kind.range){
      const f=min(.7,dt*(m.kind===4?3.9:m.kind===3?2.45:2.14)/distance)
      const nx=m.x+(q.x-m.x)*f,nz=m.z+(q.z-m.z)*f
-     if(nz>-6&&nz<12&&Math.abs(nx)>1.65){
+     if(m.kind>=9){m.x=min(52,max(31,nx));m.z=max(12,nz)}
+     else if(nz>-6&&nz<12&&Math.abs(nx)>1.65){
        m.x+=(0-m.x)*min(1,dt*1.7)
      }else{m.x=nx;m.z=nz}
    }else if(now>=m.next){
+     if(m.kind===11){
+       const ring=m.fury&&!m.ringLast
+       m.ringLast=ring;m.ax=ring?m.x:q.x;m.az=ring?m.z:q.z
+       m.radius=ring?10.6:3.35;m.inner=ring?3.6:0;m.wind=now+(ring?2250:1280)
+       continue
+     }
      m.ax=q.x;m.az=q.z;m.radius=m.kind===6?4.65:m.kind===3?3.7:m.kind===5?2.9:1.98;m.wind=now+(m.kind===6?1550:m.kind===3?1360:m.kind===4?780:910)
    }
  }
@@ -165,6 +186,7 @@ function command(w,a,cmd){
  const p=a.profile,now=w.clock,t=cmd.type,i=cmd.arg
  if(t==='respawn')return respawn(w,a,i,emit)
  if(!alive(a))return 'Дождитесь возрождения'
+ if(['dawnTake','dawnFinish','dawnTravel','dial','plumes'].includes(t))return dawnAction(w,a,t,i,emit,reward,clearFocus)
  if(t==='pvpAttack'||t==='pvpSpecial'||t==='pvpCast')return fieldAttack(w,a,t,i,emit,hit)
  if(a.hostile>now&&['home','moon','accept','invite','join','path'].includes(t))return 'Сначала выйдите из боя с игроком'
  if(t==='surrender'&&a.duel){endDuel(w,a,w.players[a.duel],a.duel);return}
@@ -210,7 +232,7 @@ function command(w,a,cmd){
    if(!p.path)a.guard=now+5000
    emit(w,'cast',a.id,center.id,{path:p.path,weapon:school.weapon})
    for(const b of near){
-     if(p.path===2&&!b.profile&&b.kind<7){b.frozen=now+3000;b.wind=0}
+     if(p.path===2&&!b.profile&&!moonKind(b.kind)&&b.kind!==11){b.frozen=now+3000;b.wind=0}
      const hp=b.profile?cap(b.profile):b.max||foes[b.kind].hp
      const execute=p.path===3&&b.hp<.5*hp?2:1
      hit(w,a,b,power(p)*school.rate*(1+rank*.17)*execute*(a.duel?.72:1))
@@ -303,12 +325,13 @@ export function simulate(w,id,p,profile,now,transfer=false){
  let correct=false
  const travel=hypot(a.x-p.x,a.z-p.z)
  const budget=(a.slack??1.65)+min(4,(now-a.seen)/1000)*(a.slow>now?4.6:7.8)
- const synced=p.wire===5?(!a.session||p.session===a.session)&&(p.anchor||0)===(a.revive||0):(!(now-a.revive<1100)||travel<=2.4)
+ const synced=(p.wire===5||p.wire===6)?(!a.session||p.session===a.session)&&(p.anchor||0)===(a.revive||0):(!(now-a.revive<1100)||travel<=2.4)
  if(!entering&&alive(a)&&synced&&travel<=budget){
    a.slack=min(1.65,budget-travel)
    Object.assign(a,pose(p))
  }else{correct=travel>.001||!alive(a)||!synced;a.slack=min(1.65,budget)}
  a.seen=now
+ if(alive(a)&&!a.duel)gatherLight(w,a,emit)
  if(alive(a)&&!a.duel)gems.forEach(([x,z],i)=>{
     if(!a.profile.gems.includes(i)&&hypot(a.x-x,a.z-z)<1.58){
       a.profile.gems.push(i);reward(w,a,15,8,1)
@@ -323,9 +346,9 @@ export function simulate(w,id,p,profile,now,transfer=false){
      message=command(w,a,p.cmd)||''
      a.recent.push([p.cmd.nonce,message]);a.recent=a.recent.slice(-16)
    }
-   if(['home','moon','respawn'].includes(p.cmd.type))correct=true
+   if(['home','moon','respawn','dawnTravel'].includes(p.cmd.type))correct=true
  }
- const others=Object.values(w.players).filter(q=>q!==a).map(q=>({...pose(q),id:q.id,age:now-q.seen,shelter:q.shelter||0,hp:q.hp,max:cap(q.profile),lv:level(q.profile.xp),weapon:q.profile.weapon,armor:q.profile.armor,duel:q.duel,group:q.group||'',sale:q.sale,path:q.profile.path}))
+ const others=Object.values(w.players).filter(q=>q!==a).map(q=>({...pose(q),id:q.id,age:now-q.seen,shelter:q.shelter||0,hp:q.hp,max:cap(q.profile),lv:level(q.profile.xp),weapon:q.profile.weapon,armor:q.profile.armor,duel:q.duel,group:q.group||'',sale:q.sale,path:q.profile.path,plumes:q.profile.dawn.plumes||undefined}))
  return {id,now,anchor:a.revive||0,hostile:a.hostile||0,shelter:a.shelter||0,attacker:a.hostile>now?a.attacker||'':'',grave:a.grave||null,moon:moonFrame(w,a),group:a.group||'',ask:a.ask||'',sale:a.sale,guard:a.guard,slow:a.slow,burn:a.burn,mana:Math.floor(a.mana),
   chat:w.chat.filter(line=>!line.group||line.group===a.group).slice(-16),x:a.x,z:a.z,hp:a.hp,cd:a.cd,dead:a.dead,profile:a.profile,duel:a.duel,invite:a.invite,limit:a.limit,expires:a.expires,
   others,mobs:w.mobs.map(({hits,heal,next,...m})=>m.wind&&m.kind<4?{...m,threatens:!!hits[id]}:m),events:w.events.filter(e=>e.num>(p.after||0)),ordinal:w.ordinal,correct,message}

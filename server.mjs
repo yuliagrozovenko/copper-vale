@@ -1,4 +1,4 @@
-import {compact} from './shared/wire.mjs'
+import {compact,legacyFrame} from './shared/wire.mjs'
 import {inside} from './shared/rules.mjs'
 import {simulate,createRealm} from './battle.mjs'
 // Legacy presence endpoint used by pre-RPG clients. It has no access to hero saves.
@@ -51,7 +51,7 @@ export async function play(req,db,now=Date.now()){
  try{p=JSON.parse(text)}catch{return send({},400)}
  if(!p||typeof p.room!=='string'||typeof p.key!=='string'||!/^[a-z0-9]{5,12}$/.test(p.room)||!/^[0-9a-f]{32}$/.test(p.key))return send({},400)
  const {room,x,z,a,j,v,c,n,cmd}=p
- const slim=p.wire===5
+ const slim=p.wire===5||p.wire===6
  if(slim&&(!Number.isSafeInteger(p.seq)||p.seq<1||typeof p.session!=='string'||!/^[a-f0-9]{12}$/.test(p.session)))return send({},400)
  if(!p.leave&&(![x,z,a,j,v,c,n].every(Number.isFinite)||!inside(x,z)||Math.abs(a)>4||j<0||j>2||v<0||v>9||![n,c].every(Number.isInteger)||n<0||n>11||c<0||c>5))return send({},400)
  if(cmd&&(!['string','number'].includes(typeof cmd.arg)||typeof cmd.type!=='string'||typeof cmd.nonce!=='string'||!/^[a-f0-9]{8,32}$/.test(cmd.nonce)))return send({},400)
@@ -115,7 +115,11 @@ export async function play(req,db,now=Date.now()){
     db.prepare('INSERT OR IGNORE INTO realms(room,rev,stamp,state) VALUES(?,1,?,?)').bind(room,stamp,JSON.stringify(w)),...changes]
    if(transfer)stmts.push(db.prepare('DELETE FROM heroes WHERE room=? AND owner=? AND EXISTS(SELECT 1 FROM realms WHERE room=? AND stamp=?)').bind(room,guest,room,stamp))
    const [updated]=await db.batch(stmts)
-   if(updated.meta.changes===1)return send(slim&&!p.leave?compact(frame,p.revision,w.players[id].revision):frame)
+   if(updated.meta.changes===1){
+     if(p.leave)return send(frame)
+     const packet=p.wire===6?frame:legacyFrame(frame)
+     return send(slim?compact(packet,p.revision,w.players[id].revision,p.wire===6):packet)
+   }
  }
  return send({retry:true},503)
 }

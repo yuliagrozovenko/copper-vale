@@ -3,7 +3,13 @@ import {abs,clamp,cos,exp,hypot,max,min,mix,PI,sin,smooth} from './geo'
 export const left=(x:number)=>-3.6+sin(x*.35)*.86+sin(x*.8)*.52
 export const right=(x:number)=>9.4+sin(x*.42)*.65+sin(x*.96)*.45
 export const path=(z:number)=>.67*sin((z+4)*.52)*smooth(-5,-12,z)+1.4*sin((z-10)*.36)*smooth(9,15,z)
+export const terrace=(z:number)=>3.2+clamp((z-24)/4)*2
+export const lanternBridge=(z:number)=>3.2+sin(PI*clamp((z+9)/21))*.95
 export function earth(x:number,z:number){
+ if(x>=30&&z>=11.4)return terrace(z)
+ if(x>=30&&z>=-10&&z< -6)return 3.2
+ if(x>=30&&z>=-6)return mix(-1.6,3.2,max(1-smooth(-6,-4,z),smooth(9,11.4,z)))
+
  if(x>50&&z< -6)return mix(3.13,-3.3,smooth(52.4,54,x))
  let bank=max(left(x)-z,z-right(x))
  let rough=sin(x*.45+sin(z))*.11+.11*cos(.51*z-x*.21)+.53*sin(.25*x)*cos(.24*z)
@@ -18,6 +24,7 @@ export function earth(x:number,z:number){
 }
 export function bridge(z:number){return .85+1.1*sin(PI*clamp((z+6.5)/19))}
 export function ground(x:number,z:number){
+ if(abs(x-42)<2.57&&z>=-9&&z<=12)return lanternBridge(z)
  if(x>=49&&z< -6)return mix(earth(x,z),3.2,smooth(49,50,x))
  let h=earth(x,z)
  if(abs(x)<2.57&&z>=-6.5&&z<=12.5)h=max(h,bridge(z))
@@ -42,6 +49,7 @@ export function block(x:number,z:number,rx:number,rz=rx){
 }
 export function walkable(x:number,z:number){
  if(!inside(x,z))return false
+ if(x>30&&z>=-8&&z<12)return true
  if(z>-5.9&&z<12.1&&abs(x)>2.01&&(abs(x)<2.78||earth(x,z)<.14))return false
  return !nearby(x,z).some(o=>((x-o.x)/o.rx)**2+((z-o.z)/o.rz)**2<1)
 }
