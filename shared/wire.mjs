@@ -100,7 +100,21 @@ export function packed(frame){
  if(data)out.mobs.push(btoa(data))
  return out
 }
+// A revision marker of 1 in protocol 12 acknowledges the exact profile
+// that the client just sent. A missing or unrelated baseline cannot decode it.
+export function breeze(frame,ack,revision){
+ const out=packed(compact(frame,ack,revision,true,true))
+ if(!out.profile)out.revision=1
+ if(out.others)out.others.forEach((tuple,j)=>{
+   if(frame.others[j].plumes===2)tuple[19]=2
+ })
+ return out
+}
 export function unpack(frame,last){
+ if(frame.revision===1){
+   if(!last?.profile||!last.revision||last.id!==frame.id)throw Error('Missing profile revision')
+   frame.revision=last.revision
+ }
  if(frame.sparse&&typeof frame.mobs.at(-1)==='string'){
    const data=atob(frame.mobs.pop())
    for(let j=0;j<data.length;j+=3)frame.mobs.push(data.charCodeAt(j)<<16|data.charCodeAt(j+1)<<8|data.charCodeAt(j+2))
@@ -161,4 +175,17 @@ export function beforeGrove(f){
   profile:{...hero(p),bag:p.bag.filter(i=>i<44),tide:{...t,mods,active:t.active>=24?-1:t.active,paused:t.paused?.active>=24?undefined:t.paused}},
   grave:f.grave?.kind>=36||f.grave?.shrine>=13?{...f.grave,kind:3,shrine:0}:f.grave,
   events:f.events.filter(e=>!(e.weapon>=44||e.item>=44||e.path>=12||['device','contractWin','sail'].includes(e.type)&&e.index>=24))}
+}
+
+// The 1.1 client can render 78 camps. In particular its outfit panel indexes
+// both class and gear tables, so hide presets with newer equipment as well.
+export function beforeTempest(f){
+ const hero=h=>({...h,look:h.look===5?0:h.look,weapon:h.weapon>=50?0:h.weapon,armor:h.armor===54?9:h.armor,path:h.path>=14?0:h.path})
+ const p=f.profile,t=p.tide
+ const mods=Object.fromEntries(Object.entries(t.mods).filter(([id,k])=>Number(id)<50&&k<7))
+ const sets=p.sets&&Object.fromEntries(Object.entries(p.sets).filter(([,q])=>q.weapon<50&&q.path<14&&q.armor<50))
+ return {...f,mobs:f.mobs.slice(0,78),others:f.others.map(q=>({...hero(q),plumes:q.plumes===true})),
+  profile:{...hero(p),sets,bag:p.bag.filter(i=>i<50),tide:{...t,mods,active:t.active>=30?-1:t.active,paused:t.paused?.active>=30?undefined:t.paused}},
+  grave:f.grave?.kind>=42||f.grave?.shrine>=15?{...f.grave,kind:3,shrine:0}:f.grave,
+  events:f.events.filter(e=>!(e.weapon>=50||e.item>=50||e.path>=14||['device','contractWin','sail'].includes(e.type)&&e.index>=30))}
 }

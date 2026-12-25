@@ -37,8 +37,8 @@ function circle(n:number){
   return a
 }
 export class Geo{
-  // Every triangle has its own normals and colours. Sequential indices only
-  // duplicate data, so use drawArrays and contiguous staging buffers.
+  // Stage triangles contiguously. Upload indices only for meshes that
+  // benefit from sharing vertices with identical shading attributes.
   private points:Float32Array
   private normals:Int8Array
   private colors:Uint8Array
@@ -146,38 +146,33 @@ export class Geo{
     }
   }
   tiles(name:string,s:Scene,mat:ShaderMaterial,size=13,section=Infinity){
+    // Link triangles in submission order, then pack one tile at a time.
+    // The full region never needs a second set of staging buffers.
     const tiles=new Map<number,{count:number,first:number,end:number}>(),p=this.pos
-    // Count then scatter straight into disjoint slices of three contiguous buffers.
-    const keys=new Int32Array(this.count)
+    const next=new Int32Array(this.count)
     const stride=size*3
     for(let i=0,t=0;i<p.length;i+=9,t++){
       const x=Math.floor((p[i]+p[i+3]+p[i+6])/stride)
       const z=Math.floor((p[i+2]+p[i+5]+p[i+8])/stride)
       const key=i>=section?10000+x*128+z:x< -7||x>4||Math.abs(z)>3?20000+Math.sign(x)*128+Math.sign(z):x*128+z
-      keys[t]=key
       const tile=tiles.get(key)
-      if(tile)tile.count++
-      else tiles.set(key,{count:1,first:0,end:0})
+      if(tile){next[tile.end]=t;tile.end=t;tile.count++}
+      else tiles.set(key,{count:1,first:t,end:t})
     }
-    // Static geometry never uses joint IDs. Keep 32-bit world positions,
-    // a signed normal padded to four bytes, and exact 8-bit RGB + material.
-    const parts:Mesh[]=[],pos=new Float32Array(p.length),normals=new Int8Array(this.count*12)
-    const colors=new Uint8Array(this.count*12)
-    let offset=0
-    for(const q of tiles.values()){q.first=q.end=offset;offset+=q.count}
-    for(let t=0;t<keys.length;t++){
-      const out=tiles.get(keys[t])!.end++
-      for(let j=0;j<3;j++){
-        const a=t*9+j*3,b=out*9+j*3,c=t*12+j*4,d=out*12+j*4
-        pos[b]=p[a];pos[b+1]=p[a+1];pos[b+2]=p[a+2]
-        normals[d]=this.normals[c];normals[d+1]=this.normals[c+1];normals[d+2]=this.normals[c+2]
-        colors[d]=this.colors[c];colors[d+1]=this.colors[c+1];colors[d+2]=this.colors[c+2]
-        colors[d+3]=64+this.colors[c+3]
+    const parts:Mesh[]=[]
+    for(const [key,{first,count}] of tiles){
+      const pos=new Float32Array(count*9),normals=new Int8Array(count*12),colors=new Uint8Array(count*12)
+      for(let t=first,out=0;out<count;out++,t=next[t]){
+        for(let j=0;j<3;j++){
+          const a=t*9+j*3,b=out*9+j*3,c=t*12+j*4,d=out*12+j*4
+          pos[b]=p[a];pos[b+1]=p[a+1];pos[b+2]=p[a+2]
+          normals[d]=this.normals[c];normals[d+1]=this.normals[c+1];normals[d+2]=this.normals[c+2]
+          colors[d]=this.colors[c];colors[d+1]=this.colors[c+1];colors[d+2]=this.colors[c+2]
+          colors[d+3]=64+this.colors[c+3]
+        }
       }
-    }
-    for(const [key,{first,end}] of tiles){
       const suffix=key>18000?'rim'+key:key>8000?'garden'+key:key
-      const m=this.mesh(name+suffix,s,mat,pos.subarray(first*9,end*9),normals.subarray(first*12,end*12),colors.subarray(first*12,end*12))
+      const m=this.mesh(name+suffix,s,mat,pos,normals,colors)
       m.freezeWorldMatrix();parts.push(m)
     }
     this.count=0
@@ -185,16 +180,55 @@ export class Geo{
   }
   private mesh(name:string,s:Scene,mat:ShaderMaterial,positions:Float32Array,normals:Int8Array,colors:Uint8Array){
     const mesh=new Mesh(name,s),v=new VertexData()
+    // Quads, fans and bevels often repeat the last few vertices. Keep a seam
+    // wherever a normal, colour, material or joint differs, even at the same point.
+    const count=positions.length/3
+    if(count>=96&&count<=65535){
+      const ids=new Uint16Array(count)
+      const n=new Uint32Array(normals.buffer,normals.byteOffset,count)
+      const c=new Uint32Array(colors.buffer,colors.byteOffset,count)
+      let used=0
+      for(let i=0;i<count;i++){
+        const a=i*3,stop=Math.max(0,i-8)
+        let j=i-1
+        for(;j>=stop;j--){
+          const b=j*3
+          if(n[i]===n[j]&&c[i]===c[j]&&positions[a]===positions[b]&&positions[a+1]===positions[b+1]&&positions[a+2]===positions[b+2])break
+        }
+        ids[i]=j>=stop?ids[j]:used++
+      }
+      // The 16-bit index buffer also costs memory. Keep scattered triangles
+      // unindexed when the complete upload would not shrink by at least 5%.
+      if(used*20+count*2<=count*19){
+        let next=0
+        for(let i=0;i<count;i++)if(ids[i]===next){
+          const a=i*3,b=next*3
+          positions[b]=positions[a];positions[b+1]=positions[a+1];positions[b+2]=positions[a+2]
+          n[next]=n[i];c[next]=c[i];next++
+        }
+        positions=positions.subarray(0,used*3)
+        normals=normals.subarray(0,used*4)
+        colors=colors.subarray(0,used*4)
+        v.indices=ids
+      }
+    }
+    // A standalone tile already owns its arrays. Trim compacted buffers
+    // and detach temporary ranges before the builder reuses its memory.
+    if(positions.buffer===this.points.buffer||positions.byteLength!==positions.buffer.byteLength){
+      positions=positions.slice()
+      normals=normals.slice()
+      colors=colors.slice()
+    }
     v.positions=positions
     v.applyToMesh(mesh)
     const opts={normalized:true,stride:4,useBytes:true}
     mesh.setVerticesBuffer(new VertexBuffer(s.getEngine(),normals,'normal',{...opts,size:3,type:VertexBuffer.BYTE}))
     mesh.setVerticesBuffer(new VertexBuffer(s.getEngine(),colors,'color',{...opts,size:4,type:VertexBuffer.UNSIGNED_BYTE}))
-    mesh.isUnIndexed=true;mesh.material=mat;mesh.isPickable=false
+    mesh.isUnIndexed=!v.indices;mesh.material=mat;mesh.isPickable=false
     return mesh
   }
   make(name:string,s:Scene,mat:ShaderMaterial){
-    const mesh=this.mesh(name,s,mat,this.points.slice(0,this.count*9),this.normals.slice(0,this.count*12),this.colors.slice(0,this.count*12))
+    const mesh=this.mesh(name,s,mat,this.points.subarray(0,this.count*9),this.normals.subarray(0,this.count*12),this.colors.subarray(0,this.count*12))
     this.count=0
     return mesh
   }

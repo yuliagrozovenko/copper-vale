@@ -23,7 +23,9 @@ export const temperings=[
  {name:'Барьер',cost:5,tip:'Оружейный приём снижает входящий урон на 65% на 1,4 секунды'}
 ]
 export const tideProfile=()=>({active:-1,done:0,count:0,used:false,mods:{}})
-export const complete=(p,i)=>!!(p.tide.done&(1<<i))
+// Do not truncate existing progress to a signed 32-bit mask. JSON numbers
+// represent all 36 flags exactly, including the boundary between 31 and 32.
+export const complete=(p,i)=>!!contracts[i]&&Math.floor(p.tide.done/2**i)%2===1
 export const available=(p,i,pass=false)=>!!contracts[i]&&(i===chapterStart(i)||pass||complete(p,i-1)||complete(p,i)||p.tide.active===i)
 export const current=p=>contracts[p.tide.active]
 export const suggested=(p,first=0)=>current(p)&&chapterStart(p.tide.active)===first?p.tide.active:contracts.findIndex((_,i)=>chapterStart(i)===first&&!complete(p,i))
@@ -124,9 +126,9 @@ devices.push(
  {quest:21,x:60,z:72,name:'Облако',action:'Ударить в колокол облаков'},
  {quest:21,x:45,z:68,name:'Весна',action:'Пробудить весну'}
 )
-// Keep all 30 completion flags within the positive range of the original bitset.
+// Northern grove.
 export const inGrove=(x,z)=>x>=-63&&x<=-19&&z>=50&&z<=82||Math.abs(x+41)<2.33&&z>40&&z<50
-export const extraSet=p=>[0,6,12,18,24].some(first=>((p.tide.done>>>first)&63)===63)
+export const extraSet=p=>[0,6,12,18,24,30].some(first=>Math.floor(p.tide.done/2**first)%64===63)
 temperings.push({name:'Созвучие',cost:6,tip:'Два обычных удара вместо трёх заряжают усиленный приём против монстров'})
 export const strikesNeeded=p=>mod(p)===6?2:3
 contracts.push(
@@ -150,6 +152,31 @@ devices.push(
  {quest:27,x:-59,z:69,name:'Бас',action:'Коснуться первой струны'},
  {quest:27,x:-23,z:72,name:'Октава',action:'Коснуться второй струны'},
  {quest:27,x:-44,z:68,name:'Терция',action:'Коснуться третьей струны'}
+)
+export const inTempest=(x,z)=>x>=34&&x<=78&&z>=-68&&z<=-36||x>22&&x<34&&Math.abs(z+51)<2.24
+export const perfectWindow=p=>mod(p)===7?1050:650
+temperings.push({name:'Точный расчёт',cost:5,tip:'Окно точного блока против монстров увеличивается с 0,65 до 1,05 с'})
+contracts.push(
+ {name:'Почта над облаками',npc:22,kind:42,need:2,xp:247,coins:87,item:50,
+  story:'Ветролисы растащили наши посылки. Два зверя спрятались по сторонам моста. Верни письма, пока капитан не отчалил.'},
+ {name:'Искры в саду',npc:22,kind:43,need:2,xp:467,coins:146,item:51,
+  story:'С двух грозовых скатов сыплются искры. Собери их, затем зажги южный и северный маяки. Лиловые кроны укажут дорогу.'},
+ {name:'Бронзовый привратник',npc:23,kind:44,need:1,xp:796,coins:215,item:52,
+  story:'Страж не слышит приказов. Подойди в центр кольца. Когда пластины разойдутся, бей по сердцевине. Следующий удар придётся прямо под ноги.'},
+ {name:'Код небесной верфи',npc:23,kind:45,need:2,xp:1238,coins:318,item:53,
+  story:'Сбей двух крылатых разведчиков. Для запуска двигателя поверни штурвалы от малого к большому. Отметки на карте будут появляться по очереди.'},
+ {name:'Забытый караул',npc:24,kind:46,need:2,xp:1780,coins:488,item:54,
+  story:'Два капитана преградили путь к кораблю. Отступи после первого залпа. Второй снаряд они наводят заново. За помощь отдам тебе доспех пилота.'},
+ {name:'Крылья бури',npc:24,kind:47,need:1,xp:3220,coins:820,item:55,
+  story:'Грифон Эйрон попал в грозу. Прячься в центре вихря, уходи с двух меток, а перед взмахом отбеги на семь метров. Точный блок зарядит твой приём.'}
+)
+stops.push({x:36,z:-51},{x:48,z:-63},{x:57,z:-47})
+devices.push(
+ {quest:31,x:38,z:-66,name:'Южный маяк',action:'Зажечь южный маяк'},
+ {quest:31,x:42,z:-38,name:'Северный маяк',action:'Зажечь северный маяк'},
+ {quest:33,x:61,z:-65,name:'Малый штурвал',action:'Повернуть малый штурвал'},
+ {quest:33,x:64,z:-39,name:'Средний штурвал',action:'Повернуть средний штурвал'},
+ {quest:33,x:57,z:-54,name:'Большой штурвал',action:'Запустить двигатель'}
 )
 export const chapterStart=i=>Math.floor(i/6)*6
 const stations=new Map()

@@ -11,7 +11,7 @@ export function fieldAttack(w,a,t,id,emit,hit){
  const p=a.profile,mv=moves[items[p.weapon].kind],school=classes[p.path]
  const cast=t==='pvpCast',special=t==='pvpSpecial'
  const distance=Math.hypot(a.x-b.x,a.z-b.z)
- const reach=cast?school.range:special&&(mv.range<4||items[p.weapon].kind==='trident')?mv.radius:mv.range
+ const reach=cast?school.range:special&&(mv.range<4||items[p.weapon].kind==='trident'||items[p.weapon].kind==='lance')?mv.radius:mv.range
  if(distance>reach+.5)return 'Подойдите ближе'
  if(a.cd.attack>now||special&&a.cd.special>now||cast&&a.cd.cast>now)return 'Умение восстанавливается'
  if(cast&&a.mana<30)return 'Нужно 30 маны'
@@ -36,6 +36,8 @@ export function fieldAttack(w,a,t,id,emit,hit){
    if(p.path===10&&retaliation)rate*=1.5
    if(p.path===11)spring(w,a,emit)
    if(p.path===12)dawnShield(w,a)
+   if(p.path===14)a.guard=now+2500
+   if(p.path===15)b.mana=Math.max(0,b.mana-15)
    if(p.path===13)b.slow=now+2000
    if(p.path===7)stars(w,a,emit)
    if(p.path===0)a.guard=now+5000
@@ -52,7 +54,7 @@ export function fieldAttack(w,a,t,id,emit,hit){
 export function fall(w,source,p,emit){
  const player=!!source.profile,now=w.clock
  p.dead=now+respawnDelay;p.v=p.j=p.burn=p.slow=p.guard=p.shelter=0
- p.chain=p.counter=p.hostile=0;p.parry=p.invite=p.ask=p.attacker=''
+ p.shells=p.chain=p.counter=p.hostile=0;p.parry=p.invite=p.ask=p.attacker=''
  p.grave={at:now,who:source.id,n:player?source.n:null,kind:player?-1:source.kind,shrine:nearestShrine(p.x,p.z)}
  p.profile.stats.deaths++
  if(player)source.profile.stats.pvp++

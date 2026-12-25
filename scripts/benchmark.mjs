@@ -16,11 +16,12 @@ let bytes=0,count=0
 for(let seq=1;seq<=52;seq++){
  for(let i=0;i<2;i++){
    const session=(i?'b':'a').repeat(12)
-   const body=JSON.stringify({x:i*1.55,z:-16,room:'bench',key:session.padEnd(32,'c'),j:0,a:0,v:0,c:i,n:i,after:0,wire:11,session,seq,anchor:0,revision:ack[i]})
+   const body=JSON.stringify({x:i*1.55,z:-16,room:'bench',key:session.padEnd(32,'c'),c:i||undefined,n:i||undefined,wire:12,session,seq,revision:ack[i]})
    const r=await play(new Request('https://game.local/play',{method:'POST',headers:{'content-type':'application/json'},body}),db,100000+seq*198)
    if(!r.ok)throw Error('Network failed')
    const raw=await r.text()
-   ack[i]=JSON.parse(raw).revision
+   const rev=JSON.parse(raw).revision
+   if(rev!==1)ack[i]=rev
    if(seq>2){count++;bytes+=Buffer.byteLength(raw)}
  }
 }

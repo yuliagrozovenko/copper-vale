@@ -1,5 +1,5 @@
 import {tideAction} from './tide.mjs'
-import {extraSet,strikesNeeded,complete,foxColor,hasFox,resolveHit,tideHit} from './shared/tide.mjs'
+import {perfectWindow,extraSet,strikesNeeded,complete,foxColor,hasFox,resolveHit,tideHit} from './shared/tide.mjs'
 import {moonKind,campId} from './shared/dawn.mjs'
 import {gatherLight,dawnAction} from './dawn.mjs'
 import {dawnShield,spring,stars,fieldAttack,fall,respawn} from './frontier.mjs'
@@ -36,7 +36,7 @@ function reward(w,a,exp,coins,ore=0,potions=0){
 function clearFocus(w,q){
  for(const m of w.mobs)if(m.focus===q.id){m.focus='';m.wind=0}
 }
-function hit(w,a,b,damage,slam=false){
+function hit(w,a,b,damage,slam=false,deadline=a.wind){
  if(!alive(b))return
  const now=w.clock
  if(b.profile&&b.shelter>now&&!b.duel)return
@@ -44,12 +44,16 @@ function hit(w,a,b,damage,slam=false){
  if(b.profile&&a.id===b.parry&&b.parryUntil>=now&&slam){
    b.parry='';b.mana=min(100,b.mana+15);b.battle=now
    if(b.profile.path===10){b.counter=now+4000;b.cd.cast=now}
-   emit(w,'parry',b.id,a.id)
+   // Decide the bonus at block time, independently of when the next tick lands.
+   const perfect=!!deadline&&b.perfectAt===deadline
+   if(perfect){b.chain=strikesNeeded(b.profile);b.chainEnd=now+5500;b.cd.special=now}
+   b.perfectAt=0
+   emit(w,'parry',b.id,a.id,{perfect})
    return true
  }
  if(b.profile)damage=max(1,(damage-items[b.profile.armor].def)*(b.guard>now?.35:1))
  if(b.kind===20&&close(a,b)>4)damage*=.55
- if((b.kind===14||b.kind===26||b.kind===38)&&!b.wind)damage*=.55
+ if((b.kind===14||b.kind===26||b.kind===38||b.kind===44)&&!b.wind)damage*=.55
  const points=min(b.hp,round(damage))
  b.hp-=points
  emit(w,'hit',a.id,b.id,{points})
@@ -69,7 +73,7 @@ function hit(w,a,b,damage,slam=false){
  const kind=foes[b.kind]
  b.hits[a.id]=now
  if(!b.focus){b.focus=a.id;b.next=now+420}
- if((b.kind===3||b.kind===11||b.kind===17||b.kind===23||b.kind===29||b.kind===35||b.kind===41)&&b.hp>0&&b.hp*2<=kind.hp&&!b.fury){
+ if((b.kind===3||b.kind===11||b.kind===17||b.kind===23||b.kind===29||b.kind===35||b.kind===41||b.kind===47)&&b.hp>0&&b.hp*2<=kind.hp&&!b.fury){
   b.fury=true
   emit(w,'fury',b.id,a.id)
  }
@@ -129,7 +133,7 @@ function advance(w,now){
    const [,ox,oz]=camps[index],kind=foes[m.kind]
    if(m.frozen>now)continue
    if(!m.focus&&m.kind>=4){
-     let first,best=m.kind>=12?(m.kind===17||m.kind===23||m.kind===29||m.kind===35||m.kind===41?5:3.55):m.kind===6?10:m.kind===11?7.2:m.kind===10?4.7:m.kind===9?3.5:6.25
+     let first,best=m.kind>=12?(m.kind===17||m.kind===23||m.kind===29||m.kind===35||m.kind===41||m.kind===47?5:3.55):m.kind===6?10:m.kind===11?7.2:m.kind===10?4.7:m.kind===9?3.5:6.25
      for(const q of players){
        if(!alive(q)||q.duel||q.shelter>now||now-q.seen>=3200||Math.abs(q.x-m.x)>=best||Math.abs(q.z-m.z)>=best)continue
        const distance=close(q,m)
@@ -157,10 +161,10 @@ function advance(w,now){
      for(let target of players){
        if(!alive(target)||target.duel||target.shelter>now||(m.kind<4&&!(target.id in m.hits)))continue
        if(threat(impact,target.x,target.z)){
-         if(hit(w,m,target,kind.hit,true))continue
+         if(hit(w,m,target,kind.hit,true,impact.wind))continue
          if(!alive(target))continue
-         if(m.kind===9||m.kind===20||m.kind===27||m.kind===32||m.kind===33||m.kind===37)target.slow=now+1650
-         if(m.kind===10||m.kind===13||m.kind===19||m.kind===25||m.kind===29||m.kind===31||m.kind===39)target.mana=max(0,target.mana-18)
+         if(m.kind===9||m.kind===20||m.kind===27||m.kind===32||m.kind===33||m.kind===37||m.kind===42||m.kind===45)target.slow=now+1650
+         if(m.kind===10||m.kind===13||m.kind===19||m.kind===25||m.kind===29||m.kind===31||m.kind===39||m.kind===43)target.mana=max(0,target.mana-18)
          if(m.kind===5)target.slow=now+2500
          if(m.kind===6||m.kind===15||m.kind===21)target.burn=now+3450
        }
@@ -168,7 +172,7 @@ function advance(w,now){
      m.wind=0;m.inner=0
      // A second strike has its own telegraph. It locks onto the target
      // after the first impact, so stepping out once is not always enough.
-     if(m.focus&&(m.kind===34||m.kind===40||m.kind===35&&m.cycle===2)&&!m.echo){
+     if(m.focus&&(m.kind===34||m.kind===40||m.kind===46||(m.kind===35||m.kind===47)&&m.cycle===2)&&!m.echo){
        m.echo=true;m.wind=now+(m.fury?990:1180)
        m.ax=q.x;m.az=q.z;m.radius=2.76
      }else if(m.echo)m.echo=false
@@ -179,7 +183,8 @@ function advance(w,now){
    }else if(distance>kind.range){
      const f=min(.7,dt*(m.kind===4?3.9:m.kind===3?2.45:2.14)/distance)
      const nx=m.x+(q.x-m.x)*f,nz=m.z+(q.z-m.z)*f
-     if(m.kind>=36){m.x=min(-19,max(-63,nx));m.z=min(82,max(50,nz))}
+     if(m.kind>=42){m.x=min(78,max(34,nx));m.z=min(-36,max(-68,nz))}
+     else if(m.kind>=36){m.x=min(-19,max(-63,nx));m.z=min(82,max(50,nz))}
      else if(m.kind>=30){m.x=min(64,max(20,nx));m.z=min(82,max(50,nz))}
      else if(m.kind>=24){m.x=min(22,max(-22,nx));m.z=min(-40,max(-70,nz))}
      else if(m.kind>=18){m.x=min(96,max(55,nx));m.z=min(41,max(11,nz))}
@@ -189,6 +194,16 @@ function advance(w,now){
        m.x+=(0-m.x)*min(1,dt*1.7)
      }else{m.x=nx;m.z=nz}
    }else if(now>=m.next){
+     if(m.kind>=42){
+       const step=m.cycle||0,griffin=m.kind===47
+       const eye=(griffin||m.kind===44)&&step===0,gust=griffin&&step===2
+       m.cycle=(step+1)%(griffin?3:2)
+       const center=eye||gust?m:q
+       m.ax=center.x;m.az=center.z;m.inner=eye?3.9:0
+       m.radius=eye?(griffin?13:8):gust?6.6:[2.45,3.37,3.75,3.94,3.71,4.23][m.kind-42]
+       m.wind=now+(eye?2440:gust?2200:griffin?(m.fury?1460:1870):1450)
+       continue
+     }
      if(m.kind>=36){
        const step=m.cycle||0,king=m.kind===41
        const ring=(king||m.kind===38)&&step===0
@@ -260,7 +275,7 @@ function equip(a,i){
  p[slot]=i
  a.hp=min(a.hp,cap(p))
 }
-function command(w,a,cmd,pass,craft,forgePass,goldFox,wardrobe){
+function command(w,a,cmd,pass,craft,forgePass,goldFox,wardrobe,storm){
  const p=a.profile,now=w.clock,t=cmd.type,i=cmd.arg
  if(t==='saveSet'||t==='wearSet'){
    if(!Number.isInteger(i)||i<0||i>2)return 'Неизвестный комплект'
@@ -280,6 +295,13 @@ function command(w,a,cmd,pass,craft,forgePass,goldFox,wardrobe){
    a.chain=0;a.hp=min(a.hp,cap(p))
    return 'Надет комплект '+(i+1)
  }
+ if(t==='stormWings'){
+   if(!storm&&!complete(p,35))return 'Выполните последнее задание Илвары'
+   if(!alive(a)||a.duel||a.hostile>now||now-a.battle<5300)return 'Сначала завершите бой'
+   p.stormWings=!p.stormWings
+   if(p.stormWings)p.dawn.plumes=false
+   return p.stormWings?'Крылья грозы надеты':'Крылья грозы сняты'
+ }
  if(t==='fox'){
    if(!hasFox(p)||![0,1,2].includes(i))return 'Сначала помогите Юне'
    if(i===2&&!goldFox&&!complete(p,23))return 'Завершите «Клятву дракона»'
@@ -288,7 +310,7 @@ function command(w,a,cmd,pass,craft,forgePass,goldFox,wardrobe){
    return ['Лисёнок отдыхает','Белый лисёнок','Золотой лисёнок'][i]
  }
  if(t==='look'){
-   if(!Number.isInteger(i)||i<0||i>4)return 'Неизвестный облик'
+   if(!Number.isInteger(i)||i<0||i>5)return 'Неизвестный облик'
    if(!alive(a)||a.duel||a.hostile>now||now-a.battle<5300)return 'Сначала завершите бой'
    p.look=i
    return ''
@@ -315,7 +337,7 @@ function command(w,a,cmd,pass,craft,forgePass,goldFox,wardrobe){
    if(a.invite!==i||a.expires<=now)return 'Вызов истёк'
    for(let q of [a,b]){
      clearFocus(w,q);q.invite='';q.duel=q===a?b.id:a.id;q.limit=now+120000;q.hp=cap(q.profile)
-     q.parry='';q.chain=q.shelter=q.guard=q.burn=q.slow=0;q.mana=100;q.cd={cast:now+2600,attack:now+2600,special:now+2600,heal:now+2600}
+     q.parry='';q.shells=q.chain=q.shelter=q.guard=q.burn=q.slow=0;q.mana=100;q.cd={cast:now+2600,attack:now+2600,special:now+2600,heal:now+2600}
    }
    emit(w,'duel',a.id,b.id)
    return
@@ -326,6 +348,7 @@ function command(w,a,cmd,pass,craft,forgePass,goldFox,wardrobe){
    if(a.cd.parry>now)return 'Блок восстанавливается'
    const incoming=field.filter(b=>b.wind>now&&threat(b,a.x,a.z)&&(b.kind>=4||a.id in b.hits)).sort((l,r)=>l.wind-r.wind)[0]
    if(!incoming)return 'Нет входящего удара'
+   a.perfectAt=incoming.wind-now<=perfectWindow(p)?incoming.wind:0
    a.parry=incoming.id;a.parryUntil=incoming.wind+400;a.cd.parry=now+8500
    emit(w,'brace',a.id,incoming.id);return
  }
@@ -354,11 +377,19 @@ function command(w,a,cmd,pass,craft,forgePass,goldFox,wardrobe){
      if(a.duel)target.slow=now+2000
      else{a.chain=strikesNeeded(p);a.chainEnd=now+5500}
    }
+   if(p.path===14&&near.length){
+     if(a.duel)a.guard=now+2500
+     else a.cd.parry=now
+   }
+   if(p.path===15&&near.length){
+     if(a.duel)target.mana=max(0,target.mana-15)
+     else{a.shells=2;a.shellEnd=now+6000}
+   }
    const counter=p.path===10&&a.counter>now
    if(counter)a.counter=0
    for(const b of near){
      if(p.path===6&&b.profile)b.guard=0
-     if(p.path===2&&!b.profile&&!moonKind(b.kind)&&b.kind!==11&&b.kind!==17&&b.kind!==23&&b.kind!==29&&b.kind!==35&&b.kind!==41){b.frozen=now+3000;b.wind=0}
+     if(p.path===2&&!b.profile&&!moonKind(b.kind)&&b.kind!==11&&b.kind!==17&&b.kind!==23&&b.kind!==29&&b.kind!==35&&b.kind!==41&&b.kind!==47){b.frozen=now+3000;b.wind=0}
      const hp=b.profile?cap(b.profile):b.max||foes[b.kind].hp
      const execute=counter?2:p.path===9&&close(a,b)>=8?1.65:p.path===6&&b.wind>now?2:p.path===3&&b.hp<.5*hp?2:p.path===5&&b.hp>.7*hp?1.6:1
      hit(w,a,b,power(p)*school.rate*(1+rank*.17)*execute*(a.duel?.72:1))
@@ -370,7 +401,7 @@ function command(w,a,cmd,pass,craft,forgePass,goldFox,wardrobe){
    const special=t==='special',weapon=items[p.weapon],mv=moves[weapon.kind]
    const b=a.duel?w.players[a.duel]:field.find(q=>q.id===i)
    if(!b||b.id!==i||!attackable(b))return 'Выберите живую цель'
-   const reach=special&&['sword','axe','dagger','trident','scythe','sabre','katana','hammer'].includes(weapon.kind)?mv.radius:mv.range
+   const reach=special&&['sword','axe','dagger','trident','scythe','sabre','katana','hammer','lance'].includes(weapon.kind)?mv.radius:mv.range
    if(close(a,b)>reach+.5)return 'Подойдите ближе'
    a.cd.attack=now+mv.delay
    if(special)a.cd.special=now+skills.special
@@ -389,9 +420,11 @@ function command(w,a,cmd,pass,craft,forgePass,goldFox,wardrobe){
        emit(w,'interrupt',a.id,b.id)
      }
    }
-   emit(w,'swing',a.id,b.id,{special,weapon:p.weapon,...(charged?{charged:true}:{})})
-   const targets=(special&&mv.radius&&!a.duel)?field.filter(q=>attackable(q)&&close(q,weapon.kind==='staff'||weapon.kind==='disc'||weapon.kind==='orb'||weapon.kind==='crossbow'||weapon.kind==='fan'||weapon.kind==='harp'?b:a)<=mv.radius+.5):[b]
-   const strike=power(p)*(charged?1.35:1)*(special?mv.rate*resolveHit(a,cap):1)
+   const shell=!special&&!a.duel&&a.shellEnd>now&&a.shells>0&&p.path===15
+   if(shell)a.shells--
+   emit(w,'swing',a.id,b.id,{special,weapon:p.weapon,...(shell?{shell:true}:{}),...(charged?{charged:true}:{})})
+   const targets=(special&&mv.radius&&!a.duel)?field.filter(q=>attackable(q)&&close(q,weapon.kind==='staff'||weapon.kind==='disc'||weapon.kind==='orb'||weapon.kind==='crossbow'||weapon.kind==='fan'||weapon.kind==='harp'||weapon.kind==='cannon'?b:a)<=mv.radius+.5):[b]
+   const strike=power(p)*(charged?1.35:shell?1.6:1)*(special?mv.rate*resolveHit(a,cap):1)
    if(special)tideHit(a,cap,emit,w)
    for(let enemy of targets)hit(w,a,enemy,strike)
    return
@@ -445,7 +478,7 @@ function command(w,a,cmd,pass,craft,forgePass,goldFox,wardrobe){
  }
  return 'Недоступное действие'
 }
-export function simulate(w,id,p,profile,now,transfer=false,pass=false,craft=false,forgePass=false,goldFox=false,wardrobe=false){
+export function simulate(w,id,p,profile,now,transfer=false,pass=false,craft=false,forgePass=false,goldFox=false,wardrobe=false,storm=false){
  now=max(now,w.clock)
  advance(w,now)
  let a=w.players[id]
@@ -465,11 +498,12 @@ export function simulate(w,id,p,profile,now,transfer=false,pass=false,craft=fals
     if(!Object.values(w.players).some(q=>q!==a&&hypot(q.x-d,q.z+16)<1.15)){a.x=d;break}
    }
  }
+ if(a.profile.stormWings&&!storm&&!complete(a.profile,35))a.profile.stormWings=false
  if(a.profile.fox===2&&!goldFox&&!complete(a.profile,23))a.profile.fox=1
  let correct=false
  const travel=hypot(a.x-p.x,a.z-p.z)
  const budget=(a.slack??1.65)+min(4,(now-a.seen)/1000)*(a.slow>now?4.6:7.8)
- const synced=(p.wire===5||p.wire===6||p.wire===7||p.wire===8||p.wire===9||p.wire===10||p.wire===11)?(!a.session||p.session===a.session)&&(p.anchor||0)===(a.revive||0):(!(now-a.revive<1100)||travel<=2.4)
+ const synced=(p.wire===5||p.wire===6||p.wire===7||p.wire===8||p.wire===9||p.wire===10||p.wire===11||p.wire===12)?(!a.session||p.session===a.session)&&(p.anchor||0)===(a.revive||0):(!(now-a.revive<1100)||travel<=2.4)
  if(!entering&&alive(a)&&synced&&travel<=budget){
    a.slack=min(1.65,budget-travel)
    Object.assign(a,pose(p))
@@ -487,13 +521,13 @@ export function simulate(w,id,p,profile,now,transfer=false,pass=false,craft=fals
    const old=a.recent.find(k=>k[0]===p.cmd.nonce)
    if(old)message=old[1]
    else{
-     message=command(w,a,p.cmd,pass,craft,forgePass,goldFox,wardrobe)||''
+     message=command(w,a,p.cmd,pass,craft,forgePass,goldFox,wardrobe,storm)||''
      a.recent.push([p.cmd.nonce,message]);a.recent=a.recent.slice(-16)
    }
    if(['home','moon','respawn','dawnTravel','sail'].includes(p.cmd.type))correct=true
  }
- const others=Object.values(w.players).filter(q=>q!==a).map(q=>({...pose(q),id:q.id,age:now-q.seen,shelter:q.shelter||0,hp:q.hp,max:cap(q.profile),lv:level(q.profile.xp),weapon:q.profile.weapon,armor:q.profile.armor,duel:q.duel,group:q.group||'',sale:q.sale,path:q.profile.path,...(foxColor(q.profile)?{fox:foxColor(q.profile)}:{}),...(q.profile.look?{look:q.profile.look}:{}),plumes:q.profile.dawn.plumes||undefined}))
- return {id,now,...(a.chain&&a.chainEnd>now?{chain:a.chain,chainEnd:a.chainEnd}:{}),...(a.counter>now?{counter:a.counter}:{}),anchor:a.revive||0,hostile:a.hostile||0,shelter:a.shelter||0,attacker:a.hostile>now?a.attacker||'':'',grave:a.grave||null,moon:moonFrame(w,a),group:a.group||'',ask:a.ask||'',sale:a.sale,guard:a.guard,slow:a.slow,burn:a.burn,mana:Math.floor(a.mana),
+ const others=Object.values(w.players).filter(q=>q!==a).map(q=>({...pose(q),id:q.id,age:now-q.seen,shelter:q.shelter||0,hp:q.hp,max:cap(q.profile),lv:level(q.profile.xp),weapon:q.profile.weapon,armor:q.profile.armor,duel:q.duel,group:q.group||'',sale:q.sale,path:q.profile.path,...(foxColor(q.profile)?{fox:foxColor(q.profile)}:{}),...(q.profile.look?{look:q.profile.look}:{}),plumes:q.profile.stormWings?2:q.profile.dawn.plumes||undefined}))
+ return {id,now,...(a.shells&&a.shellEnd>now&&a.profile.path===15?{shells:a.shells,shellEnd:a.shellEnd}:{}),...(a.chain&&a.chainEnd>now?{chain:a.chain,chainEnd:a.chainEnd}:{}),...(a.counter>now?{counter:a.counter}:{}),anchor:a.revive||0,hostile:a.hostile||0,shelter:a.shelter||0,attacker:a.hostile>now?a.attacker||'':'',grave:a.grave||null,moon:moonFrame(w,a),group:a.group||'',ask:a.ask||'',sale:a.sale,guard:a.guard,slow:a.slow,burn:a.burn,mana:Math.floor(a.mana),
   chat:w.chat.filter(line=>!line.group||line.group===a.group).slice(-16),x:a.x,z:a.z,hp:a.hp,cd:a.cd,dead:a.dead,profile:a.profile,duel:a.duel,invite:a.invite,limit:a.limit,expires:a.expires,
   others,mobs:w.mobs.map(({hits,heal,next,...m})=>m.wind&&m.kind<4?{...m,threatens:!!hits[id]}:m),events:w.events.filter(e=>e.num>(p.after||0)),ordinal:w.ordinal,correct,message}
 }

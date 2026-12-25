@@ -6,7 +6,7 @@ import {devices,pendingDevice} from '../shared/tide.mjs'
 const bronze=0x9a571d,gold=0xf9bc50,ivory=0xffefb5,stone=0xb6b8a4,
  slate=0x16263a,viridian=0x0d6258,wood=0x392937,amber=0xff8521,
  blue=0x37fbe6,teal=0x087d71,rose=0xff668e
-const groveDevices=devices.filter(q=>q.quest>=24)
+const groveDevices=devices.filter(q=>q.quest>=24&&q.quest<30)
 const groves=[[-47,52],[-35,52],[-57,59],[-49,62],[-33,61],[-21,52],[-61,53],[-31,68],[-55,70],[-22,78],[-62,79],[-40,89]]
 const aisles=[[-41,56,4.2],[-41,66,5.6],[-41,72,6.6],[-41,84,7.44],[-56,82,5],[-26,82,5]]
 export function groveBounds(){
@@ -230,7 +230,7 @@ export function groveScene(s:Scene,mat:ShaderMaterial,low:boolean){
      last=t+.245;ox=x;oz=z
    }
    if(spores.isEnabled()!==near)spores.setEnabled(near)
-   const q=near&&tide&&tide.active>=24&&pendingDevice({tide})
+   const q=near&&tide&&tide.active>=24&&tide.active<30&&pendingDevice({tide})
    if(guide.isEnabled()!==!!q)guide.setEnabled(!!q)
    if(q){guide.position.set(q.x,ground(q.x,q.z)+2.19+.166*sin(t*3),q.z);guide.rotation.y=t*1.34}
  }

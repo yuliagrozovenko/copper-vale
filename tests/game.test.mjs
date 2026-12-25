@@ -62,7 +62,7 @@ test('Путь от первого боя до Стража, закалка ор
  assert.equal(level(8280),15)
  assert.equal(level(9999),16)
  assert.equal(level(18300),20)
- assert.equal(level(99999),35)
+ assert.equal(level(99999),36)
 })
 test('Союзники делят добычу, дистанция и время восстановления учитываются',()=>{
  const {tick,world}=session()

@@ -1,3 +1,4 @@
+import {tempestScene,tempestBounds} from './tempest'
 import {groveBounds,groveScene} from './grove'
 import {snowBounds,snowScene} from './snow'
 import {oasisBounds,oasisScene} from './oasis'
@@ -68,6 +69,7 @@ function cliffs(g:Geo){
   let radius=r(61,95),x=sin(a)*radius*(sin(a)<0?2.46:1.94),z=cos(a)*radius
   if(x>12&&x<82&&z>41)continue
   if(z< -36&&abs(x)<55)z-=62
+  if(x>0&&x<119&&z< -18&&z> -116)z=-116
   if(x>66&&z>0)x+=32
   if(x< -18&&z>10)z+=43
   // Keep the entire footprint of distant cliffs beyond the northern lake.
@@ -225,7 +227,7 @@ export function world(scene:Scene,smallShadows=false){
  const g=new Geo(260000)
  terrain(g);cliffs(g);const {wheel,millY}=buildings(g);woods(g);expanse(g)
  const start=g.pos.length
- dawnScenery(g);coastBounds();astralBounds();oasisBounds();snowBounds();groveBounds()
+ dawnScenery(g);coastBounds();astralBounds();oasisBounds();snowBounds();groveBounds();tempestBounds()
  const mat=painter(scene,bake(g,scene,smallShadows?1024:1536))
  const tiles=g.tiles('Долина',scene,mat,13,start).filter(m=>!m.name.includes('rim'))
  meadow(g)
@@ -256,6 +258,7 @@ export function world(scene:Scene,smallShadows=false){
  meadowAir.setBoundingInfo(new BoundingInfo(new Vector3(-21,-3,-26),new Vector3(21,19,43)))
  meadowAir.freezeWorldMatrix()
  let moon:ReturnType<typeof temple>|undefined,dawn:ReturnType<typeof animateDawn>|undefined
+ let tempest:ReturnType<typeof tempestScene>|undefined
  let grove:ReturnType<typeof groveScene>|undefined
  let snow:ReturnType<typeof snowScene>|undefined
  let oasis:ReturnType<typeof oasisScene>|undefined
@@ -265,6 +268,8 @@ export function world(scene:Scene,smallShadows=false){
  return {mat,update(t:number,x=0,z=0,economy=false,progress?:{step:number,active:boolean,count:number,mask:number},tide?:{active:number,count:number,used:boolean}){
    if(!coast&&x< -8&&z>3)coast=tideScene(scene,mat)
    coast?.(t,x,z,economy,tide)
+   if(!tempest&&z< -34&&x>13&&(x>22||abs(z+51)<8))tempest=tempestScene(scene,mat,smallShadows||economy)
+   tempest?.(t,x,z,economy,tide)
    if(!grove&&x< -12&&z>30)grove=groveScene(scene,mat,smallShadows||economy)
    grove?.(t,x,z,economy,tide)
    if(!snow&&z>31&&abs(x-42)<29)snow=snowScene(scene,mat,smallShadows||economy)
@@ -273,10 +278,10 @@ export function world(scene:Scene,smallShadows=false){
    oasis?.(t,x,z,economy,tide)
    if(!stars&&x>35&&z>5)stars=astralScene(scene,mat)
    stars?.(t,x,z,economy,tide)
-   if(!dawn&&x>12)dawn=animateDawn(scene,mat)
+   if(!dawn&&x>12&&z> -30)dawn=animateDawn(scene,mat)
    dawn?.(t,x,z,progress)
-   if(!moon&&x>24&&z<6)moon=temple(scene,mat)
-   moon?.(t,z<5?x:0)
+   if(!moon&&x>24&&z<6&&z> -35)moon=temple(scene,mat)
+   moon?.(t,z<5&&z> -35?x:0)
    if(t>=last||abs(lastX-x)+abs(lastZ-z)>7){
     for(const tile of tiles){
       const b=tile.getBoundingInfo().boundingSphere

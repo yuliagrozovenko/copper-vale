@@ -21,7 +21,7 @@ export function oasisScene(s:Scene,mat:ShaderMaterial,lowDetail=false){
  // A sand ramp rises from the meadow onto the gardens. A single surface
  // carries the sand, tessellated ceramic and combat warnings.
  g.mode=21
- for(let x=-32;x<32;x+=1)for(let z=-81;z< -30;z++){
+ for(let x=-32;x<22;x+=1)for(let z=-81;z< -30;z++){
    if(z>=-40&&(x<4||x>=10))continue
    const pt=(a:number,b:number)=>vec(a,ground(a,b)+.012,b)
    g.quad(pt(x,z),pt(x+1,z),pt(x+1,z+1),pt(x,z+1),cream)
@@ -30,6 +30,7 @@ export function oasisScene(s:Scene,mat:ShaderMaterial,lowDetail=false){
  for(const d of [-1,1]){
    for(let j=0;j<14;j++){
      const x=d*(28+5*cos(17*j)),z=-40-j*3.2
+     if(d>0&&z> -62)continue
      const w=4.4+sin(7*j)*1.3,h=4+3.1*cos(j*1.41)
      g.ball(x,8.38,z,w*1.38,h,6.6,terracotta,9,4,0,cream)
      if(j%3)g.ball(x+d*5,9,z,w*2,h+6.6,6,0xb14e36,8,4,0,0xffcb70)

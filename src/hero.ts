@@ -1,3 +1,4 @@
+import {feather as vane} from './skyborn'
 import {companion} from './fox'
 import {rig} from './rig'
 import {feather} from './bestiary'
@@ -13,7 +14,7 @@ import {insignia,robe,palette,portrait,cuirass,mantle,pauldron,gauntlet,greave} 
 
 export const capes=[0x165864,0x851d37,0x2d51a1,0x662f84,0x24513d,0x9d491d]
 const models=new WeakMap<Scene,Map<string,Mesh>>()
-export function hero(s:Scene,mat:ShaderMaterial,shade:number,wp=0,armor=7,plumes=false,role=-1,look=0,fox=0){
+export function hero(s:Scene,mat:ShaderMaterial,shade:number,wp=0,armor=7,plumes:boolean|2=false,role=-1,look=0,fox=0){
  const g=new Geo(),p=palette(shade,capes[shade%6],armor)
  const root=new TransformNode('Следопыт',s),body=new TransformNode('Тело',s)
  body.parent=root
@@ -59,10 +60,19 @@ export function hero(s:Scene,mat:ShaderMaterial,shade:number,wp=0,armor=7,plumes
    arms.push({arm,fore,side})
  }
  joint(body,'Доспех'+role,0,0,0,()=>{cuirass(g,p);robe(g,p,role)})
- const head=joint(body,role<0?'Венец':'Венец'+role,0,.593,.018,()=>{portrait(g,p,role<0?look:role>=19?[4,1,3][role-19]:role>=16?[3,1,2][role-16]:role>=13?[2,1,0][role-13]:role%3);insignia(g,p,role)})
+ const head=joint(body,role<0?'Венец':'Венец'+role,0,.593,.018,()=>{portrait(g,p,role<0?look:role>=22?[5,1,2][role-22]:role>=19?[4,1,3][role-19]:role>=16?[3,1,2][role-16]:role>=13?[2,1,0][role-13]:role%3);insignia(g,p,role)})
  const cloak=joint(body,'Плащ',0,0,0,()=>mantle(g,p))
  const wings=plumes?[-1,1].map(d=>joint(body,'Крыло рассвета'+d,.139*d,.425,-.272,()=>{
    g.mode=12
+   if(plumes===2){
+     for(let j=0;j<2;j++)for(let i=0;i<12;i++){
+       const f=i/11,m=1-j*.294
+       vane(g,[d*.421*f,.316*f,-.073*j],[d*(.326+.992*f)*m,(-.824+1.619*f)*m+.154*j,-.45-.18*j+.26*f],.091,.033*d,j?p.trim:0x3265aa,j?p.gold:0x50ffff)
+     }
+     g.rod([0,0,0],[d*.523,.416,-.157],.058,.01,p.gold,7)
+     g.mode=4;g.rod([.13*d,.046,-.093],[.744*d,.523,-.197],.029,0,0x6ffaff,5);g.mode=0
+     return
+   }
    for(let j=0;j<3;j++){
      for(let i=0;i<10;i++){
        const k=i/9,m=1-j*.2
@@ -85,7 +95,7 @@ export function hero(s:Scene,mat:ShaderMaterial,shade:number,wp=0,armor=7,plumes
  const animate=rig(figure,joints,body)
  const pet=fox?companion(s,mat,root,fox):null
  const held=weapon(s,mat,wp)
- const kind=items[wp].kind,bow=kind==='crossbow'||kind==='bow',staff=kind==='harp'||kind==='scythe'||kind==='staff'||kind==='trident',dagger=kind==='dagger'||kind==='sabre'
+ const kind=items[wp].kind,bow=kind==='crossbow'||kind==='bow',staff=kind==='lance'||kind==='cannon'||kind==='harp'||kind==='scythe'||kind==='staff'||kind==='trident',dagger=kind==='dagger'||kind==='sabre'
  held.parent=arms[1].fore;held.position.set(.007,-.297,.055)
  const offhand=dagger?weapon(s,mat,wp):null
  if(offhand){offhand.parent=arms[0].fore;offhand.position.set(-.007,-.297,.055)}
@@ -163,6 +173,15 @@ export function hero(s:Scene,mat:ShaderMaterial,shade:number,wp=0,armor=7,plumes
      held.rotation.x=bow?.42+1.46*strike:staff?.27+1.29*strike:.83+2.32*strike-.44*wind
      held.rotation.y=kind==='disc'?t*2:staff?0:-.37*strike
      held.rotation.z=(bow||staff?-.18:-.83)*(1-strike)+wind*.87*sideSwing-.52*kneel
+     if(kind==='lance'||kind==='cannon'){
+       const right=arms[1],gun=kind==='cannon'
+       right.fore.rotation.x-=.62*strike
+       arms[0].arm.rotation.z+=.61*strike
+       body.rotation.y-=wind*.731*sideSwing
+       const pitch=gun?1.28+.32*strike+.261*wind:.185+1.394*strike
+       held.rotation.set(pitch-right.fore.rotation.x-right.arm.rotation.x,.065*wind,-.169+.164*strike)
+       held.position.z=gun?.146+.123*wind:.147+.498*strike
+     }
      if(kind==='harp'){
        const right=arms[1]
        right.fore.rotation.x-=.81-.26*strike

@@ -35,7 +35,7 @@ test('В долине можно пройти от моста до пяти кр
      return set.call(this,name,data)
    }
    let drawn=0
-   engine.drawArraysType=(mode,start,n)=>{drawn+=n}
+   engine.drawElementsType=engine.drawArraysType=(mode,start,n)=>{drawn+=n}
    const first=hero(s,mat,0),second=hero(s,mat,1)
    const gems=placeCrystals(s,mat)
    const {mobs}=createRealm(),fx=effects(s,mat)
@@ -73,13 +73,20 @@ test('В долине можно пройти от моста до пяти кр
    const visible=()=>clone.root.getChildMeshes().filter(m=>m.isEnabled())
    const vertices=()=>visible().reduce((n,m)=>n+m.getTotalVertices(),0)
    const full=vertices()
+   const submitted=visible().reduce((sum,m)=>sum+(m.getTotalIndices()||m.getTotalVertices()),0)
+   if(submitted!==28908||full>=submitted)throw Error('Missing triangles or no vertex reuse')
+   for(const mesh of s.meshes){
+     if(!mesh.geometry||mesh.isUnIndexed)continue
+     const indices=mesh.getIndices()
+     if(!indices.length||indices.length%3||indices.some(i=>i>=mesh.getTotalVertices()))throw Error('Invalid indices '+mesh.name)
+   }
    const crown=clone.figure
    for(const key of ['normal','color']){
      const channel=crown.getVertexBuffer(key)
      if(!channel.normalized||channel.byteStride!==4)throw Error('Unpacked hero channel '+key)
    }
    if(crown.geometry!==first.figure.geometry||first.figure.metadata.palette===crown.metadata.palette)throw Error('Unshared head geometry')
-   if(visible().some(m=>!m.isUnIndexed||!m.subMeshes[0]?.verticesCount))throw Error('Invalid cloned geometry')
+   if(visible().some(m=>!m.subMeshes[0]?.verticesCount||!m.isUnIndexed&&!m.subMeshes[0].indexCount))throw Error('Invalid cloned geometry')
    clone.pose(0,0,0,0,0,1,.1,true)
    if(visible().length!==1||vertices()>=full/10)throw Error('Invalid distant silhouette')
    clone.down(true)
@@ -89,11 +96,12 @@ test('В долине можно пройти от моста до пяти кр
    if(crown.parent.rotation.x>.1)throw Error('Failed to stand up')
    clone.dispose()
    if(first.root.getChildMeshes().some(m=>m.isDisposed()||!m.geometry))throw Error('Lost original model')
-   for(let i=0;i<50;i++){
-    if((i>=7&&i<=11)||i===19||i===24||i===30||i===36||i===42||i===48)continue
-    const model=hero(s,mat,3,i,i>=44?48:i>=38?42:i>=32?36:i>=26?30:9,false,-1,i%5,i>=38?1+i%2:0)
+   for(let i=0;i<56;i++){
+    if((i>=7&&i<=11)||i===19||i===24||i===30||i===36||i===42||i===48||i===54)continue
+    const model=hero(s,mat,3,i,i>=50?54:i>=44?48:i>=38?42:i>=32?36:i>=26?30:9,i===55?2:false,-1,i%6,i>=38?1+i%2:0)
     model.swing(true)
     model.pose(0,-16,0,0,0,1,.14)
+    if(i===50||i===51)fx.magic(foes[87].loc,i-36)
     if(i===44||i===45)fx.magic(foes[77].loc,i-32)
     if(i===38||i===39)fx.magic(foes[67].loc,i-28)
     if(i===32||i===33)fx.magic(foes[48].loc,i-24)
@@ -147,7 +155,8 @@ test('В долине можно пройти от моста до пяти кр
    update(16,-59,69,false,undefined,{active:27,count:2,used:false,beacon:0})
    for(const t of mat.getActiveTextures())if(t._texture)t._texture.isReady=true
    for(const tile of s.meshes.filter(m=>m.name.startsWith('Долина'))){
-     const positions=tile.getVerticesData('position')
+     const verts=tile.getVerticesData('position')
+     const positions=tile.isUnIndexed?verts:Array.from(tile.getIndices()).flatMap(i=>[verts[3*i],verts[3*i+1],verts[3*i+2]])
      for(let i=0;i<positions.length;i+=9){
        const x=[positions[i],positions[i+3],positions[i+6]]
        const y=[positions[i+1],positions[i+4],positions[i+7]]
@@ -161,6 +170,14 @@ test('В долине можно пройти от моста до пяти кр
    if(star.position.x!==-23)throw Error('Wrong second string')
    update(18,0,-16)
    if(star.isEnabled()||s.meshes.length!==grove)throw Error('Grove lifecycle')
+   update(19,61,-65,false,undefined,{active:33,count:2,used:false,beacon:0})
+   const mark=s.getMeshByName('Метка верфи'),ship=s.getMeshByName('Флагман'),storm=s.meshes.length
+   if(!mark.isEnabled()||mark.position.x!==61||!ship.isEnabled())throw Error('Missing ship or wheel')
+   for(const t of mat.getActiveTextures())if(t._texture)t._texture.isReady=true
+   update(20,64,-39,true,undefined,{active:33,count:2,used:false,beacon:1})
+   if(mark.position.x!==64||s.getMeshByName('Каравелла').isEnabled())throw Error('Second wheel or economy mode')
+   update(21,0,-16)
+   if(mark.isEnabled()||ship.isEnabled()||s.meshes.length!==storm)throw Error('Shipyard lifecycle')
    s.activeCamera.position.set(0,3,-20)
    s.activeCamera.setTarget(new Vector3(0,2,-14))
    palettes.clear()
@@ -177,6 +194,7 @@ test('В долине можно пройти от моста до пяти кр
  `,resolveDir:process.cwd()},platform:'node',bundle:true,format:'esm',outfile:'.dev/test-scene.mjs'})
  const {gems,first,second,s,engine,ground,walkable,crystals,camps,npcs,blocksCamera}=await import('../.dev/test-scene.mjs')
  assert.equal(gems.length,5)
+ assert.equal(ground(70,-30.45),3.2)
  assert.equal(blocksCamera(50.76,52.82,10),true)
  assert.equal(walkable(50.76,52.82),false)
  assert.equal(blocksCamera(42,52,10),false)
@@ -200,6 +218,10 @@ test('В долине можно пройти от моста до пяти кр
    assert.ok(queue.some(([a,b])=>Math.hypot(x-a/2,z-b/2)<.66))
  }
  for(const {x,z} of [...dials,...devices])assert.ok(queue.some(([a,b])=>Math.hypot(x-a/2,z-b/2)<1.9))
+ for(let x=22;x<34;x+=.25){
+   assert.ok(walkable(x,-51),'Blocked bridge at '+x)
+   assert.ok(Math.abs(ground(x,-51)-ground(x+.25,-51))<.22)
+ }
  for(let z=-19;z<13;z+=.25)assert.ok(walkable(42,z),'Bridge closed at '+z)
  second.dispose();assert.equal(second.root.isDisposed(),true)
  engine.dispose()

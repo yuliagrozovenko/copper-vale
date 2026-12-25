@@ -1,4 +1,4 @@
-import {inGrove,inSnow,inOasis,inStars,inHarbour,onCauseway,tideProfile,spark} from './tide.mjs'
+import {inTempest,inGrove,inSnow,inOasis,inStars,inHarbour,onCauseway,tideProfile,spark} from './tide.mjs'
 // Display data and pure calculations are shared by the client and the Worker.
 export const items=[
  {kind:'sword',name:'Клинок дозора',power:16,price:0,level:1,color:0x9bdffc},
@@ -38,12 +38,12 @@ export const tasks=[
  {name:'Охотничий контракт',text:'Одолейте пятерых врагов',tip:'Повторяемое задание. После получения награды можно выполнить его снова.',stat:'hunt',need:5,xp:130,gold:60,item:-1,chapter:4}
 ]
 export const chapters=['','Южный луг','Медный мост','Врата замка','Свободная охота']
-export const thresholds=[0,80,190,340,540,800,1120,1530,2050,2700,3520,4450,5550,6800,8280,9900,11700,13700,15900,18300,21000,24000,27300,30900,34800,39000,43500,48300,53400,58800,64500,70500,76800,83400,90300]
+export const thresholds=[0,80,190,340,540,800,1120,1530,2050,2700,3520,4450,5550,6800,8280,9900,11700,13700,15900,18300,21000,24000,27300,30900,34800,39000,43500,48300,53400,58800,64500,70500,76800,83400,90300,97500,105000,112800,120900,129300]
 export const level=xp=>{let i=1;while(i<thresholds.length&&xp>=thresholds[i])i++;return i}
 export const cap=p=>105+(level(p.xp)-1)*13+(items[p.armor].hp||0)+blessing(p,1)
 export const power=p=>spark(p,items[p.weapon].power+3*(level(p.xp)-1)+(items[p.ring]?.power||0)+4*(p.forge[p.weapon]||0)+blessing(p,0))
 export const delay=idx=>moves[items[idx].kind].delay
-export const rare=(p,i)=>i===44||i===45||i===38||i===39||i===32||i===33||i===26||i===27||i===20||i===21?'base':i===46||i===22||i===40||i===34||i===28?'rare':i===47||i===23||i===41||i===35||i===29?'epic':i>=18?'legend':i>=16?'epic':i>=14?'rare':items[i].level>=5?'legend':items[i].level>=3?'rare':'base'
+export const rare=(p,i)=>i===50||i===51||i===44||i===45||i===38||i===39||i===32||i===33||i===26||i===27||i===20||i===21?'base':i===52||i===46||i===22||i===40||i===34||i===28?'rare':i===53||i===47||i===23||i===41||i===35||i===29?'epic':i>=18?'legend':i>=16?'epic':i>=14?'rare':items[i].level>=5?'legend':items[i].level>=3?'rare':'base'
 export const forgeCost=(p,i)=>30+35*(p.forge[i]||0)
 export const progress=(p,q)=>Math.min(q.need,q.stat==='shards'?p.gems.length:p.stats[q.stat]||0)
 export const skills={heal:12000,special:4600}
@@ -70,7 +70,7 @@ items.push(
 )
 Object.assign(moves,{dagger:{name:'Рваная рана',range:2.85,delay:405,radius:3.35,rate:2.42,tip:'Два быстрых разреза в ближнем бою'}})
 export const rarity=['Обычный','Редкий','Эпический','Легендарный']
-export const tier=i=>i===44||i===45||i===38||i===39||i===32||i===33||i===26||i===27||i===20||i===21?0:i===46||i===22||i===40||i===28||i===34?1:i===47||i===23||i===41||i===29||i===35?2:i>=18?3:i>=16?2:i>=14?1:0
+export const tier=i=>i===50||i===51||i===44||i===45||i===38||i===39||i===32||i===33||i===26||i===27||i===20||i===21?0:i===52||i===46||i===22||i===40||i===28||i===34?1:i===53||i===47||i===23||i===41||i===29||i===35?2:i>=18?3:i>=16?2:i>=14?1:0
 export const npcs=[
  {x:-2.65,z:-13.55,name:'Элдан',role:'Капитан дозора',line:'Лес у западной дороги почернел за ночь. Нам нужны те, кто не боится выйти за стены.',color:5,wp:0},
  {x:36,z:-18,name:'Лиора',role:'Торговка',line:'Караван из Ровены так и не вернулся. Видишь дымы на западе? За ними исчезли мои люди.',color:1,wp:1},
@@ -87,8 +87,8 @@ export const jobs=[
 ]
 export const activeJob=p=>jobs[p.story]
 export const jobNPC=p=>{const task=activeJob(p);return task?(p.accepted&&p.count>=task.need?task.end:task.npc):-1}
-export const regionAt=(x,z)=>inGrove(x,z)?(z<50?'Мост мотыльков':z<66?'Янтарная чаща':'Затопленный собор'):inSnow(x,z)?(z<50?'Мост облаков':z<66?'Деревня первых снегов':'Храм алого неба'):inOasis(x,z)?(z> -40?'Караванный путь':z> -55?'Оазис шафрана':'Дворец миражей'):inStars(x,z)?(x<75?'Роща созвездий':'Храм затмения'):inHarbour(x,z)?(x< -54?'Кузница прилива':'Бирюзовая гавань'):onCauseway(x,z)?'Соляной тракт':x>=31&&z>=-8?(z<12?"Мост фонарей":z<25?"Сады рассвета":"Обсерватория ветров"):x< -54?'Склеп праха':x< -23?'Чёрный бор':x>52?'Лунный разлом':x>24?'Ровена':z< -5.8?'Южный луг':z<12?'Медный мост':z<21?'Северный берег':'Врата замка'
-export const inside=(x,z)=>inGrove(x,z)||inSnow(x,z)||inOasis(x,z)||inStars(x,z)||inHarbour(x,z)||onCauseway(x,z)||(Math.abs(x-42)<=2.31&&z>=-9&&z<=13)||(x>=31&&x<=52&&z>=12&&z<=41)||x*x/750+(z+1)**2/1010<=1.003||
+export const regionAt=(x,z)=>inTempest(x,z)?(x<34?'Мост ветров':x<54?'Сады грозы':'Небесная верфь'):inGrove(x,z)?(z<50?'Мост мотыльков':z<66?'Янтарная чаща':'Затопленный собор'):inSnow(x,z)?(z<50?'Мост облаков':z<66?'Деревня первых снегов':'Храм алого неба'):inOasis(x,z)?(z> -40?'Караванный путь':z> -55?'Оазис шафрана':'Дворец миражей'):inStars(x,z)?(x<75?'Роща созвездий':'Храм затмения'):inHarbour(x,z)?(x< -54?'Кузница прилива':'Бирюзовая гавань'):onCauseway(x,z)?'Соляной тракт':x>=31&&z>=-8?(z<12?"Мост фонарей":z<25?"Сады рассвета":"Обсерватория ветров"):x< -54?'Склеп праха':x< -23?'Чёрный бор':x>52?'Лунный разлом':x>24?'Ровена':z< -5.8?'Южный луг':z<12?'Медный мост':z<21?'Северный берег':'Врата замка'
+export const inside=(x,z)=>inTempest(x,z)||inGrove(x,z)||inSnow(x,z)||inOasis(x,z)||inStars(x,z)||inHarbour(x,z)||onCauseway(x,z)||(Math.abs(x-42)<=2.31&&z>=-9&&z<=13)||(x>=31&&x<=52&&z>=12&&z<=41)||x*x/750+(z+1)**2/1010<=1.003||
  onMoon(x,z)||(x>52&&x<=60&&Math.abs(z+19)<=2.15)||
  (x>=-55&&x<=52&&z>=-30&&z<=-8)||
  (x>=-77&&x< -55&&z>=-26&&z<=-12&&(x<=-59||Math.abs(z+19)<=2.4))
@@ -112,7 +112,7 @@ export function upgrade(p){
  p.moonDust??=0;p.rune??=-1;p.runes??=[0,0,0];p.stats.moon??=0;p.stats.eclipse??=0
  p.path??=0;p.story??=0;p.accepted??=false;p.count??=0;p.ranks??=[0,0,0,0];p.loot??={}
  while(p.ranks.length<classes.length)p.ranks.push(0)
- for(let k of [4,5,6,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41])p.stats['f'+k]??=0
+ for(let k of [4,5,6,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47])p.stats['f'+k]??=0
  return p
 }
 export function supply(p,i){return i===0?p.ore:i===1?p.potions:(p.loot[i+12]||0)}
@@ -149,7 +149,7 @@ export const shrines=[
  {name:'Северный берег',x:0,z:13.6}
 ]
 export const nearestShrine=(x,z)=>shrines.reduce((i,q,k)=>
- (k<7||k<9&&inStars(x,z)||k>=9&&k<11&&inOasis(x,z)||k>=11&&k<13&&inSnow(x,z)||k>=13&&inGrove(x,z))&&Math.hypot(q.x-x,q.z-z)<Math.hypot(shrines[i].x-x,shrines[i].z-z)?k:i,0)
+ (k<7||k<9&&inStars(x,z)||k>=9&&k<11&&inOasis(x,z)||k>=11&&k<13&&inSnow(x,z)||k>=13&&k<15&&inGrove(x,z)||k>=15&&inTempest(x,z))&&Math.hypot(q.x-x,q.z-z)<Math.hypot(shrines[i].x-x,shrines[i].z-z)?k:i,0)
 export const allied=(a,b)=>!!a.group&&a.group===b.group
 export const pvpLock=7000
 export const grace=8000
@@ -306,7 +306,7 @@ foes.push(
 monsterSkill.push('Рывок','Тайное пламя','Зимний вой','Снежный плен','Удар палицы','Дыхание дракона')
 camps.push([30,36,58],[30,46,58],[31,51,54],[31,59,57],[32,46,62],[33,27,64],[33,59,67],[34,30,74],[34,54,75],[35,42,78])
 shrines.push({name:'Деревня первых снегов',x:42,z:52},{name:'Храм алого неба',x:38,z:67})
-export const isBoss=k=>k===3||k===6||k===11||k>=14&&k<=41&&k%3===2
+export const isBoss=k=>k===3||k===6||k===11||k>=14&&k<=47&&k%3===2
 
 // Heart of the Grove. Append-only IDs keep previously acquired gear valid.
 items.push(
@@ -341,3 +341,36 @@ foes.push(
 monsterSkill.push('Лоза','Пыльца сна','Удар панциря','Зов глубин','Двойной выпад','Гнев корней')
 camps.push([36,-47,58],[36,-36,58],[37,-29,55],[37,-22,58],[38,-46,62],[39,-57,64],[39,-25,64],[40,-52,75],[40,-30,74],[41,-41,78])
 shrines.push({name:'Янтарная чаща',x:-41,z:52},{name:'Затопленный собор',x:-37,z:67})
+
+items.push(
+ {kind:'lance',name:'Копьё курьера',power:24,level:1,price:0,color:0xffe083},
+ {kind:'cannon',name:'Искромёт',power:25,level:1,price:0,color:0x68f7ff},
+ {kind:'lance',name:'Перо грома',power:61,level:5,price:0,color:0xbba0ff},
+ {kind:'cannon',name:'Голос облаков',power:98,level:8,price:0,color:0x40dbff},
+ {kind:'armor',name:'Латы небесного флота',hp:215,def:20,level:11,price:0,color:0xb08dff},
+ {kind:'lance',name:'Молния Эйрона',power:145,level:16,price:0,color:0x77edff}
+)
+Object.assign(moves,{
+ lance:{name:'Круговерть',range:4.85,delay:795,radius:5.7,rate:2.43,tip:'Круговой взмах копья поражает всех врагов в радиусе 5,7 м'},
+ cannon:{name:'Взрывная картечь',range:15.6,delay:902,radius:4.5,rate:2.7,tip:'Снаряд разрывается в радиусе 4,5 м вокруг цели'}
+})
+classes.push(
+ {name:'Копейщик',weapon:50,skill:'Стяг натиска',tip:'Удар по области сразу восстанавливает блок. В бою с героем даёт защиту на 2,5 с',range:6.5,rate:2.6,cd:9500,color:0xffdf8f},
+ {name:'Артиллерист',weapon:51,skill:'Перегрузка',tip:'Взрыв заряжает два обычных выстрела на +60% урона против монстров на 6 с. У героя отнимает 15 маны',range:16,rate:2.41,cd:9300,color:0x8bcfff}
+)
+npcs.push(
+ {x:37.67,z:-49.68,name:'Элли',role:'Почтальон',line:'Слышишь гром? Наш корабль уже вторые сутки висит над скалами. Некому доставить письма.',color:3,wp:50},
+ {x:49.5,z:-64.08,name:'Рун',role:'Инженер',line:'Ветер поёт в трубах, а винты стоят. Защитные механизмы сошли с ума.',color:5,wp:53},
+ {x:58.46,z:-45.56,name:'Илвара',role:'Адмирал',line:'На мачте ещё развевается наш вымпел. Пока он там, корабль можно вернуть.',color:1,wp:55}
+)
+foes.push(
+ {name:'Ветролис',level:1,hp:99,hit:14,range:3.1,delay:2130,xp:69,coins:22},
+ {name:'Грозовой скат',level:3,hp:273,hit:25,range:8,delay:1920,xp:146,coins:45},
+ {name:'Привратник',level:6,hp:989,hit:41,range:5,delay:1950,xp:417,coins:137},
+ {name:'Крылатый разведчик',level:10,hp:789,hit:48,range:9,delay:1760,xp:359,coins:105},
+ {name:'Призрачный капитан',level:14,hp:1310,hit:59,range:6,delay:1870,xp:550,coins:159},
+ {name:'Эйрон, грифон бури',level:20,hp:5150,hit:97,range:13,delay:1590,xp:1570,coins:430}
+)
+monsterSkill.push('Хватка ветра','Разряд','Медный звон','Пике','Залп','Око бури')
+camps.push([42,42,-57],[42,42,-46],[43,39,-40],[43,43,-63],[44,46,-51],[45,48,-38],[45,53,-65],[46,65,-61],[46,67,-42],[47,74,-51])
+shrines.push({name:'Сады грозы',x:36,z:-51},{name:'Небесная верфь',x:57,z:-47})

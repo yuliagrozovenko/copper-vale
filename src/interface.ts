@@ -1,17 +1,17 @@
-import {strikesNeeded,current,spark,pendingDevice} from '../shared/tide.mjs'
-import {wardrobe,foxButton,sailingObjective,smith} from './voyage'
+import {perfectWindow,strikesNeeded,current,spark,pendingDevice} from '../shared/tide.mjs'
+import {stormButton,wardrobe,foxButton,sailingObjective,smith} from './voyage'
 import {dawnStep,dawnHunting} from '../shared/dawn.mjs'
 import {trackDawn,objective,trophyButton} from './dawn'
 import {riftPanel,extraPane,messenger,mission} from './expedition'
 import {isBoss,standDelay,skills,shrines,allied,onMoon,trials,threat,jobs,classes,rarity,tier,foes,items,moves,level,cap,power,rare,forgeCost,progress,thresholds,tasks,chapters} from '../shared/rules.mjs'
 import type {MobState} from './actors'
 export type Profile={
- sets?:Record<number,{path:number,weapon:number,armor:number,ring:number}>,look:number,fox?:number,tide:{stories?:Record<number,{active:number}>,paused?:{active:number},beacon?:number,active:number,done:number,count:number,used:boolean,mods:Record<number,number>},dawn:{step:number,active:boolean,count:number,mask:number,plumes:boolean},rune:number,runes:number[],moonDust:number,path:number,ranks:number[],loot:Record<number,number>,story:number,count:number,accepted:boolean,xp:number,coins:number,ore:number,potions:number,weapon:number,armor:number,ring:number,bag:number[],forge:Record<number,number>,gems:number[],quest:number,stats:Record<string,number>
+ sets?:Record<number,{path:number,weapon:number,armor:number,ring:number}>,stormWings?:boolean,look:number,fox?:number,tide:{stories?:Record<number,{active:number}>,paused?:{active:number},beacon?:number,active:number,done:number,count:number,used:boolean,mods:Record<number,number>},dawn:{step:number,active:boolean,count:number,mask:number,plumes:boolean},rune:number,runes:number[],moonDust:number,path:number,ranks:number[],loot:Record<number,number>,story:number,count:number,accepted:boolean,xp:number,coins:number,ore:number,potions:number,weapon:number,armor:number,ring:number,bag:number[],forge:Record<number,number>,gems:number[],quest:number,stats:Record<string,number>
 }
 type Sale={i:number,at:number}
-export type Packet={fox?:number,look?:number,plumes?:boolean,shelter:number,path:number,group:string,sale?:Sale,x:number,z:number,a:number,j:number,v:number,c:number,n:number,id:string,age:number,weapon:number,armor:number,hp:number,max:number,lv:number,duel:string}
-export type BattleEvent={charged?:boolean,fox?:boolean,index:number,pvp?:boolean,path:number,item:number,num:number,t:number,type:string,source:string,target:string,weapon:number,points:number,special:boolean,coins:number,xp:number,up:number,potions:number,ore:number,winner:string,x:number,z:number,radius:number}
-export type Snapshot={chain?:number,chainEnd?:number,counter?:number,sandbox?:{wardrobe?:boolean,gold?:boolean,forge?:boolean,craft?:boolean,noAds:boolean,pass:boolean},intermission?:boolean,anchor:number,revision?:string,attacker:string,hostile:number,shelter:number,grave?:{who:string,n:number|null,kind:number,shrine:number,at:number},moon:{report?:{time:number,rows:{id:string,points:number,n:number}[]},mode:number,ends:number,ready:number,phase:number,actors:MobState[]},mana:number,guard:number,burn:number,slow:number,member:boolean,portrait:number,ask:string,group:string,sale?:Sale,chat:{at:number,text:string,n:number,by:string,group:string}[],id:string,now:number,ordinal:number,x:number,z:number,hp:number,profile:Profile,cd:Record<string,number>,duel:string,limit:number,invite:string,expires:number,dead:number,correct:boolean,message:string,others:Packet[],mobs:MobState[],events:BattleEvent[]}
+export type Packet={fox?:number,look?:number,plumes?:boolean|2,shelter:number,path:number,group:string,sale?:Sale,x:number,z:number,a:number,j:number,v:number,c:number,n:number,id:string,age:number,weapon:number,armor:number,hp:number,max:number,lv:number,duel:string}
+export type BattleEvent={perfect?:boolean,shell?:boolean,charged?:boolean,fox?:boolean,index:number,pvp?:boolean,path:number,item:number,num:number,t:number,type:string,source:string,target:string,weapon:number,points:number,special:boolean,coins:number,xp:number,up:number,potions:number,ore:number,winner:string,x:number,z:number,radius:number}
+export type Snapshot={shells?:number,shellEnd?:number,chain?:number,chainEnd?:number,counter?:number,sandbox?:{storm?:boolean,wardrobe?:boolean,gold?:boolean,forge?:boolean,craft?:boolean,noAds:boolean,pass:boolean},intermission?:boolean,anchor:number,revision?:string,attacker:string,hostile:number,shelter:number,grave?:{who:string,n:number|null,kind:number,shrine:number,at:number},moon:{report?:{time:number,rows:{id:string,points:number,n:number}[]},mode:number,ends:number,ready:number,phase:number,actors:MobState[]},mana:number,guard:number,burn:number,slow:number,member:boolean,portrait:number,ask:string,group:string,sale?:Sale,chat:{at:number,text:string,n:number,by:string,group:string}[],id:string,now:number,ordinal:number,x:number,z:number,hp:number,profile:Profile,cd:Record<string,number>,duel:string,limit:number,invite:string,expires:number,dead:number,correct:boolean,message:string,others:Packet[],mobs:MobState[],events:BattleEvent[]}
 export type Cmd={type:string,arg:number|string,nonce:string}
 export const $=<T extends HTMLElement=HTMLElement>(id:string)=>document.getElementById(id) as T
 export const names=['Айра','Эйрин','Лира','Рин','Мира','Астра','Лея','Ирис','Кайра','Тея','Фрея','Альма']
@@ -108,7 +108,7 @@ export function gameUI(send:(t:string,arg:string|number)=>void,open:(id:string)=
    key=signature
    extraPane(pane,f,nick)
    if(pane==='rift')riftPanel(f,nick)
-   if(pane==='bag'){$('inventory').innerHTML=collection(p,false,f.hp);$('plumes').innerHTML=wardrobe(f)+trophyButton(p)+foxButton(f)}
+   if(pane==='bag'){$('inventory').innerHTML=collection(p,false,f.hp);$('plumes').innerHTML=stormButton(f)+wardrobe(f)+trophyButton(p)+foxButton(f)}
    if(pane==='forge')$('store').innerHTML=collection(p,true,f.hp,f.sandbox?.craft,f.sandbox?.forge)
    if(pane==='journal')$('quests').innerHTML=journal(p)
    if(pane==='friends'){
@@ -140,7 +140,7 @@ export function gameUI(send:(t:string,arg:string|number)=>void,open:(id:string)=
      $('heroName').textContent=names[n];$('level').textContent=String(level(p.xp))
      $('life').textContent=f.hp+' / '+cap(p);$('hp').style.width=f.hp/cap(p)*100+'%'
      $('xp').style.width=fraction(p)+'%'
-     $('storyTag').textContent=route?p.tide.active>=24?'СЕРДЦЕ РОЩИ':p.tide.active>=18?'КЛЯТВА ДРАКОНА':p.tide.active>=12?'ПЕСКИ САПФИРА':p.tide.active>=6?'ЗВЁЗДНЫЙ ПРЕДЕЛ':'КУЗНИЦА ПРИЛИВА':dawn?'УГАСШЕЕ СОЛНЦЕ':'ПЕПЕЛ КОРОНЫ'
+     $('storyTag').textContent=route?p.tide.active>=30?'КРЫЛЬЯ БУРИ':p.tide.active>=24?'СЕРДЦЕ РОЩИ':p.tide.active>=18?'КЛЯТВА ДРАКОНА':p.tide.active>=12?'ПЕСКИ САПФИРА':p.tide.active>=6?'ЗВЁЗДНЫЙ ПРЕДЕЛ':'КУЗНИЦА ПРИЛИВА':dawn?'УГАСШЕЕ СОЛНЦЕ':'ПЕПЕЛ КОРОНЫ'
      $('tracker').classList.toggle('dawn',dawn);$('tracker').classList.toggle('atSea',!!route)
      $('questTitle').textContent=route?route.name:dawn?dawnStep(p)!.name:jobs[p.story]?.name||q.name
      if(!route&&!dawn&&!jobs[p.story])$('objective').textContent=done===q.need?'Забрать награду':q.text+' · '+done+' / '+q.need
@@ -152,10 +152,10 @@ export function gameUI(send:(t:string,arg:string|number)=>void,open:(id:string)=
      $('special').title=move(p.weapon).name+' (E)'
      $('weaponHint').textContent=move(p.weapon).name
      $('classHint').textContent=classes[p.path].skill
-     $('cast').querySelector('use')!.setAttribute('href','#i-'+['guard','volley','frost','veil','trident','disc','scythe','orb','sabre','crossbow','katana','fan','hammer','harp'][p.path])
+     $('cast').querySelector('use')!.setAttribute('href','#i-'+['guard','volley','frost','veil','trident','disc','scythe','orb','sabre','crossbow','katana','fan','hammer','harp','lance','cannon'][p.path])
      $('cast').setAttribute?.('aria-label',classes[p.path].skill)
      $('special').setAttribute?.('aria-label',move(p.weapon).name)
-     $('lookName').textContent=['Следопыт','Кочевник','Охотница','Синоби','Наяда'][p.look||0]
+     $('lookName').textContent=['Следопыт','Кочевник','Охотница','Синоби','Наяда','Корсар'][p.look||0]
      $('suitName').textContent=items[p.armor].name
      $('suitStats').textContent=items[p.weapon].name+'　·　Урон '+power(p)+'　·　Защита '+items[p.armor].def
      const challenger=f.others.find(o=>o.id===f.invite)
@@ -188,6 +188,8 @@ export function gameUI(send:(t:string,arg:string|number)=>void,open:(id:string)=
      const seals=f.moon.actors.filter(q=>q.kind===8&&q.hp).length
      const hint=lunar?(boss.wind?(boss.inner?'В центр круга!':boss.radius>4?'Отойдите от босса!':'Выйдите из круга!'):
        boss.shield?'Разбейте печати · '+seals:boss.fury?'Ярость Аэлис':'Аэлис'):
+       boss.kind===47?(boss.wind?(boss.inner?'В центр вихря!':boss.radius>5?'Отбегите на 7 м!':'Две метки · двигайтесь!'):boss.fury?'Эйрон · ярость':'Эйрон'):
+       boss.kind===44?(boss.wind?(boss.inner?'Бейте в центре кольца!':'Сойдите с метки!'):'Привратник'):
        boss.kind===41?(boss.wind?((f.chain||0)>=strikesNeeded(p)&&!(f.cd.special>f.now)?'Приёмом по Ортану!':boss.inner?'В центр кольца!':boss.radius>5?'Отбегите от босса!':'Сойдите с метки!'):boss.fury?'Ортан · ярость':'Ортан'):
        boss.kind===38?(boss.wind?'В центр · панцирь открыт!':'Князь жуков · защита'):
        boss.kind===35||boss.kind===32?(boss.wind?(boss.inner?'В центр кольца!':boss.radius>5?'Отбегите от босса!':boss.kind===35?'Два залпа · двигайтесь!':'Уйдите от укуса!'):boss.kind===35?(boss.fury?'Рэйн · ярость':'Рэйн'):'Белый Клык'):
@@ -230,13 +232,23 @@ export function gameUI(send:(t:string,arg:string|number)=>void,open:(id:string)=
       const line=$('riftTime')
       if(line)line.textContent=(r.phase?'До конца боя · ':'До следующего боя · ')+stamp
    }
-   const danger=!f.duel&&f.hp&&(onMoon(f.x,f.z)?r.actors:f.mobs).some(m=>m.wind>now&&m.threatens!==false&&threat(m,f.x,f.z))
+   const loaded=(f.shellEnd||0)>now&&!pvp&&!f.duel&&f.hp&&f.shells?'×'+f.shells:''
+   if($('shellCount').textContent!==loaded)$('shellCount').textContent=loaded
+   let incoming=Infinity
+   if(!f.duel&&f.hp)for(const m of onMoon(f.x,f.z)?r.actors:f.mobs){
+     if(m.wind>now&&m.wind<incoming&&m.threatens!==false&&threat(m,f.x,f.z))incoming=m.wind
+   }
+   const danger=incoming!==Infinity
    const guard=$<HTMLButtonElement>('parry')
    guard.hidden=!danger
    if(danger){
      const cd=sec(f.cd.parry||0)
      guard.disabled=!!cd
-     guard.querySelector('span')!.textContent=cd?'Блок · '+cd+' с':'Блок'
+     const exact=!cd&&incoming-now<=perfectWindow(f.profile)
+     guard.classList.toggle('perfect',exact)
+     const text=cd?'Блок · '+cd+' с':exact?'Точный блок':'Блок'
+     const caption=guard.querySelector('span')!
+     if(caption.textContent!==text)caption.textContent=text
    }
    if(f.duel){
      const q=f.others.find(o=>o.id===f.duel)
@@ -258,7 +270,7 @@ export function gameUI(send:(t:string,arg:string|number)=>void,open:(id:string)=
  return {update,timers,show(id:string){
    pane=id;el.textContent='';$('back').hidden=id==='menu'
    if(data&&id==='chat')messages(data,true)
-   if(!data&&['bag','forge','journal','friends','rift','tide','stars','oasis','dragon','grove','support'].includes(id))el.textContent='Ожидаем ответ сервера…'
+   if(!data&&['bag','forge','journal','friends','rift','tide','stars','oasis','dragon','grove','tempest','support'].includes(id))el.textContent='Ожидаем ответ сервера…'
    refresh(true)
  }}
 }

@@ -60,6 +60,8 @@
 <symbol id="i-sabre" viewBox="0 0 40 40"><path fill="#fff1bc" d="M5 2Q5 21 28 30l1-4Q12 16 5 2M35 2Q35 21 12 30l-1-4Q28 16 35 2"/><path stroke="#ffae4d" stroke-width="3" d="m23 32 9-10m-5 5 9 10M17 32 8 22m5 5-9 10"/></symbol>
 <symbol id="i-katana" viewBox="0 0 40 40"><path d="M3 36l10-10" stroke="#f6614d" stroke-width="4"/><path d="M10 24Q30 11 36 2Q34 11 14 29Z" fill="#fcdeb8" stroke="#ff9881"/><path stroke="#ffbf52" stroke-width="3" d="M6 19l13 14"/></symbol>
 <symbol id="i-hammer" viewBox="0 0 40 40"><g transform="rotate(39 20 20)" stroke="#ffda91" stroke-width="2"><path d="M18 10h4v26h-4z" fill="#387873"/><path d="M6 6h28v12H6z" fill="#256858"/><path d="M4 4h4v16H4zm28 0h4v16h-4z" fill="#ffc863"/><path d="m20 3 6 9-6 9-6-9z" fill="#68ffdf"/></g></symbol>
+<symbol id="i-lance" viewBox="0 0 40 40"><path d="M4 36 27 13" stroke="#ffe0a2" stroke-width="3"/><path d="M38 2 32 17 20 20 23 8Z" fill="#88edff" stroke="#fff1d2" stroke-width="1.5"/><path d="m22 18 16-16-5 15z" fill="#548eca"/><path d="M20 15Q4 14 2 28L21 19 10 30 23 21" fill="#ff685a"/><path stroke="#ffe0a2" stroke-width="2" d="m15 15 10 10"/></symbol>
+<symbol id="i-cannon" viewBox="0 0 40 40"><g transform="rotate(42 20 20)" stroke="#ffda91" stroke-width="2"><path fill="#3774ad" d="M14 6h12l2 19-4 5h-8l-4-5z"/><path d="M12 5h16v5H12zM13 21h14v4H13zM18 30v7h4v-7" fill="#e9973a"/><path stroke="#61faff" d="M18 12v7m4-7v7"/></g><path fill="#9dffff" d="m32 1 1 4 5 1-5 1-1 5-1-5-4-1 4-1z"/></symbol>
 <symbol id="i-harp" viewBox="0 0 40 40"><g stroke="#ffe0a2" fill="none"><path stroke-width="1.5" d="M12 13v13m5-13v16m6-16v16m5-16v13"/><path stroke-width="3" d="M11 5Q-4 24 20 32Q44 24 29 5M6 13h28M20 31v7"/></g><path fill="#79ffdc" d="M20 1l5 8-5 8-5-8z"/></symbol>
 <symbol id="i-fan" viewBox="0 0 40 40"><path d="M2 14Q20-7 38 14L20 34Z" fill="#da5278" stroke="#ffe0ad" stroke-width="2"/><path d="M9 10L20 35 14 7M31 10L20 35 26 7M20 6v31" fill="none" stroke="#ffebb2" stroke-width="1.6"/><circle cx="20" cy="14" r="5" fill="#ffefdb"/></symbol>
 <symbol id="i-crossbow" viewBox="0 0 40 40"><g fill="none" stroke="#e9b05e" stroke-width="3"><path d="M4 23Q20-1 36 23M20 14v23"/><path stroke-width="1.5" d="M4 22l16 8 16-8"/></g><path fill="#87fff0" d="M20 1 14 12 19 10V25h2V10l5 2Z"/></symbol>
@@ -96,7 +98,7 @@
 <div id="showcase" hidden><div><small>СНАРЯЖЕНИЕ</small><h2 id="suitName"></h2><span id="suitStats"></span></div><nav id="lookBar" aria-label="Облик героя"><button id="prevLook" aria-label="Предыдущий облик">‹</button><b id="lookName"></b><button id="nextLook" aria-label="Следующий облик">›</button><button id="faceZoom">Лицо</button></nav><button id="endInspect">К игре</button></div>
 <div id="hotbar">
 <button class="slot" id="swap" title="Сменить оружие (Q)"><svg><use href="#i-bow"/></svg><kbd>Q</kbd></button>
-<button class="slot" id="attack" title="Атака (F)"><svg><use href="#i-sword"/></svg><b></b><kbd>F</kbd></button>
+<button class="slot" id="attack" title="Атака (F)"><svg><use href="#i-sword"/></svg><b></b><span id="shellCount"></span><kbd>F</kbd></button>
 <button class="slot" id="special" title="Умение (E)"><svg><use href="#i-skill"/></svg><b></b><span id="combo"></span><kbd>E</kbd></button>
 <button class="slot" id="cast" title="Классовое умение (C)"><svg><use href="#i-class"/></svg><b></b><small id="skillHud"></small><kbd>C</kbd></button>
 <button class="slot" id="heal" title="Зелье (R)"><svg><use href="#i-potion"/></svg><b></b><span id="flasks">3</span><kbd>R</kbd></button>
@@ -111,9 +113,10 @@
 <dialog id="adTest"><h2>Проверка паузы</h2><p>Здесь может появиться реклама после задания. Это тест без рекламной сети.</p><button class="primary" id="adClose">Продолжить</button></dialog>
 <dialog id="panel">
 <button id="exit" aria-label="Закрыть"><svg><use href="#close"/></svg></button>
-<section id="menu" hidden><small class="caps">СЕРДЦЕ РОЩИ　/　1.1</small><h2>Долина медных вод</h2>
-<button data-panel="grove" class="dawnBanner groveBanner"><svg><use href="#i-harp"/></svg><span>Сердце рощи<small>Путь к собору · с 1 уровня</small></span></button>
+<section id="menu" hidden><small class="caps">КРЫЛЬЯ БУРИ　/　1.2</small><h2>Долина медных вод</h2>
+<button data-panel="tempest" class="dawnBanner stormBanner"><svg><use href="#i-lance"/></svg><span>Крылья бури<small>Небесная верфь · с 1 уровня</small></span></button>
 <div class="travelGrid">
+<button data-panel="grove" class="dawnBanner groveBanner"><svg><use href="#i-harp"/></svg><span>Сердце рощи<small>Путь к собору</small></span></button>
 <button data-panel="oasis" class="dawnBanner oasisBanner"><svg><use href="#i-sabre"/></svg><span>Пески сапфира<small>Оазис и дворец</small></span></button>
 <button data-panel="dragon" class="dawnBanner dragonBanner"><svg><use href="#i-katana"/></svg><span>Клятва дракона<small>Северный путь</small></span></button>
 <button data-panel="stars" class="dawnBanner starsBanner"><svg><use href="#i-orb"/></svg><span>Звёздный предел<small>Роща и храм</small></span></button>
@@ -136,6 +139,7 @@
 <button data-panel="account"><svg><use href="#i-user"/></svg>Аккаунт</button>
 </div>
 <button class="primary" id="continue">Продолжить</button><p class="fine">Меню не останавливает бой. Для игры на разных устройствах откройте «Аккаунт».</p></section>
+<section id="tempest" hidden><h2>Крылья бури</h2><div id="stormRoute"></div><details><summary>Как выполнить точный блок</summary><p>Перед ударом монстра кнопка блока на мгновение станет бирюзовой. Нажмите её или V в этот момент. Если удар попадёт в блок, серия заполнится и оружейный приём сразу будет готов. Гравировка «Точный расчёт» увеличивает время на реакцию с 0,65 до 1,05 с.</p></details></section>
 <section id="grove" hidden><h2>Сердце рощи</h2><div id="groveRoute"></div></section>
 <section id="dragon" hidden><h2>Клятва дракона</h2><div id="snowRoute"></div></section>
 <section id="oasis" hidden><h2>Пески сапфира</h2><div id="sandRoute"></div></section>
@@ -157,7 +161,7 @@
 <p class="fine">Сообщения видны 3 минуты. Нажмите на имя, чтобы скрыть автора до перезагрузки. Не сообщайте личные данные.</p></section>
 <section id="bag" hidden><h2>Рюкзак</h2><button class="primary" id="inspect">Осмотреть героя в 3D</button><div class="actions"><button data-tab="school">Классы и умения</button><button data-tab="account">Аккаунт</button></div><div class="actions" id="plumes"></div><div id="inventory"></div></section>
 <section id="forge" hidden><h2>Кузница</h2><div id="store"></div></section>
-<section id="journal" hidden><h2>Задания</h2><div class="actions"><button data-tab="grove">Сердце рощи</button><button data-tab="dragon">Клятва дракона</button><button data-tab="oasis">Пески сапфира</button><button data-tab="stars">Звёздный предел</button><button data-tab="tide">Задания побережья</button></div><div id="dawnJournal"></div><div id="campaign"></div><h3>Испытания долины</h3><div id="quests"></div></section>
+<section id="journal" hidden><h2>Задания</h2><div class="actions"><button data-tab="tempest">Крылья бури</button><button data-tab="grove">Сердце рощи</button><button data-tab="dragon">Клятва дракона</button><button data-tab="oasis">Пески сапфира</button><button data-tab="stars">Звёздный предел</button><button data-tab="tide">Задания побережья</button></div><div id="dawnJournal"></div><div id="campaign"></div><h3>Испытания долины</h3><div id="quests"></div></section>
 <section id="friends" hidden><h2>Отряд и дуэли</h2>
 <p>Отправьте другу ссылку. Открыв её, он появится в этом же мире у моста.</p>
 <input readonly id="link" aria-label="Ссылка на мир">
@@ -166,7 +170,7 @@
 </section>
 <section id="atlas" hidden><h2>Карта долины</h2>
 <canvas id="mapView" width="1080" height="970"></canvas>
-<div class="actions"><button data-tab="grove">Сердце рощи</button><button data-tab="dragon">Клятва дракона</button><button data-tab="oasis">Пески сапфира</button><button data-tab="stars">Звёздный предел</button><button data-tab="tide">Побережье</button><button data-tab="dawn">Сады рассвета</button><button data-tab="rift">Лунный разлом</button></div><p id="mapHelp">Золотая метка — вы, голубые — другие игроки. Фиолетовые метки обозначают кристаллы, красные — врагов, бирюзовые — собеседников. Звезда отмечает цель сюжета. В Янтарную чащу ведёт северный мост из гавани. К снежной деревне ведёт мост на севере за Обсерваторией. К оазису ведёт тропа на юге луга. Из Ровены идите на север по мосту к садам.</p>
+<div class="actions"><button data-tab="tempest">Крылья бури</button><button data-tab="grove">Сердце рощи</button><button data-tab="dragon">Клятва дракона</button><button data-tab="oasis">Пески сапфира</button><button data-tab="stars">Звёздный предел</button><button data-tab="tide">Побережье</button><button data-tab="dawn">Сады рассвета</button><button data-tab="rift">Лунный разлом</button></div><p id="mapHelp">Золотая метка — вы, голубые — другие игроки. Фиолетовые метки обозначают кристаллы, красные — врагов, бирюзовые — собеседников. Звезда отмечает цель сюжета. В Сады грозы ведёт мост на востоке оазиса. В Янтарную чащу ведёт северный мост из гавани. К снежной деревне ведёт мост на севере за Обсерваторией. К оазису ведёт тропа на юге луга. Из Ровены идите на север по мосту к садам.</p>
 </section>
 <section id="options" hidden><h2>Настройки</h2>
 <div class="field">Освещение<select id="lighting"><option value="auto">Время мира · 16 мин</option><option value="day">День</option><option value="night">Ночь</option></select></div>
@@ -176,7 +180,7 @@
 <small id="ping"></small><small id="performance">Измеряем частоту кадров…</small>
 <label class="field">Расстояние камеры<input id="zoom" type="range" min="3" max="9" step=".1" value="6.85"></label>
 <div class="field">Цвет плаща<div id="swatches"></div></div>
-<div id="instructions"></div><p class="fine">Y — Сердце рощи, U — Клятва дракона, H — Сады рассвета, T — говорить или зажечь светило. G — выбрать соперника, X — снять цель. Касание игрока выбирает его, повторное атакует. Для осмотра героя откройте рюкзак. L — Лунный разлом. V — блок одного удара монстра с восстановлением 15 маны, перезарядка 8,5 с. F — атака, E — умение оружия, C — умение класса, K — классы, T — диалог, Q — смена оружия, R — зелье. I — рюкзак, J — задания, P — отряд. Выберите врага касанием или щелчком. Удерживайте атаку для серии ударов. Выходите из красных кругов.</p>
+<div id="instructions"></div><p class="fine">Z — Крылья бури, Y — Сердце рощи, U — Клятва дракона, H — Сады рассвета, T — говорить или зажечь светило. G — выбрать соперника, X — снять цель. Касание игрока выбирает его, повторное атакует. Для осмотра героя откройте рюкзак. L — Лунный разлом. V — блок одного удара монстра с восстановлением 15 маны, перезарядка 8,5 с. F — атака, E — умение оружия, C — умение класса, K — классы, T — диалог, Q — смена оружия, R — зелье. I — рюкзак, J — задания, P — отряд. Выберите врага касанием или щелчком. Удерживайте атаку для серии ударов. Выходите из красных кругов.</p>
 <button class="primary" id="full">На весь экран</button>
 <button id="home">Вернуться к мосту</button>
 </section><button id="back">Главное меню</button></dialog>

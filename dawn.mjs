@@ -15,6 +15,7 @@ export function dawnAction(w,a,t,i,emit,reward,clearFocus){
  if(t==='plumes'){
    if(d.step!==dawnQuests.length)return 'Завершите «Слепое солнце»'
    d.plumes=!d.plumes
+   if(d.plumes)p.stormWings=false
    return d.plumes?'Крылья рассвета надеты':'Крылья рассвета сняты'
  }
  if(a.duel)return 'Сначала завершите дуэль'
@@ -44,7 +45,7 @@ export function dawnAction(w,a,t,i,emit,reward,clearFocus){
  if(t==='dawnFinish'&&d.active&&d.count>=q.need){
    d.active=false;d.step++;d.count=d.mask=0
    reward(w,a,q.xp,q.gold,2,2)
-   if(!dawnStep(p)){d.plumes=true;return 'Получены крылья рассвета'}
+   if(!dawnStep(p)){d.plumes=!p.stormWings;return 'Получены крылья рассвета'}
    return 'Завершено · '+q.name
  }
  return 'Сначала выполните цель'
