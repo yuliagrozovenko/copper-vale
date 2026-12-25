@@ -459,7 +459,7 @@ body:has(#death:not([hidden])) #view{filter:saturate(.38)}
 #showcase h2{margin:6px 0;font-size:26px}
 #showcase span{font-size:14px}
 #endInspect{pointer-events:auto;min-width:94px;min-height:46px;border:1px solid #d8b27f;background:#121b2cee;color:#ffdc95;border-radius:3px}
-body.viewing>:not(#view,#skyline,#showcase),body:has(#death:not([hidden])) :is(#hotbar,#stick,#sprint,#leap,#parry,#abilityReadout,#invite,#boss){display:none!important}
+body.viewing>:not(#view,#skyline,#showcase,#note),body:has(#death:not([hidden])) :is(#hotbar,#stick,#sprint,#leap,#parry,#abilityReadout,#invite,#boss){display:none!important}
 @media(max-width:930px),(max-height:550px){
  #aimPlayer{top:calc(var(--top) + 117px)}
  #aim{top:calc(var(--top) + 71px)}
@@ -560,3 +560,28 @@ body.viewing>:not(#view,#skyline,#showcase),body:has(#death:not([hidden])) :is(#
 #stars .tideCard{border-color:#c8a9e677;background:linear-gradient(129deg,#2c2348,#131c2f 85%)}
 #stars .tideCard strong,#stars .tideCard>small{color:#f5ceff}
 #stars .tideCard button:first-child{background:linear-gradient(#ffebf2,#cf94e4);border-color:#fff1cb}
+.dawnBanner.oasisBanner{background:linear-gradient(90deg,#231324f7,#291924ce 40%,transparent 84%),url(/oasis.webp) center 52%/cover;color:#ffdfa3;border-color:#faa654d6;min-height:112px}
+.oasisBanner small{color:#ffebbe}.oasisBanner svg{filter:drop-shadow(0 1px 5px #ff9351)}
+.travelGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.travelGrid button{min-height:76px;margin:0;font-size:19px;padding:8px;gap:7px;line-height:1.08;box-shadow:inset 0 0 90px #0e13218c}
+.travelGrid small{line-height:1.24;font-size:12px;color:#ffebc8;margin-top:4px}
+.travelGrid svg{width:26px;height:26px;flex-shrink:0}
+.travelGrid span{text-shadow:0 2px 3px #010613,0 1px 8px #010613}
+#panel:has(#oasis:not([hidden])){width:min(576px,96vw)}
+#oasis .tideCard{border-color:#f1ad6b93;background:linear-gradient(129deg,#56322a,#151e2f 83%)}
+#oasis .tideCard strong,#oasis .tideCard>small{color:#ffd291}
+#oasis .tideCard button:first-child{background:linear-gradient(#ffeccc,#eabe72);border-color:#ffdaa0}
+#lookBar{position:absolute;top:var(--top);left:50%;transform:translateX(-50%);pointer-events:auto;display:flex;align-items:center;background:#101826ec;border:1px solid #e0b3729c;border-radius:4px;box-shadow:0 2px 13px #05081955;color:#ffe4b2}
+#lookBar b{min-width:104px;text-align:center;font:700 19px alegreya,serif}
+#lookBar button{background:transparent;color:inherit;min-width:46px;min-height:46px;font-size:25px;border:0}
+#lookBar #faceZoom{border-left:1px solid #e5bf7c77;font-size:14px;padding:6px 12px;line-height:1.2}
+@media(max-width:520px){
+ .travelGrid button{font-size:17px;padding:9px;min-height:71px}
+ .travelGrid svg{display:none}
+ .travelGrid small{font-size:12px}
+ #lookBar{top:calc(var(--top) + 56px)}
+}
+@media(max-height:500px) and (orientation:landscape){
+ #lookBar{top:var(--top);left:var(--left);transform:none}
+ #lookBar b{min-width:84px;font-size:16px}
+}

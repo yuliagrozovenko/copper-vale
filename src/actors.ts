@@ -1,3 +1,4 @@
+import {nomad,desertWeapon} from './nomads'
 import {starlit,relic} from './starborn'
 import {zodiac} from './astral'
 import {marine,tideWeapon} from './marine'
@@ -14,7 +15,8 @@ import {items} from '../shared/rules.mjs'
 export function weapon(s:Scene,mat:ShaderMaterial,index:number){
  const g=new Geo(),it=items[index],kind=it.kind
  const gold=0xffbc48,iron=0x304269,wood=0x723824,gem=it.color
- if(kind==='orb'||kind==='scythe')relic(g,kind==='orb',gem)
+ if(kind==='sabre'||kind==='crossbow')desertWeapon(g,kind==='sabre',gem)
+ else if(kind==='orb'||kind==='scythe')relic(g,kind==='orb',gem)
  else if(kind==='trident'||kind==='disc')tideWeapon(g,kind==='trident',gem)
  else if(kind==='bow'){
    for(let d of [-1,1]){
@@ -94,14 +96,15 @@ export function circle(g:Geo,color:number,start=0,end=tau,w=.048,steps=40,teeth=
  g.mode=0
 }
 export function creature(s:Scene,mat:ShaderMaterial,m:MobState){
- const g=new Geo(256,true),root=new TransformNode('Противник',s),k=m.kind,boss=k===3||k===6||k===7||k===11||k===14||k===17||k===20||k===23
+ const g=new Geo(256,true),root=new TransformNode('Противник',s),k=m.kind,boss=k===3||k===6||k===7||k===11||k===14||k===17||k===20||k===23||k===26||k===29
  const dark=0x212441,trim=boss?0xb88444:0x718496,glow=boss?0xff6524:k===1?0xffdc5c:0x45fffe
  const limbs:TransformNode[]=[]
- const size=[.87,.82,1.04,1.54,.99,1.09,1.83,1.31,1,.91,.89,1.34,.83,.88,1.49,1.05,1.21,1.82,.81,1.03,1.38,1.17,1.26,1.91][k]
+ const size=[.87,.82,1.04,1.54,.99,1.09,1.83,1.31,1,.91,.89,1.34,.83,.88,1.49,1.05,1.21,1.82,.81,1.03,1.38,1.17,1.26,1.91,.86,1.01,1.55,1.28,1.13,1.89][k]
  const guardian=k===7?sentinel(g,s,mat):null
  if(guardian){
    for(const wing of guardian.wings){wing.parent=root;limbs.push(wing)}
- }else if(k>=18)starlit(g,k,s,mat,root,limbs)
+  }else if(k>=24)nomad(g,k,s,mat,root,limbs)
+ else if(k>=18)starlit(g,k,s,mat,root,limbs)
  else if(k>=12)marine(g,k,s,mat,root,limbs)
  else if(k>=9)dawnBeast(g,k,s,mat,root,limbs)
  else if(k===8)prism(g)
@@ -205,7 +208,7 @@ export function creature(s:Scene,mat:ShaderMaterial,m:MobState){
  const shadow=g.make('След',s,mat)
  const loc=new Vector3(m.x,ground(m.x,m.z),m.z)
  let health=m.hp,fall=0,stagger=0,appear=0
- const height=[1.54,2.1,2.52,4.18,1.71,2.73,4.86,5.08,2.65,2.85,3.01,5.65,1.69,2.44,3.54,2.82,3.93,6.12,2.38,2.7,4.63,3.13,3.35,6.65][k]
+ const height=[1.54,2.1,2.52,4.18,1.71,2.73,4.86,5.08,2.65,2.85,3.01,5.65,1.69,2.44,3.54,2.82,3.93,6.12,2.38,2.7,4.63,3.13,3.35,6.65,1.67,2.52,2.95,3.04,3.75,6.66][k]
  return {root,loc,height,dispose(){root.dispose();shadow.dispose()},update(p:MobState,time:number,dt:number,now:number,visible:boolean){
    if(health>0&&p.hp<=0)fall=.54
    if(health>p.hp)stagger=.27
@@ -230,7 +233,11 @@ export function creature(s:Scene,mat:ShaderMaterial,m:MobState){
    }
    if(k===12||k===14){root.position.y+=.046*abs(sin(age*5));torso.rotation.x=.066*sin(age*2)-strike*.24}
    if(k===13||k===15){root.position.y+=1.48+.241*sin(age*2.7)+strike*.31;root.rotation.x=.18*cos(age*2.7)-strike*.23}
-   if(k>=18){
+   if(k>=24){
+     root.position.y+=size*(k>=28?.195+.123*sin(age*2.7):.028*abs(sin(age*6)))
+     root.rotation.x=(k>=28?.031:.053)*sin(age*2)+strike*.21
+     root.rotation.z+=.029*sin(age*3.1)
+   }else if(k>=18){
      root.position.y+=size*((boss?1.56:1.41)+.14*sin(age*2.4)+strike*.21)
      root.rotation.x=.066*sin(age*2)-strike*.38
      torso.rotation.y=.126*cos(age*2.3)
@@ -245,6 +252,10 @@ export function creature(s:Scene,mat:ShaderMaterial,m:MobState){
    limbs.forEach((limb,index)=>{
      const d=index?1:-1
      if(k===19||k===21){limb.rotation.z=d*(age*.8+strike);limb.rotation.y=d*(.37+sin(age*1.1))}
+     else if(k===26||k===24){
+       limb.rotation.x=index===2?.154*sin(age*2)+.94*strike:.27*sin(age*4+d)-.42*strike
+       limb.rotation.y=index===2?.194*cos(age*3):d*(.161-.59*strike)
+     }else if(k>=28){limb.rotation.z=d*(.177*sin(age*2.8+d)+strike*.76);limb.rotation.x=strike*.94}
      else if(k>=18){
        limb.rotation.z=d*(.123+(boss?.29:.48)*sin(age*(boss?2.36:4.71))+strike*.53)
        limb.rotation.y=d*(.15*cos(age*3)-strike*.38)
@@ -348,8 +359,23 @@ export function effects(s:Scene,mat:ShaderMaterial){
      g.rod(point(.92,.03),point(2.05,.05),.102,0,0xffffff,4)
    }
    const shard=build('Раскол')
+   for(let j=0;j<4;j++)for(let i=0;i<34;i++){
+     const pt=(n:number,v:number)=>{
+       const u=n/34,a=u*4+j*PI/2,r=.59+u+.037*v
+       return vec(r*cos(a),u*2.27+.172*v*sin(PI*u),r*sin(a))
+     }
+     g.quad(pt(i,0),pt(i+1,0),pt(i+1,1),pt(i,1),0xff6327,0xffef99)
+   }
+   const cyclone=build('Самум')
+   for(const d of [-1,1])for(let i=0;i<12;i++){
+     const v=i/12
+     const a=vec(d*.03,.3,0),b=vec(d*(.21+v),.29+v*.63,-.189+v*.22)
+     g.tri(a,b,[d*(.4+v),-.6+v*1.52,-.379],0x2074ff,0xffffbf,0x04f5ed)
+     g.rod(a,b,.031,.004,0x7affff,4)
+   }
+   const falcon=build('Сокол')
    g.mode=0
-   return {shard,orbit,surge,zenith,slash,wave,sparks,arrow,bolt,heal,ice,rain,aegis,cut}
+   return {cyclone,falcon,shard,orbit,surge,zenith,slash,wave,sparks,arrow,bolt,heal,ice,rain,aegis,cut}
  }
  const master=pool()
  const packs=[master]
@@ -363,7 +389,7 @@ export function effects(s:Scene,mat:ShaderMaterial){
  }
  type Effect=keyof ReturnType<typeof pool>
  const running=new Map<typeof target,{elapsed:number,span:number,draw:(k:number)=>void}>()
- const next={shard:0,orbit:0,surge:0,zenith:0,rain:0,ice:0,aegis:0,cut:0,slash:0,wave:0,sparks:0,arrow:0,bolt:0,heal:0}
+ const next={cyclone:0,falcon:0,shard:0,orbit:0,surge:0,zenith:0,rain:0,ice:0,aegis:0,cut:0,slash:0,wave:0,sparks:0,arrow:0,bolt:0,heal:0}
  function fx(name:Effect,span:number,draw:(obj:typeof target,k:number)=>void,delay=0){
    const item=packs[next[name]++%packs.length][name]
    item.setEnabled(false)
@@ -377,10 +403,12 @@ export function effects(s:Scene,mat:ShaderMaterial){
  },delay)}
  return {burst,wave,
   magic(p:Vector3,path:number){
-    const type=(['aegis','rain','ice','cut','surge','zenith','shard','orbit'] as const)[path]
+    const type=(['aegis','rain','ice','cut','surge','zenith','shard','orbit','cyclone','falcon'] as const)[path]
     fx(type,type==='ice'?1.25:.81,(o,k)=>{
       o.position.copyFrom(p);o.rotation.y=0
       const scale=sin(PI*k)
+      if(type==='cyclone'){o.rotation.y=9*k;o.scaling.set((1+2*k)*scale,scale,(1+2*k)*scale)}
+      if(type==='falcon'){o.position.y+=6*(1-k)**2+.84;o.rotation.set(-.76*k,k*2,0);o.scaling.setAll(scale*1.68)}
       if(type==='rain'){o.position.y+=6*(1-k)-1.9;o.scaling.setAll(1)}
       if(type==='ice'){o.scaling.set(2*scale,min(1,k*6,5*(1-k)),2*scale);o.rotation.y=.27*k}
       if(type==='aegis'){o.scaling.set(1+.73*k,scale*1.53,1+.73*k);o.rotation.y=1.86*k}
@@ -411,7 +439,7 @@ export function effects(s:Scene,mat:ShaderMaterial){
        o.rotation.set(.3,k*12,0);o.scaling.setAll(special?.74:.39)
      })
      if(special)wave(dst,3.6,.24)
-    }else if(type==='bow'||type==='staff'){
+    }else if(type==='bow'||type==='crossbow'||type==='staff'){
      const arrow=type==='bow'
      for(let i=0;i<(special&&arrow?3:1);i++){
        fx(arrow?'arrow':'bolt',.29,(o,k)=>{
@@ -429,7 +457,8 @@ export function effects(s:Scene,mat:ShaderMaterial){
        o.position.set(src.x,src.y+1.17-.34*k,src.z);o.rotation.set(.22*(k-.5),a+1-k*2,.24*cos(PI*k))
        o.scaling.setAll((special?3.5:2.11)*sin(2.94*k+.18))
      })
-     if(type==='dagger')fx('slash',.246,(o,k)=>{
+     if(type==='sabre'&&special)fx('cyclone',.54,(o,k)=>{o.position.copyFrom(src);o.rotation.y=k*8;o.scaling.set(3*k,sin(PI*k),3*k)})
+     if(type==='dagger'||type==='sabre')fx('slash',.246,(o,k)=>{
        o.position.set(src.x,src.y+.66+.58*k,src.z);o.rotation.set(-.31,a-1+k*2,-.55)
        o.scaling.setAll(1.63*sin(k*PI))
      },.165)

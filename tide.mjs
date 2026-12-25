@@ -8,12 +8,12 @@ export function tideAction(w,a,t,i,emit,reward,clearFocus,pass,craft){
  // Only the tracked chapter receives kill credit. A switch stores its
  // exact progress, including the next star. All inventory remains shared.
  if(t==='chapter'){
-   if(i!==0&&i!==6||current(p)&&chapterStart(d.active)===i)return 'Этот маршрут уже выбран'
-   const resume=d.paused
-   if(resume&&chapterStart(resume.active)!==i)return 'Выберите другой маршрут'
-   const paused=current(p)?{active:d.active,count:d.count,used:d.used,beacon:d.beacon||0}:undefined
+   if(i!==0&&i!==6&&i!==12||current(p)&&chapterStart(d.active)===i)return 'Этот маршрут уже выбран'
+   const resume=d.stories[i]
+   if(current(p))d.stories[chapterStart(d.active)]={active:d.active,count:d.count,used:d.used,beacon:d.beacon||0}
+   delete d.stories[i]
    Object.assign(d,resume||{active:-1,count:0,used:false,beacon:0})
-   d.paused=paused
+   d.paused=Object.values(d.stories)[0]
    return resume?'Продолжение · '+current(p).name:'Прогресс сохранён'
  }
  if(t==='temper'){
@@ -34,7 +34,7 @@ export function tideAction(w,a,t,i,emit,reward,clearFocus,pass,craft){
    d.beacon=(d.beacon||0)+1
    d.used=!pendingDevice(p)
    emit(w,'device',a.id,a.id,{x:device.x,z:device.z,index:i})
-   return i===1?'Маяк зажжён':i===3?'Топка остыла':i===9?'Призма повёрнута':'Созвездие · '+d.beacon+' / 3'
+   return i===13?(d.used?'Чаша наполнена':'Шлюз открыт'):i===15?'Отражения · '+d.beacon+' / 3':i===1?'Маяк зажжён':i===3?'Топка остыла':i===9?'Призма повёрнута':'Созвездие · '+d.beacon+' / 3'
  }
  if(t==='withdraw'&&i===d.active){
    d.active=-1;d.count=0;d.used=false;d.beacon=0
@@ -51,7 +51,7 @@ export function tideAction(w,a,t,i,emit,reward,clearFocus,pass,craft){
  if(Math.hypot(npc.x-a.x,npc.z-a.z)>4.4)return 'Подойдите к собеседнику'
  if(t==='contract'){
    if(current(p))return 'Завершите взятое задание'
-   if(d.paused&&chapterStart(d.paused.active)===chapterStart(i))return 'Возобновите задание в журнале'
+   if(d.stories[chapterStart(i)])return 'Возобновите задание в журнале'
    d.active=i;d.count=0;d.used=false;d.beacon=0
    return 'Принято · '+q.name
  }

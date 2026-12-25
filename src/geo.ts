@@ -43,6 +43,7 @@ export class Geo{
   private colors:Float32Array
   private count=0
   mode=0
+  joint=-1
   constructor(triangles=256,private creature=false){
     this.points=new Float32Array(triangles*9)
     this.normals=new Float32Array(triangles*9)
@@ -72,7 +73,7 @@ export class Geo{
       p[j]=point[0];n[j++]=nx*scale
       p[j]=point[1];n[j++]=ny*scale
       p[j]=point[2];n[j++]=nz*scale
-      c[k++]=(color>>16)/255;c[k++]=((color>>8)&255)/255;c[k++]=(color&255)/255;c[k++]=this.mode+(this.creature?32:0)
+      c[k++]=(color>>16)/255;c[k++]=((color>>8)&255)/255;c[k++]=(color&255)/255;c[k++]=this.mode+(this.creature?32:(this.joint+1)*64)
     }
     this.count++
   }
@@ -180,10 +181,10 @@ export class Geo{
   }
 }
 // Orthographic height map of the fixed scenery as seen from the sun.
-export function bake(geo:Geo,s:Scene,n=1536){
- const span=144,raw=new Float32Array(n*n).fill(-10),p=geo.pos
- const u=(i:number)=>((p[i]+p[i+1]*.73+12)/span+.5)*n-.5
- const v=(i:number)=>((p[i+2]+p[i+1]*.43-6)/span+.5)*n-.5
+export function bake(geo:Geo,s:Scene,n=1536,span=144,dx=12,dz=-6){
+ const raw=new Float32Array(n*n).fill(-10),p=geo.pos
+ const u=(i:number)=>((p[i]+p[i+1]*.73+dx)/span+.5)*n-.5
+ const v=(i:number)=>((p[i+2]+p[i+1]*.43+dz)/span+.5)*n-.5
  for(let i=0;i<p.length;i+=9){
   let x=u(i),y=v(i),a=u(i+3)-x,b=v(i+3)-y,d=u(i+6)-x,e=v(i+6)-y
   const area=a*e-b*d;if(abs(area)<.001)continue

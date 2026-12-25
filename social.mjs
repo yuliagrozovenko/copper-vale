@@ -14,9 +14,9 @@ export function earn(w,player,kind,emit){
  const dawn=dawnStep(p)
  if(p.dawn.active&&dawn?.kind===kind)p.dawn.count=Math.min(dawn.need,p.dawn.count+1)
  if(p.accepted&&jobs[p.story]?.kind===kind)p.count=Math.min(jobs[p.story].need,p.count+1)
- const roll=Math.random(),boss=kind===3||kind===6||kind===11||kind===14||kind===17||kind===20||kind===23
+ const roll=Math.random(),boss=kind===3||kind===6||kind===11||kind===14||kind===17||kind===20||kind===23||kind===26||kind===29
  if(!boss&&roll>.42)return
- const band=kind===6||kind===11||kind===14||kind===17||kind===20||kind===23?3:boss?2:kind>=4?(roll<.08?3:2):kind===2&&roll<.15?2:1
+ const band=kind===6||kind===11||kind===14||kind===17||kind===20||kind===23||kind===26||kind===29?3:boss?2:kind>=4?(roll<.08?3:2):kind===2&&roll<.15?2:1
  const index=12+band*2+Math.floor(Math.random()*2)
  if(p.bag.includes(index))change(p,index-12,1)
  else p.bag.push(index)

@@ -23,6 +23,17 @@ test('В долине можно пройти от моста до пяти кр
    const {mat,update}=world(s)
    // NullEngine allocates the raw shadow texture but never uploads pixels.
    for(const t of mat.getActiveTextures())if(t._texture)t._texture.isReady=true
+   import {Effect} from '@babylonjs/core/Materials/effect'
+   // Verify that the effect gets the correct palette on *each* draw, even
+   // when Babylon keeps the previous material bound for a second hero.
+   const palettes=new Set(),set=Effect.prototype.setMatrices
+   Effect.prototype.setMatrices=function(name,data){
+     if(name==='jointPose'){
+       if(data.length!==224||!data.every(Number.isFinite))throw Error('Invalid pose')
+       palettes.add(data)
+     }
+     return set.call(this,name,data)
+   }
    let drawn=0
    engine.drawArraysType=(mode,start,n)=>{drawn+=n}
    const first=hero(s,mat,0),second=hero(s,mat,1)
@@ -50,15 +61,15 @@ test('В долине можно пройти от моста до пяти кр
    if(!s.getMeshByName('Орбита 1').isEnabled())throw Error('Missing orrery')
    const plumed=hero(s,mat,3,5,9,true)
    plumed.pose(42,12,0,0,3,1,.1)
-   if(plumed.root.getChildMeshes().filter(m=>m.name.startsWith('Крыло рассвета')).length!==2)throw Error('Missing wings')
+   if(plumed.joints.filter(m=>m.name.startsWith('Крыло рассвета')).length!==2)throw Error('Missing wings')
    plumed.dispose()
    const count=s.meshes.length
    const clone=hero(s,mat,0)
    const visible=()=>clone.root.getChildMeshes().filter(m=>m.isEnabled())
    const vertices=()=>visible().reduce((n,m)=>n+m.getTotalVertices(),0)
    const full=vertices()
-   const crown=visible().find(m=>m.name==='Венец')
-   if(crown.geometry!==first.root.getChildMeshes().find(m=>m.name==='Венец').geometry)throw Error('Unshared head geometry')
+   const crown=clone.figure
+   if(crown.geometry!==first.figure.geometry||first.figure.metadata.palette===crown.metadata.palette)throw Error('Unshared head geometry')
    if(visible().some(m=>!m.isUnIndexed||!m.subMeshes[0]?.verticesCount))throw Error('Invalid cloned geometry')
    clone.pose(0,0,0,0,0,1,.1,true)
    if(visible().length!==1||vertices()>=full/10)throw Error('Invalid distant silhouette')
@@ -69,11 +80,12 @@ test('В долине можно пройти от моста до пяти кр
    if(crown.parent.rotation.x>.1)throw Error('Failed to stand up')
    clone.dispose()
    if(first.root.getChildMeshes().some(m=>m.isDisposed()||!m.geometry))throw Error('Lost original model')
-   for(let i=0;i<32;i++){
-    if((i>=7&&i<=11)||i===19||i===24||i===30)continue
-    const model=hero(s,mat,3,i,i>=26?30:9)
+   for(let i=0;i<38;i++){
+    if((i>=7&&i<=11)||i===19||i===24||i===30||i===36)continue
+    const model=hero(s,mat,3,i,i>=32?36:i>=26?30:9,false,-1,i%3)
     model.swing(true)
     model.pose(0,-16,0,0,0,1,.14)
+    if(i===32||i===33)fx.magic(foes[48].loc,i-24)
     if(i===26||i===27)fx.magic(foes[43].loc,i-20)
     if(i===20||i===21)fx.magic(foes[30].loc,i-16)
     fx.swing(model.root.position,foes[0].loc,i,true)
@@ -104,6 +116,17 @@ test('В долине можно пройти от моста до пяти кр
    if(s.getMeshByName('Астролябия').isEnabled()||s.meshes.length!==east)throw Error('Eastern scene lifecycle')
    const bursts=s.meshes.filter(m=>m.name==='Раскол')
    if(bursts.length!==5||bursts.some(m=>m.geometry!==bursts[0].geometry))throw Error('Unshared spell buffers')
+   update(10,-18,-61,false,undefined,{active:15,count:2,used:false,beacon:0})
+   for(const t of mat.getActiveTextures())if(t._texture)t._texture.isReady=true
+   const mirror=s.getMeshByName('Луч'),south=s.meshes.length
+   if(!mirror.isEnabled()||mirror.position.x!==-18)throw Error('Missing western mirror')
+   update(11,18,-61,true,undefined,{active:15,count:2,used:false,beacon:1})
+   if(mirror.position.x!==18)throw Error('Wrong mirror')
+   update(12,0,-16)
+   if(mirror.isEnabled()||s.meshes.length!==south||s.meshes.some(m=>m.name.startsWith('Шафран')&&m.isEnabled()))throw Error('Oasis lifecycle')
+   s.activeCamera.position.set(0,3,-20)
+   s.activeCamera.setTarget(new Vector3(0,2,-14))
+   palettes.clear()
    export {camps,npcs}
    for(let i=0;i<3;i++){
     update(i*.1)
@@ -111,6 +134,8 @@ test('В долине можно пройти от моста до пяти кр
     second.pose(1,-15,.4,.7,7,i*.1,.1)
     s.render()
    }
+   if(!palettes.has(first.figure.metadata.palette)||!palettes.has(second.figure.metadata.palette))throw Error('A character was drawn without a pose')
+   Effect.prototype.setMatrices=set
    export {gems,first,second,s,engine}
  `,resolveDir:process.cwd()},platform:'node',bundle:true,format:'esm',outfile:'.dev/test-scene.mjs'})
  const {gems,first,second,s,engine,ground,walkable,crystals,camps,npcs}=await import('../.dev/test-scene.mjs')

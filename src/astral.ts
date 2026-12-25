@@ -5,7 +5,7 @@ import type {Scene} from '@babylonjs/core/scene'
 import type {ShaderMaterial} from '@babylonjs/core/Materials/shaderMaterial'
 
 const indigo=0x141736,stone=0x41456c,brass=0xc08757,gold=0xffdb94,blue=0x5df4ff,rose=0xff92cc,lavender=0xc79dff
-const stars=devices.filter(q=>q.quest>=6)
+const stars=devices.filter(q=>q.quest>=6&&q.quest<12)
 const trees=[[56,38,7],[64,39,9],[63,33,7],[55.6,26,8],[66,21,6],[56,13,9],[73,13,8],[71,33,5],[74,39,7],[95,13,7],[81,40,6]]
 const columns=[[75,18],[75,26],[77,39],[95,39],[96,20],[81,26],[91,32],[79,33],[85,12],[93,18],[82,17],[95,31]]
 export function astralBounds(){
@@ -161,7 +161,7 @@ export function astralScene(s:Scene,mat:ShaderMaterial){
    }
    if(motes.isEnabled()!==near)motes.setEnabled(near)
    if(near)motes.position.set(.4*cos(t),.67*sin(t*.72),.41*cos(.8*t))
-   const d=near&&tide&&tide.active>=6&&pendingDevice({tide})
+   const d=near&&tide&&tide.active>=6&&tide.active<12&&pendingDevice({tide})
    if(guide.isEnabled()!==!!d)guide.setEnabled(!!d)
    if(d){guide.position.set(d.x,ground(d.x,d.z)+1.62,d.z);guide.rotation.y=t;guide.rotation.z=t*.4}
  }

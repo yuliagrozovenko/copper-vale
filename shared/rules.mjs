@@ -1,4 +1,4 @@
-import {inStars,inHarbour,onCauseway,tideProfile,spark} from './tide.mjs'
+import {inOasis,inStars,inHarbour,onCauseway,tideProfile,spark} from './tide.mjs'
 // Display data and pure calculations are shared by the client and the Worker.
 export const items=[
  {kind:'sword',name:'Клинок дозора',power:16,price:0,level:1,color:0x9bdffc},
@@ -38,12 +38,12 @@ export const tasks=[
  {name:'Охотничий контракт',text:'Одолейте пятерых врагов',tip:'Повторяемое задание. После получения награды можно выполнить его снова.',stat:'hunt',need:5,xp:130,gold:60,item:-1,chapter:4}
 ]
 export const chapters=['','Южный луг','Медный мост','Врата замка','Свободная охота']
-export const thresholds=[0,80,190,340,540,800,1120,1530,2050,2700,3520,4450,5550,6800,8280,9900,11700,13700,15900,18300]
+export const thresholds=[0,80,190,340,540,800,1120,1530,2050,2700,3520,4450,5550,6800,8280,9900,11700,13700,15900,18300,21000,24000,27300,30900,34800]
 export const level=xp=>{let i=1;while(i<thresholds.length&&xp>=thresholds[i])i++;return i}
 export const cap=p=>105+(level(p.xp)-1)*13+(items[p.armor].hp||0)+blessing(p,1)
 export const power=p=>spark(p,items[p.weapon].power+3*(level(p.xp)-1)+(items[p.ring]?.power||0)+4*(p.forge[p.weapon]||0)+blessing(p,0))
 export const delay=idx=>moves[items[idx].kind].delay
-export const rare=(p,i)=>i===26||i===27||i===20||i===21?'base':i===22||i===28?'rare':i===23||i===29?'epic':i>=18?'legend':i>=16?'epic':i>=14?'rare':items[i].level>=5?'legend':items[i].level>=3?'rare':'base'
+export const rare=(p,i)=>i===32||i===33||i===26||i===27||i===20||i===21?'base':i===22||i===34||i===28?'rare':i===23||i===35||i===29?'epic':i>=18?'legend':i>=16?'epic':i>=14?'rare':items[i].level>=5?'legend':items[i].level>=3?'rare':'base'
 export const forgeCost=(p,i)=>30+35*(p.forge[i]||0)
 export const progress=(p,q)=>Math.min(q.need,q.stat==='shards'?p.gems.length:p.stats[q.stat]||0)
 export const skills={heal:12000,special:4600}
@@ -70,7 +70,7 @@ items.push(
 )
 Object.assign(moves,{dagger:{name:'Рваная рана',range:2.85,delay:405,radius:3.35,rate:2.42,tip:'Два быстрых разреза в ближнем бою'}})
 export const rarity=['Обычный','Редкий','Эпический','Легендарный']
-export const tier=i=>i===26||i===27||i===20||i===21?0:i===22?1:i===23?2:i>=18?3:i>=16?2:i>=14?1:0
+export const tier=i=>i===32||i===33||i===26||i===27||i===20||i===21?0:i===22||i===28||i===34?1:i===23||i===29||i===35?2:i>=18?3:i>=16?2:i>=14?1:0
 export const npcs=[
  {x:-2.65,z:-13.55,name:'Элдан',role:'Капитан дозора',line:'Лес у западной дороги почернел за ночь. Нам нужны те, кто не боится выйти за стены.',color:5,wp:0},
  {x:36,z:-18,name:'Лиора',role:'Торговка',line:'Караван из Ровены так и не вернулся. Видишь дымы на западе? За ними исчезли мои люди.',color:1,wp:1},
@@ -87,8 +87,8 @@ export const jobs=[
 ]
 export const activeJob=p=>jobs[p.story]
 export const jobNPC=p=>{const task=activeJob(p);return task?(p.accepted&&p.count>=task.need?task.end:task.npc):-1}
-export const regionAt=(x,z)=>inStars(x,z)?(x<75?'Роща созвездий':'Храм затмения'):inHarbour(x,z)?(x< -54?'Кузница прилива':'Бирюзовая гавань'):onCauseway(x,z)?'Соляной тракт':x>=31&&z>=-8?(z<12?"Мост фонарей":z<25?"Сады рассвета":"Обсерватория ветров"):x< -54?'Склеп праха':x< -23?'Чёрный бор':x>52?'Лунный разлом':x>24?'Ровена':z< -5.8?'Южный луг':z<12?'Медный мост':z<21?'Северный берег':'Врата замка'
-export const inside=(x,z)=>inStars(x,z)||inHarbour(x,z)||onCauseway(x,z)||(Math.abs(x-42)<=2.31&&z>=-9&&z<=13)||(x>=31&&x<=52&&z>=12&&z<=41)||x*x/750+(z+1)**2/1010<=1.003||
+export const regionAt=(x,z)=>inOasis(x,z)?(z> -40?'Караванный путь':z> -55?'Оазис шафрана':'Дворец миражей'):inStars(x,z)?(x<75?'Роща созвездий':'Храм затмения'):inHarbour(x,z)?(x< -54?'Кузница прилива':'Бирюзовая гавань'):onCauseway(x,z)?'Соляной тракт':x>=31&&z>=-8?(z<12?"Мост фонарей":z<25?"Сады рассвета":"Обсерватория ветров"):x< -54?'Склеп праха':x< -23?'Чёрный бор':x>52?'Лунный разлом':x>24?'Ровена':z< -5.8?'Южный луг':z<12?'Медный мост':z<21?'Северный берег':'Врата замка'
+export const inside=(x,z)=>inOasis(x,z)||inStars(x,z)||inHarbour(x,z)||onCauseway(x,z)||(Math.abs(x-42)<=2.31&&z>=-9&&z<=13)||(x>=31&&x<=52&&z>=12&&z<=41)||x*x/750+(z+1)**2/1010<=1.003||
  onMoon(x,z)||(x>52&&x<=60&&Math.abs(z+19)<=2.15)||
  (x>=-55&&x<=52&&z>=-30&&z<=-8)||
  (x>=-77&&x< -55&&z>=-26&&z<=-12&&(x<=-59||Math.abs(z+19)<=2.4))
@@ -104,12 +104,15 @@ export const stock=['Руда','Зелье',...items.slice(14).map(q=>q.name)]
 export const prices=[9,8,36,64,95,125,155,185]
 export function upgrade(p){
  p.tide??=tideProfile()
+ p.look??=0
+ p.tide.stories??={}
+ if(p.tide.paused)p.tide.stories[6*Math.floor(p.tide.paused.active/6)]??=p.tide.paused
  p.dawn??={step:0,active:false,count:0,mask:0,plumes:false}
  p.stats.deaths??=0;p.stats.pvp??=0
  p.moonDust??=0;p.rune??=-1;p.runes??=[0,0,0];p.stats.moon??=0;p.stats.eclipse??=0
  p.path??=0;p.story??=0;p.accepted??=false;p.count??=0;p.ranks??=[0,0,0,0];p.loot??={}
  while(p.ranks.length<classes.length)p.ranks.push(0)
- for(let k of [4,5,6,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23])p.stats['f'+k]??=0
+ for(let k of [4,5,6,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29])p.stats['f'+k]??=0
  return p
 }
 export function supply(p,i){return i===0?p.ore:i===1?p.potions:(p.loot[i+12]||0)}
@@ -146,7 +149,7 @@ export const shrines=[
  {name:'Северный берег',x:0,z:13.6}
 ]
 export const nearestShrine=(x,z)=>shrines.reduce((i,q,k)=>
- (k<7||inStars(x,z))&&Math.hypot(q.x-x,q.z-z)<Math.hypot(shrines[i].x-x,shrines[i].z-z)?k:i,0)
+ (k<7||k<9&&inStars(x,z)||k>=9&&inOasis(x,z))&&Math.hypot(q.x-x,q.z-z)<Math.hypot(shrines[i].x-x,shrines[i].z-z)?k:i,0)
 export const allied=(a,b)=>!!a.group&&a.group===b.group
 export const pvpLock=7000
 export const grace=8000
@@ -235,3 +238,37 @@ foes.push(
 monsterSkill.push('Взмах','Похищение света','Дыхание стужи','Звездопад','Вихрь','Затмение')
 camps.push([18,59,25],[18,66,29],[19,60,15],[19,68,16],[20,68,36],[21,79,14],[21,91,14],[22,78,30],[22,93,26],[23,86,36])
 shrines.push({name:'Роща созвездий',x:58,z:33},{name:'Храм затмения',x:84,z:22})
+
+// Sapphire Sands. Indices of previously acquired equipment stay stable.
+items.push(
+ {kind:'sabre',name:'Парные шамширы',power:16,level:1,price:0,color:0xffae59},
+ {kind:'crossbow',name:'Арбалет кочевника',power:23,level:1,price:0,color:0x50eadd},
+ {kind:'sabre',name:'Клыки царевны',power:43,level:5,price:0,color:0xff7651},
+ {kind:'crossbow',name:'Глаз сокола',power:87,level:8,price:0,color:0x64fcff},
+ {kind:'armor',name:'Доспех падишаха',hp:165,def:15,level:10,price:0,color:0x30dcc7},
+ {kind:'sabre',name:'Полумесяцы ифрита',power:96,level:13,price:0,color:0xffc448}
+)
+Object.assign(moves,{
+ sabre:{name:'Самум',range:3.3,delay:555,radius:4.65,rate:2.6,tip:'Вихрь двух сабель поражает противников в радиусе 4,65 м'},
+ crossbow:{name:'Гремучий болт',range:16,delay:875,radius:3.8,rate:2.65,tip:'Взрыв поражает противников в радиусе 3,8 м от цели'}
+})
+classes.push(
+ {name:'Дервиш',weapon:32,skill:'Танец ветра',tip:'Круговой удар у цели. Сразу возвращает оружейный приём. Начните бой с приёма',range:4.8,rate:2.15,cd:9500,color:0xffae59},
+ {name:'Соколятник',weapon:33,skill:'Соколиная охота',tip:'Один точный выстрел. С расстояния от 8 м наносит на 65% больше урона',range:17,rate:2.38,cd:8500,color:0x50eadd}
+)
+npcs.push(
+ {x:8.6,z:-43,name:'Зара',role:'Водоносица',line:'Под песками ещё течёт река. Без неё к рассвету наш караван погибнет.',color:3,wp:32},
+ {x:-13.6,z:-50,name:'Фарид',role:'Заклинатель змей',line:'Змеи пьют лунный свет. Пройдёшь к запруде, если отвлечёшь их отражениями.',color:1,wp:33},
+ {x:4.6,z:-58.2,name:'Лейла',role:'Наследница престола',line:'Дворец весь в золоте, а в чаше отца ни капли воды. Кто забрал её?',color:4,wp:37}
+)
+foes.push(
+ {name:'Нефритовый скорпион',level:1,hp:79,hit:12,range:3.2,delay:2100,xp:48,coins:14},
+ {name:'Огненная кобра',level:3,hp:209,hit:19,range:6.5,delay:2050,xp:98,coins:26},
+ {name:'Царица скорпионов',level:5,hp:740,hit:33,range:5,delay:1820,xp:294,coins:84},
+ {name:'Нага миражей',level:8,hp:592,hit:41,range:8,delay:1800,xp:246,coins:65},
+ {name:'Страж солнца',level:11,hp:996,hit:52,range:6.4,delay:1630,xp:330,coins:93},
+ {name:'Азхар, ифрит пустыни',level:15,hp:3530,hit:79,range:11,delay:1560,xp:820,coins:280}
+)
+monsterSkill.push('Жало','Ядовитая слюна','Песчаная ловушка','Оковы миража','Солнечный диск','Огненная клетка')
+camps.push([24,3,-47],[24,12,-48],[25,-7,-43],[25,-17,-45],[26,-4,-51],[27,-15,-57],[27,16,-57],[28,-11,-64],[28,12,-65],[29,0,-66])
+shrines.push({name:'Оазис шафрана',x:7,z:-42},{name:'Дворец миражей',x:6,z:-57})

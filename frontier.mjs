@@ -30,6 +30,8 @@ export function fieldAttack(w,a,t,id,emit,hit){
    }
    if(p.path===5&&b.hp>cap(b.profile)*.7)rate*=1.6
    if(p.path===6)b.guard=0
+   if(p.path===8)a.cd.special=now
+   if(p.path===9&&distance>=8)rate*=1.65
    if(p.path===7)stars(w,a,emit)
    if(p.path===0)a.guard=now+5000
    if(p.path===2)b.slow=now+1550

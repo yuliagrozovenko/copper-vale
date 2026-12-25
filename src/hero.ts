@@ -1,3 +1,4 @@
+import {rig} from './rig'
 import {feather} from './bestiary'
 import {weapon} from './actors'
 import {items} from '../shared/rules.mjs'
@@ -11,7 +12,7 @@ import {insignia,robe,palette,portrait,cuirass,mantle,pauldron,gauntlet,greave} 
 
 export const capes=[0x165864,0x851d37,0x2d51a1,0x662f84,0x24513d,0x9d491d]
 const models=new WeakMap<Scene,Map<string,Mesh>>()
-export function hero(s:Scene,mat:ShaderMaterial,shade:number,wp=0,armor=7,plumes=false,role=-1){
+export function hero(s:Scene,mat:ShaderMaterial,shade:number,wp=0,armor=7,plumes=false,role=-1,look=0){
  const g=new Geo(),p=palette(shade,capes[shade%6],armor)
  const root=new TransformNode('Следопыт',s),body=new TransformNode('Тело',s)
  body.parent=root
@@ -31,24 +32,35 @@ export function hero(s:Scene,mat:ShaderMaterial,shade:number,wp=0,armor=7,plumes
    m.position.set(x,y,z)
    return m
  }
- const arms:{side:number,arm:Mesh,fore:Mesh}[]=[],legs:{side:number,thigh:Mesh,calf:Mesh}[]=[]
+ const key='Страж/'+[shade,armor,role,Number(plumes),look].join('/')
+ const template=cache.get(key)
+ const shared=template&&!template.isDisposed()?template:null
+ const joints:TransformNode[]=[]
+ function joint(parent:TransformNode,name:string,x:number,y:number,z:number,build:()=>void){
+   const node=new TransformNode(name,s)
+   node.parent=parent;node.position.set(x,y,z)
+   if(!shared){g.joint=joints.length;g.mode=0;build();g.mode=0}
+   joints.push(node)
+   return node
+ }
+ const arms:{side:number,arm:TransformNode,fore:TransformNode}[]=[],legs:{side:number,thigh:TransformNode,calf:TransformNode}[]=[]
  for(const side of [-1,1]){
-   const thigh=piece(body,'Бедро'+side,side*.1,0,0,()=>{
+   const thigh=joint(body,'Бедро'+side,side*.1,0,0,()=>{
      g.mode=13;g.tube(0,-.409,0,.074,.099,.411,p.cloth,10,1.08)
      g.mode=12;g.tube(0,-.406,0,.087,.104,.21,p.base,10)
      for(const y of [-.358,-.226])g.tube(0,y,0,.1,.11,.022,p.gold)
      g.mode=0
    })
-   const calf=piece(thigh,'Поножа'+side,0,-.443,0,()=>greave(g,side,p))
+   const calf=joint(thigh,'Поножа'+side,0,-.443,0,()=>greave(g,side,p))
    legs.push({thigh,calf,side})
-   const arm=piece(body,'Наплечник'+side,side*.243,.465,0,()=>pauldron(g,side,p))
-   const fore=piece(arm,'Наруч'+side,0,-.318,0,()=>gauntlet(g,side,p))
+   const arm=joint(body,'Наплечник'+side,side*.243,.465,0,()=>pauldron(g,side,p))
+   const fore=joint(arm,'Наруч'+side,0,-.318,0,()=>gauntlet(g,side,p))
    arms.push({arm,fore,side})
  }
- piece(body,'Доспех'+role,0,0,0,()=>{cuirass(g,p);robe(g,p,role)})
- const head=piece(body,role<0?'Венец':'Венец'+role,0,.593,.018,()=>{portrait(g,p);insignia(g,p,role)})
- const cloak=piece(body,'Плащ',0,0,0,()=>mantle(g,p))
- const wings=plumes?[-1,1].map(d=>piece(body,'Крыло рассвета'+d,.139*d,.425,-.272,()=>{
+ joint(body,'Доспех'+role,0,0,0,()=>{cuirass(g,p);robe(g,p,role)})
+ const head=joint(body,role<0?'Венец':'Венец'+role,0,.593,.018,()=>{portrait(g,p,role<0?look:role>=13?[2,1,0][role-13]:role%3);insignia(g,p,role)})
+ const cloak=joint(body,'Плащ',0,0,0,()=>mantle(g,p))
+ const wings=plumes?[-1,1].map(d=>joint(body,'Крыло рассвета'+d,.139*d,.425,-.272,()=>{
    g.mode=12
    for(let j=0;j<3;j++){
      for(let i=0;i<10;i++){
@@ -59,8 +71,19 @@ export function hero(s:Scene,mat:ShaderMaterial,shade:number,wp=0,armor=7,plumes
    g.rod([0,0,0],[d*.366,.285,-.104],.051,.004,p.gold,6)
    g.mode=4;g.ball(.066*d,.051,-.042,.045,.059,.044,p.jewel,6,4);g.mode=0
  })):null
+ g.joint=-1
+ // Never clone per-instance metadata. A new palette is allocated for every pose.
+ let figure:Mesh
+ if(shared){
+   const meta=shared.metadata
+   shared.metadata=null
+   try{figure=shared.clone('Фигура',body,true)}finally{shared.metadata=meta}
+ }else{
+   figure=g.make('Фигура',s,mat);figure.parent=body;cache.set(key,figure)
+ }
+ const animate=rig(figure,joints,body)
  const held=weapon(s,mat,wp)
- const kind=items[wp].kind,bow=kind==='bow',staff=kind==='scythe'||kind==='staff'||kind==='trident',dagger=kind==='dagger'
+ const kind=items[wp].kind,bow=kind==='crossbow'||kind==='bow',staff=kind==='scythe'||kind==='staff'||kind==='trident',dagger=kind==='dagger'||kind==='sabre'
  held.parent=arms[1].fore;held.position.set(.007,-.297,.055)
  const offhand=dagger?weapon(s,mat,wp):null
  if(offhand){offhand.parent=arms[0].fore;offhand.position.set(-.007,-.297,.055)}
@@ -82,7 +105,7 @@ export function hero(s:Scene,mat:ShaderMaterial,shade:number,wp=0,armor=7,plumes
  piece(shadowNode,'След',0,0,0,()=>{g.mode=7;g.ball(0,0,0,.31,.012,.2,0x604c40,12,2);g.mode=0})
  let phase=0,amount=0,elapsed=2,charge=false,recoil=0,drop=0,dead=false,combo=0
  const duration=bow?.61:dagger?.36:staff?.65:kind==='axe'?.77:.558
- return {root,
+ return {root,figure,joints,held,offhand,
    visible(v:boolean){if(v!==root.isEnabled()){root.setEnabled(v);shadowNode.setEnabled(v)}},
    swing(special:boolean){elapsed=0;charge=special;combo=1-combo},
    hurt(){recoil=.25},
@@ -151,12 +174,20 @@ export function hero(s:Scene,mat:ShaderMaterial,shade:number,wp=0,armor=7,plumes
        held.rotation.x=.31+strike*1.04-arms[1].fore.rotation.x-arms[1].arm.rotation.x
        held.position.z=.055+.315*strike
      }
+     if(kind==='crossbow'){
+       const right=arms[1]
+       right.fore.rotation.x-=.44+.45*strike
+       right.arm.rotation.z=.116
+       held.rotation.set(.5-.49*strike-right.fore.rotation.x-right.arm.rotation.x,0,-.116)
+       held.position.z=.143
+     }
      if(offhand)offhand.rotation.set(1.07+strike*1.7,.1,.88-strike-.6*wind)
      for(const {side,thigh,calf} of legs){
        thigh.rotation.z=side*(.056+.17*strike+.08*collapse)
        thigh.rotation.x=.114*side*(1-amount)*(1-drop)-strike*(side*.33+.14)+amount*(side*sin(phase)*.79-.19)*(.99-air)+air*(side*.46-.61)-kneel*(side>0?1.18:.25)*(1-collapse)
        calf.rotation.x=.07+.38*strike+amount*(.17+.85*Math.max(0,side*cos(phase)))*(1-air)+air*.92+kneel*(1.55-1.42*collapse)
      }
+     animate()
    }
  }
 }

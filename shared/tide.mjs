@@ -36,6 +36,7 @@ export const tideHit=(actor,cap,emit,w)=>{
    actor.hp=Math.min(cap(p),hp+Math.ceil(cap(p)*.12))
    if(actor.hp>hp)emit(w,'heal',actor.id,actor.id,{points:actor.hp-hp})
  }
+ if(mod(p)===4&&actor.cd.cast>w.clock)actor.cd.cast=Math.max(w.clock,actor.cd.cast-1500)
  if(mod(p)===3)actor.guard=Math.max(actor.guard||0,w.clock+1400)
  if(mod(p)===2)actor.mana=Math.min(100,actor.mana+20)
 }
@@ -72,7 +73,31 @@ devices.push(
  {quest:9,x:77,z:19,name:'Призма',action:'Повернуть призму'}
 )
 export const inStars=(x,z)=>x>=55&&x<=96&&z>=11&&z<=41||x>52&&x<55&&Math.abs(z-32)<2.13
-export const chapterStart=i=>i>=6?6:0
+export const inOasis=(x,z)=>Math.abs(x)<=22&&z>=-70&&z<=-40||Math.abs(x-7)<2.6&&z>=-40&&z< -30
+temperings.push({name:'Стремительность',cost:6,tip:'Оружейный приём ускоряет восстановление умения класса на 1,5 с'})
+contracts.push(
+ {name:'Пропавший караван',npc:13,kind:24,need:2,xp:175,coins:56,item:32,
+  story:'Караван сбросил бурдюки у финиковых пальм. Прогони двух скорпионов. Шагни в сторону, когда взлетит жало.'},
+ {name:'Песня колодца',npc:13,kind:25,need:2,xp:335,coins:96,item:33,
+  story:'У колодца на западе свернулись две кобры. Уклоняйся от яда. Когда путь будет чист, открой шлюз и наполни чашу у шатра.'},
+ {name:'Корона из хитина',npc:14,kind:26,need:1,xp:566,coins:168,item:34,
+  story:'Царица сторожит ступени. Встань в центр её ловушки, затем сразу отскочи от неё. Пока она держит клешни вместе, её панцирь вдвое прочнее.'},
+ {name:'Три отражения',npc:14,kind:27,need:2,xp:890,coins:235,item:35,
+  story:'Крылатые наги замедляют путника. Освободи два крыла дворца. Направь луч с западного зеркала на восточное, затем на лунный диск.'},
+ {name:'Безмолвный караул',npc:15,kind:28,need:2,xp:1100,coins:320,item:36,
+  story:'Два стража стерегут зал. Уходи от солнечной вспышки и возвращайся к стражу, как только появится кольцо.'},
+ {name:'Цена дождя',npc:15,kind:29,need:1,xp:1920,coins:560,item:37,
+  story:'Азхар заточил реку в огненную клетку. Стой в бирюзовом центре ловушки, затем выходи из вспышки. Беги к ифриту, когда он призовёт бурю, и отступи при взрыве.'}
+)
+stops.push({x:7,z:-42},{x:-12,z:-50},{x:6,z:-57})
+devices.push(
+ {quest:13,x:-12,z:-42,name:'Шлюз',action:'Открыть шлюз'},
+ {quest:13,x:15,z:-42,name:'Чаша',action:'Наполнить чашу'},
+ {quest:15,x:-18,z:-61,name:'Западное зеркало',action:'Повернуть западное зеркало'},
+ {quest:15,x:18,z:-61,name:'Восточное зеркало',action:'Повернуть восточное зеркало'},
+ {quest:15,x:0,z:-57,name:'Лунный диск',action:'Отразить луну'}
+)
+export const chapterStart=i=>i>=12?12:i>=6?6:0
 const stations=new Map()
 for(const device of devices){
  if(!stations.has(device.quest))stations.set(device.quest,[])

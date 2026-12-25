@@ -39,6 +39,7 @@ function stockRows(f:Snapshot,sell=false){
 export function extraPane(id:string,f:Snapshot,name:(n:number,id:string)=>string){
  const p=f.profile
  const k=nearest(f.x,f.z),npc=npcs[k]
+ if(id==='oasis')$('sandRoute').innerHTML=tidePanel(f,-1,12)
  if(id==='stars')$('skyRoute').innerHTML=tidePanel(f,-1,6)
  if(id==='tide')$('route').innerHTML=tidePanel(f)
  if(id==='support')$('provisions').innerHTML=support(f)

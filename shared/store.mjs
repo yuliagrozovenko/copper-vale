@@ -1,9 +1,22 @@
 // Permanent products. No SDK, real prices or payment credentials in this build.
 export const products=[
  {id:'no_ads',name:'Без рекламы',detail:'Отключает рекламные паузы после заданий.'},
- {id:'tide_pass',name:'Весь маршрут',detail:'Открывает выбор всех двенадцати заданий побережья и Звёздного предела. Рекомендуемый уровень, сложность и награды сохраняются.'},
- {id:'smith_pass',name:'Мастер гравировки',detail:'Позволяет менять узор на своём оружии без расхода руды. Сила узоров та же, что и при оплате рудой.'}
+ {id:'tide_pass',name:'Весь маршрут',detail:'Открывает выбор всех 18 заданий побережья, Звёздного предела и Песков сапфира. Рекомендуемый уровень, сложность и награды сохраняются.'},
+ {id:'smith_pass',name:'Мастер гравировки',detail:'Позволяет менять узор на своём оружии без расхода руды. Сила узоров та же, что и при оплате рудой.'},
+ {id:'forge_pass',name:'Абонемент кузницы',detail:'Закалка оружия без расхода руды. Цена в монетах и предел +3 сохраняются.'}
 ]
+// The local simulator records the test command once, including reset.
+// Nothing received from the browser here could authorize a real purchase.
+export function simulateProduct(account,cmd){
+ if(cmd?.type!=='simulateProduct'||!Number.isInteger(cmd.arg))return
+ const product=products[cmd.arg]
+ if(!product&&cmd.arg!==-1)return
+ const processed=account.processed??=new Set()
+ if(processed.has(cmd.nonce))return
+ processed.add(cmd.nonce)
+ if(product)account[product.id]=true
+ else for(const q of products)account[q.id]=false
+}
 export const adInterval=10*60*1000
 export function adBreak(f,actor,account){
  return !!account&&!account.no_ads&&account.finished>=2&&f.now>=account.nextAd&&

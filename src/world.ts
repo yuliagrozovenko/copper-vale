@@ -1,10 +1,12 @@
+import {oasisBounds,oasisScene} from './oasis'
 import {astralBounds,astralScene} from './astral'
 import {coastBounds,tideScene} from './coast'
 import {dawnScenery,animateDawn} from './gardens'
 import {temple} from './moon'
 import {expanse} from './expanse'
 import {Scene} from '@babylonjs/core/scene'
-import {TransformNode} from '@babylonjs/core/Meshes/transformNode'
+import {BoundingInfo} from '@babylonjs/core/Culling/boundingInfo'
+import {Vector3} from '@babylonjs/core/Maths/math.vector'
 import {Geo,bake,clamp,smooth,blend,tone,pick,sin,cos,r,max,min,abs,exp,hypot,PI,tau,vec,type P} from './geo'
 import {earth,left,right,path,block,crystals} from './land'
 import {buildings} from './architecture'
@@ -63,6 +65,7 @@ function cliffs(g:Geo){
  for(let a=0;a<tau;a+=.115){
   let radius=r(61,95),x=sin(a)*radius*(sin(a)<0?2.46:1.94),z=cos(a)*radius
   if(x>12&&x<72&&z>41)continue
+  if(z< -36&&abs(x)<55)z-=62
   if(x>66&&z>0)x+=32
   if(x< -18&&z>10)z+=43
   let h=r(14,32)+(abs(sin(a*3.1))*10),w=r(16,26)
@@ -85,6 +88,7 @@ function cliffs(g:Geo){
    let x=sin(a)*34,z=cos(a)*39
    if(z>18&&x<15||x>23&&z> -8||x< -21&&z>6)continue
    if(z< -2&&z> -35)x=x<0?-91+sin(a*14)*3:113+sin(a*14)*3
+   if(z<=-35)z-=64
    let h=r(5,14)
    for(let j=0;j<3;j++)boulder(x+r(-3,3),z+r(-3,3),h*j/3,r(3.2,6),h*.61,0x686780)
  }
@@ -118,6 +122,7 @@ function cliffs(g:Geo){
 }
 function woods(g:Geo){
  function pine(x:number,z:number,h:number,bg=false){
+   if(abs(x-7)<3.3&&z< -28)return
    let y=earth(x,z)-.44
    if(abs(z+19)<2.86&&abs(x)>18||x< -16&&abs(z-17)<3)return
    if(!bg)block(x,z,h*.045+.28)
@@ -216,7 +221,7 @@ export function world(scene:Scene,smallShadows=false){
  const g=new Geo(260000)
  terrain(g);cliffs(g);const {wheel,millY}=buildings(g);woods(g);expanse(g)
  const start=g.pos.length
- dawnScenery(g);coastBounds();astralBounds()
+ dawnScenery(g);coastBounds();astralBounds();oasisBounds()
  const mat=painter(scene,bake(g,scene,smallShadows?1024:1536))
  const tiles=g.tiles('Долина',scene,mat,13,start).filter(m=>!m.name.includes('rim'))
  meadow(g)
@@ -227,31 +232,35 @@ export function world(scene:Scene,smallShadows=false){
  g.make('Небо',scene,mat).freezeWorldMatrix()
  const sails=wheel.make('Мельница',scene,mat)
  sails.position.set(-15,millY+5.9,11.37)
- let birds:TransformNode[]=[]
- for(let j=0;j<7;j++){
-   g.mode=7
+ // Individual phases are encoded in the mode, so the flock and all
+ // floating leaves need only one submission in the meadow.
+ for(let j=0;j<6;j++){
+   g.mode=26+j
    for(let d of [-1,1]){
     g.tri([0,0,0],[.32*d,.15,.1],[.25*d,.039,-.1],0x293d54)
     g.tri([.32*d,.15,.1],[.25*d,.039,-.1],[.81*d,.081,0],0x293d54)
    }
-   birds.push(g.make('Ласточка',scene,mat))
  }
- const leaves:TransformNode[]=[]
- g.mode=4
  for(let i=0;i<4;i++){
+   g.mode=22+i
    for(let j=0;j<65;j++){
     let x=r(-19,19),y=r(-1,10),z=r(-24,26),m=r(.015,.048)
     g.tri([x,y,z],[x-m,y+m*1.4,z+.01],[x+m,y+m*2,z+.02],pick([0xffcd39,0xff9729,0xffe682]))
    }
-   leaves.push(g.make('Лепестки',scene,mat))
  }
+ const meadowAir=g.make('Ласточки и лепестки',scene,mat)
+ meadowAir.setBoundingInfo(new BoundingInfo(new Vector3(-21,-3,-26),new Vector3(21,19,43)))
+ meadowAir.freezeWorldMatrix()
  let moon:ReturnType<typeof temple>|undefined,dawn:ReturnType<typeof animateDawn>|undefined
+ let oasis:ReturnType<typeof oasisScene>|undefined
  let stars:ReturnType<typeof astralScene>|undefined
  let coast:ReturnType<typeof tideScene>|undefined
  let last=0,lastX=0,lastZ=0
  return {mat,update(t:number,x=0,z=0,economy=false,progress?:{step:number,active:boolean,count:number,mask:number},tide?:{active:number,count:number,used:boolean}){
    if(!coast&&x< -8&&z>3)coast=tideScene(scene,mat)
    coast?.(t,x,z,economy,tide)
+   if(!oasis&&z< -25&&abs(x)<27)oasis=oasisScene(scene,mat,smallShadows||economy)
+   oasis?.(t,x,z,economy,tide)
    if(!stars&&x>35&&z>5)stars=astralScene(scene,mat)
    stars?.(t,x,z,economy,tide)
    if(!dawn&&x>12)dawn=animateDawn(scene,mat)
@@ -276,20 +285,7 @@ export function world(scene:Scene,smallShadows=false){
    }
    const center=x*x+z*z<40*40
    if(sails.isEnabled()!==center)sails.setEnabled(center)
-   if(!center){
-     if(leaves[0].isEnabled()){for(const l of leaves)l.setEnabled(false);for(const b of birds)b.setEnabled(false)}
-     return
-   }
-   if(!leaves[0].isEnabled())for(const l of leaves)l.setEnabled(true)
-   sails.rotation.z=t*.39
-   birds.forEach((b,j)=>{
-    const visible=!economy||j<3
-    if(b.isEnabled()!==visible)b.setEnabled(visible)
-    if(!visible)return
-    let a=t*.147+j*.154
-    b.position.set(sin(a)*19,12+j*.62+cos(t+j),22+cos(a)*19)
-    b.rotation.y=a+PI/2;b.scaling.y=sin(t*5+j*.7)
-   })
-   leaves.forEach((l,j)=>{l.position.set(1.4*sin(t*.71+j),1.65*sin(t*.4+j),1.2*cos(t*.62+j))})
+   if(meadowAir.isEnabled()!==center)meadowAir.setEnabled(center)
+   if(center)sails.rotation.z=t*.39
  }}
 }

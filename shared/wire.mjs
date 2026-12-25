@@ -39,7 +39,13 @@ export function expand(frame,last){
    frame.profile=last.profile
  }
  const list=frame.sparse?dormant.slice():[]
- for(const row of frame.mobs){
+ for(const entry of frame.mobs){
+   if(typeof entry==='number'){
+     const i=entry>>>16,resting=dormant[i]
+     list[i]={...resting,x:resting.x+((entry>>8&255)-128)/100,z:resting.z+((entry&255)-128)/100}
+     continue
+   }
+   const row=entry
    const i=frame.sparse?row.shift():list.length
    if(frame.sparse&&row.length===2){
      const resting=dormant[i]
@@ -65,15 +71,20 @@ export function quiet(frame){
  return frame
 }
 // Only protocol 8 uses tuple-encoded players. Keep the 0.7 response unchanged.
-export function light(frame){
+export function light(frame,latest=false){
  const out=quiet(frame)
- if(out.others)out.others=out.others.map(q=>[q.id,q.x,q.z,q.a,q.j,q.v,q.c,q.n,q.age,q.shelter,q.hp,q.max,q.lv,q.weapon,q.armor,q.path,q.duel,q.group,q.sale??null,!!q.plumes])
+ if(out.others)out.others=out.others.map(q=>[q.id,q.x,q.z,q.a,q.j,q.v,q.c,q.n,q.age,q.shelter,q.hp,q.max,q.lv,q.weapon,q.armor,q.path,q.duel,q.group,q.sale??null,!!q.plumes,...(latest&&q.look?[q.look]:[])])
+ // One unsigned integer for a resting camp and two signed centimetre offsets.
+ if(latest&&out.sparse)for(let k=0;k<out.mobs.length;k++){
+   const r=out.mobs[k]
+   if(r.length===3&&r[1]>=-128&&r[1]<128&&r[2]>=-128&&r[2]<128)out.mobs[k]=(r[0]<<16)|((r[1]+128)<<8)|(r[2]+128)
+ }
  if(!Object.values(out.cd).some(t=>t>out.now))delete out.cd
  return out
 }
 export function unpack(frame,last){
- if(Array.isArray(frame.others?.[0]))frame.others=frame.others.map(([id,x,z,a,j,v,c,n,age,shelter,hp,max,lv,weapon,armor,path,duel,group,sale,plumes])=>
-   ({id,x,z,a,j,v,c,n,age,shelter,hp,max,lv,weapon,armor,path,duel,group,sale:sale??undefined,plumes:plumes||undefined}))
+ if(Array.isArray(frame.others?.[0]))frame.others=frame.others.map(([id,x,z,a,j,v,c,n,age,shelter,hp,max,lv,weapon,armor,path,duel,group,sale,plumes,look])=>
+   ({id,x,z,a,j,v,c,n,age,shelter,hp,max,lv,weapon,armor,path,duel,group,sale:sale??undefined,plumes:plumes||undefined,...(look?{look}:{})}))
  frame.cd??={attack:0,special:0,heal:0}
  return expand({...defaults,events:[],others:[],chat:[],moon:{actors:[],phase:0,ends:0,mode:0,ready:0},...frame},last)
 }
@@ -97,4 +108,14 @@ export function beforeStars(f){
   profile:{...hero(p),bag:p.bag.filter(i=>i<26),tide:{...p.tide,active:p.tide.active>=6?-1:p.tide.active}},
   grave:f.grave?.kind>=18||f.grave?.shrine>=7?{...f.grave,kind:3,shrine:0}:f.grave,
   events:f.events.filter(e=>!(e.weapon>=26||e.item>=26||e.path>=6||['device','contractWin','sail'].includes(e.type)&&e.index>=6))}
+}
+
+export function beforeOasis(f){
+ const hero=h=>({...h,weapon:h.weapon>=32?0:h.weapon,armor:h.armor===36?9:h.armor,path:h.path>=8?0:h.path})
+ const p=f.profile,t=p.tide
+ const mods=Object.fromEntries(Object.entries(t.mods).filter(([id,k])=>Number(id)<32&&k<4))
+ return {...f,mobs:f.mobs.slice(0,48),others:f.others.map(hero),
+  profile:{...hero(p),bag:p.bag.filter(i=>i<32),tide:{...t,mods,active:t.active>=12?-1:t.active,paused:t.paused?.active>=12?undefined:t.paused}},
+  grave:f.grave?.kind>=24||f.grave?.shrine>=9?{...f.grave,kind:3,shrine:0}:f.grave,
+  events:f.events.filter(e=>!(e.weapon>=32||e.item>=32||e.path>=8||['device','contractWin','sail'].includes(e.type)&&e.index>=12))}
 }
