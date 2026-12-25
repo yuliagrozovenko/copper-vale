@@ -1,3 +1,5 @@
+import {weapon} from './actors'
+import {items} from '../shared/rules.mjs'
 import {TransformNode} from '@babylonjs/core/Meshes/transformNode'
 import type {Scene} from '@babylonjs/core/scene'
 import type {ShaderMaterial} from '@babylonjs/core/Materials/shaderMaterial'
@@ -5,9 +7,9 @@ import {Geo,PI,tau,abs,cos,sin,blend,tone,max,clamp,vec,type P} from './geo'
 import {ground} from './land'
 export const capes=[0x087981,0xaf2836,0x4055c1,0x8c368d,0x376035,0xad5716]
 const brown=0x5c3026,leather=0x7d4230,boots=0x362333,gold=0xffbd56,edge=0xffdf8d,metal=0xa86533,chain=0x324161,dark=0x192036,skin=0xffb67d,hair=0x763221
-export function hero(s:Scene,mat:ShaderMaterial,shade:number){
+export function hero(s:Scene,mat:ShaderMaterial,shade:number,wp=0,armor=7){
  let g=new Geo()
- const cape=capes[shade%6],navy=blend(cape,dark,.72)
+ const cape=capes[shade%6],navy=blend(cape,dark,.72),plate=armor===7?gold:items[armor].color
  const root=new TransformNode('Следопыт',s),body=new TransformNode('Тело',s)
  body.parent=root
  function piece(group:TransformNode,name:string,x=0,y=0,z=0){
@@ -32,8 +34,8 @@ export function hero(s:Scene,mat:ShaderMaterial,shade:number){
    legs.push({thigh,calf:piece(thigh,'Сапог',0,-.412,0),side})
    g.tube(0,-.332,0,.081,.111,.348,navy,10)
    g.ball(0,-.017,0,.164,.14,.173,metal,10,5)
-   g.tube(0,-.059,0,.186,.155,.095,gold,10)
-   g.tube(0,.026,0,.164,.086,.084,0xd18c45,10)
+   g.tube(0,-.059,0,.186,.155,.095,plate,10)
+   g.tube(0,.026,0,.164,.086,.084,armor===7?0xd18c45:plate,10)
    band(-.157,.143,.039,gold,1)
    g.ball(0,-.324,0,.088,.09,.09,chain)
    g.rod([0,-.326,0],[0,-.566,.141],.107,.074,brown,9)
@@ -96,21 +98,26 @@ export function hero(s:Scene,mat:ShaderMaterial,shade:number){
    g.tri(f(0,.286),f(.085,.396),f(0,.519),edge)
  }
  const cloak=piece(body,'Плащ')
- let sword=new TransformNode('Клинок',s);sword.parent=body;sword.position.set(.352,.57,-.39);sword.rotation.z=-.8
- g.tube(0,-1.23,0,.041,.087,1.23,0x14283d,6,.47)
- for(let f of [-1.238,-1.11,-.16,-.064])band(f,f<-.2?.054:.094,.051,gold,.56)
- g.rod([-.204,.046,0],[0,0,0],.022,.055,gold);g.rod([0,0,0],[.204,.046,0],.055,.022,gold)
- g.tube(0,0,0,.044,.035,.311,brown,8)
- for(let j=0;j<5;j++)band(.055+j*.048,.045,.014,metal)
- jewel(0,.334,0,.06,gold);jewel(0,0,-.06,.049,0x3ce3df)
- piece(sword,'Ножны')
+ const held=weapon(s,mat,wp)
+ const bow=items[wp].kind==='bow',staff=items[wp].kind==='staff'
+ held.parent=arms[1].arm;held.position.set(.03,-.594,.186)
+ held.rotation.x=bow?.67:staff?.54:1.11
  const shadowNode=new TransformNode('Тень',s)
  g.mode=7
  g.ball(0,0,0,.36,.014,.235,0x705238,12,2)
  piece(shadowNode,'След')
- let phase=0,amount=0
- return {root,dispose(){root.dispose();shadowNode.dispose()},pose(x:number,z:number,a:number,jump:number,v:number,t:number,dt:number){
+ let phase=0,amount=0,elapsed=2,charge=false,recoil=0,drop=0,dead=false
+ const duration=bow?.45:.495
+ return {root,
+   swing(special:boolean){elapsed=0;charge=special},
+   hurt(){recoil=.25},
+   down(value:boolean){dead=value},
+   dispose(){root.dispose();shadowNode.dispose()},pose(x:number,z:number,a:number,jump:number,v:number,t:number,dt:number){
    const h=ground(x,z)
+   elapsed+=dt;recoil=max(0,recoil-dt);drop+=((dead?1:0)-drop)*clamp(dt*8)
+   const f=clamp(elapsed/duration),strike=sin(PI*f),wind=sin(PI*f*2)*strike
+   root.rotation.z=drop*1.35+sin(recoil*29)*recoil*.57
+   root.rotation.x=-recoil*.67
    root.position.set(x,h+jump,z);root.rotation.y=a
    shadowNode.position.set(x+.038,h+.032,z+.02)
    shadowNode.scaling.setAll(1/(1+jump*.68))
@@ -119,13 +126,22 @@ export function hero(s:Scene,mat:ShaderMaterial,shade:number){
    const air=clamp(jump*6)
    body.position.y=.913+.014*sin(t*2.7)+amount*.049*abs(cos(phase))-.028*air
    body.rotation.x=.175*amount+.08*air
-   body.rotation.y=cos(phase)*amount*.095
+   body.rotation.y=cos(phase)*amount*.095+wind*(bow?.68:1.03)+(charge&&!bow&&!staff?tau*f:0)
+   held.rotation.x=bow?.67+1.01*strike:staff?.54+1.59*strike:1.11+1.83*strike
+   held.rotation.z=(bow||staff?-.36:-.95)*(1-strike)+wind*.73
    head.rotation.y=.076*sin(t*1.94);head.rotation.x=.032*sin(t*2)-.075*amount
    cloak.rotation.x=.285*amount+.033*sin(t*3)+.04*sin(phase*2)*amount+.16*air
    cloak.position.z=-.077*amount-.06*air;cloak.rotation.z=.049*sin(phase)*amount
    for(let {side,arm} of arms){
      arm.rotation.x=side*amount*sin(phase)*.72-.11-.26*air
-     arm.rotation.z=side*(.097+.67*air+.08*amount)
+     arm.rotation.z=side*(.147+.67*air+.08*amount)
+     if(side>0){
+       arm.rotation.x=arm.rotation.x*.63-(staff?.35:.23)-strike*(bow?1.16:1.38)-.57*wind
+       arm.rotation.z+=.127+strike*.326+wind*.46
+     }else{
+       arm.rotation.x-=strike*(bow?1.21:.46)
+       arm.rotation.z+=bow?strike*.53:-strike*.31
+     }
    }
    for(let {side,thigh,calf} of legs){
      thigh.rotation.x=amount*(side*sin(phase)*.79-.19)*(1-air)+air*(side*.46-.61)

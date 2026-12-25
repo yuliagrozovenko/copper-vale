@@ -10,6 +10,9 @@ test('В долине можно пройти от моста до пяти кр
    import {FreeCamera} from '@babylonjs/core/Cameras/freeCamera'
    import {Vector3} from '@babylonjs/core/Maths/math.vector'
    import {world} from './src/world'
+   import {creature,effects} from './src/actors'
+   import {createRealm} from './battle.mjs'
+   import {camps} from './shared/rules.mjs'
    import {hero} from './src/hero'
    import {placeCrystals} from './src/relics'
    export {ground,walkable,crystals} from './src/land'
@@ -18,6 +21,22 @@ test('В долине можно пройти от моста до пяти кр
    const {mat,update}=world(s)
    const first=hero(s,mat,0),second=hero(s,mat,1)
    const gems=placeCrystals(s,mat)
+   const {mobs}=createRealm(),fx=effects(s,mat)
+   const foes=mobs.map(m=>creature(s,mat,m))
+   mobs[8].fury=true;mobs[8].wind=5600;mobs[8].radius=5.1
+   const count=s.meshes.length
+   for(let i=0;i<7;i++){
+    const model=hero(s,mat,3,i,9)
+    model.swing(true)
+    model.pose(0,-16,0,0,0,1,.14)
+    fx.swing(model.root.position,foes[0].loc,i,true)
+    fx.update(.13,1,foes[0].loc,mobs)
+    foes.forEach((f,j)=>f.update(mobs[j],1+i,.1,5000,true))
+    s.render()
+    model.dispose()
+   }
+   if(s.meshes.length!==count)throw Error('Equipment leaked meshes')
+   export {camps}
    for(let i=0;i<3;i++){
     update(i*.1)
     first.pose(0,-16+i,0,0,4,i*.1,.1)
@@ -26,7 +45,7 @@ test('В долине можно пройти от моста до пяти кр
    }
    export {gems,first,second,s,engine}
  `,resolveDir:process.cwd()},platform:'node',bundle:true,format:'esm',outfile:'.dev/test-scene.mjs'})
- const {gems,first,second,s,engine,ground,walkable,crystals}=await import('../.dev/test-scene.mjs')
+ const {gems,first,second,s,engine,ground,walkable,crystals,camps}=await import('../.dev/test-scene.mjs')
  assert.equal(gems.length,5)
  assert.equal(first.root.position.z,-14)
  assert.ok(Math.abs(second.root.position.y-ground(1,-15)-.7)<1e-4)
@@ -42,7 +61,7 @@ test('В долине можно пройти от моста до пяти кр
    }
   }
  }
- for(const [x,z] of [...crystals,[0,27],[0,2]])assert.ok(queue.some(([a,b])=>Math.hypot(x-a/2,z-b/2)<.65),'Inaccessible '+x+', '+z)
+ for(const [x,z] of [...crystals,...camps.map(([,x,z])=>[x,z]),[0,27],[0,2]])assert.ok(queue.some(([a,b])=>Math.hypot(x-a/2,z-b/2)<.65),'Inaccessible '+x+', '+z)
  second.dispose();assert.equal(second.root.isDisposed(),true)
  engine.dispose()
 })

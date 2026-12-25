@@ -28,7 +28,9 @@ export class Geo{
   pos:number[]=[]; colors:number[]=[]; normals:number[]=[]; indices:number[]=[]
   mode=0
   tri(a:P,b:P,d:P,col:number,c2=col,c3=col){
-    let normal=unit(cross(sub(b,a),sub(d,a)))
+    const v=cross(sub(b,a),sub(d,a))
+    if(!v[0]&&!v[1]&&!v[2])return
+    const normal=unit(v)
     let k=this.pos.length/3
     this.pos.push(...a,...b,...d);this.indices.push(k,k+1,k+2)
     this.normals.push(...normal,...normal,...normal)
@@ -88,6 +90,37 @@ export class Geo{
       }
       prev=ring
     }
+  }
+  tiles(name:string,s:Scene,mat:ShaderMaterial,size=13){
+    const tiles=new Map<string,number[]>(),p=this.pos
+    for(let i=0;i<p.length;i+=9){
+      const x=Math.floor((p[i]+p[i+3]+p[i+6])/3/size)
+      const z=Math.floor((p[i+2]+p[i+5]+p[i+8])/3/size)
+      let key=Math.abs(x)>2||Math.abs(z)>2?'rim'+Math.sign(x)+','+Math.sign(z):x+','+z
+      let list=tiles.get(key)
+      if(!list){list=[];tiles.set(key,list)}
+      list.push(i)
+    }
+    const parts:Mesh[]=[]
+    for(const [key,list] of tiles){
+      // Copy once into the final buffers to avoid another set of growable JS arrays.
+      const vertices=list.length*3
+      const pos=new Float32Array(vertices*3),normals=new Float32Array(vertices*3)
+      const colors=new Float32Array(vertices*4)
+      const indices=vertices>65534?new Uint32Array(vertices):new Uint16Array(vertices)
+      let k=0,h=0
+      for(const i of list){
+        for(let j=i;j<i+9;j++){pos[k]=p[j];normals[k++]=this.normals[j]}
+        for(let j=i/3*4;j<i/3*4+12;j++)colors[h++]=this.colors[j]
+      }
+      for(let j=0;j<vertices;j++)indices[j]=j
+      const m=new Mesh(name+key,s),v=new VertexData()
+      v.positions=pos;v.normals=normals;v.colors=colors;v.indices=indices
+      v.applyToMesh(m);m.material=mat;m.isPickable=false
+      m.freezeWorldMatrix();parts.push(m)
+    }
+    this.pos=[];this.normals=[];this.indices=[];this.colors=[]
+    return parts
   }
   make(name:string,s:Scene,mat:ShaderMaterial){
     const mesh=new Mesh(name,s),v=new VertexData()

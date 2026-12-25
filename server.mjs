@@ -1,5 +1,5 @@
-// Short-lived presence. The browser simulates local motion; the server validates and
-// relays snapshots. Never use these client positions to award persistent items.
+import {simulate,createRealm} from './battle.mjs'
+// Legacy presence endpoint used by pre-RPG clients. It has no access to hero saves.
 const headers={'cache-control':'no-store','content-type':'application/json'}
 const send=(d,s=200)=>new Response(JSON.stringify(d),{status:s,headers})
 export async function sync(request,db,now=Date.now()){
@@ -29,9 +29,50 @@ export async function sync(request,db,now=Date.now()){
 function Bufferless(bytes){return Array.from(new Uint8Array(bytes),n=>n.toString(16).padStart(2,'0')).join('')}
 export function handle(req,env,files){
  let path=new URL(req.url).pathname
+ if(path==='/play')return play(req,env.DB)
  if(path==='/presence')return sync(req,env.DB)
  if(path==='/')path='/index.html'
  if(!Object.hasOwn(files,path))return new Response('Not found',{status:404})
  const [mime,body]=files[path]
  return new Response(body,{headers:{'content-type':mime,'cache-control':'no-cache','x-content-type-options':'nosniff','referrer-policy':'same-origin'}})
+}
+
+// Compare-and-swap guards the simulation tick. D1 batches are transactional:
+// only the writer that won this revision may checkpoint the modified profiles.
+export async function play(req,db,now=Date.now()){
+ if(req.method!=='POST'||!req.headers.get('content-type')?.startsWith('application/json'))return send({},405)
+ if(req.headers.get('sec-fetch-site')==='cross-site')return send({},403)
+ const text=await req.text()
+ if(text.length>900)return send({},413)
+ let p
+ try{p=JSON.parse(text)}catch{return send({},400)}
+ if(!p||typeof p.room!=='string'||typeof p.key!=='string'||!/^[a-z0-9]{5,12}$/.test(p.room)||!/^[0-9a-f]{32}$/.test(p.key))return send({},400)
+ const {room,x,z,a,j,v,c,n,cmd}=p
+ if(!p.leave&&(![x,z,a,j,v,c,n].every(Number.isFinite)||x*x/750+(z+1)**2/1010>1.003||Math.abs(a)>4||j<0||j>2||v<0||v>9||![n,c].every(Number.isInteger)||n<0||n>11||c<0||c>5))return send({},400)
+ if(cmd&&(!['string','number'].includes(typeof cmd.arg)||typeof cmd.type!=='string'||typeof cmd.nonce!=='string'||!/^[a-f0-9]{8,32}$/.test(cmd.nonce)))return send({},400)
+ const id=Bufferless(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('vale-'+p.key))).slice(0,24)
+ const stamp=crypto.randomUUID()
+ for(let attempt=0;attempt<7;attempt++){
+   const row=await db.prepare('SELECT rev,state FROM realms WHERE room=?').bind(room).first()
+   const w=row?JSON.parse(row.state):createRealm()
+   const before=new Map(Object.values(w.players).map(q=>[q.id,JSON.stringify(q.profile)]))
+   let profile=null
+   if(!p.leave&&(!w.players[id]||now-w.players[id].seen>12000)){
+     const record=await db.prepare('SELECT profile FROM heroes WHERE room=? AND owner=?').bind(room,id).first()
+     if(record)profile=JSON.parse(record.profile)
+   }
+   const frame=simulate(w,id,p,profile,now)
+   if(frame.full)return send(frame,409)
+   const stmts=[row?
+    db.prepare('UPDATE realms SET rev=rev+1,stamp=?,state=? WHERE room=? AND rev=?').bind(stamp,JSON.stringify(w),room,row.rev):
+    db.prepare('INSERT OR IGNORE INTO realms(room,rev,stamp,state) VALUES(?,1,?,?)').bind(room,stamp,JSON.stringify(w))]
+   for(const q of Object.values(w.players)){
+     const record=JSON.stringify(q.profile)
+     if(before.get(q.id)===record)continue
+     stmts.push(db.prepare('INSERT OR REPLACE INTO heroes(room,owner,profile) SELECT ?,?,? WHERE EXISTS(SELECT 1 FROM realms WHERE room=? AND stamp=?)').bind(room,q.id,record,room,stamp))
+   }
+   const [updated]=await db.batch(stmts)
+   if(updated.meta.changes===1)return send(frame)
+ }
+ return send({retry:true},503)
 }

@@ -191,9 +191,10 @@ export function world(scene:Scene){
  const g=new Geo()
  terrain(g);cliffs(g);const {wheel,millY}=buildings(g);woods(g)
  const mat=painter(scene,bake(g,scene))
- const land=g.make('Долина',scene,mat)
- land.freezeWorldMatrix()
- meadow(g);water(g)
+ g.tiles('Долина',scene,mat)
+ meadow(g)
+ const grass=g.tiles('Луг',scene,mat,10)
+ water(g)
  g.make('Луг и вода',scene,mat).freezeWorldMatrix()
  g.mode=9;g.ball(0,0,0,200,200,200,0xffffff,16,10)
  g.make('Небо',scene,mat).freezeWorldMatrix()
@@ -217,7 +218,16 @@ export function world(scene:Scene){
    }
    leaves.push(g.make('Лепестки',scene,mat))
  }
- return {mat,update(t:number){
+ let last=0
+ return {mat,update(t:number,x=0,z=0,economy=false){
+   if(t>=last){
+    for(let patch of grass){
+      const b=patch.getBoundingInfo().boundingSphere
+      const d=(economy?11:24)+b.radius
+      patch.setEnabled((b.center.x-x)**2+(b.center.z-z)**2<d*d)
+    }
+    last=t+.28
+   }
    sails.rotation.z=t*.39
    birds.forEach((b,j)=>{
     let a=t*.147+j*.154

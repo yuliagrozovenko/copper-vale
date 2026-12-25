@@ -17,10 +17,25 @@ export function ground(x:number,z:number){
  return h
 }
 export const obstacles:{x:number,z:number,rx:number,rz:number}[]=[]
-export function block(x:number,z:number,rx:number,rz=rx){obstacles.push({x,z,rx,rz})}
+const cells=new Map<number,typeof obstacles>()
+const cell=(x:number,z:number)=>Math.floor(x/4)*256+Math.floor(z/4)
+const empty:typeof obstacles=[]
+export const nearby=(x:number,z:number)=>cells.get(cell(x,z))||empty
+export function block(x:number,z:number,rx:number,rz=rx){
+ const o={x,z,rx,rz}
+ obstacles.push(o)
+ for(let i=Math.floor((x-rx)/4);i<=Math.floor((x+rx)/4);i++){
+   for(let j=Math.floor((z-rz)/4);j<=Math.floor((z+rz)/4);j++){
+     const id=i*256+j
+     let bucket=cells.get(id)
+     if(!bucket){bucket=[];cells.set(id,bucket)}
+     bucket.push(o)
+   }
+ }
+}
 export function walkable(x:number,z:number){
  if(x*x/750+(z+1)**2/1010>1)return false
  if(z>-5.9&&z<12.1&&abs(x)>2.01&&(abs(x)<2.78||earth(x,z)<.14))return false
- return !obstacles.some(o=>((x-o.x)/o.rx)**2+((z-o.z)/o.rz)**2<1)
+ return !nearby(x,z).some(o=>((x-o.x)/o.rx)**2+((z-o.z)/o.rz)**2<1)
 }
-export const crystals=[[-4.7,-8],[6.4,14.4],[-14,-19],[-6.5,23.4],[15,-14.5]]
+export {gems as crystals} from '../shared/rules.mjs'

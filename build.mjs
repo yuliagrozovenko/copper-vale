@@ -17,6 +17,7 @@ if(import.meta.url===pathToFileURL(process.argv[1]).href){
  await mkdir('dist/server',{recursive:true})
  await cp('.openai','dist/.openai',{recursive:true})
  await cp('drizzle','dist/drizzle',{recursive:true})
- await writeFile('dist/server/index.js',(await readFile('server.mjs','utf8'))+'\nconst files='+JSON.stringify(assets)+';\nexport default { fetch(request,env){return handle(request,env,files)} };')
+ const server=await build({entryPoints:['server.mjs'],bundle:true,format:'esm',target:'es2022',write:false})
+ await writeFile('dist/server/index.js',server.outputFiles[0].text+'\nconst files='+JSON.stringify(assets)+';\nexport default { fetch(request,env){return handle(request,env,files)} };')
  console.log('Код клиента:',assets['/app.js'][1].length)
 }

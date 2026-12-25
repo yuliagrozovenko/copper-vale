@@ -1,0 +1,169 @@
+import {foes,items,moves,level,cap,power,rare,forgeCost,progress,thresholds,tasks,chapters} from '../shared/rules.mjs'
+import type {MobState} from './actors'
+export type Profile={
+ xp:number,coins:number,ore:number,potions:number,weapon:number,armor:number,ring:number,bag:number[],forge:Record<number,number>,gems:number[],quest:number,stats:Record<string,number>
+}
+export type Packet={x:number,z:number,a:number,j:number,v:number,c:number,n:number,id:string,age:number,weapon:number,armor:number,hp:number,max:number,lv:number,duel:string}
+export type BattleEvent={num:number,t:number,type:string,source:string,target:string,weapon:number,points:number,special:boolean,coins:number,xp:number,up:number,potions:number,ore:number,winner:string,x:number,z:number,radius:number}
+export type Snapshot={id:string,now:number,ordinal:number,x:number,z:number,hp:number,profile:Profile,cd:Record<string,number>,duel:string,limit:number,invite:string,expires:number,dead:number,correct:boolean,message:string,others:Packet[],mobs:MobState[],events:BattleEvent[]}
+export type Cmd={type:string,arg:number|string,nonce:string}
+export const $=<T extends HTMLElement=HTMLElement>(id:string)=>document.getElementById(id) as T
+export const names=['Айра','Эйрин','Лира','Рин','Мира','Астра','Лея','Ирис','Кайра','Тея','Фрея','Альма']
+export const nick=(idx:number,id:string)=>names[idx]+' · '+id.slice(0,3).toUpperCase()
+export const weaponIds=(p:Profile)=>p.bag.filter(i=>!!moves[items[i].kind as keyof typeof moves])
+export function move(i:number){return moves[items[i].kind as keyof typeof moves]}
+const icon=(name:string)=>'<svg aria-hidden="true"><use href="#i-'+name+'"/></svg>'
+const money=(coins:number,ore=0)=>'<span class="money">'+icon('coins')+coins+(ore?' '+icon('ore')+ore:'')+'</span>'
+const action=(t:string,i:number|string,txt:string,disabled=false)=>'<button data-cmd="'+t+'" data-arg="'+i+'" '+(disabled?'disabled':'')+'>'+txt+'</button>'
+export const nextWeapon=(p:Profile)=>{const a=weaponIds(p);return a[(a.indexOf(p.weapon)+1)%a.length]}
+export function reward(txt:string){
+ const el=document.createElement('span');el.className='reward';el.textContent=txt;$('announcements').append(el)
+ if($('announcements').childElementCount>4)$('announcements').firstElementChild?.remove()
+ setTimeout(()=>el.remove(),2600)
+}
+let timer=0
+export function note(msg:string){
+ const panel=$<HTMLDialogElement>('panel')
+ if(panel.open){
+   $('panelMsg').textContent=msg
+ }else{
+   $('note').textContent=msg;$('note').classList.add('show')
+ }
+ clearTimeout(timer);timer=window.setTimeout(()=>{$('note').classList.remove('show');$('panelMsg').textContent=''},2280)
+}
+function itemCard(p:Profile,i:number,shop:boolean){
+ const item=items[i],kind=item.kind,rank=p.forge[i]||0
+ const isWorn=[p.weapon,p.armor,p.ring].includes(i),owned=p.bag.includes(i)
+ const isWeapon=!!move(i)
+ let stat=kind==='armor'?'Здоровье +'+item.hp+' · Защита +'+item.def:'Урон '+(kind==='ring'?'+':'')+((item.power||0)+4*rank)
+ if(isWeapon)stat+=' · '+move(i).range.toFixed(1)+' м'
+ stat+=' · Ур. '+item.level
+ let buttons=''
+ const locked=level(p.xp)<item.level
+ if(!owned){
+   buttons=action('buy',i,'Купить',locked||p.coins<item.price)+money(item.price)
+ }else if(shop&&isWeapon){
+   if(rank===3)buttons=action('forge',i,'Макс. закалка',true)
+   else buttons=action('forge',i,'Улучшить',forgeCost(p,i)>p.coins||p.ore<rank+2)+money(forgeCost(p,i),rank+2)
+ }else{
+   buttons=action('equip',i,isWorn?'Надето':locked?'С уровня '+item.level:'Надеть',isWorn||locked)
+ }
+ return '<div class="item '+(isWorn?'worn':'')+'"><div class="pic '+rare(p,i)+'">'+icon(kind)+'</div><div><h3>'+item.name+(rank?' +'+rank:'')+'</h3><small>'+stat+'</small></div><div class="actions">'+buttons+'</div></div>'
+}
+function collection(p:Profile,shop:boolean,health:number){
+ const lv=level(p.xp),mv=move(p.weapon)
+ const info='<div class="statline"><div class="row"><span>Уровень '+lv+'</span><span>'+(lv===10?'Высший уровень':p.xp+' / '+thresholds[lv]+' опыта')+'</span></div><div class="xpbar"><b style="width:'+fraction(p)+'%"></b></div><div class="row"><span>Урон '+power(p)+' · Защита '+items[p.armor].def+'</span><span>Здоровье '+health+' / '+cap(p)+'</span></div></div>'
+ const tabs='<div class="tabs"><button class="'+(!shop?'chosen':'')+'" data-tab="bag">Рюкзак</button><button class="'+(shop?'chosen':'')+'" data-tab="forge">Кузница</button>'+money(p.coins,p.ore)+'</div>'
+ const list=shop?items.map((_,i)=>i).filter(i=>!p.bag.includes(i)||!!move(i)):p.bag
+ const potion='<div class="item"><div class="pic">'+icon('potion')+'</div><div><h3>Зелье × '+p.potions+'</h3><small>Восстановит 52% здоровья</small></div><div class="actions">'+(shop?action('buy',-1,'Купить',p.coins<12)+money(12):action('heal',0,'Выпить',health>=cap(p)||!p.potions))+'</div></div>'
+ const meta=shop?'Закалка даёт +4 к урону. Руду и золото можно получить за победы и задания. Покупки сразу надеваются.':'<b>'+mv.name+'</b> · '+mv.tip+'. Смена оружия — Q.'
+ return (shop?'':info)+tabs+'<p class="fine">'+meta+'</p><div class="items">'+(shop?potion:'')+list.map(i=>itemCard(p,i,shop)).join('')+(shop?'':potion)+'</div>'
+}
+function journal(p:Profile){
+ const q=tasks[p.quest],done=progress(p,q),ready=done===q.need
+ const start='<div class="chapter"><div class="row"><span>'+chapters[q.chapter]+'</span><span>'+done+' / '+q.need+'</span></div><h3>'+q.name+'</h3><p>'+q.text+'. '+q.tip+'</p><div class="row"><span>+'+q.xp+' опыта · '+q.gold+' монет</span><span>Руда +1 · Зелье +1</span></div>'+(q.item>=0?'<p>'+items[q.item].name+'</p>':'')+(ready?'<button class="primary" data-cmd="claim" data-arg="'+p.quest+'">Забрать награду</button>':'<button class="primary" data-tab="atlas">Показать на карте</button>')+'</div>'
+ return start+tasks.map((t,i)=>'<div class="history '+(i<p.quest?'done':'')+'"><span>'+t.name+'</span><small>'+(i<p.quest?'Выполнено':i===p.quest?'Активно':chapters[t.chapter])+'</small></div>').join('')
+}
+function fraction(p:Profile){
+ let lv=level(p.xp)
+ return lv===10?100:(p.xp-thresholds[lv-1])/(thresholds[lv]-thresholds[lv-1])*100
+}
+export function gameUI(send:(t:string,arg:string|number)=>void,open:(id:string)=>void){
+ let data:Snapshot|undefined,me=0,stamp='',pane='',key=''
+ const panel=$<HTMLDialogElement>('panel')
+ const el=document.createElement('div');el.id='panelMsg';panel.appendChild(el)
+ const decline=()=>send('decline',0)
+ $('accept').onclick=()=>{if(data?.invite)send('accept',data.invite)}
+ $('decline').onclick=decline
+ $('surrender').onclick=()=>send('surrender',0)
+ $('back').onclick=()=>open('menu')
+ $('continue').onclick=()=>panel.close()
+ panel.addEventListener('click',e=>{
+   const btn=(e.target as Element).closest('button')
+   if(!btn)return
+   if(btn.dataset.tab)open(btn.dataset.tab)
+   if(btn.dataset.cmd){
+     let {cmd,arg='0'}=btn.dataset
+     send(cmd,['invite','accept'].includes(cmd)?arg:Number(arg))
+     if(cmd==='accept')panel.close()
+   }
+ })
+ panel.addEventListener('close',()=>{pane='';el.textContent=''})
+ function refresh(force=false){
+   const f=data
+   if(!f)return
+   const p=f.profile
+   const signature=JSON.stringify([p,f.hp,f.duel,f.invite,f.others.map(a=>[a.id,a.n,a.duel,a.lv])])
+   if(!force&&signature===key)return
+   key=signature
+   if(pane==='bag')$('inventory').innerHTML=collection(p,false,f.hp)
+   if(pane==='forge')$('store').innerHTML=collection(p,true,f.hp)
+   if(pane==='journal')$('quests').innerHTML=journal(p)
+   if(pane==='friends'){
+     $('roster').innerHTML='<div class="row"><span>'+names[me]+' (вы) · Ур. '+level(p.xp)+'</span><span>Победы в PvP · '+p.stats.wins+'</span></div>'+
+     f.others.map(q=>'<div class="row"><span>'+nick(q.n,q.id)+' · Ур. '+q.lv+'</span><div class="actions">'+(q.id===f.invite?action('accept',q.id,'Принять'):action('invite',q.id,q.duel?'На дуэли':'Вызвать на дуэль',!!f.duel||!!q.duel))+'</div></div>').join('')
+   }
+ }
+ function update(f:Snapshot,n:number){
+   data=f;me=n
+   const p=f.profile,q=tasks[p.quest],done=progress(p,q),sig=JSON.stringify([p,f.hp,n,f.invite,f.duel])
+   if(stamp!==sig){
+     stamp=sig
+     $('heroName').textContent=names[n];$('level').textContent=String(level(p.xp))
+     $('life').textContent=f.hp+' / '+cap(p);$('hp').style.width=f.hp/cap(p)*100+'%'
+     $('xp').style.width=fraction(p)+'%'
+     $('questTitle').textContent=q.name
+     $('objective').textContent=done===q.need?'Забрать награду':q.text+' · '+done+' / '+q.need
+     $('tracker').classList.toggle('ready',done===q.need)
+     $('score').textContent=p.gems.length+' / 5'
+     $('flasks').textContent=String(p.potions)
+     const setIcon=(id:string,i:number)=>$(id).querySelector('use')!.setAttribute('href','#i-'+items[i].kind)
+     setIcon('attack',p.weapon);setIcon('swap',nextWeapon(p))
+     $('special').title=move(p.weapon).name+' (E)'
+     const challenger=f.others.find(o=>o.id===f.invite)
+     $('invite').hidden=!challenger||!!f.duel
+     if(challenger)$('incoming').textContent=nick(challenger.n,challenger.id)+' вызывает на дуэль'
+     $('duelBar').hidden=!f.duel
+     $('death').hidden=!f.dead
+     if(f.dead&&panel.open)panel.close()
+   }
+   const boss=f.mobs.find(q=>q.kind===3)
+   const visible=boss&&boss.hp>0&&boss.focus&&!f.duel&&Math.hypot(f.x-boss.x,f.z-boss.z)<16
+   $('boss').hidden=!visible
+   if(visible&&boss){
+     const max=foes[boss.kind].hp
+     const hint=boss.wind?(boss.radius>4?'Вторая волна!':'Выйдите из круга!'):boss.fury?'Ярость короны':foes[3].name
+     const name=hint+' · '+boss.hp+' / '+max
+     if($('bossTitle').textContent!==name){
+       $('bossTitle').textContent=name
+       $('bossBar').style.width=boss.hp/max*100+'%'
+       $('boss').classList.toggle('warning',!!boss.wind)
+     }
+   }
+   if(panel.open){
+     if(el.textContent==='Ожидаем ответ сервера…')el.textContent=''
+     refresh()
+   }
+ }
+ const cds=['attack','special','heal'].map(id=>({id,el:$(id).querySelector('b')!}))
+ function timers(now:number){
+   if(!data)return
+   const f=data
+   const sec=(d:number)=>Math.max(0,Math.ceil((d-now)/1000))
+   if(f.duel){
+     const q=f.others.find(o=>o.id===f.duel)
+     $('rival').textContent='⚔ '+(q?names[q.n]+' · '+q.hp+' HP':'Дуэль')+' · '+sec(f.limit)+' с'
+   }
+   if(f.dead)$('death').textContent='Возрождение через '+sec(f.dead)+' с'
+   for(let {id,el} of cds){
+     const d=f.cd[id]-now
+     const val=d>0?(d<1000?(d*.001).toFixed(1):String(Math.ceil(d/1000))):''
+     if(el.textContent!==val)el.textContent=val
+   }
+ }
+ return {update,timers,show(id:string){
+   pane=id;el.textContent='';$('back').hidden=id==='menu'
+   if(!data&&['bag','forge','journal','friends'].includes(id))el.textContent='Ожидаем ответ сервера…'
+   refresh(true)
+ }}
+}
