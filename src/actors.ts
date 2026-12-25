@@ -48,9 +48,11 @@ export function weapon(s:Scene,mat:ShaderMaterial,index:number){
    }
    g.ball(0,.133,0,.081,.099,.071,gem,7,4)
  }
- return g.make(it.name,s,mat)
+ const result=g.make(it.name,s,mat)
+ if(kind==='dagger')result.scaling.set(.88,.52,.86)
+ return result
 }
-export type MobState={id:string,x:number,z:number,kind:number,hp:number,until:number,wind:number,radius:number,fury?:boolean,focus:string,ax:number,az:number}
+export type MobState={id:string,x:number,z:number,kind:number,hp:number,until:number,wind:number,radius:number,fury?:boolean,frozen?:number,focus:string,ax:number,az:number}
 export function circle(g:Geo,color:number,start=0,end=tau,w=.048,steps=40,teeth=false){
  g.mode=4
  const point=(a:number,r:number)=>vec(sin(a)*r,0,cos(a)*r)
@@ -62,24 +64,62 @@ export function circle(g:Geo,color:number,start=0,end=tau,w=.048,steps=40,teeth=
  g.mode=0
 }
 export function creature(s:Scene,mat:ShaderMaterial,m:MobState){
- const g=new Geo(),root=new TransformNode('Противник',s),k=m.kind,boss=k===3
- const dark=0x212441,trim=boss?0xffba39:0x87a5bc,glow=boss?0xff6524:k===1?0xffdc5c:0x45fffe
+ const g=new Geo(),root=new TransformNode('Противник',s),k=m.kind,boss=k===3||k===6
+ const dark=0x212441,trim=boss?0xb88444:0x718496,glow=boss?0xff6524:k===1?0xffdc5c:0x45fffe
  const limbs:TransformNode[]=[]
- const size=[.88,1,1.14,1.61][k]
- if(k===0){
-   g.ball(0,.464,0,.54,.532,.475,0x148174,10,7,.046,0xbcf544)
-   g.ball(0,.39,.383,.352,.31,.152,0x74c449,9,5,0,0xfff4a8)
+ const size=[.87,.82,1.04,1.54,.99,1.09,1.83][k]
+ if(k===4){
+   g.ball(0,.84,0,.33,.41,.81,0x141721,10,6,.12,0x586579)
+   g.ball(0,1.04,.46,.398,.51,.5,0x242632,9,5,.15,0x596878)
+   g.ball(0,1.21,.821,.305,.32,.346,0x1e1e2c,9,5,.125,0x778091)
+   g.ball(0,1.12,1.126,.181,.14,.263,0x171420,7,5,.07,0x817d83)
+   g.ball(0,1.162,1.331,.116,.084,.085,0x0d1016,6,4)
    for(let d of [-1,1]){
-    g.ball(d*.149,.477,.514,.052,.086,.029,dark,7,5)
-    g.ball(d*.14,.517,.541,.017,.024,.01,0xffffff,5,3)
-    g.ball(d*.249,.378,.481,.059,.028,.023,0xff9776,6,4)
-    g.ball(d*.245,.119,.13,.192,.117,.223,0x08715c)
-    g.rod([d*.2,.805,.01],[d*.48,1.292,-.019],.067,.014,0x493333)
-    g.rod([d*.353,1.072,.013],[d*.611,1.127,-.02],.046,.014,0xffb345)
-    g.tri([d*.428,.541,.1],[d*.781,.842,.05],[d*.293,.821,.01],0x178856,0x74c845,0xbee941)
-    g.ball(d*.22,1.048,-.015,.113,.195,.1,0x5fa934,6,3,.04,0xdcf15b)
+     g.rod([d*.19,1.41,.84],[d*.25,1.725,.719],.132,.009,0x364459)
+     g.mode=4;g.rod([d*.115,1.265,1.13],[d*.196,1.311,1.085],.038,.014,0xff9632,5);g.mode=0
+     for(let i=0;i<6;i++)g.rod([d*.207,1.35,.61-i*.15],[d*.34,1.56-i*.054,.31-i*.15],.098,0,0x485371,4)
+     g.rod([d*.107,1.076,1.22],[d*.105,.968,1.229],.031,0,0xe7d5b3,5)
    }
-   g.tube(0,.9,0,.143,.06,.21,0x17a056,6);g.ball(0,1.143,0,.125,.129,.124,0xf4483b)
+   g.rod([0,.92,-.62],[0,.58,-1.23],.11,.165,0x35384c)
+   g.rod([0,.58,-1.23],[0,.47,-1.56],.17,.008,0x8e9b9f)
+   const chest=g.make('Холка',s,mat);chest.parent=root
+   for(let d of [-1,1])for(let f of [-1,1]){
+     g.rod([0,0,0],[0,-.372,-.09*f],.137,.087,0x343448)
+     g.rod([0,-.372,-.09*f],[0,-.71,0],.088,.057,0x242635)
+     g.ball(0,-.728,.047,.107,.079,.161,0x181926,6,3)
+     const leg=g.make('Лапа',s,mat);leg.parent=root;leg.position.set(.204*d,.81,.499*f);limbs.push(leg)
+   }
+   g.ball(0,.94,0,.12,.143,.261,0x46495d)
+ }else if(k===5||k===6){
+   const robe=k===6?0x611e27:0x222033,fire=k===6?0xff6630:0x78cdff
+   g.tube(0,.19,0,.54,.245,1.21,robe,10,.66,0,0x464254)
+   g.tube(0,1.04,0,.24,.374,.563,dark,9,.71)
+   g.tube(0,1.099,0,.257,.26,.074,trim,8,.78)
+   g.ball(0,1.76,0,.231,.291,.23,0x161225,9,5,.09,0x545365)
+   for(let d of [-1,1]){
+    g.ball(d*.336,1.478,0,.247,.131,.224,0x675469,6,4)
+    g.rod([d*.31,1.43,0],[d*.58,1.14,.28],.133,.176,robe)
+    g.mode=4;g.rod([d*.044,1.782,.235],[d*.117,1.808,.205],.022,.007,fire)
+    g.ball(d*.62,1.34,.4,.096,.121,.09,fire,7,5);g.mode=0
+    for(let i=0;i<4;i++)g.rod([d*.26,1.467,-i*.04],[d*(.522+i*.124),1.69+i*.24,-i*.174],.081,.002,i%2?trim:0x4d4355,5)
+    if(k===6)g.rod([d*.137,1.91,0],[d*.456,2.38,-.1],.107,.002,trim,7)
+   }
+   for(let i=0;i<14;i++){
+    let a=tau*i/14
+    g.tri([.352*cos(a),1.37,.27*sin(a)],[.67*cos(a),.04+.3*sin(7*a+.9),.43*sin(a)],[.34*cos(a+.4),1.35,.28*sin(a+.4)],robe,0x151723,0x695166)
+   }
+   g.mode=4;g.tube(0,1.27,.254,0,.085,.112,fire,5);g.tube(0,1.382,.254,.085,0,.13,fire,5);g.mode=0
+ }else if(k===0){
+   for(let d of [-1,1]){
+    g.rod([d*.09,.86,0],[d*.43,1.584,-.126],.109,.021,0x553826)
+    for(let j=0;j<3;j++){
+     g.rod([d*(.175+j*.072),1.071+j*.121,-.018],[d*(.456+j*.039),1.218+j*.16,.056],.067,.006,0x664a2b)
+     g.tri([d*.17,.33+j*.14,0],[d*(.61+j*.082),.92+j*.133,-.23],[d*.157,.793+j*.11,.05],0x143531,0xb59337,0x447256)
+    }
+    g.rod([d*.025,.81,.299],[d*.149,.886,.246],.031,.01,0xffce68)
+   }
+   g.ball(0,.738,0,.286,.488,.271,0x182732,8,6,.135,0x526140)
+   g.mode=4;g.tube(0,.247,0,0,.094,.286,0x7dffd2,5);g.mode=0
  }else if(k===1){
    for(let d of [-1,1]){
     for(let i=0;i<3;i++){
@@ -128,7 +168,7 @@ export function creature(s:Scene,mat:ShaderMaterial,m:MobState){
  const shadow=g.make('След',s,mat)
  const loc=new Vector3(m.x,ground(m.x,m.z),m.z)
  let health=m.hp,fall=0,stagger=0,appear=0
- const height=[1.35,2.1,2.62,4.27][k]
+ const height=[1.54,2.1,2.52,4.18,1.71,2.73,4.86][k]
  return {root,loc,height,update(p:MobState,time:number,dt:number,now:number,visible:boolean){
    if(health>0&&p.hp<=0)fall=.54
    if(health>p.hp)stagger=.27
@@ -137,19 +177,22 @@ export function creature(s:Scene,mat:ShaderMaterial,m:MobState){
    const enabled=visible&&(health>0||fall>0)
    if(root.isEnabled()!==enabled){root.setEnabled(enabled);shadow.setEnabled(enabled)}
    if(!enabled)return
-   const age=time+Number(p.id.slice(1))*2
+   const age=((p.frozen||0)>now?0:time)+Number(p.id.slice(1))*2
    loc.x+=(p.x-loc.x)*min(1,dt*11);loc.z+=(p.z-loc.z)*min(1,dt*11);loc.y=ground(loc.x,loc.z)
    const strike=p.wind?clamp(1-(p.wind-now)/(boss?1360:910)):0
-   if(halo){halo.setEnabled(!!p.fury);halo.rotation.y=time*2.7;halo.scaling.setAll(.85+.07*sin(8*time))}
+   if(halo){halo.setEnabled(k===6||!!p.fury);halo.rotation.y=time*2.7;halo.scaling.setAll(.85+.07*sin(8*time))}
    const scale=size*(fall?fall/.54:1-appear/.38)
    root.scaling.setAll(scale);root.position.copyFrom(loc)
    shadow.position.set(loc.x,loc.y+.032,loc.z);shadow.scaling.setAll(scale)
    root.position.y+=k===1?1.27+sin(age*3.1)*.168:k===0?max(0,sin(age*3.7))*.168:.024*cos(age*3)
    root.rotation.z=stagger*sin(stagger*29)+fall*2.6
+   if(k===4){root.position.y+=.046*abs(sin(age*12));root.rotation.x=strike*.28}
+   if(k===5||k===6){root.position.y+=.147+.13*sin(age*2);root.rotation.x=-strike*.27}
    if(k===0){torso.scaling.y=1+.087*cos(age*7.4)+strike*.24;torso.scaling.x=1-.076*cos(age*7.4)}
    limbs.forEach((limb,index)=>{
      const d=index?1:-1
-     if(k===1){limb.rotation.z=d*sin(age*12)*.542;limb.rotation.y=d*(.26+.26*cos(age*12))}
+     if(k===4){limb.rotation.x=(index===0||index===3?1:-1)*sin(age*12)*(p.focus?.58:.087)}
+     else if(k===1){limb.rotation.z=d*sin(age*12)*.542;limb.rotation.y=d*(.26+.26*cos(age*12))}
      else{limb.rotation.x=-.37-.221*sin(age*3+d)-2.34*strike;limb.position.y=1.28+.132*sin(age*3+d)+strike*.428}
    })
  }}
@@ -184,12 +227,34 @@ export function effects(s:Scene,mat:ShaderMaterial){
    g.ball(0,0,0,.211,.211,.211,0xb574ff,7,5,0,0xffffff);const bolt=build('Магия')
    for(let i=0;i<11;i++)g.ball(cos(i*2.4)*.524,sin(i*3.76)*.52,sin(i*2.4)*.524,.043,.125,.043,0x6affaa,4,2)
    const heal=build('Исцеление')
-   return {slash,wave,sparks,arrow,bolt,heal}
+   // School-specific effects use the same time and mesh pool as weapon strikes.
+   for(let j=0;j<10;j++){
+     const a=j*tau/10,x=cos(a),z=sin(a)
+     g.rod([x*.54,0,z*.54],[x*.86,.63+(j%4)*.43,z*.86],.226,.002,j%2?0xa9dffc:0x5bb1eb,5)
+   }
+   const ice=build('Инеевые шипы')
+   for(let j=0;j<17;j++){
+     const x=cos(j*2.39)*.184*j,z=sin(j*2.39)*.184*j,y=(j%3)*.65
+     g.rod([x,y,z],[x+.25,y+1.56,z-.32],.024,.012,0xffddb4,4)
+     g.rod([x,y,z],[x-.048,y-.24,z+.065],.076,.002,0xb4ffd6,4)
+   }
+   const rain=build('Ливень')
+   circle(g,0xffcc79,0,tau,.018,48,true)
+   for(let j=0;j<12;j++){
+     const a=j*tau/12
+     const side=(t:number,h:number)=>vec(sin(a+t),h,cos(a+t))
+     g.tri(side(-.073,.45),side(.073,.45),side(0,1.58),0xef8839,0xffca69,0xfff0a2)
+     g.rod(side(0,.35),side(0,.025),.017,.017,0xffda73,3)
+   }
+   const aegis=build('Бастион')
+   for(let d of [-1,1])g.rod([d,0,0],[-d,2,0],.123,.013,0xea9aff,4)
+   const cut=build('Печать тени')
+   return {slash,wave,sparks,arrow,bolt,heal,ice,rain,aegis,cut}
  }
  const packs=Array.from({length:5},pool)
  type Effect=keyof ReturnType<typeof pool>
  const running=new Map<typeof target,{elapsed:number,span:number,draw:(k:number)=>void}>()
- const next={slash:0,wave:0,sparks:0,arrow:0,bolt:0,heal:0}
+ const next={rain:0,ice:0,aegis:0,cut:0,slash:0,wave:0,sparks:0,arrow:0,bolt:0,heal:0}
  function fx(name:Effect,span:number,draw:(obj:typeof target,k:number)=>void,delay=0){
    const item=packs[next[name]++%packs.length][name]
    item.setEnabled(false)
@@ -202,6 +267,17 @@ export function effects(s:Scene,mat:ShaderMaterial){
    o.position.set(pos.x,pos.y+.13+.354*k,pos.z);o.scaling.set(1+(r-1)*k,1,1+(r-1)*k)
  },delay)}
  return {burst,wave,
+  magic(p:Vector3,path:number){
+    const type=(['aegis','rain','ice','cut'] as const)[path]
+    fx(type,type==='ice'?1.25:.81,(o,k)=>{
+      o.position.copyFrom(p);o.rotation.y=0
+      const scale=sin(PI*k)
+      if(type==='rain'){o.position.y+=6*(1-k)-1.9;o.scaling.setAll(1)}
+      if(type==='ice'){o.scaling.set(2*scale,min(1,k*6,5*(1-k)),2*scale);o.rotation.y=.27*k}
+      if(type==='aegis'){o.scaling.set(1+.73*k,scale*1.53,1+.73*k);o.rotation.y=1.86*k}
+      if(type==='cut'){o.rotation.y=-tau*k;o.scaling.setAll(scale*1.3)}
+    })
+  },
   heal(pos:Vector3){fx('heal',.87,(o,k)=>{o.position.set(pos.x,pos.y+.2+2*k,pos.z);o.rotation.y=k*5;o.scaling.setAll(sin(PI*k)*1.32)})},
   swing(src:Vector3,dst:Vector3,wp:number,special:boolean){
     const type=items[wp].kind
@@ -222,6 +298,10 @@ export function effects(s:Scene,mat:ShaderMaterial){
        o.position.set(src.x,src.y+1.17-.34*k,src.z);o.rotation.set(.22*(k-.5),a+1-k*2,.24*cos(PI*k))
        o.scaling.setAll((special?3.5:2.11)*sin(2.94*k+.18))
      })
+     if(type==='dagger')fx('slash',.246,(o,k)=>{
+       o.position.set(src.x,src.y+.66+.58*k,src.z);o.rotation.set(-.31,a-1+k*2,-.55)
+       o.scaling.setAll(1.63*sin(k*PI))
+     },.165)
      if(special)wave(src,4.2,.046)
     }
   },

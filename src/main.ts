@@ -9,12 +9,19 @@ import {ground,walkable,left,right,obstacles,path} from './land'
 import {capes,hero} from './hero'
 import {creature,effects,type MobState} from './actors'
 import {nearby} from './land'
-import {foes,tasks} from '../shared/rules.mjs'
+import {sound} from './sound'
+import {foes,tasks,npcs,classes,items,jobs,jobNPC,regionAt,monsterSkill,tier,rarity} from '../shared/rules.mjs'
 import {$,names,nick,note,reward,gameUI,move,nextWeapon,type Packet,type Snapshot,type Cmd,type BattleEvent} from './interface'
 const view=$<HTMLCanvasElement>('view'),panel=$<HTMLDialogElement>('panel')
 const mobile=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0
 document.body.classList.toggle('mobile',mobile)
 const hex=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('')
+// Some identity providers return to the root. Preserve the chosen shard across top-level navigation.
+try{
+ const previous=sessionStorage.getItem('vale.return')
+ if(previous&&!location.search&&/^[a-z0-9]{5,12}$/.test(previous))history.replaceState(null,'','/?r='+previous)
+ sessionStorage.removeItem('vale.return')
+}catch{}
 const room=new URLSearchParams(location.search).get('r')?.match(/^[a-z0-9]{5,12}$/)?.[0]||'valley'
 const setting=(k:string,d:string)=>{try{return localStorage.getItem('valley.'+k)||d}catch{return d}}
 const save=(k:string,v:string)=>{try{localStorage.setItem('valley.'+k,v)}catch{}}
@@ -38,6 +45,7 @@ const count=(num:number)=>num+' '+(num===1?'игрок':num<5?'игрока':'и
 function norm(a:number){return atan2(sin(a),cos(a))}
 async function start(){
  const key=await acquireProfile()
+ const music=sound()
  n=parseInt(key.slice(0,4),16)%names.length
  const engine=new Engine(view,true,{stencil:false,adaptToDeviceRatio:false,preserveDrawingBuffer:false,powerPreference:'high-performance'})
  const s=new Scene(engine),cam=new FreeCamera('Камера',new Vector3(0,3,-22),s)
@@ -66,6 +74,11 @@ async function start(){
  let state:Snapshot|undefined,offset=0,selected='',held=false,repeatAt=0,lockUntil=0,shake=0
  let openedAt=0
  const ui=gameUI(enqueue,openPanel)
+ const locals=npcs.map(npc=>{
+   const model=hero(s,mat,npc.color,npc.wp,8)
+   const tag=addTag();tag.hidden=true
+   return {model,tag,npc}
+ })
  const queue:Cmd[]=[]
  const clock=()=>performance.now()+offset
  function enqueue(type:string,arg:string|number=0){
@@ -96,24 +109,43 @@ async function start(){
  function event(e:BattleEvent){
    const id=state!.id,local=e.source===id,mine=e.target===id,from=position(e.source),to=position(e.target)
    const source=local?player:guests.get(e.source)?.model
-   if(e.type==='swing'&&from&&to){
+   const dist=from?hypot(x-from.x,z-from.z):99
+   const vol=local||mine?.73:max(0,.52-dist/27)
+   if(e.type==='cast'&&from&&to){
+     if(local&&e.path!==0){heading=atan2(to.x-from.x,to.z-from.z);lockUntil=t+.42}
+     source?.swing(true);fx.swing(from,to,e.weapon,true)
+     fx.magic(to,e.path);fx.wave(to,e.path===0?5:3.98,.14);fx.burst(to,.2)
+     if(vol){music.play([9,3,10,1][e.path],0,vol);music.play([0,3,8,5][e.path],.19,vol,.8)}
+     if(local)note(classes[e.path].skill)
+   }else if(e.type==='drop'&&local){
+     reward(rarity[tier(e.item)]+' · '+items[e.item].name)
+     music.play(8,.1,.48,1.35);fx.heal(player.root.position.clone())
+   }else if(e.type==='sold'&&local){
+     reward('Продано · +'+e.coins+' монет');music.play(5)
+   }else if(e.type==='swing'&&from&&to){
+     if(vol)music.swing(e.weapon,e.special,vol)
      if(local){heading=atan2(to.x-from.x,to.z-from.z);lockUntil=t+.3}
      source?.swing(e.special);fx.swing(from,to,e.weapon,e.special)
    }else if(e.type==='hit'&&to){
      const remote=guests.get(e.target)?.model
+     if(vol)music.play(source?0:7,source?.root&&from&&Vector3.Distance(from,to)>4?.26:.13,vol*.54,.91+Math.random()*.2)
      if(mine){player.hurt();shake=.15}else remote?.hurt()
      if(!mine&&!local&&!remote)return
      if(mine||local)float(to,'−'+e.points,mine?'#ff8b76':'#fff4ad')
      fx.burst(to,source?.root&&from&&Vector3.Distance(from,to)>4?.26:.104)
    }else if(e.type==='heal'&&to){
-     fx.heal(to);float(to,'+'+e.points,'#8effb7')
+     if(vol)music.play(8,0,vol);fx.heal(to);float(to,'+'+e.points,'#8effb7')
    }else if(e.type==='slam'){
-     fx.wave(new Vector3(e.x,ground(e.x,e.z),e.z),e.radius)
+     const kind=enemies.get(e.source)?.q.kind||0
+     if(vol)music.play([1,4,7,9,2,10,6][kind],0,vol)
+     const impact=new Vector3(e.x,ground(e.x,e.z),e.z)
+     fx.wave(impact,e.radius)
+     if(kind===5||kind===6)fx.magic(impact,kind===5?2:0)
    }else if(e.type==='fury'&&from&&hypot(from.x-x,from.z-z)<17){
      fx.burst(from);fx.wave(from,4.6);note('Ярость короны · берегитесь второй волны!')
    }else if(e.type==='loot'&&local){
      reward('+'+e.xp+' опыта  ·  +'+e.coins+' монет'+(e.ore?'  ·  +'+e.ore+' руды':''))
-     if(e.up){note('Новый уровень  ·  '+e.up);fx.wave(player.root.position.clone(),3.7);fx.heal(player.root.position.clone())}
+     if(e.up){music.play(8);note('Новый уровень  ·  '+e.up);fx.wave(player.root.position.clone(),3.7);fx.heal(player.root.position.clone())}
    }else if(e.type==='gem'&&mine){
      reward('Кристалл найден');fx.wave(player.root.position.clone(),1.7)
    }else if(e.type==='duel'&&(local||mine)){
@@ -130,10 +162,12 @@ async function start(){
      x=data.x;z=data.z;velX=velZ=0
      if(!data.hp||data.dead)jump=vy=0
    }
+   if(data.member)n=data.portrait
+   else data.portrait=n
    if(!joined){
      joined=true
      if(!setting('cape','')&&data.others.some(q=>q.c===c))c=[1,2,3,4,5].find(a=>!data.others.some(q=>q.c===a))||1
-     while(data.others.some(q=>q.n===n)&&new Set(data.others.map(q=>q.n)).size<names.length)n=(n+1)%names.length
+     while(!data.member&&data.others.some(q=>q.n===n)&&new Set(data.others.map(q=>q.n)).size<names.length)n=(n+1)%names.length
    }
    if(!old||old.profile.weapon!==data.profile.weapon||old.profile.armor!==data.profile.armor)changeCape()
    player.down(!data.hp)
@@ -178,7 +212,7 @@ async function start(){
     const body=JSON.stringify({room,key,x,z,a:heading,j:jump,v,c,n,after,cmd},(_,val)=>typeof val==='number'?Math.round(val*1000)/1000:val)
     const response=await fetch('/play',{method:'POST',headers:{'content-type':'application/json'},cache:'no-store',body,signal:ab.signal})
     if(!response.ok){
-      if(response.status===409)note('Мир заполнен')
+      if(response.status===409){const status=await response.json();note(status.busy?'Герой уже в игре. Закройте другую вкладку и подождите 12 секунд.':'Мир заполнен')}
       if(response.status===400&&cmd)queue.shift()
       throw Error('server')
     }
@@ -215,6 +249,14 @@ async function start(){
    heading=atan2(pos.x-x,pos.z-z);lockUntil=t+.23
    enqueue(special?'special':'attack',id)
  }
+ function cast(){
+   if(!state||!connected||!state.hp||panel.open)return
+   if(state.mana<30){note('Нужно 30 маны');return}
+   const id=state.duel||(enemies.get(selected)?.q.hp?selected:living()[0]?.q.id)||''
+   if(state.profile.path>0)selected=id
+   enqueue('cast',id)
+ }
+ $('cast').onclick=cast
  function swap(){if(state)enqueue('equip',nextWeapon(state.profile))}
  $('swap').onclick=swap
  $('attack').onpointerdown=e=>{e.preventDefault();$('attack').setPointerCapture(e.pointerId);held=true;repeatAt=t+.34;fight()}
@@ -239,7 +281,7 @@ async function start(){
  $('exit').onclick=()=>panel.close()
  panel.onclick=e=>{if(e.target===panel){let b=panel.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)panel.close()}}
  addEventListener('keydown',e=>{
-   if(panel.open){if(['KeyM','KeyJ','KeyI','KeyP'].includes(e.code))panel.close();return}
+   if(panel.open){if(e.target instanceof HTMLInputElement||e.target instanceof HTMLSelectElement)return;if(['KeyM','KeyJ','KeyI','KeyP'].includes(e.code))panel.close();return}
    if(e.metaKey||e.ctrlKey||e.altKey||e.repeat)return
    if(e.code==='Escape'){e.preventDefault();openPanel('menu');return}
    if(e.code==='KeyM'){openPanel('atlas');return}
@@ -247,6 +289,10 @@ async function start(){
    if(e.code==='KeyI')openPanel('bag')
    if(e.code==='KeyJ')openPanel('journal')
    if(e.code==='KeyP')openPanel('friends')
+   if(e.code==='KeyK')openPanel('school')
+   if(e.code==='KeyC')cast()
+   if(e.code==='KeyT'&&!$('talk').hidden)openPanel('dialogue')
+   if(e.code==='Enter'){e.preventDefault();openPanel('chat');$('phrase').focus();return}
    if(e.code==='KeyQ')swap()
    if(e.code==='KeyF'){fight();held=true;repeatAt=t+.35}
    if(e.code==='KeyE')fight(true)
@@ -278,6 +324,10 @@ async function start(){
  let pressed:number[]=[]
  view.onpointerup=e=>{
    if(pressed.length<2||touches.size!==1||hypot(pressed[0]-e.clientX,pressed[1]-e.clientY)>9||panel.open)return
+   for(const {npc,tag} of locals)if(!tag.hidden&&hypot(npc.x-x,npc.z-z)<=4.4){
+     const b=tag.getBoundingClientRect()
+     if(hypot(b.x+b.width*.5-e.clientX,b.bottom+31-e.clientY)<58){openPanel('dialogue');return}
+   }
    let id='',minD=mobile?73:57
    for(const [key,obj] of enemies){
      if(!obj.q.hp||obj.tag.hidden)continue
@@ -307,6 +357,11 @@ async function start(){
  $('full').style.display=document.fullscreenEnabled?'block':'none'
  $('full').onclick=async()=>{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();panel.close()}
  document.addEventListener('fullscreenchange',()=>{$('full').textContent=document.fullscreenElement?'Выйти из полноэкранного режима':'На весь экран'})
+ $('auth').addEventListener('click',e=>{
+   if((e.target as Element).closest('a')&&room!=='valley'){
+     try{sessionStorage.setItem('vale.return',room)}catch{}
+   }
+ })
  const input=$<HTMLInputElement>('link')
  input.value=location.href.split('#')[0]
  input.onclick=()=>input.select()
@@ -334,9 +389,14 @@ async function start(){
  }
  function atlas(){
    const ctx=$<HTMLCanvasElement>('mapView').getContext('2d')!
-   ctx.setTransform(12,0,0,-12,400,398)
-   ctx.fillStyle='#49664e';ctx.fillRect(-34,-36,68,70)
-   ctx.fillStyle='#94a665';ctx.beginPath();ctx.ellipse(0,-1,27.4,31.8,0,0,tau);ctx.fill()
+   ctx.setTransform(7.7,0,0,-7.7,634,300)
+   ctx.fillStyle='#49664e';ctx.fillRect(-90,-48,160,96)
+   ctx.fillStyle='#728454';ctx.beginPath();ctx.ellipse(0,-1,27.4,31.8,0,0,tau);ctx.fill()
+   ctx.fillRect(-53,-30,105,22)
+   ctx.fillStyle='#344d42';ctx.fillRect(-55,-30,33,22)
+   ctx.fillStyle='#282637';ctx.fillRect(-77,-26,22,14)
+   ctx.fillStyle='#a48c6a';ctx.fillRect(23,-30,29,22)
+   ctx.fillStyle='#c9ac73';ctx.fillRect(-74,-20,124,2)
    ctx.beginPath();for(let i=-34;i<=34;i+=.3)ctx.lineTo(i,left(i))
    for(let i=34;i>=-34;i-=.3)ctx.lineTo(i,right(i))
    ctx.fillStyle='#248491';ctx.fill()
@@ -354,12 +414,17 @@ async function start(){
    const q=state?tasks[state.profile.quest]:null
    function star(xx:number,zz:number){
     ctx.save();ctx.translate(xx,zz);ctx.beginPath()
-    for(let i=0;i<10;i++){let a=tau*i/10,d=i%2?.91:1.98;ctx.lineTo(sin(a)*d,cos(a)*d)}
+    for(let i=0;i<10;i++){let a=tau*i/10,d=i%2?1.52:3.24;ctx.lineTo(sin(a)*d,cos(a)*d)}
     ctx.closePath();ctx.fillStyle='#ffcb48';ctx.fill();ctx.strokeStyle='#6d2b1c';ctx.lineWidth=.21;ctx.stroke();ctx.restore()
    }
-   for(let g of relics)if(!g.found){if(q?.stat==='shards')star(g.xx,g.zz);else marker(g.xx,g.zz,'#983cde',.98)}
+   const profile=state?.profile,story=profile?jobs[profile.story]:null
+   for(const [i,npc] of npcs.entries()){
+     if(profile&&i===jobNPC(profile)&&(!profile.accepted||profile.count>=story!.need))star(npc.x,npc.z)
+     else marker(npc.x,npc.z,'#64ddbd',1.23)
+   }
+   for(let g of relics)if(!g.found){if(!story&&q?.stat==='shards')star(g.xx,g.zz);else marker(g.xx,g.zz,'#983cde',.98)}
    for(let obj of enemies.values())if(obj.q.hp){
-    if(q?.stat==='f'+obj.q.kind)star(obj.q.x,obj.q.z)
+    if(story?profile?.accepted&&profile.count<story.need&&story.kind===obj.q.kind:q?.stat==='f'+obj.q.kind)star(obj.q.x,obj.q.z)
     else marker(obj.q.x,obj.q.z,'#c14737',obj.q.kind===3?1.35:.79)
    }
    for(let q of guests.values())marker(q.p.x,q.p.z,'#16e1ff',1)
@@ -367,14 +432,15 @@ async function start(){
    ctx.strokeStyle='#522d15';ctx.lineWidth=.33;ctx.fillStyle='#ffdc59';ctx.stroke();ctx.fill();ctx.restore()
    ctx.resetTransform();ctx.textAlign='center';ctx.font='700 31px alegreya';ctx.fillStyle='white';ctx.lineWidth=6;ctx.strokeStyle='#2135359c'
    const label=(title:string,px:number,py:number)=>{ctx.strokeText(title,px,py);ctx.fillText(title,px,py)}
-   label('Замок',400,62);label('Мельница',168,195);label('Водопад',630,295);label('Долина',395,731)
+   label('Замок',634,60);label('Мельница',438,152);label('Водопад',843,204)
+   label('Чёрный бор',312,345);label('Склеп',107,364);label('Ровена',926,345);label('Долина',629,593)
  }
  function check(code:string,alt:string){return Number(keys.has(code)||keys.has(alt))}
  let hintAt=0
  function step(dt:number){
    if(state?.dead){velX=velZ=v=0;return}
    const f=check('KeyW','ArrowUp')-check('KeyS','ArrowDown')+stickY,lr=check('KeyD','ArrowRight')-check('KeyA','ArrowLeft')+stickX
-   const speed=(sprint||keys.has('ShiftLeft')||keys.has('ShiftRight')?7.25:4.15)/max(1,hypot(f,lr))
+   const speed=(sprint||keys.has('ShiftLeft')||keys.has('ShiftRight')?7.25:4.15)*(state&&state.slow>clock()?.52:1)/max(1,hypot(f,lr))
    const lerp=1-exp(-dt*17)
    velX+=((sin(angle)*f+cos(angle)*lr)*speed-velX)*lerp
    velZ+=((cos(angle)*f-sin(angle)*lr)*speed-velZ)*lerp
@@ -399,14 +465,19 @@ async function start(){
     p.a+=norm(d.a-p.a)*k
     q.model.pose(p.x,p.z,p.a,p.j,d.age>550||t-q.last>1?0:p.v,t,delta)
    }
-   const battle=state?.duel||state?.mobs.some(q=>q.focus)
+   for(const {model,npc} of locals){
+     const d=hypot(npc.x-x,npc.z-z),visible=d<23
+     if(model.root.isEnabled()!==visible)model.root.setEnabled(visible)
+     if(visible)model.pose(npc.x,npc.z,d<6?atan2(x-npc.x,z-npc.z):2.73,0,0,t,delta)
+   }
+   const battle=state?.duel||state?.mobs.some(q=>q.focus&&hypot(q.x-x,q.z-z)<18)
    const pace=failures?min(4000,failures*900):queue.length?0:battle?84:guests.size?(v>.15?98:174):v>.12?182:665
    if(now-lastNet>pace&&!requesting)void send()
    if(state){
      for(const [id,obj] of enemies){
        const {model,q,tag}=obj
        const dist=hypot(q.x-x,q.z-z)
-       model.update(q,t,delta,clock(),dist<30)
+       model.update(q,t,delta,clock(),dist<(mobile?21:30))
        const aim=position(q.focus)
        const yaw=aim?atan2(aim.x-q.x,aim.z-q.z):PI+.31*sin(t+q.x)
        model.root.rotation.y+=norm(yaw-model.root.rotation.y)*min(1,delta*9)
@@ -420,7 +491,8 @@ async function start(){
    let radius=zoom
    for(let d=.8;d<zoom;d+=.3){
      let a=x-sin(angle)*cos(pitch)*d,b=z-cos(angle)*cos(pitch)*d
-     if(ground(a,b)>target.y+d*sin(pitch)-.24||nearby(a,b).some(o=>((a-o.x)/o.rx)**2+((b-o.z)/o.rz)**2<.89&&o.rx>.49&&target.y+d*sin(pitch)<ground(o.x,o.z)+6.8)){radius=max(1.64,d-.34);break}
+     const vaultWall=x< -55&&(a< -77.2||a> -59&&a< -54.7&&abs(b+19)>2.17||abs(b+19)>6.99||target.y+d*sin(pitch)>5.49)
+     if(vaultWall||ground(a,b)>target.y+d*sin(pitch)-.24||nearby(a,b).some(o=>((a-o.x)/o.rx)**2+((b-o.z)/o.rz)**2<.89&&o.rx>.49&&target.y+d*sin(pitch)<ground(o.x,o.z)+6.8)){radius=max(1.64,d-.34);break}
    }
    viewDistance=min(radius,viewDistance+(radius-viewDistance)*(1-exp(-delta*6)))
    radius=viewDistance
@@ -436,15 +508,32 @@ async function start(){
    }
    s.render()
    let viewport=cam.viewport.toGlobal(innerWidth,innerHeight)
+   let talk=''
+   for(const [i,{npc,model,tag}] of locals.entries()){
+     const d=hypot(npc.x-x,npc.z-z)
+     if(d<=4.32&&!state?.dead&&!state?.duel)talk=npc.name
+     if(d>15){tag.hidden=true;continue}
+     const pos=Vector3.Project(model.root.position.add(new Vector3(0,2.18,0)),identity,s.getTransformMatrix(),viewport)
+     tag.hidden=pos.z<=0||pos.z>=1||!Number.isFinite(pos.x)
+     if(!tag.hidden){
+       const quest=state&&i===jobNPC(state.profile)
+       tag.className='tag npc';tag.textContent=(quest?'✦ ':'')+npc.name
+       tag.style.left=Math.round(pos.x)+'px';tag.style.top=Math.round(pos.y)+'px'
+     }
+   }
+   const talkBtn=$('talk')
+   if(talkBtn.dataset.name!==talk){
+     talkBtn.hidden=!talk;talkBtn.dataset.name=talk;talkBtn.textContent=(mobile?'':'T　')+'Говорить · '+talk
+   }
    for(const [id,obj] of enemies){
      const {model,q,tag}=obj
-     const show=q.hp>0&&hypot(q.x-x,q.z-z)<(q.kind===3?24:15)&&!state?.duel
+     const show=q.hp>0&&hypot(q.x-x,q.z-z)<(q.kind===3||q.kind===6?21:13)&&!state?.duel
      if(!show){tag.hidden=true;continue}
      const pos=Vector3.Project(model.loc.add(new Vector3(0,model.height+.22,0)),identity,s.getTransformMatrix(),viewport)
      tag.hidden=pos.z<=0||pos.z>=1||!Number.isFinite(pos.x)||pos.x<-50||pos.x>innerWidth+50
      if(tag.hidden)continue
      const info=foes[q.kind]
-     label(tag,info.name+' · '+info.level+(selected===id?'   '+q.hp+' HP':''),q.hp,info.hp,'enemy'+(selected===id?' selected':'')+(q.wind?' warning':''))
+     label(tag,(q.wind?monsterSkill[q.kind]:(q.frozen||0)>clock()?'Лёд':info.name)+' · '+info.level+(selected===id?'   '+q.hp+' HP':''),q.hp,info.hp,'enemy'+(selected===id?' selected':'')+(q.wind?' warning':''))
      tag.style.left=Math.round(pos.x)+'px';tag.style.top=Math.round(pos.y)+'px'
    }
    for(let q of guests.values()){
@@ -462,7 +551,7 @@ async function start(){
    }
    if(t-openedAt>.088){
     openedAt=t;ui.timers(clock())
-    const region=z<-5.8?'Южный луг':z<12?'Медный мост':z<21?'Северный берег':'Врата замка'
+    const region=regionAt(x,z)
     if($('region').textContent!==region)$('region').textContent=region
     if(panel.open&&!$('atlas').hidden)atlas()
    }

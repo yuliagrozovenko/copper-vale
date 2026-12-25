@@ -1,3 +1,4 @@
+import {expanse} from './expanse'
 import {Scene} from '@babylonjs/core/scene'
 import {TransformNode} from '@babylonjs/core/Meshes/transformNode'
 import {Geo,bake,clamp,smooth,blend,tone,pick,sin,cos,r,max,min,abs,exp,hypot,PI,tau,vec,type P} from './geo'
@@ -12,20 +13,24 @@ function terrain(g:Geo){
   const bank=max(left(x)-z,z-right(x))
   const f=.5+.24*sin(x*.82+sin(z))+.21*sin(.53*z+.7*x)+.1*cos(2.2*z-1.6*x)
   let grass=blend(0x5d9748,0xb0c947,f)
-  if(abs(x)>30)grass=0x608753
+  if(abs(x)>23&&z< -6){
+   grass=x<0?blend(0x293d32,0x56704c,f):blend(0x99917d,0x79766c,f)
+   if(x< -53)grass=0x3c3942
+ }
   let d=abs(x-path(z))+.18*sin(2*z)-.22*sin(1.7*x)
-  if(z<-8)d=min(d,abs(z+19+2.35*sin(x*.4))+.7)
+  if(z<-8)d=min(d,abs(z+19+2.35*sin(x*.4)*smooth(26,12,abs(x)))+.5)
   if(z>10)d=min(d,abs(z-15-.67*sin(x*.6))+.92)
   let col=blend(grass,blend(0xc18951,0xffdb94,.28+f*.42),max(1-smooth(1.32,2.38,d),1-smooth(.5,1.8,bank)))
   if(y<.1)col=0xb3a47e
+  if(x< -54)col=0x464451
   return {p:vec(x,y,z),c:tone(col,r(.964,1.035))}
  }
  let prev:ReturnType<typeof point>[]=[]
- for(let i=-68;i<=68;i++){
+ for(let i=-146;i<=107;i++){
   const cur=[]
   for(let j=-69;j<=77;j++){
     const a=point(i,j),idx=j+69
-    if(i>-68&&idx>0){
+    if(i>-146&&idx>0){
       const b=prev[idx],c=prev[idx-1],d=cur[idx-1]
       g.tri(c.p,b.p,a.p,c.c,b.c,a.c);g.tri(a.p,d.p,c.p,a.c,d.c,c.c)
     }
@@ -46,7 +51,7 @@ function cliffs(g:Geo){
    g.ball(x,y,z,w,h,w*.81,c,n,4,.19,tone(c,1.24))
  }
  for(let a=0;a<tau;a+=.115){
-  const radius=r(61,95),x=sin(a)*radius,z=cos(a)*radius
+  const radius=r(61,95),x=sin(a)*radius*(sin(a)<0?2.46:1.94),z=cos(a)*radius
   let h=r(14,32)+(abs(sin(a*3.1))*10),w=r(16,26)
   if(cos(a)>.92)h*=.66
   if(cos(a)>.79&&abs(sin(a))>.32)h+=7
@@ -66,6 +71,7 @@ function cliffs(g:Geo){
  for(let a=0;a<tau;a+=.039){
    let x=sin(a)*34,z=cos(a)*39
    if(z>18&&x<15&&x>-22)continue
+   if(z< -2&&z> -35)x=x<0?-91+sin(a*14)*3:67+sin(a*14)*3
    let h=r(5,14)
    for(let j=0;j<3;j++)boulder(x+r(-3,3),z+r(-3,3),h*j/3,r(3.2,6),h*.61,0x686780)
  }
@@ -100,6 +106,7 @@ function cliffs(g:Geo){
 function woods(g:Geo){
  function pine(x:number,z:number,h:number,bg=false){
    let y=earth(x,z)-.44
+   if(abs(z+19)<2.86&&abs(x)>18)return
    if(!bg)block(x,z,h*.045+.28)
    g.tube(x,y,z,h*.04,h*.016,h*.8,0x794435,5)
    let c=pick([0x1d6050,0x236859,0x2a7660,0x205d4b,0x336d54])
@@ -112,10 +119,11 @@ function woods(g:Geo){
    }
  }
  function maple(x:number,z:number,h:number,choice:number){
-   const palette=[[0x9e3430,0xf16a28,0xffae34],[0xbc5722,0xff9917,0xffd64b],[0x2f7150,0x83a635,0xbed64d],[0xab4356,0xf57d6a,0xffbf89]][choice]
+   const palette=[[0x552f26,0x99512a,0xe29d3c],[0x584529,0x99712e,0xd3a44b],[0x2f7150,0x83a635,0xbed64d],[0xab4356,0xf57d6a,0xffbf89]][choice]
    const y=earth(x,z)-.39
    g.rod([x,y,z],[x+.25,y+h*.7,z],h*.057,h*.022,0x59322b,8)
    block(x,z,.38+h*.047)
+   g.mode=11
    for(let i=0;i<7;i++){
      let a=tau*i/7,bx=x+h*.253*sin(a),bz=z+h*.253*cos(a),by=y+h*r(.56,.82)
      let bend=vec(x+(bx-x)*.66,by-h*.19,z+(bz-z)*.64)
@@ -127,18 +135,19 @@ function woods(g:Geo){
      }
    }
    for(let i=0;i<6;i++)g.ball(x+r(-1.25,1.25),y+h*r(.82,.98),z+r(-1.25,1.25),h*.238,h*.161,h*.203,palette[1],7,4,.24,palette[2])
-   for(let i=0;i<117;i++){
+   for(let i=0;i<490;i++){
      let a=r(0,tau),w=r(.32,.43)*h
      let xx=x+sin(a)*w,zz=z+cos(a)*w,yy=y+h*r(.62,.85)
-     g.tri([xx,yy,zz],[xx+.37,yy-.07,zz+.14],[xx+.25,yy-.25,zz+.1],pick(palette))
+     g.tri([xx,yy,zz],[xx+.26,yy-.07,zz+.14],[xx+.25,yy-.25,zz+.1],pick(palette))
    }
+   g.mode=0
  }
  for(let i=0;i<146;i++){
    let a=tau*i/146,d=r(26,38),x=sin(a)*d,z=cos(a)*d
-   if(z>15&&abs(x)<14||abs(z-3)<7)continue
+   if(z>15&&abs(x)<14||abs(z-3)<7||abs(x)>23&&z< -6)continue
    pine(x,z,r(4.5,11),d>29)
  }
- for(let [x,z,h,c] of [[-6.1,-9.6,8.5,0],[7.06,-8.6,8.5,1],[9.8,-13.6,7.6,0],[-8,-17.5,7.3,1],[5.3,-22,6.6,3],[-13,-24,8,2],[-16.9,-14.5,6.3,0],[-7,12.5,6.5,1],[6.3,16.9,7.8,0],[-12.5,22,6.4,0],[15,26,8.3,1],[20,-17,9,1],[-19,11,8,0]])maple(x,z,h,c)
+ for(let [x,z,h,c] of [[-6.1,-9.6,8.5,0],[7.06,-8.6,8.5,1],[9.8,-13.6,7.6,0],[-8,-17.5,7.3,1],[5.3,-22,6.6,3],[-13,-24,8,2],[-16.9,-14.5,6.3,0],[-7,12.5,6.5,1],[6.3,16.9,7.8,0],[-12.5,22,6.4,0],[15,26,8.3,1],[20,-14,9,1],[-19,11,8,0]])maple(x,z,h,c)
  for(let [x,z] of [[-7.6,-11.8],[7.32,-5.7],[-10,-7.7],[13,-7.7],[-12,-12],[-20,12],[12,11],[10.5,12],[-12,14],[-20,-16],[18,-12],[-15,-24],[13,-19],[-6,-26],[-11,25],[8,24],[-6,21]])pine(x,z,r(4.8,8.7))
 }
 function meadow(g:Geo){
@@ -189,7 +198,7 @@ function water(g:Geo){
 }
 export function world(scene:Scene){
  const g=new Geo()
- terrain(g);cliffs(g);const {wheel,millY}=buildings(g);woods(g)
+ terrain(g);cliffs(g);const {wheel,millY}=buildings(g);woods(g);expanse(g)
  const mat=painter(scene,bake(g,scene))
  g.tiles('Долина',scene,mat)
  meadow(g)

@@ -9,6 +9,7 @@ let env={DB:localDB()},timer
 watch('src',()=>{clearTimeout(timer);timer=setTimeout(async()=>{try{files=await compile();console.log('compiled')}catch(e){console.error(e)}},200)})
 createServer(async(req,res)=>{
  try{
+   delete req.headers['oai-authenticated-user-id']
    let raw=''
    for await(let buf of req){raw+=buf;if(raw.length>1024){res.writeHead(413);res.end();return}}
    const result=await handle(new Request('http://game'+req.url,{method:req.method,headers:req.headers,body:raw||undefined}),env,files)

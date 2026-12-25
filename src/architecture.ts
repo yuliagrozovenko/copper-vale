@@ -1,6 +1,6 @@
 import {Geo,PI,tau,abs,cos,sin,pick,r,tone,vec,type P} from './geo'
 import {earth,bridge,block} from './land'
-const timber=0x663730,oak=0x94513a,plaster=0xffe2b1,stone=0xc8ad8d,slate=0x275666,patina=0x278080,gold=0xf8b955,dark=0x253346
+const timber=0x663730,oak=0x94513a,plaster=0xffe2b1,stone=0x998e81,slate=0x30374a,patina=0x264857,gold=0xca9e5e,dark=0x253346
 export function buildings(g:Geo){
  const trim=(x:number,y:number,z:number,radius:number,height:number,color:number,n=10)=>g.tube(x,y,z,radius,radius,height,color,n)
  function finial(x:number,y:number,z:number,k:number){
@@ -11,6 +11,7 @@ export function buildings(g:Geo){
   g.mode=0
  }
  function tower(x:number,z:number,y:number,w:number,h:number,cap:number){
+  h*=1.24;cap*=1.3
   let top=y+h,roof=top+w*.44
   g.tube(x,y,z,w*1.16,w,h,stone,12,1,0,0xffe1b5)
   for(let f of [.09,.57,.88,.97])trim(x,y+h*f,z,w*(1.205-.16*f),.22,0xae8267,12)
@@ -36,7 +37,7 @@ export function buildings(g:Geo){
  function banner(x:number,y:number,z:number,w:number,h:number){
   g.rod([x-w*.68,y,z],[x+w*.68,y,z],.052,.052,gold)
   g.mode=6
-  let c=0x087682
+  let c=0x155262
   g.quad([x-w/2,y-h,z],[x+w/2,y-h,z],[x+w/2,y,z],[x-w/2,y,z],0x105063,c)
   g.tri([x-w/2,y-h,z],[x+w/2,y-h,z],[x,y-h-w*.46,z],0x105063)
   for(let s of [-1,1]){
@@ -172,6 +173,11 @@ export function buildings(g:Geo){
  home(-9,18.3,5.3,4.1,4.6,0xbf4f33);home(10,21,5.5,4.4,5.1,0xa44b34)
  home(-17,-9.6,5.4,4.3,4.3,patina);home(10,-23,5.9,4.5,4.7,0xa84433)
  home(-2,-30,6.6,4,4.4,0xc55a35);home(19,-6.8,4.8,4.7,4.2,slate)
+ for(let j=0;j<4;j++){
+   for(let d of [-1,1])home(26+j*8.15,-19+d*9.38,5.6+j*.29,4.5+j%2,4.77,(j+d)%2?slate:0x79412f)
+ }
+ tower(52,-12,1.9,2.5,10,5.7);tower(53,-26,1.6,2.1,8,5.5)
+ arch(38,7,-4,3.1,4,2.3)
  let millY=earth(-15,14.1)
  g.tube(-15,millY-2,14.1,2.9,1.51,9.1,plaster,10)
  g.tube(-15,millY+7,14.1,2.4,0,3.6,0xb43e28,10)

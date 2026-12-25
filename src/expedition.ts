@@ -1,0 +1,93 @@
+import {classes,items,stock,level,prices,supply,jobs,npcs,jobNPC,regionAt,rarity,tier} from '../shared/rules.mjs'
+import type {Snapshot,Profile} from './interface'
+const $=(id:string)=>document.getElementById(id)!
+const btn=(t:string,i:number|string,label:string,disabled=false)=>'<button data-cmd="'+t+'" data-arg="'+i+'" '+(disabled?'disabled':'')+'>'+label+'</button>'
+const tab=(id:string,label:string)=>'<button data-tab="'+id+'">'+label+'</button>'
+const icon=(name:string)=>'<svg><use href="#i-'+name+'"/></svg>'
+const nearest=(x:number,z:number)=>npcs.findIndex(n=>Math.hypot(n.x-x,n.z-z)<=4.4)
+const km=(a:number,b:number,x:number,z:number)=>Math.round(Math.hypot(x-a,z-b))+' м'
+export function mission(f:Snapshot){
+ const p=f.profile,q=jobs[p.story]
+ if(!q)return 'История завершена · свободная охота'
+ if(p.accepted&&p.count<q.need)return q.text+' · '+p.count+' / '+q.need
+ const npc=npcs[jobNPC(p)]
+ return (p.accepted?'Сдать':'Поговорить')+' · '+npc.name+' · '+km(npc.x,npc.z,f.x,f.z)
+}
+function story(f:Snapshot,index:number){
+ const p=f.profile,q=jobs[p.story],step=jobNPC(p),near=index===step
+ if(!q)return '<p>Пепельная корона разрушена. В журнале остались испытания и охотничий контракт.</p>'
+ const n=npcs[step],done=p.accepted&&p.count>=q.need
+ return '<div class="chapter"><small>ПЕПЕЛ КОРОНЫ　 '+(p.story+1)+' / 6</small><h3>'+q.name+'</h3><p>'+(near?q.story:mission(f))+'</p>'+
+ '<p>'+(!p.accepted?'Поручение выдаёт '+n.name:done?'Награду вручит '+n.name:q.text+' · '+p.count+' / '+q.need)+' · '+regionAt(n.x,n.z)+'</p><small>+'+q.xp+' опыта　+'+q.gold+' монет　+2 руды</small>'+
+ '<div class="actions">'+(near&&(!p.accepted||done)?btn(done?'turnin':'take',p.story,done?'Сдать задание':'Взять задание'):tab('atlas','Цель на карте'))+'</div></div>'
+}
+export function school(p:Profile){
+ const prof=classes[p.path],rank=p.ranks[p.path],l=level(p.xp),cost=35*(rank+1)
+ return '<div class="chapter"><small>АКТИВНОЕ УМЕНИЕ　·　 C</small><h3>'+prof.skill+'　'+(rank+1)+' / 5</h3><p>'+prof.tip+'.</p><p>Урон ×'+(prof.rate*(1+rank*.17)).toFixed(2)+' · '+prof.range+' м · '+(prof.cd/1000)+' с · 30 маны</p><div class="actions">'+btn('rank',0,rank>=4?'Высший ранг':l<rank+2?'Нужен уровень '+(rank+2):'Усилить　·　'+cost+' монет　·　'+(rank+1)+' руды',rank>=4||l<rank+2||p.coins<cost||p.ore<rank+1)+'</div></div><div class="items">'+
+ classes.map((c,i)=>'<div class="item '+(p.path===i?'worn':'')+'"><div class="pic">'+icon(items[c.weapon].kind)+'</div><div><h3>'+c.name+'</h3><small>'+c.skill+'</small></div><div class="actions">'+btn('path',i,p.path===i?'Выбран':'Выбрать',p.path===i)+'</div></div>').join('')+'</div><p class="fine">Класс можно менять вне боя. У каждого своё умение. Оружие выбирается отдельно в рюкзаке.</p>'
+}
+function stockRows(f:Snapshot,sell=false){
+ const p=f.profile
+ return stock.map((name,i)=>supply(p,i)?'<div class="history"><div>'+name+' × '+supply(p,i)+'<small>'+(i>=2?' · '+rarity[tier(i+12)]:'')+'</small></div><div class="actions">'+btn(sell?'sell':'offer',i,sell?'Продать за '+Math.floor(prices[i]*.7):f.sale?.i===i?'На торгах':'Выставить за '+prices[i],!sell&&f.sale?.i===i)+'</div></div>':'').join('')
+}
+export function extraPane(id:string,f:Snapshot,name:(n:number,id:string)=>string){
+ const p=f.profile
+ const k=nearest(f.x,f.z),npc=npcs[k]
+ if(id==='school')$('lessons').innerHTML=school(p)
+ if(id==='journal')$('campaign').innerHTML=story(f,-1)
+ if(id==='dialogue')$('conversation').innerHTML=npc?'<small>'+npc.role.toUpperCase()+'</small><h2>'+npc.name+'</h2><p>«'+npc.line+'»</p>'+story(f,k)+(k===1?'<h3>Лавка Лиоры</h3><div class="actions">'+tab('forge','Купить снаряжение')+'</div>'+stockRows(f,true):''):'<p>Подойдите к собеседнику ближе.</p>'
+ if(id==='market'){
+   const sale=f.others.filter(q=>q.sale)
+   $('offers').innerHTML='<p class="fine">У вас '+p.coins+' монет. В сделке участвует одна единица товара. Товар и оплата передаются сразу.</p><h3>Предложения игроков</h3>'+
+   (sale.map(q=>{const s=q.sale!
+     return '<div class="history"><div>'+stock[s.i]+'<br><small>'+name(q.n,q.id)+'</small></div><div class="actions">'+btn('trade',q.id+':'+s.at,'Купить за '+prices[s.i],p.coins<prices[s.i])+'</div></div>'}).join('')||'<p class="fine">Сейчас предложений нет.</p>')+
+   '<h3>Мой прилавок</h3><p class="fine">Можно продавать руду, зелья и дубликаты найденного снаряжения. Одновременно доступен один лот до выхода из мира.</p>'+
+   (f.sale?'<div class="actions">'+btn('offer',-1,'Снять лот · '+stock[f.sale.i])+'</div>':'')+stockRows(f)
+ }
+ if(id==='friends'){
+   const asker=f.others.find(q=>q.id===f.ask)
+   const mates=f.others.filter(q=>q.group&&q.group===f.group)
+   $('squad').innerHTML='<h3>Группа　'+(f.group?mates.length+1:'1')+' / 4</h3><p class="fine">Герои группы в радиусе 18 м делят награду за победу.</p>'+
+     (asker?'<p>'+name(asker.n,asker.id)+' приглашает в группу</p><div class="actions">'+btn('join',asker.id,'Вступить')+btn('refuse',0,'Отклонить')+'</div>':'')+
+     (f.group?'<p>'+mates.map(q=>name(q.n,q.id)).join(' · ')+'</p>':'')+
+     '<div class="actions">'+(f.group?btn('quit',0,'Покинуть группу'):'')+tab('chat','Чат')+tab('market','Торги')+'</div>'
+ }
+ if(id==='account'){
+   const target=encodeURIComponent(location.pathname+location.search)
+   $('auth').innerHTML='<div class="chapter"><small>ПРОФИЛЬ ГЕРОЯ</small><h3>'+name(f.portrait??0,f.id)+' · '+classes[p.path].name+'</h3><p>Уровень '+level(p.xp)+' · Победы в PvP '+p.stats.wins+' · Добыто трофеев '+p.stats.kills+'</p></div>'+
+   (f.member?'<p>Герой связан с аккаунтом ChatGPT. Для игры на другом устройстве закройте эту вкладку, откройте ту же ссылку и войдите в свой аккаунт.</p><a class="primary" target="_top" href="/signout-with-chatgpt?returnTo='+target+'">Выйти из аккаунта</a>':
+   '<p>Сейчас вы играете как гость. Зарегистрируйте героя через ChatGPT, чтобы играть на разных устройствах.</p><p class="fine">При первом входе в этом мире сохранение гостя перейдёт в аккаунт. Если в нём уже есть герой, откроется его прогресс.</p><a class="primary" target="_top" href="/signin-with-chatgpt?returnTo='+target+'">Регистрация или вход через ChatGPT</a>')+
+   '<div class="actions">'+tab('friends','Ссылка на мир')+'</div>'
+ }
+}
+export function messenger(send:(type:string,arg:string|number)=>void,nick:(n:number,id:string)=>string){
+ const chat=$('chatList'),form=$('sendChat'),input=$('phrase') as HTMLInputElement
+ const mode=$('channel') as HTMLSelectElement,blocked=new Set<string>()
+ let last='',seen=0
+ form.onsubmit=e=>{
+   e.preventDefault()
+   if(input.value.trim()){send(mode.value,input.value.trim());input.value='';input.focus()}
+ }
+ return (f:Snapshot,open:boolean)=>{
+   const messages=f.chat||[]
+   if(!f.group)mode.value='chat'
+   const latest=messages.at(-1)?.at||0
+   $('unread').hidden=open||latest<=seen
+   if(!open)return
+   seen=latest
+   const token=messages.length+':'+latest+':'+blocked.size+':'+f.group
+   if(token===last)return
+   last=token
+   chat.replaceChildren()
+   for(const m of messages){
+     if(blocked.has(m.by))continue
+     const line=document.createElement('p'),sender=document.createElement('button')
+     sender.type='button';sender.textContent=(m.group?'Отряд · ':'')+(m.by===f.id?'Вы':nick(m.n,m.by))
+     if(m.by!==f.id)sender.onclick=()=>{blocked.add(m.by);last=''}
+     line.append(sender,document.createTextNode('  '+m.text))
+     chat.append(line)
+   }
+   if(!chat.childElementCount)chat.textContent='Пока нет сообщений'
+   chat.scrollTop=chat.scrollHeight
+ }
+}

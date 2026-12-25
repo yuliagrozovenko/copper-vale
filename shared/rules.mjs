@@ -28,7 +28,7 @@ export const foes=[
 export const camps=[[0,1.05,-10.65],[0,-4,-12.1],[0,4,-18.5],[1,-.35,-3.3],[1,.65,6.6],[1,-10,-20],[2,-3.5,15.2],[2,4.2,19.5],[3,0,24.2]]
 export const gems=[[-4.7,-8],[6.4,14.4],[-14,-19],[-6.5,23.4],[15,-14.5]]
 export const tasks=[
- {name:'Шорох в траве',text:'Победите двух Листиков',tip:'Листики прячутся на южном лугу. Подойдите к цели с мечом или достаньте лук.',stat:'f0',need:2,xp:45,gold:25,item:-1,chapter:1},
+ {name:'Шорох в траве',text:'Победите двух духов луга',tip:'Духи прячутся на южном лугу. Подойдите к цели с мечом или достаньте лук.',stat:'f0',need:2,xp:45,gold:25,item:-1,chapter:1},
  {name:'Свет в тумане',text:'Соберите два кристалла',tip:'Кристаллы отмечены на карте. Подойдите к ним вплотную и получите магический посох.',stat:'shards',need:2,xp:55,gold:20,item:2,chapter:1},
  {name:'Переправа',text:'Победите двух Огнекрылов',tip:'На мосту появились крылатые духи. Красный круг показывает место их следующего удара.',stat:'f1',need:2,xp:85,gold:35,item:8,chapter:2},
  {name:'Железный караул',text:'Одолейте двух Дозорных',tip:'Пройдите по мосту к укреплениям. Держите дистанцию или атакуйте обоих круговым ударом.',stat:'f2',need:2,xp:115,gold:50,item:4,chapter:2},
@@ -42,10 +42,67 @@ export const level=xp=>thresholds.filter(q=>xp>=q).length
 export const cap=p=>105+(level(p.xp)-1)*13+(items[p.armor].hp||0)
 export const power=p=>items[p.weapon].power+3*(level(p.xp)-1)+(items[p.ring]?.power||0)+4*(p.forge[p.weapon]||0)
 export const delay=idx=>moves[items[idx].kind].delay
-export const rare=(p,i)=>items[i].level>=5?'legend':items[i].level>=3?'rare':'base'
+export const rare=(p,i)=>i>=18?'legend':i>=16?'epic':i>=14?'rare':items[i].level>=5?'legend':items[i].level>=3?'rare':'base'
 export const forgeCost=(p,i)=>30+35*(p.forge[i]||0)
 export const progress=(p,q)=>Math.min(q.need,q.stat==='shards'?p.gems.length:p.stats[q.stat]||0)
 export const skills={heal:12000,special:4600}
 export function recruit(){
  return {xp:0,coins:20,ore:0,potions:3,weapon:0,armor:7,ring:-1,bag:[0,1,7],forge:{},gems:[],quest:0,stats:{f0:0,f1:0,f2:0,f3:0,hunt:0,wins:0,kills:0}}
 }
+
+// Beyond the old valley
+export const classes=[
+ {name:'Воин',weapon:0,skill:'Бастион',tip:'Удар по кругу и защита от 65% урона на 5 с',range:5,rate:1.55,cd:9500,color:0xe6b666},
+ {name:'Лучник',weapon:1,skill:'Ливень стрел',tip:'Залп в радиусе 4 м от выбранной цели',range:16,rate:2.55,cd:7800,color:0x85d7ad},
+ {name:'Маг',weapon:12,skill:'Ледяная тюрьма',tip:'Взрыв холода обездвиживает монстров на 3 с',range:12,rate:2.15,cd:8600,color:0x95d3ff},
+ {name:'Ассасин',weapon:13,skill:'Клеймо тени',tip:'Двойной урон, по раненой цели сильнее вдвое',range:4.5,rate:2.5,cd:6600,color:0xc492ff}
+]
+items.push(
+ {kind:'staff',name:'Жезл ученика',power:15,price:0,level:1,color:0x88ccff},
+ {kind:'dagger',name:'Парные жала',power:11,price:0,level:1,color:0xdc93fc},
+ {kind:'sword',name:'Чернёная сталь',power:27,price:55,level:2,color:0x60baff},
+ {kind:'bow',name:'Клык метели',power:42,price:105,level:4,color:0x7affff},
+ {kind:'dagger',name:'Шипы затмения',power:37,price:145,level:5,color:0xbd68ff},
+ {kind:'staff',name:'Вечный сумрак',power:59,price:250,level:6,color:0xef83db},
+ {kind:'sword',name:'Погибель владык',power:68,price:300,level:7,color:0xff9f40},
+ {kind:'ring',name:'Око Бездны',power:21,price:350,level:7,color:0xffbf4f}
+)
+Object.assign(moves,{dagger:{name:'Рваная рана',range:2.85,delay:405,radius:3.35,rate:2.42,tip:'Два быстрых разреза в ближнем бою'}})
+export const rarity=['Обычный','Редкий','Эпический','Легендарный']
+export const tier=i=>i>=18?3:i>=16?2:i>=14?1:0
+export const npcs=[
+ {x:-2.65,z:-13.55,name:'Элдан',role:'Капитан дозора',line:'Лес у западной дороги почернел за ночь. Нам нужны те, кто не боится выйти за стены.',color:5,wp:0},
+ {x:36,z:-18,name:'Лиора',role:'Торговка',line:'Караван из Ровены так и не вернулся. Видишь дымы на западе? За ними исчезли мои люди.',color:1,wp:1},
+ {x:-26,z:-17,name:'Нэрис',role:'Проводник',line:'Слушай ветер. Когда он стихнет, начнут охоту волки. Глубже в чаще опаснее.',color:4,wp:12},
+ {x:-51,z:-18,name:'Орден',role:'Хранитель склепа',line:'Кто-то разбил печати у врат. Теперь мне приходится держать дозор с этой стороны.',color:3,wp:2}
+]
+export const jobs=[
+ {npc:0,end:0,name:'Первый дозор',text:'Победите двух духов луга',story:'Прогони духов с дороги к мосту. За работу заплачу и укажу путь к каравану.',kind:0,need:2,xp:55,gold:25},
+ {npc:0,end:1,name:'Письмо на восток',text:'Отнесите письмо Лиоре в Ровену',story:'Отнеси запечатанное письмо торговке в деревню за восточной рощей. Ровену узнаешь по фонарям и полосатым навесам.',kind:-1,need:0,xp:65,gold:45},
+ {npc:1,end:2,name:'Пропавший караван',text:'Найдите Нэрис у Чёрного бора',story:'Проводник на западном тракте видел караван последним. Узнай у него, что случилось.',kind:-1,need:0,xp:85,gold:50},
+ {npc:2,end:2,name:'След на снегу',text:'Истребите трёх сумрачных волков',story:'Волки стерегут путь в склеп. Сбей их со следа и принеси мне три клыка.',kind:4,need:3,xp:145,gold:80},
+ {npc:2,end:3,name:'Сорванные печати',text:'Уничтожьте двух заклинателей',story:'Заклинатели пробудили мёртвых. Развей их чары и передай печати хранителю западных врат.',kind:5,need:2,xp:195,gold:90},
+ {npc:3,end:3,name:'Пепельный трон',text:'Победите Владыку праха',story:'В глубине склепа лежит мой брат. Освободи его от власти короны. Его огонь обжигает даже после удара.',kind:6,need:1,xp:380,gold:180}
+]
+export const activeJob=p=>jobs[p.story]
+export const jobNPC=p=>{const task=activeJob(p);return task?(p.accepted&&p.count>=task.need?task.end:task.npc):-1}
+export const regionAt=(x,z)=>x< -54?'Склеп праха':x< -23?'Чёрный бор':x>24?'Ровена':z< -5.8?'Южный луг':z<12?'Медный мост':z<21?'Северный берег':'Врата замка'
+export const inside=(x,z)=>x*x/750+(z+1)**2/1010<=1.003||
+ (x>=-55&&x<=52&&z>=-30&&z<=-8)||
+ (x>=-77&&x< -55&&z>=-26&&z<=-12&&(x<=-59||Math.abs(z+19)<=2.4))
+foes[0].name='Дух луга'
+foes.push(
+ {name:'Сумрачный волк',level:3,hp:138,hit:19,range:2.8,delay:1550,xp:54,coins:21},
+ {name:'Заклинатель',level:5,hp:248,hit:26,range:8,delay:1950,xp:95,coins:39},
+ {name:'Владыка праха',level:8,hp:1060,hit:46,range:7,delay:2150,xp:310,coins:140}
+)
+camps.push([4,-33,-18],[4,-38,-24],[4,-40,-13],[4,-44,-20],[5,-46,-26],[5,-47,-12],[4,-35,-10],[5,-62,-23],[5,-63,-15],[6,-73,-19],[1,14,-23],[2,1.3,14])
+export const monsterSkill=['Удар','Огненный круг','Раскол','Волна короны','Бросок','Оковы холода','Клеймо огня']
+export const stock=['Руда','Зелье',...items.slice(14).map(q=>q.name)]
+export const prices=[9,8,36,64,95,125,155,185]
+export function upgrade(p){
+ p.path??=0;p.story??=0;p.accepted??=false;p.count??=0;p.ranks??=[0,0,0,0];p.loot??={}
+ for(let k of [4,5,6])p.stats['f'+k]??=0
+ return p
+}
+export function supply(p,i){return i===0?p.ore:i===1?p.potions:(p.loot[i+12]||0)}

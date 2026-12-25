@@ -96,7 +96,7 @@ export class Geo{
     for(let i=0;i<p.length;i+=9){
       const x=Math.floor((p[i]+p[i+3]+p[i+6])/3/size)
       const z=Math.floor((p[i+2]+p[i+5]+p[i+8])/3/size)
-      let key=Math.abs(x)>2||Math.abs(z)>2?'rim'+Math.sign(x)+','+Math.sign(z):x+','+z
+      let key=x< -7||x>4||Math.abs(z)>3?'rim'+Math.sign(x)+','+Math.sign(z):x+','+z
       let list=tiles.get(key)
       if(!list){list=[];tiles.set(key,list)}
       list.push(i)
@@ -133,8 +133,8 @@ export class Geo{
 }
 // Orthographic height map of the fixed scenery as seen from the sun.
 export function bake(geo:Geo,s:Scene){
- const n=1536,span=84,raw=new Float32Array(n*n).fill(-10),p=geo.pos
- const u=(i:number)=>((p[i]+p[i+1]*.73)/span+.5)*n-.5
+ const n=1536,span=144,raw=new Float32Array(n*n).fill(-10),p=geo.pos
+ const u=(i:number)=>((p[i]+p[i+1]*.73+12)/span+.5)*n-.5
  const v=(i:number)=>((p[i+2]+p[i+1]*.43-6)/span+.5)*n-.5
  for(let i=0;i<p.length;i+=9){
   let x=u(i),y=v(i),a=u(i+3)-x,b=v(i+3)-y,d=u(i+6)-x,e=v(i+6)-y

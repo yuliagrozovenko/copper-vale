@@ -13,6 +13,8 @@ void main(){
  vec3 a=position;
  mode=color.a;
  if(mode==3.) a.x+=.048*sin(2.1*time+a.x*.9+a.z*1.6)*sin(a.y*4.);
+ if(mode==10.) a.y+=.061*sin(time*10.+a.x*13.+a.y*6.);
+ if(mode==11.) a.x+=.083*sin(time*1.63+a.x*.76+a.z*.61)*smoothstep(2.,11.,a.y);
  if(mode==6.) a.z+=.044*sin(time*3.+a.x*2.)+.057*cos(time*2.7+a.y*1.13);
  p=(world*vec4(a,1.)).xyz;
  N=mat3(world)*normal; base=color.rgb;
@@ -39,9 +41,9 @@ float shade(vec2 uv,float bias){
  return smoothstep(.0,.13,(a.x*256.+a.y)*64./257.-10.-p.y-bias);
 }
 float shadow(vec3 norm){
- vec2 uv=(p.xz+vec2(.73,.43)*p.y-vec2(0.,6.))/84.+.5;
+ vec2 uv=(p.xz+vec2(.73,.43)*p.y+vec2(12.,-6.))/144.+.5;
  if(any(greaterThan(abs(uv-.5),vec2(.498))))return 0.;
- float b=.065+.135*(1.-abs(norm.y));
+ float b=.087+.18*(1.-abs(norm.y));
  vec2 dx=vec2(.00039,0.);
  return .25*(shade(uv-dx,b)+shade(uv+dx,b)+shade(uv-dx.yx,b)+shade(uv+dx.yx,b));
 }
@@ -49,26 +51,42 @@ void main(){
  vec3 dir=p-eye;
  vec3 ray=normalize(dir);float dist=length(dir);
  vec3 sun=normalize(vec3(-.73,1.,-.43));
- vec3 mist=vec3(.84,.9,.98);
- if(mode>8.5){
+ float woods=smoothstep(18.,39.,-eye.x);
+ float tomb=smoothstep(52.,61.,-eye.x);
+ vec3 light=normalize(vec3(-.34,.235,1.));
+ float glow=max(0.,dot(ray,light));
+ vec3 mist=mix(vec3(.673,.694,.735),vec3(.19,.317,.36),woods);
+ mist+=vec3(.43,.227,.072)*pow(glow,6.)*(1.-woods);
+ mist=mix(mist,vec3(.091,.059,.098),tomb);
+ if(mode>8.5&&mode<9.5){
     float h=max(.01,ray.y);
-    vec3 sky=mix(vec3(1.,.934,.75),vec3(.195,.59,.87),smoothstep(-.06,.53,h));
+    vec3 sky=mix(vec3(1.,.835,.633),vec3(.11,.31,.52),smoothstep(-.06,.53,h));
     vec2 uv=ray.xz/(h+.09)*1.7+vec2(time*.013+.45,.86);
     float clouds=noise(uv)*.54+noise(uv*2.7)*.29+noise(uv*5.)*.13+noise(uv*9.)*.04;
-    sky=mix(sky,mix(vec3(.92,.9,.9),vec3(1.,.995,.935),smoothstep(.48,.65,clouds)),smoothstep(.52,.61,clouds)*.97);
+    sky=mix(sky,mix(vec3(.92,.9,.9),vec3(1.,.995,.935),smoothstep(.48,.65,clouds)),smoothstep(.42,.72,clouds)*.8);
     sky+=vec3(.25,.135,.04)*pow(max(0.,dot(ray,normalize(vec3(-.68,.48,1.)))),6.);
-    gl_FragColor=vec4(sky,1.);return;
+    sky+=vec3(.82,.59,.21)*pow(glow,22.)+vec3(1.,.84,.77)*smoothstep(.9988,.9994,glow);
+    sky=mix(sky,vec3(.135,.249,.29),woods*.82);
+    gl_FragColor=vec4(mix(sky,mist,tomb),1.);return;
  }
  vec3 n=normalize(N+vec3(.00001));
  if(dot(n,ray)>0.)n=-n;
  float lit=max(dot(sun,n),0.);
  float sh=dist<78.?shadow(n):0.;
- vec3 col=base*(vec3(.67,.70,.79)+n.y*.09+vec3(.48,.408,.28)*lit*(1.-sh));
+ vec3 col=base*(vec3(.48,.54,.67)+n.y*.105+vec3(.76,.552,.323)*lit*(1.-sh));
  col*=1.-sh*vec3(.155,.105,.043);
  float rim=pow(1.-abs(dot(n,ray)),3.);
  col+=vec3(.07,.058,.035)*rim*max(n.y,0.);
  if(mode<.5){
-    col*=.964+.074*noise((p.xz+p.y*.55)*7.);
+    vec2 uv=abs(n.y)>.71?p.xz:vec2(abs(n.z)>.65?p.x:p.z,p.y);
+    float grain=noise(uv*16.)*.21+noise(uv*2.7)*.18;
+    col*=.765+grain;
+    if(base.r>.46&&base.b>.37&&base.r-base.b<.27&&abs(n.y)<.64){
+      vec2 brick=uv*vec2(1.34,2.95);brick.x+=floor(brick.y)*.5;
+      vec2 edge=abs(fract(brick)-.5);
+      col*=(1.-.26*smoothstep(.435,.496,max(edge.x,edge.y)))*(.885+hash(floor(brick))*.185);
+    }
+    col+=pow(max(0.,dot(reflect(ray,n),sun)),24.)*rim*.22;
  }else if(mode<1.5){
     vec2 q=p.xz*vec2(1.7,6.);
     float a=noise(q+time*.86)*.68+noise(q*1.7-time*1.23)*.32;
@@ -81,17 +99,29 @@ void main(){
     float water=noise(vec2(p.x*3.+p.z*2.,p.y*.45+time*3.));
     col=mix(base,vec3(1.),water*water);
  }else if(mode<3.5){
-    col+=.065*base;
+    col*=.81+.21*noise(p.xz*.87);
  }else if(mode<4.5){
-    col=base*1.12;
+    col=base*1.18;
  }else if(mode<5.5){
     col=base*(.85+.22*lit)+vec3(.38,.47,.6)*rim+vec3(1.,.77,.35)*pow(max(dot(reflect(ray,n),sun),0.),14.);
  }else if(mode>6.5&&mode<7.5){
     col=base;
+ }else if(mode>10.5){
+    float leaf=noise(p.xz*5.+p.y*4.)+.42*noise(p.xy*15.+p.z*6.);
+    if(leaf<.416)discard;
+    col*=.43+.75*leaf;
+    col+=base*max(0.,-dot(ray,sun))*.45;
+ }else if(mode>9.5){
+    col=base*1.5+vec3(.21,.14,.03);
  }else if(mode>7.5){
-    col*=.90+.098*noise(p.xz*3.)+.085*noise(p.xz*27.);
+    col*=.595+.35*noise(p.xz*.7)+.22*noise(p.xz*7.)+.18*noise(p.xz*34.);
+    if(p.x< -58.||p.x>25.){
+     vec2 grid=p.xz*vec2(.91,1.56);grid.x+=floor(grid.y)*.5;
+     vec2 edge=abs(fract(grid)-.5);
+     col*=(1.-.32*smoothstep(.435,.495,max(edge.x,edge.y)))*(.82+hash(floor(grid))*.3);
+    }
  }
- float fog=1.-exp(-.0058*max(0.,dist-8.)-.008*max(0.,dist-53.));
+ float fog=1.-exp(-(.012+.037*woods)*max(0.,dist-5.)-.013*max(0.,dist-53.));
  fog+=min(.14,max(0.,-p.y*.03))*smoothstep(20.,50.,dist);
  if(mode>7.5||mode<.5){
    vec2 off=p.xz-avatar.xz;
@@ -101,7 +131,20 @@ void main(){
    float shadowWidth=.255+.094*sin(k*1.64);
    if(h>=-.055&&h<1.6)col*=1.-vec3(.39,.31,.15)*(1.-sh*.68)*(1.-smoothstep(shadowWidth-.06,shadowWidth+.13,d));
  }
- col=mix(col,mist,clamp(fog,0.,.97));
+ float luma=dot(col,vec3(.27,.60,.13));
+ if(mode<3.5||mode>5.5&&mode<9.5||mode>10.5){
+    col=mix(vec3(luma),col,.72);
+    col=mix(col,col*vec3(.50,.75,.9)+vec3(.008,.025,.048),woods);
+    col=mix(col,col*vec3(.77,.51,.63),tomb);
+    if(p.x< -53.){
+      vec2 dz=vec2(mod(p.x+2.5,5.)-2.5,abs(p.z+19.)-4.75);
+      float halo=1./(1.+.48*dot(dz,dz)+.21*pow(abs(p.y+.7),2.));
+      col+=mix(vec3(.99,.33,.13),vec3(.08,.63,1.),mod(floor((p.x+2.5)/5.)+1.,2.))*halo*(.86+.06*sin(time*5.));
+    }
+ }
+ col=mix(col,mist,clamp(fog,0.,.975));
+ col+=vec3(.25,.148,.065)*pow(glow,12.)*(1.-woods)*(.32+fog);
+ col=(col-vec3(.36))*1.12+vec3(.349,.35,.36);
  gl_FragColor=vec4(col,1.);
 }`
 export function painter(scene:Scene,shadows:RawTexture){

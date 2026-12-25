@@ -1,3 +1,4 @@
+import {inside} from '../shared/rules.mjs'
 import {abs,clamp,cos,exp,hypot,max,min,mix,PI,sin,smooth} from './geo'
 export const left=(x:number)=>-3.6+sin(x*.35)*.86+sin(x*.8)*.52
 export const right=(x:number)=>9.4+sin(x*.42)*.65+sin(x*.96)*.45
@@ -8,6 +9,10 @@ export function earth(x:number,z:number){
  let valley=.82+smooth(10,31,z)*3.9+smooth(7,28,abs(x))*2.3+smooth(-21,-37,z)*4.7
  let hill=2.4*exp(-((x-17)**2+(z-17)**2)/63)+1.4*exp(-((x+15)**2+(z+13)**2)/51)
  let land=valley+hill+rough*(.07+.93*smooth(1.6,5.6,abs(x-path(z))))
+ if(z< -6){
+   land=mix(land,3.11+.18*sin(z*.49)+.13*cos(x),smooth(21,29,x))
+   land=mix(land,-2.4,smooth(47,59,-x))
+ }
  return mix(-1.4,land,smooth(-1.8,2.1,bank))
 }
 export function bridge(z:number){return .85+1.1*sin(PI*clamp((z+6.5)/19))}
@@ -34,7 +39,7 @@ export function block(x:number,z:number,rx:number,rz=rx){
  }
 }
 export function walkable(x:number,z:number){
- if(x*x/750+(z+1)**2/1010>1)return false
+ if(!inside(x,z))return false
  if(z>-5.9&&z<12.1&&abs(x)>2.01&&(abs(x)<2.78||earth(x,z)<.14))return false
  return !nearby(x,z).some(o=>((x-o.x)/o.rx)**2+((z-o.z)/o.rz)**2<1)
 }

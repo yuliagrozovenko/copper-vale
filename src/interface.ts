@@ -1,16 +1,18 @@
-import {foes,items,moves,level,cap,power,rare,forgeCost,progress,thresholds,tasks,chapters} from '../shared/rules.mjs'
+import {extraPane,messenger,mission} from './expedition'
+import {jobs,classes,rarity,tier,foes,items,moves,level,cap,power,rare,forgeCost,progress,thresholds,tasks,chapters} from '../shared/rules.mjs'
 import type {MobState} from './actors'
 export type Profile={
- xp:number,coins:number,ore:number,potions:number,weapon:number,armor:number,ring:number,bag:number[],forge:Record<number,number>,gems:number[],quest:number,stats:Record<string,number>
+ path:number,ranks:number[],loot:Record<number,number>,story:number,count:number,accepted:boolean,xp:number,coins:number,ore:number,potions:number,weapon:number,armor:number,ring:number,bag:number[],forge:Record<number,number>,gems:number[],quest:number,stats:Record<string,number>
 }
-export type Packet={x:number,z:number,a:number,j:number,v:number,c:number,n:number,id:string,age:number,weapon:number,armor:number,hp:number,max:number,lv:number,duel:string}
-export type BattleEvent={num:number,t:number,type:string,source:string,target:string,weapon:number,points:number,special:boolean,coins:number,xp:number,up:number,potions:number,ore:number,winner:string,x:number,z:number,radius:number}
-export type Snapshot={id:string,now:number,ordinal:number,x:number,z:number,hp:number,profile:Profile,cd:Record<string,number>,duel:string,limit:number,invite:string,expires:number,dead:number,correct:boolean,message:string,others:Packet[],mobs:MobState[],events:BattleEvent[]}
+type Sale={i:number,at:number}
+export type Packet={path:number,group:string,sale?:Sale,x:number,z:number,a:number,j:number,v:number,c:number,n:number,id:string,age:number,weapon:number,armor:number,hp:number,max:number,lv:number,duel:string}
+export type BattleEvent={path:number,item:number,num:number,t:number,type:string,source:string,target:string,weapon:number,points:number,special:boolean,coins:number,xp:number,up:number,potions:number,ore:number,winner:string,x:number,z:number,radius:number}
+export type Snapshot={mana:number,guard:number,burn:number,slow:number,member:boolean,portrait:number,ask:string,group:string,sale?:Sale,chat:{at:number,text:string,n:number,by:string,group:string}[],id:string,now:number,ordinal:number,x:number,z:number,hp:number,profile:Profile,cd:Record<string,number>,duel:string,limit:number,invite:string,expires:number,dead:number,correct:boolean,message:string,others:Packet[],mobs:MobState[],events:BattleEvent[]}
 export type Cmd={type:string,arg:number|string,nonce:string}
 export const $=<T extends HTMLElement=HTMLElement>(id:string)=>document.getElementById(id) as T
 export const names=['Айра','Эйрин','Лира','Рин','Мира','Астра','Лея','Ирис','Кайра','Тея','Фрея','Альма']
 export const nick=(idx:number,id:string)=>names[idx]+' · '+id.slice(0,3).toUpperCase()
-export const weaponIds=(p:Profile)=>p.bag.filter(i=>!!moves[items[i].kind as keyof typeof moves])
+export const weaponIds=(p:Profile)=>p.bag.filter(i=>items[i].level<=level(p.xp)&&!!moves[items[i].kind as keyof typeof moves])
 export function move(i:number){return moves[items[i].kind as keyof typeof moves]}
 const icon=(name:string)=>'<svg aria-hidden="true"><use href="#i-'+name+'"/></svg>'
 const money=(coins:number,ore=0)=>'<span class="money">'+icon('coins')+coins+(ore?' '+icon('ore')+ore:'')+'</span>'
@@ -38,6 +40,7 @@ function itemCard(p:Profile,i:number,shop:boolean){
  let stat=kind==='armor'?'Здоровье +'+item.hp+' · Защита +'+item.def:'Урон '+(kind==='ring'?'+':'')+((item.power||0)+4*rank)
  if(isWeapon)stat+=' · '+move(i).range.toFixed(1)+' м'
  stat+=' · Ур. '+item.level
+ if(i>=14)stat=rarity[tier(i)]+' · '+stat+(p.loot[i]?' · Запас '+p.loot[i]:'')
  let buttons=''
  const locked=level(p.xp)<item.level
  if(!owned){
@@ -54,7 +57,7 @@ function collection(p:Profile,shop:boolean,health:number){
  const lv=level(p.xp),mv=move(p.weapon)
  const info='<div class="statline"><div class="row"><span>Уровень '+lv+'</span><span>'+(lv===10?'Высший уровень':p.xp+' / '+thresholds[lv]+' опыта')+'</span></div><div class="xpbar"><b style="width:'+fraction(p)+'%"></b></div><div class="row"><span>Урон '+power(p)+' · Защита '+items[p.armor].def+'</span><span>Здоровье '+health+' / '+cap(p)+'</span></div></div>'
  const tabs='<div class="tabs"><button class="'+(!shop?'chosen':'')+'" data-tab="bag">Рюкзак</button><button class="'+(shop?'chosen':'')+'" data-tab="forge">Кузница</button>'+money(p.coins,p.ore)+'</div>'
- const list=shop?items.map((_,i)=>i).filter(i=>!p.bag.includes(i)||!!move(i)):p.bag
+ const list=shop?items.map((_,i)=>i).filter(i=>(i<12&&!p.bag.includes(i))||(p.bag.includes(i)&&!!move(i))):p.bag
  const potion='<div class="item"><div class="pic">'+icon('potion')+'</div><div><h3>Зелье × '+p.potions+'</h3><small>Восстановит 52% здоровья</small></div><div class="actions">'+(shop?action('buy',-1,'Купить',p.coins<12)+money(12):action('heal',0,'Выпить',health>=cap(p)||!p.potions))+'</div></div>'
  const meta=shop?'Закалка даёт +4 к урону. Руду и золото можно получить за победы и задания. Покупки сразу надеваются.':'<b>'+mv.name+'</b> · '+mv.tip+'. Смена оружия — Q.'
  return (shop?'':info)+tabs+'<p class="fine">'+meta+'</p><div class="items">'+(shop?potion:'')+list.map(i=>itemCard(p,i,shop)).join('')+(shop?'':potion)+'</div>'
@@ -72,6 +75,7 @@ export function gameUI(send:(t:string,arg:string|number)=>void,open:(id:string)=
  let data:Snapshot|undefined,me=0,stamp='',pane='',key=''
  const panel=$<HTMLDialogElement>('panel')
  const el=document.createElement('div');el.id='panelMsg';panel.appendChild(el)
+ const messages=messenger(send,nick)
  const decline=()=>send('decline',0)
  $('accept').onclick=()=>{if(data?.invite)send('accept',data.invite)}
  $('decline').onclick=decline
@@ -84,8 +88,8 @@ export function gameUI(send:(t:string,arg:string|number)=>void,open:(id:string)=
    if(btn.dataset.tab)open(btn.dataset.tab)
    if(btn.dataset.cmd){
      let {cmd,arg='0'}=btn.dataset
-     send(cmd,['invite','accept'].includes(cmd)?arg:Number(arg))
-     if(cmd==='accept')panel.close()
+     send(cmd,['invite','accept','trade','party','join'].includes(cmd)?arg:Number(arg))
+     if(['accept','take','turnin'].includes(cmd))panel.close()
    }
  })
  panel.addEventListener('close',()=>{pane='';el.textContent=''})
@@ -93,28 +97,40 @@ export function gameUI(send:(t:string,arg:string|number)=>void,open:(id:string)=
    const f=data
    if(!f)return
    const p=f.profile
-   const signature=JSON.stringify([p,f.hp,f.duel,f.invite,f.others.map(a=>[a.id,a.n,a.duel,a.lv])])
+   const signature=JSON.stringify([p,f.hp,f.duel,f.invite,f.sale,f.group,f.ask,f.member,f.others.map(a=>[a.id,a.n,a.duel,a.lv,a.sale,a.group])])
    if(!force&&signature===key)return
    key=signature
+   extraPane(pane,f,nick)
    if(pane==='bag')$('inventory').innerHTML=collection(p,false,f.hp)
    if(pane==='forge')$('store').innerHTML=collection(p,true,f.hp)
    if(pane==='journal')$('quests').innerHTML=journal(p)
    if(pane==='friends'){
      $('roster').innerHTML='<div class="row"><span>'+names[me]+' (вы) · Ур. '+level(p.xp)+'</span><span>Победы в PvP · '+p.stats.wins+'</span></div>'+
-     f.others.map(q=>'<div class="row"><span>'+nick(q.n,q.id)+' · Ур. '+q.lv+'</span><div class="actions">'+(q.id===f.invite?action('accept',q.id,'Принять'):action('invite',q.id,q.duel?'На дуэли':'Вызвать на дуэль',!!f.duel||!!q.duel))+'</div></div>').join('')
+     f.others.map(q=>'<div class="row"><span>'+nick(q.n,q.id)+' · '+classes[q.path].name+' '+q.lv+'</span><div class="actions">'+(q.id===f.invite?action('accept',q.id,'Принять'):action('invite',q.id,q.duel?'На дуэли':'Дуэль',!!f.duel||!!q.duel)+(!q.group?action('party',q.id,'В группу'):''))+'</div></div>').join('')
    }
  }
  function update(f:Snapshot,n:number){
+   if(f.ask&&f.ask!==data?.ask)note('Приглашение в группу · откройте «Отряд»')
    data=f;me=n
+   messages(f,panel.open&&pane==='chat')
+   $('mp').style.width=f.mana+'%'
+   $('mp').parentElement?.setAttribute('title',f.mana+' / 100 маны')
+   if(jobs[f.profile.story])$('objective').textContent=mission(f)
+   const status=f.guard>f.now?'Бастион':f.slow>f.now?'Замедление':f.burn>f.now?'Горение':''
+   $('ailment').textContent=status
+   $('cast').title=classes[f.profile.path].skill+' (C)'
+   $('skillHud').textContent=classes[f.profile.path].skill
+   $('cast').classList.toggle('empty',f.mana<30)
+   $('cast').style.setProperty?.('--class','#'+classes[f.profile.path].color.toString(16))
    const p=f.profile,q=tasks[p.quest],done=progress(p,q),sig=JSON.stringify([p,f.hp,n,f.invite,f.duel])
    if(stamp!==sig){
      stamp=sig
      $('heroName').textContent=names[n];$('level').textContent=String(level(p.xp))
      $('life').textContent=f.hp+' / '+cap(p);$('hp').style.width=f.hp/cap(p)*100+'%'
      $('xp').style.width=fraction(p)+'%'
-     $('questTitle').textContent=q.name
-     $('objective').textContent=done===q.need?'Забрать награду':q.text+' · '+done+' / '+q.need
-     $('tracker').classList.toggle('ready',done===q.need)
+     $('questTitle').textContent=jobs[p.story]?.name||q.name
+     if(!jobs[p.story])$('objective').textContent=done===q.need?'Забрать награду':q.text+' · '+done+' / '+q.need
+     $('tracker').classList.toggle('ready',jobs[p.story]?p.accepted&&p.count>=jobs[p.story].need:done===q.need)
      $('score').textContent=p.gems.length+' / 5'
      $('flasks').textContent=String(p.potions)
      const setIcon=(id:string,i:number)=>$(id).querySelector('use')!.setAttribute('href','#i-'+items[i].kind)
@@ -127,12 +143,12 @@ export function gameUI(send:(t:string,arg:string|number)=>void,open:(id:string)=
      $('death').hidden=!f.dead
      if(f.dead&&panel.open)panel.close()
    }
-   const boss=f.mobs.find(q=>q.kind===3)
+   const boss=f.mobs.find(q=>q.kind===3&&!!q.focus||q.kind===6&&!!q.focus)
    const visible=boss&&boss.hp>0&&boss.focus&&!f.duel&&Math.hypot(f.x-boss.x,f.z-boss.z)<16
    $('boss').hidden=!visible
    if(visible&&boss){
      const max=foes[boss.kind].hp
-     const hint=boss.wind?(boss.radius>4?'Вторая волна!':'Выйдите из круга!'):boss.fury?'Ярость короны':foes[3].name
+     const hint=boss.kind===6?(boss.wind?'Клеймо огня!':foes[6].name):boss.wind?(boss.radius>4?'Вторая волна!':'Выйдите из круга!'):boss.fury?'Ярость короны':foes[3].name
      const name=hint+' · '+boss.hp+' / '+max
      if($('bossTitle').textContent!==name){
        $('bossTitle').textContent=name
@@ -145,7 +161,7 @@ export function gameUI(send:(t:string,arg:string|number)=>void,open:(id:string)=
      refresh()
    }
  }
- const cds=['attack','special','heal'].map(id=>({id,el:$(id).querySelector('b')!}))
+ const cds=['attack','special','cast','heal'].map(id=>({id,el:$(id).querySelector('b')!}))
  function timers(now:number){
    if(!data)return
    const f=data
@@ -163,6 +179,7 @@ export function gameUI(send:(t:string,arg:string|number)=>void,open:(id:string)=
  }
  return {update,timers,show(id:string){
    pane=id;el.textContent='';$('back').hidden=id==='menu'
+   if(data&&id==='chat')messages(data,true)
    if(!data&&['bag','forge','journal','friends'].includes(id))el.textContent='Ожидаем ответ сервера…'
    refresh(true)
  }}

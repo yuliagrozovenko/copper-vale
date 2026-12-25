@@ -125,7 +125,7 @@ test('Два HTTPS-клиента, одновременные изменения
    return response.json()
  }
  await post('a',{cmd:{type:'buy',arg:-1}},400)
- await post('a',{x:40},400)
+ await post('a',{x:140},400)
  const spend=command('buy',-1)
  const [a,b]=await Promise.all([post('a',{cmd:spend}),post('b',{cmd:command('equip',1)})])
  const f=await post('a',{cmd:spend})

@@ -1,0 +1,54 @@
+import {items} from '../shared/rules.mjs'
+// All sounds are recordings. The SFX file stores 11 cues in 1.8 s slots.
+export function sound(){
+ let ctx:AudioContext|undefined,bank:AudioBuffer|undefined,song:AudioBuffer|undefined
+ let music:GainNode,fx:GainNode
+ const knobs=['music','effects'].map(id=>document.getElementById(id) as HTMLInputElement)
+ const mix=()=>{
+   if(!ctx)return
+   music.gain.setTargetAtTime(Number(knobs[0].value)/140,ctx.currentTime,.075)
+   fx.gain.setTargetAtTime(Number(knobs[1].value)/137,ctx.currentTime,.03)
+ }
+ knobs.forEach((knob,i)=>{
+   try{knob.value=localStorage.getItem('vale.'+knob.id)??(i?'65':'32')}catch{}
+   knob.oninput=()=>{mix();try{localStorage.setItem('vale.'+knob.id,knob.value)}catch{}}
+ })
+ const unlock=()=>{
+   if(document.hidden)return
+   if(ctx){if(ctx.state!=='running')void ctx.resume().catch(()=>{});return}
+   if(!window.AudioContext)return
+   const c=ctx=new AudioContext()
+   void c.resume().catch(()=>{})
+   music=c.createGain();music.connect(c.destination)
+   fx=c.createGain();fx.connect(c.destination);mix()
+   const read=async(name:string)=>{
+     const r=await fetch('/'+name+'03.mp3')
+     if(!r.ok)throw Error('audio')
+     return c.decodeAudioData(await r.arrayBuffer())
+   }
+   read('fx').then(v=>bank=v).catch(()=>{})
+   read('music').then(v=>{
+     song=v;const track=c.createBufferSource()
+     track.buffer=song;track.loop=true;track.connect(music);track.start()
+   }).catch(()=>{})
+ }
+ addEventListener('keydown',unlock);addEventListener('pointerdown',unlock)
+ document.addEventListener('visibilitychange',()=>{
+   if(document.hidden)void ctx?.suspend().catch(()=>{})
+   else if(ctx)unlock()
+ })
+ function play(i:number,delay=0,volume=.73,speed=1){
+   if(!ctx||!bank||ctx.state!=='running')return
+   const src=ctx.createBufferSource(),gain=ctx.createGain()
+   src.buffer=bank;src.playbackRate.value=speed;gain.gain.value=volume
+   src.connect(gain);gain.connect(fx);src.start(ctx.currentTime+delay,1.8*i,1.78)
+ }
+ function swing(w:number,strong:boolean,vol:number){
+   const kind=items[w].kind
+   if(kind==='bow'){play(3,0,vol);if(strong){play(3,.093,vol,.89);play(3,.196,vol,1.12)}}
+   if(kind==='sword'||kind==='axe'){play(1,.02,vol,kind==='axe'?.68:1);if(strong)play(7,.21,vol)}
+   if(kind==='dagger'){play(1,0,vol,1.44);play(5,.148,vol);if(strong)play(0,.255,vol,1.27)}
+   if(kind==='staff'){play(4,.03,vol);if(strong)play(10,.18,vol)}
+ }
+ return {play,swing}
+}
