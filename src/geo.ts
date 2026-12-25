@@ -43,7 +43,7 @@ export class Geo{
   private colors:Float32Array
   private count=0
   mode=0
-  constructor(triangles=256){
+  constructor(triangles=256,private creature=false){
     this.points=new Float32Array(triangles*9)
     this.normals=new Float32Array(triangles*9)
     this.colors=new Float32Array(triangles*12)
@@ -59,6 +59,7 @@ export class Geo{
     const nx=y*w-z*v,ny=z*u-x*w,nz=x*v-y*u
     const length=sqrt(nx*nx+ny*ny+nz*nz)
     if(!length)return
+    const scale=1/length
     let j=this.count*9,k=this.count*12
     if(j===this.points.length){
       this.points=this.grow(this.points)
@@ -68,10 +69,10 @@ export class Geo{
     const p=this.points,n=this.normals,c=this.colors
     for(let i=0;i<3;i++){
       const point=i===0?a:i===1?b:d,color=i===0?col:i===1?c2:c3
-      p[j]=point[0];n[j++]=nx/length
-      p[j]=point[1];n[j++]=ny/length
-      p[j]=point[2];n[j++]=nz/length
-      c[k++]=(color>>16)/255;c[k++]=((color>>8)&255)/255;c[k++]=(color&255)/255;c[k++]=this.mode
+      p[j]=point[0];n[j++]=nx*scale
+      p[j]=point[1];n[j++]=ny*scale
+      p[j]=point[2];n[j++]=nz*scale
+      c[k++]=(color>>16)/255;c[k++]=((color>>8)&255)/255;c[k++]=(color&255)/255;c[k++]=this.mode+(this.creature?32:0)
     }
     this.count++
   }
@@ -82,14 +83,14 @@ export class Geo{
   ring(x:number,y:number,z:number,rx:number,rz:number,sides=8,rot=0,jitter=0){
     const arr:P[]=[],a=circle(sides),u=cos(rot),v=sin(rot)
     for(let i=0;i<sides;i++){
-      const c=a[2*i],s=a[2*i+1],m=1+r(-jitter,jitter)
+      const c=a[2*i],s=a[2*i+1],m=jitter?1+r(-jitter,jitter):1
       arr.push([x+(c*u-s*v)*rx*m,y,z+(c*v+s*u)*rz*m])
     }
     return arr
   }
   join(low:P[],high:P[],c:number,d=c,rand=0){
     for(let i=0;i<low.length;i++){
-      let j=(i+1)%low.length,f=1+r(-rand,rand)
+      let j=(i+1)%low.length,f=rand?1+r(-rand,rand):1
       this.quad(low[j],low[i],high[i],high[j],rand?tone(c,f):c,rand?tone(d,f):d)
     }
   }
@@ -126,8 +127,8 @@ export class Geo{
       const t=blend(c,c2,(k-.5)/m),f=jitter*.44
       if(k)for(let i=0;i<n;i++){
         const j=(i+1)%n, next=k%2?i:j, last=k%2?j:i
-        if(k>1)this.tri(prev[j],prev[i],ring[next],tone(t,r(1-f,1+f)))
-        if(k<m)this.tri(prev[last],ring[i],ring[j],tone(t,r(1-f,1+f)))
+        if(k>1)this.tri(prev[j],prev[i],ring[next],f?tone(t,r(1-f,1+f)):t)
+        if(k<m)this.tri(prev[last],ring[i],ring[j],f?tone(t,r(1-f,1+f)):t)
       }
       prev=ring
     }

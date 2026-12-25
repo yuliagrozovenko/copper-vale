@@ -1,3 +1,4 @@
+import {astralBounds,astralScene} from './astral'
 import {coastBounds,tideScene} from './coast'
 import {dawnScenery,animateDawn} from './gardens'
 import {temple} from './moon'
@@ -62,6 +63,7 @@ function cliffs(g:Geo){
  for(let a=0;a<tau;a+=.115){
   let radius=r(61,95),x=sin(a)*radius*(sin(a)<0?2.46:1.94),z=cos(a)*radius
   if(x>12&&x<72&&z>41)continue
+  if(x>66&&z>0)x+=32
   if(x< -18&&z>10)z+=43
   let h=r(14,32)+(abs(sin(a*3.1))*10),w=r(16,26)
   if(cos(a)>.92)h*=.66
@@ -146,7 +148,7 @@ function woods(g:Geo){
      }
    }
    for(let i=0;i<6;i++)g.ball(x+r(-1.25,1.25),y+h*r(.82,.98),z+r(-1.25,1.25),h*.238,h*.161,h*.203,palette[1],7,4,.24,palette[2])
-   for(let i=0;i<490;i++){
+   for(let i=0;i<310;i++){
      let a=r(0,tau),w=r(.32,.43)*h
      let xx=x+sin(a)*w,zz=z+cos(a)*w,yy=y+h*r(.62,.85)
      g.tri([xx,yy,zz],[xx+.26,yy-.07,zz+.14],[xx+.25,yy-.25,zz+.1],pick(palette))
@@ -214,7 +216,7 @@ export function world(scene:Scene,smallShadows=false){
  const g=new Geo(260000)
  terrain(g);cliffs(g);const {wheel,millY}=buildings(g);woods(g);expanse(g)
  const start=g.pos.length
- dawnScenery(g);coastBounds()
+ dawnScenery(g);coastBounds();astralBounds()
  const mat=painter(scene,bake(g,scene,smallShadows?1024:1536))
  const tiles=g.tiles('Долина',scene,mat,13,start).filter(m=>!m.name.includes('rim'))
  meadow(g)
@@ -243,25 +245,30 @@ export function world(scene:Scene,smallShadows=false){
    }
    leaves.push(g.make('Лепестки',scene,mat))
  }
- const moon=temple(scene,mat),dawn=animateDawn(scene,mat)
+ let moon:ReturnType<typeof temple>|undefined,dawn:ReturnType<typeof animateDawn>|undefined
+ let stars:ReturnType<typeof astralScene>|undefined
  let coast:ReturnType<typeof tideScene>|undefined
  let last=0,lastX=0,lastZ=0
  return {mat,update(t:number,x=0,z=0,economy=false,progress?:{step:number,active:boolean,count:number,mask:number},tide?:{active:number,count:number,used:boolean}){
    if(!coast&&x< -8&&z>3)coast=tideScene(scene,mat)
    coast?.(t,x,z,economy,tide)
-   dawn(t,x,z,progress)
-   moon(t,x)
+   if(!stars&&x>35&&z>5)stars=astralScene(scene,mat)
+   stars?.(t,x,z,economy,tide)
+   if(!dawn&&x>12)dawn=animateDawn(scene,mat)
+   dawn?.(t,x,z,progress)
+   if(!moon&&x>24&&z<6)moon=temple(scene,mat)
+   moon?.(t,z<5?x:0)
    if(t>=last||abs(lastX-x)+abs(lastZ-z)>7){
     for(const tile of tiles){
       const b=tile.getBoundingInfo().boundingSphere
       const garden=tile.name.includes('garden')
-      const d=(garden?(economy?20:28):(economy?28:41))+b.radius
+      const d=(garden?(economy?20:28):(economy?25:36))+b.radius
       const visible=(!garden||x>15||z>10)&&(b.center.x-x)**2+(b.center.z-z)**2<d*d
       if(tile.isEnabled()!==visible)tile.setEnabled(visible)
     }
     for(let patch of grass){
       const b=patch.getBoundingInfo().boundingSphere
-      const d=(economy?9:18)+b.radius
+      const d=(economy?8:15)+b.radius
       const visible=(b.center.x-x)**2+(b.center.z-z)**2<d*d
       if(patch.isEnabled()!==visible)patch.setEnabled(visible)
     }

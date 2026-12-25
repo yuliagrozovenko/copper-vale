@@ -69,11 +69,12 @@ test('В долине можно пройти от моста до пяти кр
    if(crown.parent.rotation.x>.1)throw Error('Failed to stand up')
    clone.dispose()
    if(first.root.getChildMeshes().some(m=>m.isDisposed()||!m.geometry))throw Error('Lost original model')
-   for(let i=0;i<26;i++){
-    if((i>=7&&i<=11)||i===19||i===24)continue
-    const model=hero(s,mat,3,i,9)
+   for(let i=0;i<32;i++){
+    if((i>=7&&i<=11)||i===19||i===24||i===30)continue
+    const model=hero(s,mat,3,i,i>=26?30:9)
     model.swing(true)
     model.pose(0,-16,0,0,0,1,.14)
+    if(i===26||i===27)fx.magic(foes[43].loc,i-20)
     if(i===20||i===21)fx.magic(foes[30].loc,i-16)
     fx.swing(model.root.position,foes[0].loc,i,true)
     fx.update(.13,1,foes[0].loc,mobs)
@@ -91,6 +92,18 @@ test('В долине можно пройти от моста до пяти кр
    if(!s.getMeshByName('Клапан топки').isEnabled())throw Error('Missing valve')
    update(5,-40,26,false,undefined,{active:1,count:2,used:true})
    if(s.getMeshByName('Сигнальный огонь').isEnabled()||s.meshes.length!==coastMeshes)throw Error('Coast geometry lifecycle')
+   update(6,58,33,false,undefined,{active:7,count:2,used:false,beacon:0})
+   s.render()
+   const guide=s.getMeshByName('Звёздный обелиск'),east=s.meshes.length
+   if(!guide.isEnabled()||guide.position.x!==57)throw Error('Missing star')
+   update(7,64,23,true,undefined,{active:7,count:2,used:false,beacon:1})
+   if(guide.position.x!==63)throw Error('Wrong star')
+   update(8,84,26,true)
+   if(guide.isEnabled()||!s.getMeshByName('Астролябия').isEnabled())throw Error('Missing dragon arena')
+   update(9,0,-16)
+   if(s.getMeshByName('Астролябия').isEnabled()||s.meshes.length!==east)throw Error('Eastern scene lifecycle')
+   const bursts=s.meshes.filter(m=>m.name==='Раскол')
+   if(bursts.length!==5||bursts.some(m=>m.geometry!==bursts[0].geometry))throw Error('Unshared spell buffers')
    export {camps,npcs}
    for(let i=0;i<3;i++){
     update(i*.1)

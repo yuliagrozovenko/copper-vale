@@ -171,7 +171,7 @@ function observatory(g:Geo){
 export function dawnScenery(g:Geo){
  bridge(g)
  for(const [x,z,h] of [[31.6,12.7,7],[35.8,13.3,6.6],[48,12.64,7.7],[51.8,15.2,6.3],[32.5,20.7,7.3],[38.1,19.5,6.5],[46.5,23.5,6.65],[52,23.5,7.34],[30,27,6.6]])blossom(g,x,z,h)
- for(const [x,z,w] of [[30,6,1.56],[54,6,1.85],[29,34,2.1],[55,34,2.7],[36,46,2.45],[48,46,2.52],[58,19,1.38]])tower(g,x,z,w)
+ for(const [x,z,w] of [[30,6,1.56],[54,6,1.85],[29,34,2.1],[36,46,2.45],[48,46,2.52],[54,46,1.38]])tower(g,x,z,w)
  // Reflecting pools and six jets on the edge of the walk.
  for(const x of [30.42,52.63]){
    for(let n=0;n<3;n++){
@@ -197,7 +197,7 @@ export function dawnScenery(g:Geo){
  // A second skyline closes the valley without blocking the two paths.
  for(let i=0;i<22;i++){
    const a=tau*i/22,x=42+cos(a)*26,z=36+sin(a)*20
-   if(z<22||x<25)continue
+   if(z<22||x<25||x>48)continue
    const h=r(12,28)
    g.tube(x,-3,z,9,3,h,0x353853,7,1,a,0x87657b)
    g.tube(x,h-3,z,3,.03,6,0x96748a,7,1,a,0xffebe1)

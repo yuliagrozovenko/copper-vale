@@ -29,6 +29,8 @@ export function fieldAttack(w,a,t,id,emit,hit){
      if(a.hp>old)emit(w,'heal',a.id,a.id,{points:a.hp-old})
    }
    if(p.path===5&&b.hp>cap(b.profile)*.7)rate*=1.6
+   if(p.path===6)b.guard=0
+   if(p.path===7)stars(w,a,emit)
    if(p.path===0)a.guard=now+5000
    if(p.path===2)b.slow=now+1550
    if(p.path===3&&b.hp<cap(b.profile)*.5)rate*=2
@@ -57,4 +59,14 @@ export function respawn(w,p,choice,emit){
  p.x=shrine.x;p.z=shrine.z;p.a=p.v=p.j=0;p.revive=w.clock;p.slack=1.65
  p.cd={attack:0,special:0,heal:0,cast:0,parry:0}
  emit(w,'revive',p.id,p.id,{x:p.x,z:p.z})
+}
+
+// The caster can charge nearby party members but never someone in a duel.
+export function stars(w,a,emit){
+ for(const q of Object.values(w.players)){
+   if(q!==a&&(!a.group||q.group!==a.group||a.duel||q.duel||!q.hp||Math.hypot(q.x-a.x,q.z-a.z)>9))continue
+   const old=q.mana
+   q.mana=Math.min(100,q.mana+15)
+   if(q.mana>old)emit(w,'starlight',a.id,q.id,{points:Math.round(q.mana-old)})
+ }
 }

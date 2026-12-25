@@ -19,13 +19,14 @@ export const stops=[{x:-32.4,z:16.5},{x:-50,z:21},{x:-63,z:22}]
 export const temperings=[
  {name:'Пламя',cost:2,tip:'Каждый удар наносит на 12% больше урона'},
  {name:'Роса',cost:3,tip:'Оружейный приём исцеляет на 12% максимального здоровья'},
- {name:'Гроза',cost:4,tip:'Оружейный приём возвращает 20 маны'}
+ {name:'Гроза',cost:4,tip:'Оружейный приём возвращает 20 маны'},
+ {name:'Барьер',cost:5,tip:'Оружейный приём снижает входящий урон на 65% на 1,4 секунды'}
 ]
 export const tideProfile=()=>({active:-1,done:0,count:0,used:false,mods:{}})
 export const complete=(p,i)=>!!(p.tide.done&(1<<i))
-export const available=(p,i,pass=false)=>!!contracts[i]&&(i===0||pass||complete(p,i-1)||complete(p,i)||p.tide.active===i)
+export const available=(p,i,pass=false)=>!!contracts[i]&&(i===chapterStart(i)||pass||complete(p,i-1)||complete(p,i)||p.tide.active===i)
 export const current=p=>contracts[p.tide.active]
-export const suggested=p=>current(p)?p.tide.active:contracts.findIndex((_,i)=>!complete(p,i))
+export const suggested=(p,first=0)=>current(p)&&chapterStart(p.tide.active)===first?p.tide.active:contracts.findIndex((_,i)=>chapterStart(i)===first&&!complete(p,i))
 export const mod=p=>p.tide?.mods[p.weapon]
 export const spark=(p,n)=>mod(p)===0?Math.round(n*1.12):n
 export const tideHit=(actor,cap,emit,w)=>{
@@ -35,14 +36,45 @@ export const tideHit=(actor,cap,emit,w)=>{
    actor.hp=Math.min(cap(p),hp+Math.ceil(cap(p)*.12))
    if(actor.hp>hp)emit(w,'heal',actor.id,actor.id,{points:actor.hp-hp})
  }
+ if(mod(p)===3)actor.guard=Math.max(actor.guard||0,w.clock+1400)
  if(mod(p)===2)actor.mana=Math.min(100,actor.mana+20)
 }
 export const devices=[
  {quest:1,x:-39.5,z:28,name:'Сигнальный огонь',action:'Зажечь маяк'},
  {quest:3,x:-62,z:17,name:'Клапан топки',action:'Охладить топку'}
 ]
-export const pendingDevice=p=>current(p)&&p.tide.count>=current(p).need&&!p.tide.used?devices.find(q=>q.quest===p.tide.active):undefined
+export const pendingDevice=p=>current(p)&&p.tide.count>=current(p).need&&!p.tide.used?stations.get(p.tide.active)?.[p.tide.beacon||0]:undefined
 export const deviceHere=(p,x,z)=>{
  const q=pendingDevice(p)
  return q&&Math.hypot(x-q.x,z-q.z)<=2.65?q:undefined
+}
+
+// Both stories have independent entry points and share one tracked objective.
+contracts.push(
+ {name:'Перо с неба',npc:10,kind:18,need:2,xp:164,coins:46,item:26,
+  story:'Два ворона унесли перья с моей карты. Верни их с южной тропы. По взмаху крыльев угадаешь удар.'},
+ {name:'Линии судьбы',npc:10,kind:19,need:2,xp:260,coins:82,item:27,
+  story:'Погаси два блуждающих ока. Затем соедини звёзды у трёх обелисков по подсказке компаса.'},
+ {name:'Зимнее дыхание',npc:11,kind:20,need:1,xp:440,coins:140,item:28,
+  story:'Найди Вирида в северной роще. Лёд защищает его от дальних ударов. Подойди на четыре шага и береги блок для дыхания стужи.'},
+ {name:'Пепел кометы',npc:11,kind:21,need:2,xp:655,coins:186,item:29,
+  story:'На юге храма висят два пламенных ока. Прерви их охоту и направь их свет через призму у лестницы.'},
+ {name:'Танец грифонов',npc:12,kind:22,need:2,xp:890,coins:256,item:30,
+  story:'Грифоны разделились. Сначала победи западного, затем восточного или наоборот. Во время вихря встань в центр кольца.'},
+ {name:'Последнее затмение',npc:12,kind:23,need:1,xp:1530,coins:430,item:31,
+  story:'Победи Астраэля на северном алтаре. Скройся внутри кольца, отступи от вспышки под ногами, затем отойди от самого змея.'}
+)
+stops.push({x:58,z:33},{x:71,z:22},{x:84,z:22})
+devices.push(
+ {quest:7,x:57,z:20,name:'Лира',action:'Зажечь Лиру'},
+ {quest:7,x:63,z:22,name:'Лебедь',action:'Зажечь Лебедя'},
+ {quest:7,x:70,z:28,name:'Дракон',action:'Зажечь Дракона'},
+ {quest:9,x:77,z:19,name:'Призма',action:'Повернуть призму'}
+)
+export const inStars=(x,z)=>x>=55&&x<=96&&z>=11&&z<=41||x>52&&x<55&&Math.abs(z-32)<2.13
+export const chapterStart=i=>i>=6?6:0
+const stations=new Map()
+for(const device of devices){
+ if(!stations.has(device.quest))stations.set(device.quest,[])
+ stations.get(device.quest).push(device)
 }

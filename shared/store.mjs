@@ -1,7 +1,8 @@
 // Permanent products. No SDK, real prices or payment credentials in this build.
 export const products=[
  {id:'no_ads',name:'Без рекламы',detail:'Отключает рекламные паузы после заданий.'},
- {id:'tide_pass',name:'Весь маршрут',detail:'Открывает выбор всех шести заданий побережья. Рекомендуемый уровень, сложность и награды сохраняются.'}
+ {id:'tide_pass',name:'Весь маршрут',detail:'Открывает выбор всех двенадцати заданий побережья и Звёздного предела. Рекомендуемый уровень, сложность и награды сохраняются.'},
+ {id:'smith_pass',name:'Мастер гравировки',detail:'Позволяет менять узор на своём оружии без расхода руды. Сила узоров та же, что и при оплате рудой.'}
 ]
 export const adInterval=10*60*1000
 export function adBreak(f,actor,account){

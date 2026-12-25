@@ -1,5 +1,5 @@
 import {products,recordFinish} from './shared/store.mjs'
-import {compact,quiet,beforeTide} from './shared/wire.mjs'
+import {compact,quiet,light,beforeTide,beforeStars} from './shared/wire.mjs'
 import {inside} from './shared/rules.mjs'
 import {simulate,createRealm} from './battle.mjs'
 // Legacy presence endpoint used by pre-RPG clients. It has no access to hero saves.
@@ -52,7 +52,7 @@ export async function play(req,db,now=Date.now(),sandbox=null){
  try{p=JSON.parse(text)}catch{return send({},400)}
  if(!p||typeof p.room!=='string'||typeof p.key!=='string'||!/^[a-z0-9]{5,12}$/.test(p.room)||!/^[0-9a-f]{32}$/.test(p.key))return send({},400)
  const {room,x,z,a,j,v,c,n,cmd}=p
- const modern=p.wire===7,slim=p.wire===5||p.wire===6||modern
+ const modern=p.wire===8||p.wire===7,slim=p.wire===5||p.wire===6||modern
  if(slim&&(!Number.isSafeInteger(p.seq)||p.seq<1||typeof p.session!=='string'||!/^[a-f0-9]{12}$/.test(p.session)))return send({},400)
  if(!p.leave&&(![x,z,a,j,v,c,n].every(Number.isFinite)||!inside(x,z)||Math.abs(a)>4||j<0||j>2||v<0||v>9||![n,c].every(Number.isInteger)||n<0||n>11||c<0||c>5))return send({},400)
  if(cmd&&(!['string','number'].includes(typeof cmd.arg)||typeof cmd.type!=='string'||typeof cmd.nonce!=='string'||!/^[a-f0-9]{8,32}$/.test(cmd.nonce)))return send({},400)
@@ -93,7 +93,7 @@ export async function play(req,db,now=Date.now(),sandbox=null){
      }
    }
    if(visitor)p.n=profile?.portrait??w.players[id]?.profile.portrait??p.n
-   const frame=simulate(w,id,p,profile,now,false,demo&&!!account.tide_pass)
+   const frame=simulate(w,id,p,profile,now,false,demo&&!!account.tide_pass,demo&&p.wire===8&&!!account.smith_pass)
    if(!p.leave&&!frame.full){
      const actor=w.players[id]
      if(slim){
@@ -127,17 +127,19 @@ export async function play(req,db,now=Date.now(),sandbox=null){
        if(cmd?.type==='simulateProduct'&&Number.isInteger(cmd.arg)){
          const product=products[cmd.arg]
          if(product)account[product.id]=true
-         else if(cmd.arg===-1)account.no_ads=account.tide_pass=false
+         else if(cmd.arg===-1)account.no_ads=account.tide_pass=account.smith_pass=false
        }
        if(frame.events.some(e=>e.num> (account.last?.[room]||0)&&e.type==='contractWin'&&e.source===id)){
          account.last??={};account.last[room]=frame.ordinal
          if(recordFinish(frame,a,account))frame.intermission=true
        }
        sandbox.set(id,account)
-       frame.sandbox={pass:!!account.tide_pass,noAds:!!account.no_ads}
+       frame.sandbox={...(p.wire===8?{craft:!!account.smith_pass}:{}),pass:!!account.tide_pass,noAds:!!account.no_ads}
      }
-     if(modern)return send(quiet(compact(frame,p.revision,a.revision,true)))
-     const packet=beforeTide(frame,p.wire)
+     if(p.wire===8)return send(light(compact(frame,p.revision,a.revision,true,true)))
+     const previous=beforeStars(frame)
+     if(modern)return send(quiet(compact(previous,p.revision,a.revision,true)))
+     const packet=beforeTide(previous,p.wire)
      return send(slim?compact(packet,p.revision,a.revision,p.wire===6):packet)
    }
  }

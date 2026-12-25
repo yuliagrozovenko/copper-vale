@@ -8,11 +8,18 @@ export function legacyFrame(frame){
 }
 // Far, undamaged creatures are displayed at their camp on the map.
 // Include every fought or fallen creature so a respawn is visible immediately.
-export function compact(frame,ack,revision,sparse=false){
+export function compact(frame,ack,revision,sparse=false,offsets=false){
  const mobs=[]
  for(const [i,m] of frame.mobs.entries()){
    const engaged=m.focus||m.wind||m.frozen>frame.now||m.fury
    if(sparse&&!engaged&&m.hp===foes[m.kind].hp&&(m.x-frame.x)**2+(m.z-frame.z)**2>34**2)continue
+   // Encode healthy mobs as centimetre offsets from the camp. The packet
+   // remains self-contained, so a dropped reply never desynchronises the map.
+   if(offsets&&!engaged&&m.hp===foes[m.kind].hp){
+     const x=Math.round((m.x-camps[i][1])*100),z=Math.round((m.z-camps[i][2])*100)
+     if(x||z)mobs.push([i,x,z])
+     continue
+   }
    const row=[Math.round(m.x*100),Math.round(m.z*100),m.hp]
    if(engaged){
      row.push(m.focus,m.wind,Math.round(m.ax*100),Math.round(m.az*100),m.radius,m.frozen||0,!!m.fury,m.threatens!==false)
@@ -34,6 +41,11 @@ export function expand(frame,last){
  const list=frame.sparse?dormant.slice():[]
  for(const row of frame.mobs){
    const i=frame.sparse?row.shift():list.length
+   if(frame.sparse&&row.length===2){
+     const resting=dormant[i]
+     list[i]={...resting,x:resting.x+row[0]/100,z:resting.z+row[1]/100}
+     continue
+   }
    const [x,z,hp,focus='',wind=0,ax=0,az=0,radius=0,frozen=0,fury=false,threatens=true,inner=0]=row
    list[i]={id:campId(i),kind:camps[i][0],x:x/100,z:z/100,hp,focus,wind,ax:ax/100,az:az/100,radius,frozen,fury,threatens,inner}
  }
@@ -52,7 +64,17 @@ export function quiet(frame){
  if(!frame.moon?.phase&&!frame.moon?.report&&!(frame.moon?.ready>frame.now))delete frame.moon
  return frame
 }
+// Only protocol 8 uses tuple-encoded players. Keep the 0.7 response unchanged.
+export function light(frame){
+ const out=quiet(frame)
+ if(out.others)out.others=out.others.map(q=>[q.id,q.x,q.z,q.a,q.j,q.v,q.c,q.n,q.age,q.shelter,q.hp,q.max,q.lv,q.weapon,q.armor,q.path,q.duel,q.group,q.sale??null,!!q.plumes])
+ if(!Object.values(out.cd).some(t=>t>out.now))delete out.cd
+ return out
+}
 export function unpack(frame,last){
+ if(Array.isArray(frame.others?.[0]))frame.others=frame.others.map(([id,x,z,a,j,v,c,n,age,shelter,hp,max,lv,weapon,armor,path,duel,group,sale,plumes])=>
+   ({id,x,z,a,j,v,c,n,age,shelter,hp,max,lv,weapon,armor,path,duel,group,sale:sale??undefined,plumes:plumes||undefined}))
+ frame.cd??={attack:0,special:0,heal:0}
  return expand({...defaults,events:[],others:[],chat:[],moon:{actors:[],phase:0,ends:0,mode:0,ready:0},...frame},last)
 }
 // Older clients do not have the new materials, gear or class tables.
@@ -65,4 +87,14 @@ export function beforeTide(frame,wire){
    grave:frame.grave?.shrine>=5?{...frame.grave,kind:3,shrine:0}:frame.grave,
    events:frame.events.filter(e=>!(e.weapon>=20||e.item>=20||e.path>=4))}
  return wire===6?q:legacyFrame(q)
+}
+
+// A 0.7 client has no eastern quest rows, gear or classes.
+export function beforeStars(f){
+ const hero=h=>({...h,weapon:h.weapon>=26?0:h.weapon,armor:h.armor===30?9:h.armor,path:h.path>=6?0:h.path})
+ const p=f.profile
+ return {...f,mobs:f.mobs.slice(0,38),others:f.others.map(hero),
+  profile:{...hero(p),bag:p.bag.filter(i=>i<26),tide:{...p.tide,active:p.tide.active>=6?-1:p.tide.active}},
+  grave:f.grave?.kind>=18||f.grave?.shrine>=7?{...f.grave,kind:3,shrine:0}:f.grave,
+  events:f.events.filter(e=>!(e.weapon>=26||e.item>=26||e.path>=6||['device','contractWin','sail'].includes(e.type)&&e.index>=6))}
 }

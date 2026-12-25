@@ -16,7 +16,7 @@ function session(pass=false){
  let tm=200000
  const go=(ms=0,type,arg=0,pos={})=>{
    const a=w.players.h
-   return simulate(w,'h',{...start,wire:7,anchor:a?.revive,x:a?.x??0,z:a?.z??-16,...pos,cmd:type?command(type,arg):undefined},null,tm+=ms,false,pass)
+   return simulate(w,'h',{...start,wire:8,anchor:a?.revive,x:a?.x??0,z:a?.z??-16,...pos,cmd:type?command(type,arg):undefined},null,tm+=ms,false,pass)
  }
  go()
  const a=w.players.h,p=a.profile
@@ -48,14 +48,15 @@ test('Побережье открывается с первого уровня. 
 })
 // No changes to hero stats, enemy health, timers or resources. All actions
 // below, including walking to a target, go through the normal simulation.
-function run(pass,path){
+function run(pass,path,start){
  const {w,a,p,go,move}=session(pass),steps=[]
  go(50,'path',path)
  for(const [i,q] of contracts.entries()){
+   if(i<start||i>=start+6)continue
    const n=npcs[q.npc]
-   if(i){
+   if(i>start){
      go(5900)
-     for(const gear of [20,21,22,23,24])if(p.bag.includes(gear))go(60,'equip',gear)
+     for(const gear of start?[26,27,28,29,30]:[20,21,22,23,24])if(p.bag.includes(gear))go(60,'equip',gear)
      if(p.tide.mods[p.weapon]===undefined&&p.ore>=2)go(60,'temper',0)
      go(60,'rank')
    }
@@ -82,13 +83,12 @@ function run(pass,path){
      assert.equal(mob.hp,0,'Недостаточно урона на этапе '+(i+1))
    }
    assert.equal(p.tide.count,q.need,'Цели этапа '+(i+1))
-   const device=pendingDevice(p)
-   if(device){
+   while(pendingDevice(p)){
+     const device=pendingDevice(p)
      assert.match(go(1,'device',i).message,/Сначала/)
      move(device.x,device.z-1)
      go(1,'device',i)
-     assert.equal(p.tide.used,true)
-     assert.equal(pendingDevice(p),undefined)
+     assert.notEqual(pendingDevice(p),device)
    }
    const dest=stops[q.npc-7]
    move(dest.x,dest.z)
@@ -99,16 +99,17 @@ function run(pass,path){
    go(1,'deliver',i);assert.equal(p.xp,xp)
    steps.push([i,level(p.xp),p.xp,attacks])
  }
- assert.equal(p.tide.done,63)
+ assert.equal(p.tide.done,63<<start)
  assert.equal(p.story,0);assert.equal(p.dawn.step,0)
  return steps
 }
-for(const [path,hero] of classes.entries())test(hero.name+' проходит все шесть заданий с пропуском и без него',()=>{
- const free=run(false,path),withPass=run(true,path)
+for(const start of [0,6])for(const [path,hero] of classes.entries())test((start?'Предел. ':'Берег. ')+hero.name+' проходит все шесть заданий с пропуском и без него',()=>{
+ const free=run(false,path,start),withPass=run(true,path,start)
  assert.deepEqual(free.map(q=>q.slice(0,3)),withPass.map(q=>q.slice(0,3)))
 })
 test('Суммарное здоровье целей растёт от задания к заданию',()=>{
  for(let i=1;i<contracts.length;i++){
+   if(i===6)continue
    const health=j=>foes[contracts[j].kind].hp*contracts[j].need
    assert.ok(health(i)>health(i-1))
  }
@@ -116,7 +117,7 @@ test('Суммарное здоровье целей растёт от зада�
 test('Каждое оружие хранит свою гравировку. Срабатывание одно за приём',()=>{
  const {w,go,p,a}=session()
  go(1,'path',5)
- assert.equal(p.weapon,21);assert.equal(p.ranks.length,6)
+ assert.equal(p.weapon,21);assert.equal(p.ranks.length,8)
  const base=power(p)
  assert.match(go(1,'temper',0).message,/руды/)
  p.ore=12
@@ -146,7 +147,7 @@ test('Тестовый магазин восстанавливает права 
  assert.match((await post('sail',5,null)).message,/предыдущее/)
  await post('simulateProduct',1);await post('simulateProduct',0)
  assert.deepEqual(last.sandbox,{pass:true,noAds:true})
- assert.equal(last.mobs.length,38);assert.equal(last.moon.phase,0)
+ assert.equal(last.mobs.length,48);assert.equal(last.moon.phase,0)
  assert.equal((await post('sail',5)).x,stops[2].x)
  await post('leave')
  assert.equal((await post(null)).sandbox.pass,true)

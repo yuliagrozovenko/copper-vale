@@ -1,17 +1,29 @@
-import {contracts,available,complete,current,pendingDevice,deviceHere,stops,temperings} from './shared/tide.mjs'
+import {chapterStart,contracts,available,complete,current,pendingDevice,deviceHere,stops,temperings} from './shared/tide.mjs'
 import {npcs,items,moves} from './shared/rules.mjs'
 
-export function tideAction(w,a,t,i,emit,reward,clearFocus,pass){
+export function tideAction(w,a,t,i,emit,reward,clearFocus,pass,craft){
  const p=a.profile,d=p.tide,now=w.clock
  if(a.duel||a.hostile>now)return 'Сначала завершите бой с игроком'
  if(!Number.isInteger(i))return 'Неизвестный выбор'
+ // Only the tracked chapter receives kill credit. A switch stores its
+ // exact progress, including the next star. All inventory remains shared.
+ if(t==='chapter'){
+   if(i!==0&&i!==6||current(p)&&chapterStart(d.active)===i)return 'Этот маршрут уже выбран'
+   const resume=d.paused
+   if(resume&&chapterStart(resume.active)!==i)return 'Выберите другой маршрут'
+   const paused=current(p)?{active:d.active,count:d.count,used:d.used,beacon:d.beacon||0}:undefined
+   Object.assign(d,resume||{active:-1,count:0,used:false,beacon:0})
+   d.paused=paused
+   return resume?'Продолжение · '+current(p).name:'Прогресс сохранён'
+ }
  if(t==='temper'){
    if(now-a.battle<5300)return 'Дождитесь конца боя'
    const v=temperings[i]
    if(!v||!moves[items[p.weapon].kind]||!p.bag.includes(p.weapon))return 'Выберите оружие'
    if(d.mods[p.weapon]===i)return 'Уже нанесено'
-   if(p.ore<v.cost)return 'Не хватает руды'
-   p.ore-=v.cost;d.mods[p.weapon]=i
+   if(!craft&&p.ore<v.cost)return 'Не хватает руды'
+   if(!craft)p.ore-=v.cost
+   d.mods[p.weapon]=i
    return items[p.weapon].name+' · '+v.name
  }
  const q=contracts[i]
@@ -19,12 +31,13 @@ export function tideAction(w,a,t,i,emit,reward,clearFocus,pass){
  if(t==='device'){
    const device=deviceHere(p,a.x,a.z)
    if(!device||device.quest!==i)return 'Сначала победите врагов и подойдите к механизму'
-   d.used=true
+   d.beacon=(d.beacon||0)+1
+   d.used=!pendingDevice(p)
    emit(w,'device',a.id,a.id,{x:device.x,z:device.z,index:i})
-   return i===1?'Маяк зажжён':'Топка остыла'
+   return i===1?'Маяк зажжён':i===3?'Топка остыла':i===9?'Призма повёрнута':'Созвездие · '+d.beacon+' / 3'
  }
  if(t==='withdraw'&&i===d.active){
-   d.active=-1;d.count=0;d.used=false
+   d.active=-1;d.count=0;d.used=false;d.beacon=0
    return 'Задание отменено'
  }
  const npc=npcs[q.npc],landing=stops[q.npc-7]
@@ -38,13 +51,14 @@ export function tideAction(w,a,t,i,emit,reward,clearFocus,pass){
  if(Math.hypot(npc.x-a.x,npc.z-a.z)>4.4)return 'Подойдите к собеседнику'
  if(t==='contract'){
    if(current(p))return 'Завершите взятое задание'
-   d.active=i;d.count=0;d.used=false
+   if(d.paused&&chapterStart(d.paused.active)===chapterStart(i))return 'Возобновите задание в журнале'
+   d.active=i;d.count=0;d.used=false;d.beacon=0
    return 'Принято · '+q.name
  }
  if(d.active!==i||d.count<q.need)return 'Сначала выполните цель'
  if(pendingDevice(p))return pendingDevice(p).action
  const repeat=complete(p,i)
- d.done|=1<<i;d.active=-1;d.count=0;d.used=false
+ d.done|=1<<i;d.active=-1;d.count=0;d.used=false;d.beacon=0
  reward(w,a,Math.round(q.xp/(repeat?3:1)),Math.round(q.coins/(repeat?3:1)),repeat?1:4,repeat?1:3)
  if(!p.bag.includes(q.item)){p.bag.push(q.item);emit(w,'drop',a.id,a.id,{item:q.item})}
  emit(w,'contractWin',a.id,a.id,{index:i})

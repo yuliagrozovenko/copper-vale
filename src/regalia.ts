@@ -2,6 +2,7 @@ import {Geo,abs,cos,sin,blend,tone,vec,type P} from './geo'
 
 const brass=0xc28d49,light=0xffdb94,night=0x14182b,leather=0x41232b
 export function palette(shade:number,cape:number,armor:number){
+ if(armor===30)return {cape:blend(0x53207c,cape,.32),cloth:0x201534,base:0x705ca5,gold:0xefad72,trim:0xffefd7,jewel:0xffadfb,hair:0xe6e1ff,tier:4}
  if(armor===24)return {cape,cloth:0x102039,base:0x185762,gold:0xe79852,trim:0xffe6a3,jewel:0x69fcff,hair:0xf9e3ce,tier:3}
  const base=[0x44475b,0x849fbb,0x4c446a][armor-7]
  return {cape,cloth:blend(cape,night,.57),base,gold:armor===8?0xd4dce6:brass,trim:armor===8?0xc2ecff:light,
@@ -261,6 +262,14 @@ export function mantle(g:Geo,p:Colors){
      g.tri(pt(u,.886),pt(u+.083,.95),pt(u+.16,.886),p.gold,p.trim,p.gold)
      g.tri(pt(u+.02,.886),pt(u+.083,.848),pt(u+.144,.886),p.trim,p.jewel,p.gold)
    }
+   if(p.tier===4)for(let j=0;j<12;j++){
+     const u=j/11
+     g.mode=12
+     const from=pt(.014,.18+.026*j),tip=pt(.18+.41*u,.29+.053*j)
+     g.tri(from,pt(.189+.18*u,.275+.041*j),tip,p.gold,j%2?p.trim:p.base,p.jewel)
+     g.mode=4;g.tri(tip,pt(.174+.41*u,.3+.053*j),pt(.22+.41*u,.31+.053*j),p.jewel)
+   }
+   g.mode=13
    if(p.tier===3)for(let j=0;j<5;j++){
      const u=.064*j
      g.tri(pt(.65+u,.59-u),pt(.36+u,.673-u),pt(.06+u,.801-u*.22),p.gold,p.jewel,p.trim)
@@ -271,6 +280,23 @@ export function mantle(g:Geo,p:Colors){
 
 // Distinguishing silhouettes for the courier, gardener and astronomer.
 export function insignia(g:Geo,p:Colors,role:number){
+ if(p.tier===4){
+   g.mode=12
+   const color=role===10?0x84f6ff:role===11?0xfca85d:p.jewel
+   const radius=role===10?.335:role===11?.206:.269
+   const point=(u:number,r:number)=>vec(r*sin(u),.153+r*cos(u),-.193)
+   for(let i=0;i<28;i++){
+     const a=i*Math.PI/14,b=a+Math.PI/14
+     g.quad(point(a,radius),point(a,radius+.017),point(b,radius+.017),point(b,radius),p.trim,p.gold)
+     if(i%2===0)g.tri(point(a-.128,radius),point(a+.128,radius),point(a,radius+(i%4?.061:.119)),p.gold,p.trim,color)
+   }
+   for(const d of [-1,1])for(let j=0;j<4;j++){
+     const pt=vec(.084*d,.158-j*.02,.062)
+     g.rod(pt,[d*(.116+.054*j),.421-.047*j,-.131],.032,.002,j%2?p.trim:p.gold,5)
+     g.mode=4;g.ball(...pt,.016,.026,.014,color,6,3);g.mode=12
+   }
+   g.mode=0;return
+ }
  if(role<4&&p.tier!==3)return
  if(role>=7||p.tier===3){
    g.mode=12

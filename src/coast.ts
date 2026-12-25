@@ -1,4 +1,5 @@
-import {devices,contracts} from '../shared/tide.mjs'
+import {devices as allDevices,contracts} from '../shared/tide.mjs'
+const devices=allDevices.filter(d=>d.quest<6)
 import {Geo,tau,PI,sin,cos,r,vec,pick} from './geo'
 import {block,ground} from './land'
 import type {Scene} from '@babylonjs/core/scene'

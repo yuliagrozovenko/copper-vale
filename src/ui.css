@@ -554,3 +554,9 @@ body.viewing>:not(#view,#skyline,#showcase),body:has(#death:not([hidden])) :is(#
  .tideCard{padding:12px}.tideCard h3{font-size:23px}
 }
 #tracker.atSea #course{display:inline-block;color:#85ffee;vertical-align:1px;font-size:15px;line-height:1;text-shadow:0 0 7px #49e5eb9c}
+.dawnBanner.starsBanner{background:linear-gradient(90deg,#0d132afc,#241735ce 45%,transparent 84%),url(/stars.webp) center 46%/cover;color:#ffddf2;border-color:#c49bdcbd}
+.starsBanner small{color:#ecdafa}.starsBanner svg{filter:drop-shadow(0 1px 5px #ed91fb)}
+#panel:has(#stars:not([hidden])){width:min(576px,96vw)}
+#stars .tideCard{border-color:#c8a9e677;background:linear-gradient(129deg,#2c2348,#131c2f 85%)}
+#stars .tideCard strong,#stars .tideCard>small{color:#f5ceff}
+#stars .tideCard button:first-child{background:linear-gradient(#ffebf2,#cf94e4);border-color:#fff1cb}

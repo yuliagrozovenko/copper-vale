@@ -177,10 +177,10 @@ async function start(){
    const vol=local||mine?.73:max(0,.52-dist/27)
    if(e.type==='device'&&local){
      const at=new Vector3(e.x,ground(e.x,e.z),e.z)
-     fx.magic(at,4);fx.wave(at,3.8);music.play(8)
+     fx.magic(at,e.index>=6?7:4);fx.wave(at,3.8);music.play(8)
    }else if(e.type==='sail'&&local){
      clearAim();reset();panel.close()
-     angle=heading=e.index<2?-.53:e.index<4?.1:-.29;v=jump=vy=velX=velZ=0;pitch=.12
+     angle=heading=e.index>=6?(e.index<8?1.99:e.index<10?.34:-.14):e.index<2?-.53:e.index<4?.1:-.29;v=jump=vy=velX=velZ=0;pitch=.12
      music.play(10);reward(regionAt(e.x,e.z))
    }else if(e.type==='contractWin'&&local){
      music.play(8);reward('Завершено · '+contracts[e.index].name);fx.magic(player.root.position.clone(),4)
@@ -203,24 +203,26 @@ async function start(){
      if(vol)music.play(0,0,vol)
      fx.wave(from,2.1);fx.burst(from)
      if(local)float(from,'Блок · +15 маны','#76faff')
-   }else if(e.type==='seals'&&x>55){
+   }else if(e.type==='seals'&&onMoon(x,z)){
      if(from)fx.wave(from,6)
      selected='';music.play(10);note('Разбейте обе печати · лук достанет из центра')
-   }else if(e.type==='shatter'&&to&&x>55){
+   }else if(e.type==='shatter'&&to&&onMoon(x,z)){
      fx.magic(to,2);fx.burst(to);music.play(7)
-   }else if(e.type==='moonFury'&&from&&x>55){
+   }else if(e.type==='moonFury'&&from&&onMoon(x,z)){
      fx.magic(from,1);fx.wave(from,4.6);music.play(6);note('Щит разрушен · Аэлис атакует быстрее!')
    }else if(e.type==='moonWin'&&local){
      reward('Победа · лунная пыль × '+e.points)
      music.play(8);fx.heal(player.root.position.clone())
      held=false;selected=''
-   }else if(e.type==='moonLost'&&x>55){
+   }else if(e.type==='moonLost'&&onMoon(x,z)){
      note('Время истекло. Попробуйте ещё раз')
+   }else if(e.type==='starlight'&&to){
+     fx.heal(to);if(mine)note('Созвездие · +'+e.points+' маны')
    }else if(e.type==='cast'&&from&&to){
      if(local&&e.path!==0){heading=atan2(to.x-from.x,to.z-from.z);lockUntil=t+.42}
      source?.swing(true);fx.swing(from,to,e.weapon,true)
      fx.magic(to,e.path);fx.wave(to,e.path===0?5:3.98,.14);fx.burst(to,.2)
-     if(vol){music.play([9,3,10,1,4,5][e.path],0,vol);music.play([0,3,8,5,8,10][e.path],.19,vol,.8)}
+     if(vol){music.play([9,3,10,1,4,5,10,4][e.path],0,vol);music.play([0,3,8,5,8,10,7,8][e.path],.19,vol,.8)}
      if(local)note(classes[e.path].skill)
    }else if(e.type==='drop'&&local){
      reward((e.item>=20?'В рюкзаке':rarity[tier(e.item)])+' · '+items[e.item].name)
@@ -249,7 +251,7 @@ async function start(){
      if(kind>=12)fx.magic(impact,kind===13||kind===12?4:5)
      else if(kind===5||kind===6||kind>=9)fx.magic(impact,kind===5||kind===9?2:kind===10?3:0)
    }else if(e.type==='fury'&&from&&hypot(from.x-x,from.z-z)<17){
-     fx.burst(from);fx.wave(from,4.6);note(enemies.get(e.source)?.q.kind===17?'Келтар ускоряет удары!':enemies.get(e.source)?.q.kind===11?'Гнев Арктура · в кольце ищите бирюзовый центр!':'Ярость короны · берегитесь второй волны!')
+     fx.burst(from);fx.wave(from,4.6);note(enemies.get(e.source)?.q.kind===23?'Астраэль ускоряет удары!':enemies.get(e.source)?.q.kind===17?'Келтар ускоряет удары!':enemies.get(e.source)?.q.kind===11?'Гнев Арктура · в кольце ищите бирюзовый центр!':'Ярость короны · берегитесь второй волны!')
    }else if(e.type==='loot'&&local){
      reward('+'+e.xp+' опыта  ·  +'+e.coins+' монет'+(e.ore?'  ·  +'+e.ore+' руды':''))
      if(e.up){music.play(8);note('Новый уровень  ·  '+e.up);fx.wave(player.root.position.clone(),3.7);fx.heal(player.root.position.clone())}
@@ -325,7 +327,15 @@ async function start(){
      for(const obj of enemies.values())if(moonKind(obj.q.kind)&&obj.q.hp)obj.q={...obj.q,hp:0,wind:0}
    }
    for(let q of [...data.mobs,...data.moon.actors]){
-     if(!enemies.has(q.id)){
+     // Unload a remote camp once it is well beyond the creation radius.
+     // The gap keeps models stable when the camera is near a boundary.
+     const previous=enemies.get(q.id)
+     if(previous&&!moonKind(q.kind)&&(q.x-x)**2+(q.z-z)**2>(mobile?36:48)**2){
+       previous.model.dispose();previous.tag.remove();enemies.delete(q.id)
+       if(selected===q.id)selected=''
+       continue
+     }
+     if(!previous){
        if(!moonKind(q.kind)&&(q.x-x)**2+(q.z-z)**2>(mobile?25:33)**2)continue
        let tag=addTag();tag.hidden=true
        enemies.set(q.id,{model:creature(s,mat,q),tag,q})
@@ -350,7 +360,7 @@ async function start(){
   const cmd=queue[0]?.cmd
   try{
     latestInput.x=x;latestInput.z=z
-    const body=JSON.stringify({wire:7,session,seq:++seq,anchor:state?.anchor,revision:state?.revision,room,key,x,z,a:heading,j:jump,v,c,n,after,cmd})
+    const body=JSON.stringify({wire:8,session,seq:++seq,anchor:state?.anchor,revision:state?.revision,room,key,x,z,a:heading,j:jump,v,c,n,after,cmd})
     const response=await fetch('/play',{method:'POST',headers:{'content-type':'application/json'},cache:'no-store',body,signal:ab.signal})
     if(!response.ok){
       if(response.status===409){const status=await response.json()
@@ -392,7 +402,7 @@ async function start(){
  }
  addEventListener('online',()=>{lastNet=-10000;void send()})
  addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
- addEventListener('pagehide',()=>{navigator.sendBeacon('/play',new Blob([JSON.stringify({key,room,leave:true,wire:7,session,seq:++seq})],{type:'application/json'}))})
+ addEventListener('pagehide',()=>{navigator.sendBeacon('/play',new Blob([JSON.stringify({key,room,leave:true,wire:8,session,seq:++seq})],{type:'application/json'}))})
  function canTarget(q?:MobState){
    return !!q&&!!q.hp&&!q.shield&&moonKind(q.kind)===onMoon(x,z)
  }
@@ -452,7 +462,7 @@ async function start(){
        const p=state.profile,school=classes[p.path],mv=move(p.weapon),cast=id==='cast'
        const name=cast?school.skill:mv.name
        const reach=cast?school.range:mv.radius>mv.range?mv.radius:mv.range
-       const field=pvp?(cast?['Удар и защита на 5 с','Залп в одного героя','Замедление героя на 1,55 с','Усиленный удар по раненому','При попадании восстанавливает 18% здоровья','Усилен против целей выше 70% здоровья'][p.path]:'Удар по выбранному игроку'):null
+       const field=pvp?(cast?['Удар и защита на 5 с','Залп в одного героя','Замедление героя на 1,55 с','Усиленный удар по раненому','При попадании восстанавливает 18% здоровья','Усилен против целей выше 70% здоровья','Снимает защитную стойку противника','Возвращает 15 маны вам и союзникам'][p.path]:'Удар по выбранному игроку'):null
        $('tipName').textContent=name+' · '+reach+' м'+(cast?' · 30 маны':'')
        $('tipText').textContent=field||(cast?school.tip:mv.tip)
        tip.hidden=false;skipClick=true
@@ -501,13 +511,13 @@ async function start(){
    if(i>=0)enqueue('dial',i)
    else openPanel('dialogue')
  }
- $('tracker').onclick=()=>openPanel(state&&current(state.profile)?'tide':'journal')
+ $('tracker').onclick=()=>openPanel(state&&current(state.profile)?state.profile.tide.active>=6?'stars':'tide':'journal')
  $('talk').onclick=interactNearby
  $('exit').onclick=()=>panel.close()
  panel.onclick=e=>{if(e.target===panel){let b=panel.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)panel.close()}}
  addEventListener('keydown',e=>{
    if(ad.open)return
-   if(panel.open){if(e.target instanceof HTMLInputElement||e.target instanceof HTMLSelectElement)return;if(['KeyM','KeyJ','KeyI','KeyP','KeyL'].includes(e.code))panel.close();return}
+   if(panel.open){if(e.target instanceof HTMLInputElement||e.target instanceof HTMLSelectElement)return;if(['KeyM','KeyJ','KeyI','KeyP','KeyL','KeyB','KeyN'].includes(e.code))panel.close();return}
    if(e.metaKey||e.ctrlKey||e.altKey||e.repeat)return
    if(inspection){if(e.code==='Escape'||e.code==='KeyI')inspect(false);return}
    if(state?.dead)return
@@ -524,6 +534,7 @@ async function start(){
    if(e.code==='KeyK')openPanel('school')
    if(e.code==='KeyC')cast()
    if(e.code==='KeyT'&&!$('talk').hidden)interactNearby()
+   if(e.code==='KeyN')openPanel('stars')
    if(e.code==='KeyB')openPanel('tide')
    if(e.code==='KeyH')openPanel('dawn')
    if(e.code==='Enter'){e.preventDefault();openPanel('chat');$('phrase').focus();return}
@@ -648,8 +659,8 @@ async function start(){
  }
  function atlas(){
    const ctx=$<HTMLCanvasElement>('mapView').getContext('2d')!
-   ctx.setTransform(6.26,0,0,-6.26,531,285)
-   ctx.fillStyle='#49664e';ctx.fillRect(-90,-60,180,112)
+   ctx.setTransform(5.74,0,0,-5.74,486,285)
+   ctx.fillStyle='#49664e';ctx.fillRect(-90,-65,200,120)
    ctx.fillStyle='#728454';ctx.beginPath();ctx.ellipse(0,-1,27.4,31.8,0,0,tau);ctx.fill()
    ctx.fillRect(-53,-30,105,22)
    ctx.fillStyle='#344d42';ctx.fillRect(-55,-30,33,22)
@@ -672,6 +683,10 @@ async function start(){
    ctx.fillStyle='#975d73';ctx.fillRect(31,12,21,14)
    ctx.fillStyle='#302847';ctx.fillRect(31,26,21,15)
    ctx.strokeStyle='#ffcb68';ctx.lineWidth=.51;ctx.beginPath();ctx.arc(42,34,7,0,tau);ctx.stroke()
+   ctx.fillStyle='#484674';ctx.fillRect(55,11,20,30)
+   ctx.fillStyle='#332040';ctx.fillRect(75,11,21,30)
+   ctx.fillStyle='#a5d6ef';ctx.fillRect(52,30,7,4);ctx.fillRect(57,21,34,2)
+   ctx.strokeStyle='#c891ff';ctx.beginPath();ctx.arc(86,35,6,0,tau);ctx.stroke()
    for(let o of obstacles){
      ctx.fillStyle=o.rx>2?'#865138':'#49764a';ctx.beginPath();ctx.ellipse(o.x,o.z,o.rx,o.rz,0,0,tau);ctx.fill()
    }
@@ -703,16 +718,16 @@ async function start(){
    if(state)for(const m of [...state.mobs,...state.moon.actors])if(m.hp){
      const goal=route?profile!.tide.count<route.need&&route.kind===m.kind:dawn?dawnHunting(profile)&&dawnStep(profile)?.kind===m.kind:story?profile?.accepted&&profile.count<story.need&&story.kind===m.kind:q?.stat==='f'+m.kind
      if(goal)star(m.x,m.z)
-     else marker(m.x,m.z,'#c14737',m.kind===3||m.kind===11||m.kind===17||m.kind===14?1.35:.79)
+     else marker(m.x,m.z,'#c14737',m.kind===3||m.kind===11||m.kind===17||m.kind===14||m.kind===20||m.kind===23?1.35:.79)
    }
    for(let q of guests.values())marker(q.p.x,q.p.z,'#16e1ff',1)
    ctx.save();ctx.translate(x,z);ctx.rotate(-angle);ctx.beginPath();ctx.moveTo(0,2.4);ctx.lineTo(1.3,-1.2);ctx.lineTo(0,-.7);ctx.lineTo(-1.3,-1.2);ctx.closePath()
    ctx.strokeStyle='#522d15';ctx.lineWidth=.33;ctx.fillStyle='#ffdc59';ctx.stroke();ctx.fill();ctx.restore()
    ctx.resetTransform();ctx.textAlign='center';ctx.font='700 31px alegreya';ctx.fillStyle='white';ctx.lineWidth=6;ctx.strokeStyle='#2135359c'
    const label=(title:string,px:number,py:number)=>{ctx.strokeText(title,px,py);ctx.fillText(title,px,py)}
-   label('Замок',531,68);label('Мельница',340,158);label('Водопад',644,173);label('Сады',932,176);label('Обсерватория',940,74)
-   label('Гавань',275,35);label('Кузница',114,35)
-   label('Чёрный бор',297,318);label('Склеп',104,344);label('Ровена',762,317);label('Долина',536,541);label('Разлом',966,311)
+   label('Замок',486,76);label('Мельница',312,159);label('Водопад',622,176);label('Сады',731,176);label('Башня',721,72);label('Роща',856,44);label('Храм',982,44)
+   label('Гавань',251,44);label('Кузница',104,44)
+   label('Чёрный бор',297,318);label('Склеп',104,344);label('Ровена',696,317);label('Долина',486,523);label('Разлом',893,316)
  }
  function check(code:string,alt:string){return Number(keys.has(code)||keys.has(alt))}
  let hintAt=0
@@ -786,7 +801,7 @@ async function start(){
      const entry=locals[i],npc=entry.npc
      const d=hypot(npc.x-x,npc.z-z)
      if(d>=23){entry.model?.visible(false);continue}
-     const model=entry.model??=hero(s,mat,npc.color,npc.wp,i>3?7:8,false,i)
+     const model=entry.model??=hero(s,mat,npc.color,npc.wp,i>=10?30:i>3?7:8,false,i)
      model.visible(true)
      model.pose(npc.x,npc.z,d<6?atan2(x-npc.x,z-npc.z):2.73,0,0,t,delta,d>(mobile?10:17))
    }
@@ -807,7 +822,7 @@ async function start(){
      }
      const marked=position(state.duel||selected)
      const inRift=onMoon(x,z)
-     const lunar=inRift?state.moon.actors[0]:x< -27&&z>8?state.mobs.find(q=>q.kind>=12&&q.wind&&q.focus===state!.id)||state.mobs.find(q=>q.kind>=12&&q.wind):(x>28&&z>13?state.mobs.find(q=>q.kind===11):undefined)
+     const lunar=inRift?state.moon.actors[0]:z>8&&(x< -27||x>52)?state.mobs.find(q=>q.kind>=12&&q.wind&&q.focus===state!.id)||state.mobs.find(q=>q.kind>=12&&q.wind&&hypot(q.ax-x,q.az-z)<13):(x>28&&z>13?state.mobs.find(q=>q.kind===11):undefined)
      const area=lunar?.wind&&!state.duel
      if(area&&lunar)zone.set(lunar.ax,lunar.az,lunar.radius,lunar.inner||0)
      else zone.set(0,0,0,0)

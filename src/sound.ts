@@ -47,9 +47,9 @@ export function sound(){
  function swing(w:number,strong:boolean,vol:number){
    const kind=items[w].kind
    if(kind==='bow'){play(3,0,vol);if(strong){play(3,.093,vol,.89);play(3,.196,vol,1.12)}}
-   if(kind==='sword'||kind==='axe'||kind==='trident'){play(1,.02,vol,kind==='axe'?.68:1);if(strong)play(7,.21,vol)}
+   if(kind==='sword'||kind==='axe'||kind==='trident'||kind==='scythe'){play(1,.02,vol,kind==='axe'?.68:1);if(strong)play(7,.21,vol)}
    if(kind==='dagger'){play(1,0,vol,1.44);play(5,.148,vol);if(strong)play(0,.255,vol,1.27)}
-   if(kind==='staff'||kind==='disc'){play(4,.03,vol);if(strong)play(10,.18,vol)}
+   if(kind==='staff'||kind==='disc'||kind==='orb'){play(4,.03,vol);if(strong)play(10,.18,vol)}
  }
  return {play,swing,pause(value:boolean){
    muted=value

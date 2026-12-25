@@ -59,7 +59,10 @@ test('Путь от первого боя до Стража, закалка ор
  claim(6);assert.equal(p.stats.hunt,0)
  const xp=p.xp
  step(0,'claim',6);assert.equal(p.xp,xp)
- assert.equal(level(9999),15)
+ assert.equal(level(8280),15)
+ assert.equal(level(9999),16)
+ assert.equal(level(18300),20)
+ assert.equal(level(99999),20)
 })
 test('Союзники делят добычу, дистанция и время восстановления учитываются',()=>{
  const {tick,world}=session()
