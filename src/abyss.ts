@@ -151,6 +151,7 @@ export function abyssScene(s:Scene,mat:ShaderMaterial,low:boolean){
  for(const d of [-1,1]){
    for(let i=0;i<17;i++){
      const x=-33.3-i*2.97,z=-52+d*20.1,y=ground(x,z)
+     if(d<0&&abs(x+48)<7.1)continue
      const h=7.65+3.94*cos(i*1.4+d)
      g.mode=0;g.ball(x,y,z,4.68,h,3.8,ink,7,5,0,slate)
      g.tube(x,y+12,z,0,3.33,9.46-h*.48,slate,7)
@@ -206,7 +207,7 @@ export function abyssScene(s:Scene,mat:ShaderMaterial,low:boolean){
  const guide=g.make('Нота',s,mat)
  let last=-1,ox=0,oz=0
  return (t:number,x:number,z:number,economy:boolean,tide?:{active:number,count:number,used:boolean})=>{
-   const near=z< -34&&x< -12
+   const near=z< -34&&z> -88&&x< -12
    if(t>=last||abs(x-ox)+abs(z-oz)>4){
      for(const m of tiles){
        const {center:b,radius}=m.getBoundingInfo().boundingSphere

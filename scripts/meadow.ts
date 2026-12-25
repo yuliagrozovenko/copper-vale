@@ -4,6 +4,7 @@ import {Scene} from '@babylonjs/core/scene'
 import {FreeCamera} from '@babylonjs/core/Cameras/freeCamera'
 import {Vector3} from '@babylonjs/core/Maths/math.vector'
 import {world} from '../src/world'
+import {effects} from '../src/actors'
 import {hero} from '../src/hero'
 
 const engine=new NullEngine(),scene=new Scene(engine)
@@ -23,6 +24,9 @@ const {mat,update}=world(scene,process.argv.includes('--low'))
 const ms=Math.round(performance.now()-start),rssMiB=Math.round(process.resourceUsage().maxRSS/1024)
 const bytes=(m:typeof scene.meshes[number])=>m.getTotalIndices()*2+m.getTotalVertices()*m.getVerticesDataKinds().reduce((n,k)=>n+(m.getVertexBuffer(k)?.byteStride||0),0)
 const staticBytes=scene.meshes.reduce((sum,m)=>sum+bytes(m),0)
+const before=scene.meshes.length
+effects(scene,mat)
+const effectMeshes=scene.meshes.length-before
 const heroA=hero(scene,mat,0),heroB=hero(scene,mat,0)
 const count=()=>heroB.root.getChildMeshes().filter(m=>m.isEnabled()).reduce((v,m)=>v+m.getTotalVertices(),0)
 heroA.pose(0,-16,0,0,0,1,.1)
@@ -42,5 +46,5 @@ for(let i=0;i<5;i++){
  await new Promise(resolve=>setTimeout(resolve,20))
 }
 if(!draws||!vertices||!nearHero||!farHero)throw Error('Empty frame')
-console.log(JSON.stringify({ms,rssMiB,shadowBytes,staticBytes,heroBytes,nearHero,farHero,draws,vertices}))
+console.log(JSON.stringify({ms,rssMiB,shadowBytes,staticBytes,effectMeshes,heroBytes,nearHero,farHero,draws,vertices}))
 engine.dispose()

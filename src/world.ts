@@ -1,3 +1,4 @@
+import {prismBounds,prismScene} from './prism'
 import {valBounds,valScene} from './valgard'
 import {clockBounds,clockScene} from './clockwork'
 import {abyssScene,abyssBounds} from './abyss'
@@ -237,7 +238,7 @@ export function world(scene:Scene,smallShadows=false){
  const g=new Geo(260000)
  terrain(g,smallShadows);cliffs(g);const {wheel,millY}=buildings(g);woods(g);expanse(g)
  const start=g.pos.length
- dawnScenery(g);coastBounds();astralBounds();oasisBounds();snowBounds();groveBounds();tempestBounds();abyssBounds();clockBounds();valBounds()
+ dawnScenery(g);coastBounds();astralBounds();oasisBounds();snowBounds();groveBounds();tempestBounds();abyssBounds();clockBounds();valBounds();prismBounds()
  const mat=painter(scene,bake(g,scene,smallShadows?1024:1536))
  const all=g.tiles('Долина',scene,mat,13,start)
  const tiles=all.filter(m=>!m.name.includes('rim'))
@@ -270,6 +271,7 @@ export function world(scene:Scene,smallShadows=false){
  meadowAir.setBoundingInfo(new BoundingInfo(new Vector3(-21,-3,-26),new Vector3(21,19,43)))
  meadowAir.freezeWorldMatrix()
  let moon:ReturnType<typeof temple>|undefined,dawn:ReturnType<typeof animateDawn>|undefined
+ let prism:ReturnType<typeof prismScene>|undefined
  let val:ReturnType<typeof valScene>|undefined
  let city:ReturnType<typeof clockScene>|undefined
  let abyss:ReturnType<typeof abyssScene>|undefined
@@ -281,13 +283,15 @@ export function world(scene:Scene,smallShadows=false){
  let coast:ReturnType<typeof tideScene>|undefined
  let last=0,lastX=0,lastZ=0
  return {mat,update(t:number,x=0,z=0,economy=false,progress?:{step:number,active:boolean,count:number,mask:number},tide?:{active:number,count:number,used:boolean},flag?:{x:number,z:number}){
+   if(!prism&&z< -64&&(z< -70&&x< -21||abs(x+48)<5))prism=prismScene(scene,mat,smallShadows||economy)
+   prism?.(t,x,z,economy,tide)
    if(!val&&z>45&&x< -60&&(x< -63||abs(z-63)<4))val=valScene(scene,mat,smallShadows||economy)
    val?.(t,x,z,economy,tide,flag)
    if(!coast&&x< -8&&x> -85&&z>3&&z<61&&(x> -64||z<45))coast=tideScene(scene,mat)
    coast?.(t,x,z,economy,tide)
    if(!city&&z>45&&x>55&&(x>64||abs(z-58)<8))city=clockScene(scene,mat,smallShadows||economy)
    city?.(t,x,z,economy,tide)
-   if(!abyss&&z< -34&&x< -12&&(x< -22||abs(z+48)<8))abyss=abyssScene(scene,mat,smallShadows||economy)
+   if(!abyss&&z> -80&&z< -34&&x< -12&&(x< -22||abs(z+48)<8))abyss=abyssScene(scene,mat,smallShadows||economy)
    abyss?.(t,x,z,economy,tide)
    if(!tempest&&z< -34&&x>13&&(x>22||abs(z+51)<8))tempest=tempestScene(scene,mat,smallShadows||economy)
    tempest?.(t,x,z,economy,tide)
@@ -295,7 +299,7 @@ export function world(scene:Scene,smallShadows=false){
    grove?.(t,x,z,economy,tide)
    if(!snow&&z>31&&abs(x-42)<29)snow=snowScene(scene,mat,smallShadows||economy)
    snow?.(t,x,z,economy,tide)
-   if(!oasis&&z< -25&&abs(x)<27)oasis=oasisScene(scene,mat,smallShadows||economy)
+   if(!oasis&&z> -75&&z< -25&&abs(x)<27)oasis=oasisScene(scene,mat,smallShadows||economy)
    oasis?.(t,x,z,economy,tide)
    if(!stars&&x>35&&z>5&&z<48)stars=astralScene(scene,mat)
    stars?.(t,x,z,economy,tide)
@@ -304,7 +308,7 @@ export function world(scene:Scene,smallShadows=false){
    if(!moon&&x>24&&z<6&&z> -35)moon=temple(scene,mat)
    moon?.(t,z<5&&z> -35?x:0)
    if(t>=last||abs(lastX-x)+abs(lastZ-z)>7){
-    const indoors=x< -31&&z< -34||(x>69||x< -69)&&z>46
+    const indoors=z< -70||x< -31&&z< -34||(x>69||x< -69)&&z>46
     for(const rim of skyline)if(rim.isEnabled()===indoors)rim.setEnabled(!indoors)
     for(const tile of tiles){
       const b=tile.getBoundingInfo().boundingSphere

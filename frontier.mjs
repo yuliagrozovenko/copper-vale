@@ -42,6 +42,8 @@ export function fieldAttack(w,a,t,id,emit,hit){
    if(p.path===10&&retaliation)rate*=1.5
    if(p.path===11)spring(w,a,emit)
    if(p.path===12)dawnShield(w,a)
+   if(p.path===22)restore(w,a,.12,emit)
+   if(p.path===23){const stolen=Math.min(14,b.mana);b.mana-=stolen;a.mana=Math.min(100,a.mana+stolen)}
    if(p.path===20)a.guard=now+3000
    if(p.path===21){b.guard=0;b.slow=now+1600}
    if(p.path===18)b.slow=now+2400
@@ -66,7 +68,7 @@ export function fieldAttack(w,a,t,id,emit,hit){
 export function fall(w,source,p,emit){
  const player=!!source.profile,now=w.clock
  p.dead=now+respawnDelay;p.v=p.j=p.burn=p.slow=p.guard=p.shelter=0
- delete p.spirit;p.bulwark=p.haste=p.roses=p.shells=p.chain=p.counter=p.hostile=0;p.parry=p.invite=p.ask=p.attacker=''
+ delete p.spirit;delete p.light;p.echoes=p.bulwark=p.haste=p.roses=p.shells=p.chain=p.counter=p.hostile=0;p.parry=p.invite=p.ask=p.attacker=''
  p.grave={at:now,who:source.id,n:player?source.n:null,kind:player?-1:source.kind,shrine:nearestShrine(p.x,p.z)}
  p.profile.stats.deaths++
  if(player)source.profile.stats.pvp++

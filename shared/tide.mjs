@@ -263,7 +263,31 @@ devices.push(
 export const chapterStart=i=>Math.floor(i/6)*6
 // Show the next local speaker between hand-ins, without starting a quest
 // or losing an active objective in another part of the world.
-const areas=[inHarbour,inStars,inOasis,inSnow,inGrove,inTempest,inAbyss,inClock,inLion]
+export const inPrism=(x,z)=>x>=-72&&x<=-24&&z<=-80&&z>=-124||Math.abs(x+48)<2.33&&z< -68&&z> -80
+temperings.push({name:'Резонанс',cost:8,tip:'Заряженный приём наносит ещё 20% урона монстрам во время замаха и разбивает сразу три грани'})
+contracts.push(
+ {name:'Погасшие шляпки',npc:34,kind:66,need:2,xp:442,coins:138,item:76,
+  story:'Два бегуна украли светляков. Пройди между грибами к развилке и загляни за оба фонаря. Верни мне насекомых живыми.'},
+ {name:'Два маяка',npc:34,kind:67,need:2,xp:870,coins:195,item:77,
+  story:'Сбей двух крылаток. Светляки боятся шелеста крыльев. Выпусти их у бирюзового фонаря, затем у розового. Каден увидит сигнал.'},
+ {name:'Шёлковый занавес',npc:35,kind:68,need:1,xp:1490,coins:322,item:78,
+  story:'Два удара во время плетения сети сорвут замах матки. Бить можно вместе. Когда сеть лопнет, бей ещё сильнее!'},
+ {name:'Музыка шахт',npc:35,kind:69,need:2,xp:2570,coins:466,item:79,
+  story:'Разбей двух стеклянных скорпионов. Клешнёй ударь по трём поющим камням в порядке высоты звука. От низкого гула к тонкому звону.'},
+ {name:'Ходячие горы',npc:36,kind:70,need:2,xp:3390,coins:702,item:80,
+  story:'Прежде чем я отдам тебе панцирь, собери обломки двух исполинов. После падения первой глыбы сразу смени позицию ещё раз.'},
+ {name:'Аметистовый разлом',npc:36,kind:71,need:1,xp:6140,coins:1180,item:81,
+  story:'Веспер собирает три грани. Ударьте по нему три раза до вспышки. Если опоздаешь, прячься в центре круга. За взрывом идут удар крыльев и две кометы. Принеси мне ядро дракона.'}
+)
+stops.push({x:-48,z:-82},{x:-63,z:-96},{x:-32,z:-104})
+devices.push(
+ {quest:55,x:-32,z:-93,name:'Бирюзовый фонарь',action:'Зажечь бирюзовый'},
+ {quest:55,x:-65,z:-92,name:'Розовый фонарь',action:'Зажечь розовый'},
+ {quest:57,x:-55,z:-102,name:'Гул',action:'Извлечь низкий звук'},
+ {quest:57,x:-39,z:-101,name:'Напев',action:'Сыграть напев'},
+ {quest:57,x:-29,z:-106,name:'Звон',action:'Извлечь высокий звук'}
+)
+const areas=[inHarbour,inStars,inOasis,inSnow,inGrove,inTempest,inAbyss,inClock,inLion,inPrism]
 export function trackedJob({profile:p,x,z}){
  if(current(p))return p.tide.active
  for(let j=0;j<areas.length;j++)if(areas[j](x,z)){

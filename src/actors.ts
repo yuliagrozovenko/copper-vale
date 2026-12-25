@@ -1,3 +1,4 @@
+import {crystalBeast,prismWeapon} from './vesper'
 import {courtWeapon,courtBeast} from './lions'
 import {automaton,clockWeapon} from './automata'
 import {deepborn,pearlWeapon} from './deepborn'
@@ -32,7 +33,8 @@ export function weapon(s:Scene,mat:ShaderMaterial,index:number){
  }
  const g=new Geo(),it=items[index],kind=it.kind
  const gold=0xffbc48,iron=0x304269,wood=0x723824,gem=it.color
- if(kind==='bastard'||kind==='warbow')courtWeapon(g,kind==='warbow',gem)
+ if(kind==='crescent'||kind==='orrery')prismWeapon(g,kind==='crescent',gem)
+ else if(kind==='bastard'||kind==='warbow')courtWeapon(g,kind==='warbow',gem)
  else if(kind==='flail'||kind==='hourglass')clockWeapon(g,kind==='flail',gem)
  else if(kind==='grimoire'||kind==='rapier')pearlWeapon(g,kind==='rapier',gem)
  else if(kind==='lance'||kind==='cannon')fleetWeapon(g,kind==='lance',gem)
@@ -108,7 +110,7 @@ export function weapon(s:Scene,mat:ShaderMaterial,index:number){
  if(kind==='dagger')result.scaling.set(.88,.52,.86)
  return result
 }
-export type MobState={marks?:number,markEnd?:number,max?:number,inner?:number,threatens?:boolean,shield?:boolean,id:string,x:number,z:number,kind:number,hp:number,until:number,wind:number,radius:number,fury?:boolean,frozen?:number,focus:string,ax:number,az:number}
+export type MobState={facets?:number,open?:number,marks?:number,markEnd?:number,max?:number,inner?:number,threatens?:boolean,shield?:boolean,id:string,x:number,z:number,kind:number,hp:number,until:number,wind:number,radius:number,fury?:boolean,frozen?:number,focus:string,ax:number,az:number}
 export function circle(g:Geo,color:number,start=0,end=tau,w=.048,steps=40,teeth=false){
  g.mode=4
  const point=(a:number,r:number)=>vec(sin(a)*r,0,cos(a)*r)
@@ -126,7 +128,7 @@ export function creature(s:Scene,mat:ShaderMaterial,m:MobState){
  const g=new Geo(256,true),root=new TransformNode('Противник',s),k=m.kind,boss=k===7||isBoss(k)
  const dark=0x212441,trim=boss?0xb88444:0x718496,glow=boss?0xff6524:k===1?0xffdc5c:0x45fffe
  const limbs:TransformNode[]=[]
- const size=[.87,.82,1.04,1.54,.99,1.09,1.83,1.31,1,.91,.89,1.34,.83,.88,1.49,1.05,1.21,1.82,.81,1.03,1.38,1.17,1.26,1.91,.86,1.01,1.55,1.28,1.13,1.89,1.03,1.1,1.61,1.32,1.17,1.54,1.07,1.22,1.71,1.29,1.31,1.63,1.06,1.14,1.42,1.24,1.31,1.61,1.13,.81,1.44,1.12,1.32,1.56,1.02,1.12,1.59,1.26,1.16,2.14,1.15,1.17,1.69,1.32,1.47,2.85][k]
+ const size=[.87,.82,1.04,1.54,.99,1.09,1.83,1.31,1,.91,.89,1.34,.83,.88,1.49,1.05,1.21,1.82,.81,1.03,1.38,1.17,1.26,1.91,.86,1.01,1.55,1.28,1.13,1.89,1.03,1.1,1.61,1.32,1.17,1.54,1.07,1.22,1.71,1.29,1.31,1.63,1.06,1.14,1.42,1.24,1.31,1.61,1.13,.81,1.44,1.12,1.32,1.56,1.02,1.12,1.59,1.26,1.16,2.14,1.15,1.17,1.69,1.32,1.47,2.85,1.12,1,1.54,1.28,1.58,2.16][k]
  const guardian=k===7?sentinel(g,s,mat):null
  let cache=species.get(mat)
  if(!cache){cache=new Map();species.set(mat,cache)}
@@ -138,7 +140,8 @@ export function creature(s:Scene,mat:ShaderMaterial,m:MobState){
    }
  }else if(guardian){
    for(const wing of guardian.wings){wing.parent=root;limbs.push(wing)}
- }else if(k>=60)courtBeast(g,k,s,mat,root,limbs)
+ }else if(k>=66)crystalBeast(g,k,s,mat,root,limbs)
+ else if(k>=60)courtBeast(g,k,s,mat,root,limbs)
  else if(k>=54)automaton(g,k,s,mat,root,limbs)
  else if(k>=48)deepborn(g,k,s,mat,root,limbs)
  else if(k>=42)skyborn(g,k,s,mat,root,limbs)
@@ -251,7 +254,7 @@ export function creature(s:Scene,mat:ShaderMaterial,m:MobState){
  const shadow=g.make('След',s,mat)
  const loc=new Vector3(m.x,ground(m.x,m.z),m.z)
  let health=m.hp,fall=0,stagger=0,appear=0
- const height=[1.54,2.1,2.52,4.18,1.71,2.73,4.86,5.08,2.65,2.85,3.01,5.65,1.69,2.44,3.54,2.82,3.93,6.12,2.38,2.7,4.63,3.13,3.35,6.65,1.67,2.52,2.95,3.04,3.75,6.66,1.74,2.77,2.81,3.23,3.14,6.88,1.76,2.95,3.35,3.7,3.61,7.63,1.98,2.77,3.69,2.94,4.14,7.87,1.73,3.37,3.65,3.78,4.19,8.48,2.06,3.38,3.36,3.14,4.32,8.49,1.93,3.47,3.82,2.58,4.87,9.41][k]
+ const height=[1.54,2.1,2.52,4.18,1.71,2.73,4.86,5.08,2.65,2.85,3.01,5.65,1.69,2.44,3.54,2.82,3.93,6.12,2.38,2.7,4.63,3.13,3.35,6.65,1.67,2.52,2.95,3.04,3.75,6.66,1.74,2.77,2.81,3.23,3.14,6.88,1.76,2.95,3.35,3.7,3.61,7.63,1.98,2.77,3.69,2.94,4.14,7.87,1.73,3.37,3.65,3.78,4.19,8.48,2.06,3.38,3.36,3.14,4.32,8.49,1.93,3.47,3.82,2.58,4.87,9.41,1.85,3.54,3.68,3.15,4.52,8.94][k]
  return {root,loc,height,dispose(){if(cache.get(k)?.body===torso)cache.delete(k);root.dispose();shadow.dispose()},update(p:MobState,time:number,dt:number,now:number,visible:boolean){
    if(health>0&&p.hp<=0)fall=.54
    if(health>p.hp)stagger=.27
@@ -276,7 +279,11 @@ export function creature(s:Scene,mat:ShaderMaterial,m:MobState){
    }
    if(k===12||k===14){root.position.y+=.046*abs(sin(age*5));torso.rotation.x=.066*sin(age*2)-strike*.24}
    if(k===13||k===15){root.position.y+=1.48+.241*sin(age*2.7)+strike*.31;root.rotation.x=.18*cos(age*2.7)-strike*.23}
-   if(k>=60){
+   if(k>=66){
+     if(k===67)root.position.y+=1.84+.18*sin(age*4)-strike*.68
+     if(k===66)root.position.y+=abs(sin(age*6.37))*(p.focus?.184:.034)
+     root.rotation.x=.034*sin(age*2.7)+(k===71?-.139:k===68?-.223:.125)*strike
+   }else if(k>=60){
      if(k===61)root.position.y+=1.17+.298*cos(age*2.7)-.672*strike
      if(k===60||k===63)root.position.y+=.072*abs(sin(age*7.45))
      root.rotation.x=.021*sin(age*3)+(k===62?-.48:k===65?-.18:.19)*strike
@@ -322,6 +329,11 @@ export function creature(s:Scene,mat:ShaderMaterial,m:MobState){
      else if(k===26||k===24){
        limb.rotation.x=index===2?.154*sin(age*2)+.94*strike:.27*sin(age*4+d)-.42*strike
        limb.rotation.y=index===2?.194*cos(age*3):d*(.161-.59*strike)
+     }else if(k>=66){
+       if(k===71&&index===2)limb.rotation.x=.067+.042*sin(age*3)+.25*strike
+       else if(k===71||k===67)limb.rotation.z=d*((k===71?.19*sin(age*2.25):.574*sin(age*9))+.265*strike)
+       else if(k===70)limb.rotation.x=d*.124*sin(age*2.4)-1.29*strike+1.93*strike**7
+       else limb.rotation.x=d*sin(age*7.42)*(p.focus?k===66?.58:.19:.054)+.138*strike
      }else if(k>=60){
        if(k===61)limb.rotation.z=d*(.117+.663*sin(age*5.2)+.364*strike)
        else if(k<64)limb.rotation.x=(index===0||index===3?1:-1)*sin(age*8.46)*(p.focus?.53:.08)+(k===62&&index%2?-.83*strike:.15*strike)
@@ -403,7 +415,7 @@ export function creature(s:Scene,mat:ShaderMaterial,m:MobState){
  }}
 }
 
-// A bounded set of reusable meshes for combat. No scene allocations per attack.
+// A bounded set of reusable meshes for combat. Only overlapping effects need additional instances.
 export function effects(s:Scene,mat:ShaderMaterial){
  const g=new Geo()
  function build(name:string){
@@ -607,23 +619,42 @@ export function effects(s:Scene,mat:ShaderMaterial){
    }
    const packMark=build('Метка стаи')
    g.mode=0
-   return {bulwark,packMark,chains,haste,rose,spirit,charge,blast,dawn,song,riposte,spring,cyclone,falcon,shard,orbit,surge,zenith,slash,wave,sparks,arrow,bolt,heal,ice,rain,aegis,cut}
+   for(const d of [-1,1])for(let i=0;i<32;i++){
+     const a=i/32,b=(i+1)/32
+     const edge=(t:number,u:number)=>vec(d*cos(t*4.85)*u,.39+t*1.94,d*sin(t*4.85)*u)
+     g.mode=4
+     g.quad(edge(a,1.46),edge(b,1.46),edge(b,1.46-.31*sin(PI*b)),edge(a,1.46-.31*sin(PI*a)),0xb370ff,0x70fffb)
+     if(i%3===0)g.rod(edge(a,1.57),edge(b,1.62),.031,.003,0xffe6cc,4)
+   }
+   const echo=build('Эхо клинков')
+   g.mode=4
+   for(let i=0;i<10;i++){
+     const star=(j:number,y=0)=>vec((j%2?.63:1.75)*cos(j*PI/5),.18+y,(j%2?.63:1.75)*sin(j*PI/5))
+     g.rod(star(i),star(i+1),.033,.035,i%2?0x7dfffd:0xffe3af,5)
+     g.rod(star(i),star(i,i%2?2.36:1.26),.072,.002,i%2?0x67ffa9:0xb9fbff,5)
+     g.ball(...star(i,1.27),.054,.155,.054,0xf3ffbd,5,3)
+   }
+   const nova=build('Колыбель звёзд')
+   g.mode=0
+   return {echo,nova,bulwark,packMark,chains,haste,rose,spirit,charge,blast,dawn,song,riposte,spring,cyclone,falcon,shard,orbit,surge,zenith,slash,wave,sparks,arrow,bolt,heal,ice,rain,aegis,cut}
  }
  const master=pool()
- const packs=[master]
- // Each slot has a separate transform but reuses the vertex buffers of slot zero.
- for(let i=1;i<5;i++){
-   const pack={...master}
-   for(const k of Object.keys(master) as (keyof typeof master)[]){
-     pack[k]=master[k].clone(master[k].name,null,true);pack[k].setEnabled(false)
-   }
-   packs.push(pack)
- }
- type Effect=keyof ReturnType<typeof pool>
+ const packs:Partial<typeof master>[]=[master,{},{},{},{}]
+ type Effect=keyof typeof master
  const running=new Map<typeof target,{elapsed:number,span:number,draw:(k:number)=>void}>()
- const next={bulwark:0,packMark:0,chains:0,haste:0,rose:0,spirit:0,charge:0,blast:0,dawn:0,song:0,riposte:0,spring:0,cyclone:0,falcon:0,shard:0,orbit:0,surge:0,zenith:0,rain:0,ice:0,aegis:0,cut:0,slash:0,wave:0,sparks:0,arrow:0,bolt:0,heal:0}
+ const pools:Mesh[]=[]
  function fx(name:Effect,span:number,draw:(obj:typeof target,k:number)=>void,delay=0){
-   const item=packs[next[name]++%packs.length][name]
+   let item=master[name]
+   for(const pack of packs){
+     const slot=pack[name]
+     if(!slot){
+       item=pack[name]=master[name].clone(master[name].name,null,true)
+       item.metadata={fxInstance:true}
+       break
+     }
+     if(!running.has(slot)){item=slot;break}
+     if(running.get(slot)!.elapsed>running.get(item)!.elapsed)item=slot
+   }
    item.setEnabled(false)
    running.set(item,{elapsed:-delay,span,draw:k=>draw(item,k)})
  }
@@ -635,7 +666,7 @@ export function effects(s:Scene,mat:ShaderMaterial){
  },delay)}
  return {burst,wave,
   magic(p:Vector3,path:number){
-    const type=(['aegis','rain','ice','cut','surge','zenith','shard','orbit','cyclone','falcon','riposte','spring','dawn','song','charge','blast','rose','spirit','chains','haste','bulwark','packMark'] as const)[path]
+    const type=(['aegis','rain','ice','cut','surge','zenith','shard','orbit','cyclone','falcon','riposte','spring','dawn','song','charge','blast','rose','spirit','chains','haste','bulwark','packMark','echo','nova'] as const)[path]
     fx(type,type==='ice'?1.25:.81,(o,k)=>{
       o.position.copyFrom(p);o.rotation.y=0
       const scale=sin(PI*k)
@@ -643,6 +674,8 @@ export function effects(s:Scene,mat:ShaderMaterial){
       if(type==='dawn'){o.rotation.y=1.5*k;o.scaling.set(1+.39*k,1.48*scale,1+.39*k)}
       if(type==='chains'){o.rotation.y=3*k;o.scaling.set(1+.9*(1-k),scale,1+.9*(1-k))}
       if(type==='bulwark'){o.rotation.y=k*2.3;o.scaling.set(1+.12*k,scale,1+.12*k)}
+      if(type==='echo'){o.rotation.y=6*k;o.scaling.set(.41+scale,scale,.41+scale)}
+      if(type==='nova'){o.rotation.y=1.6*k;o.scaling.set(.3+1.32*k,scale,.3+1.32*k)}
       if(type==='packMark'){o.rotation.y=k*2.56;o.position.y+=1.62*(1-k);o.scaling.set(1.45-k,scale,1.45-k)}
       if(type==='haste'){o.rotation.y=6*k;o.scaling.set(.22+scale,scale*(.86+k),.22+scale)}
       if(type==='rose'){o.rotation.y=4*k;o.scaling.set(scale,.3+scale,scale)}
@@ -683,7 +716,7 @@ export function effects(s:Scene,mat:ShaderMaterial){
        o.rotation.set(.3,k*12,0);o.scaling.setAll(special?.74:.39)
      })
      if(special)wave(dst,3.6,.24)
-    }else if(type==='warbow'||type==='hourglass'||type==='grimoire'||type==='cannon'||type==='bow'||type==='crossbow'||type==='fan'||type==='harp'||type==='staff'){
+    }else if(type==='orrery'||type==='warbow'||type==='hourglass'||type==='grimoire'||type==='cannon'||type==='bow'||type==='crossbow'||type==='fan'||type==='harp'||type==='staff'){
      const arrow=type==='bow'||type==='warbow'
      for(let i=0;i<(special&&arrow?3:1);i++){
        fx(arrow?'arrow':'bolt',.29,(o,k)=>{
@@ -709,14 +742,27 @@ export function effects(s:Scene,mat:ShaderMaterial){
        o.scaling.setAll((special?3.5:2.11)*sin(2.94*k+.18))
      })
      if(type==='sabre'&&special)fx('cyclone',.54,(o,k)=>{o.position.copyFrom(src);o.rotation.y=k*8;o.scaling.set(3*k,sin(PI*k),3*k)})
-     if(type==='dagger'||type==='sabre')fx('slash',.246,(o,k)=>{
+     if(type==='crescent'||type==='dagger'||type==='sabre')fx('slash',.246,(o,k)=>{
        o.position.set(src.x,src.y+.66+.58*k,src.z);o.rotation.set(-.31,a-1+k*2,-.55)
        o.scaling.setAll(1.63*sin(k*PI))
      },.165)
      if(special)wave(src,4.2,.046)
     }
   },
-  update(dt:number,t:number,selected:Vector3|null,targets:MobState[]){
+  update(dt:number,t:number,selected:Vector3|null,targets:MobState[],zones?:{x:number,z:number,end:number}[],now=0){
+    let active=0
+    if(zones)for(const field of zones){
+      if(now>=field.end)continue
+      if(!pools.length){
+        circle(g,0x69ffbd,0,tau,.018,56,true)
+        pools.push(build('Звёздный свет'))
+      }
+      const m=pools[active]??=pools[0].clone('Звёздный свет',null,true)
+      m.setEnabled(true)
+      m.position.set(field.x,ground(field.x,field.z)+.139+.026*sin(t*4),field.z)
+      m.scaling.set(5,1,5);m.rotation.y=t*.27;active++
+    }
+    for(;active<pools.length;active++)pools[active].setEnabled(false)
     for(let [o,fx] of running){
       fx.elapsed+=dt
       if(fx.elapsed>=fx.span){o.setEnabled(false);running.delete(o)}

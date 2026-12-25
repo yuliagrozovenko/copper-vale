@@ -24,7 +24,8 @@ export function compact(frame,ack,revision,sparse=false,offsets=false){
    const row=[Math.round(m.x*100),Math.round(m.z*100),m.hp]
    if(engaged){
      row.push(m.focus,m.wind,Math.round(m.ax*100),Math.round(m.az*100),m.radius,m.frozen||0,!!m.fury,m.threatens!==false)
-     if(marked)row.push(m.inner||0,m.marks,m.markEnd)
+     if(m.wind&&m.facets||m.open>frame.now)row.push(m.inner||0,marked?m.marks:0,marked?m.markEnd:0,m.wind?m.facets:0,m.open||0)
+     else if(marked)row.push(m.inner||0,m.marks,m.markEnd)
      else if(m.inner)row.push(m.inner)
    }
    if(sparse)row.unshift(i)
@@ -54,8 +55,8 @@ export function expand(frame,last){
      list[i]={...resting,x:resting.x+row[0]/100,z:resting.z+row[1]/100}
      continue
    }
-   const [x,z,hp,focus='',wind=0,ax=0,az=0,radius=0,frozen=0,fury=false,threatens=true,inner=0,marks,markEnd]=row
-   list[i]={id:campId(i),kind:camps[i][0],x:x/100,z:z/100,hp,focus,wind,ax:ax/100,az:az/100,radius,frozen,fury,threatens,inner,...(marks?{marks,markEnd}:{})}
+   const [x,z,hp,focus='',wind=0,ax=0,az=0,radius=0,frozen=0,fury=false,threatens=true,inner=0,marks,markEnd,facets,open]=row
+   list[i]={id:campId(i),kind:camps[i][0],x:x/100,z:z/100,hp,focus,wind,ax:ax/100,az:az/100,radius,frozen,fury,threatens,inner,...(marks?{marks,markEnd}:{}),...(facets||open?{facets,open}:{})}
  }
  frame.mobs=list
  return frame
@@ -121,8 +122,8 @@ export function unpack(frame,last){
    const data=atob(frame.mobs.pop())
    for(let j=0;j<data.length;j+=3)frame.mobs.push(data.charCodeAt(j)<<16|data.charCodeAt(j+1)<<8|data.charCodeAt(j+2))
  }
- if(Array.isArray(frame.others?.[0]))frame.others=frame.others.map(([id,x,z,a,j,v,c,n,age,shelter,hp,max,lv,weapon,armor,path,duel='',group='',sale,plumes,look,fox,crown])=>
-   ({id,x,z,a,j,v,c,n,age,shelter,hp,max,lv,weapon,armor,path,duel,group,sale:sale??undefined,plumes:plumes||undefined,...(crown?{crown:true}:{}),...(look?{look}:{}),...(fox?{fox}:{})}))
+ if(Array.isArray(frame.others?.[0]))frame.others=frame.others.map(([id,x,z,a,j,v,c,n,age,shelter,hp,max,lv,weapon,armor,path,duel='',group='',sale,plumes,look,fox,crown,glow])=>
+   ({id,x,z,a,j,v,c,n,age,shelter,hp,max,lv,weapon,armor,path,duel,group,sale:sale??undefined,plumes:plumes||undefined,...(glow?{glow}:{}),...(crown?{crown:true}:{}),...(look?{look}:{}),...(fox?{fox}:{})}))
  frame.cd??={attack:0,special:0,heal:0}
  return expand({...defaults,events:[],others:[],chat:[],moon:{actors:[],phase:0,ends:0,mode:0,ready:0},...frame},last)
 }
@@ -199,6 +200,7 @@ export function depths(frame,ack,revision){
  out.others?.forEach((r,j)=>{
    for(let k=1;k<=5;k++)r[k]=Math.round(r[k]*1000)/1000
    if(frame.others[j].crown)r[22]=1
+   if(frame.others[j].glow)r[23]=frame.others[j].glow
  })
  return out
 }
@@ -235,4 +237,16 @@ export function beforeLion(f){
   profile:{...hero(p),sets,bag:p.bag.filter(i=>i<70),tide:{...t,mods,stories,active:t.active>=48?-1:t.active,paused:t.paused?.active>=48?undefined:t.paused}},
   grave:f.grave?.kind>=60||f.grave?.shrine>=21?{...f.grave,kind:3,shrine:0}:f.grave,
   events:f.events.filter(e=>!(e.weapon>=70||e.item>=70||e.path>=20||['device','contractWin','sail'].includes(e.type)&&e.index>=48))}
+}
+
+export function beforePrism(f){
+ const hero=h=>({...h,glow:undefined,weapon:h.weapon>=76?0:h.weapon,armor:h.armor===80?9:h.armor,path:h.path>=22?0:h.path})
+ const p=f.profile,t=p.tide
+ const mods=Object.fromEntries(Object.entries(t.mods).filter(([id,k])=>Number(id)<76&&k<11))
+ const sets=p.sets&&Object.fromEntries(Object.entries(p.sets).filter(([,q])=>q.weapon<76&&q.path<22&&q.armor<76))
+ const stories=Object.fromEntries(Object.entries(t.stories||{}).filter(([key])=>Number(key)<54))
+ return {...f,mobs:f.mobs.slice(0,118),others:f.others.map(hero),
+  profile:{...hero(p),sets,bag:p.bag.filter(i=>i<76),tide:{...t,mods,stories,active:t.active>=54?-1:t.active,paused:t.paused?.active>=54?undefined:t.paused}},
+  grave:f.grave?.kind>=66||f.grave?.shrine>=23?{...f.grave,kind:3,shrine:0}:f.grave,
+  events:f.events.filter(e=>!(e.weapon>=76||e.item>=76||e.path>=22||['device','contractWin','sail'].includes(e.type)&&e.index>=54))}
 }

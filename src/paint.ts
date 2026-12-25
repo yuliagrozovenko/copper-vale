@@ -63,6 +63,11 @@ void main(){
  }
  if(index>.5){
    mat4 joint=jointPose[int(index)-1];
+   // The mantle and its stitching share a second transform at the hem.
+   if(index==11.){
+     float w=1.-smoothstep(-.52,.36,a.y);
+     joint=joint*(1.-w)+jointPose[11]*w;
+   }
    a=(joint*vec4(a,1.)).xyz;
    local=mat3(joint)*local;
  }
@@ -124,6 +129,7 @@ void main(){
  vec3 sun=normalize(vec3(-.73,1.,-.43));
  float vale=smoothstep(61.,77.,-avatar.x)*smoothstep(42.,49.,avatar.z);
  float city=smoothstep(61.,76.,avatar.x)*smoothstep(43.,49.,avatar.z);
+ float prism=smoothstep(69.,80.,-avatar.z);
  float abyss=smoothstep(20.,34.,-avatar.x)*smoothstep(30.,36.,-avatar.z);
  float storm=smoothstep(20.,34.,eye.x)*smoothstep(30.,41.,-eye.z);
  float moon=(1.-storm)*smoothstep(42.,60.,eye.x)*(1.-smoothstep(-10.,-5.,eye.z));
@@ -153,6 +159,7 @@ void main(){
  mist=mix(mist,vec3(.967,.728,.758),storm);
  mist=mix(mist,mist*vec3(.21,.32,.54),night);
  mist=mix(mist,vec3(.036,.318,.476),abyss);
+ mist=mix(mist,vec3(.148,.073,.309),prism);
  mist=mix(mist,mix(vec3(.714,.423,.433),vec3(.183,.136,.3),night),city);
  mist=mix(mist,mix(vec3(.942,.801,.675),vec3(.132,.14,.245),night),vale);
  if(mode>8.5&&mode<9.5){
@@ -263,13 +270,22 @@ void main(){
       vec3 deep=mix(vec3(.015,.104,.33),vec3(.18,.97,.98),smoothstep(-.2,.96,h)+beams*.16);
       sky=mix(sky,deep+.058*vec3(.21,.64,1.)*sin(a*14.),abyss);
     }
+    if(prism>.001){
+      float a=atan(ray.x,ray.z+.00001)*8.;
+      vec2 uv=ray.xz/(1.32+ray.y);
+      float ribbons=.5+.5*cos(a+5.*sin(4.*h+time*.19)+.8*sin(3.*a+time*.3));
+      vec3 vault=mix(vec3(.145,.042,.308),vec3(.015,.352,.512),ribbons*max(.0,h+.25));
+      vault+=vec3(.37,.14,.62)*pow(ribbons,6.)*smoothstep(.15,.83,h);
+      vault+=smoothstep(.991,1.,hash(floor(uv*230.)))*vec3(.86,.64,1.);
+      sky=mix(sky,vault,prism);
+    }
     gl_FragColor=vec4(mix(sky,mist,tomb),1.);return;
  }
  vec3 n=normalize(N+vec3(.00001));
  if(dot(n,ray)>0.)n=-n;
  float lit=max(dot(sun,n),0.);
  float sh=0.;
- if(p.z< -39.8&&abs(p.x)<28.&&mode>20.5){
+ if(p.z> -76.&&p.z< -39.8&&abs(p.x)<28.&&mode>20.5){
    vec2 uv=(p.xz+vec2(.73,.43)*p.y+vec2(-7.,51.))/74.+.5;
    vec2 d=vec2(.00067,0.);
    sh=.25*(oasisShadow(uv-d)+oasisShadow(uv+d)+oasisShadow(uv-d.yx)+oasisShadow(uv+d.yx));
@@ -308,6 +324,30 @@ void main(){
     col=base*(.85+.22*lit)+vec3(.38,.47,.6)*rim+vec3(1.,.77,.35)*pow(max(dot(reflect(ray,n),sun),0.),14.);
  }else if(mode>6.5&&mode<7.5){
     col=base;
+ }else if(mode>20.5&&p.z< -79.){
+    vec2 uv=p.xz+vec2(48.,117.);
+    float r=length(uv);
+    vec2 tile=vec2(uv.x+.5*uv.y,uv.y*.866)*.75;
+    float seam=max(abs(fract(tile.x)-.5),abs(fract(tile.y)-.5));
+    float path=1.-smoothstep(2.6,3.,abs(uv.x));
+    float flakes=noise(tile*3.);
+    vec3 rock=mix(vec3(.046,.025,.132),vec3(.255,.193,.431),.22*hash(floor(tile))+.5*flakes+.25*path);
+    rock*=.65+.35*smoothstep(.0,.076,.5-seam);
+    float v=.5+.5*sin(p.z*1.78+time*1.45+uv.x*.65);
+    float bank=abs(abs(uv.x)-3.06-.22*sin(uv.y*.85));
+    rock+=vec3(.064,.702,.86)*(.31+.69*v)*exp(-bank*6.2)*smoothstep(10.,15.,r);
+    if(r<10.){
+      float phase=atan(uv.x,uv.y+.001);
+      float cut=abs(r-6.1-.99*cos(phase*8.+time*.15));
+      float ink=min(min(abs(r-9.2),abs(r-3.4)),min(cut,abs(r-8.6)));
+      rock+=mix(vec3(.8,.19,1.),vec3(.2,.94,.91),v)*exp(-23.*ink);
+    }
+    float light=sin(uv.y*1.08+time*.26+sin(uv.x))*.5+.5;
+    col=rock+vec3(.18,.044,.225)*light*light+vec3(.03,.125,.129)*noise(uv*.74);
+    if(hazard.z>0.){
+      float d=distance(hazard.xy,p.xz);
+      if(d<hazard.z)col=mix(col,d<hazard.w?vec3(.01,1.,.62):vec3(1.,.035,.051),.66+.077*sin(d*8.-time*9.));
+    }
  }else if(mode>20.5&&p.x<=-33.9&&p.z< -31.){
     vec2 uv=p.xz+vec2(74.,51.);
     float r=length(uv);
@@ -657,7 +697,7 @@ void main(){
     float k=mode>11.5&&mode<18.5?.7:mode>18.5&&hazard.z>0.?.33:1.;
     col=mix(col,col*vec3(.34,.48,.731)+vec3(.081,.134,.18)*rim,night*k*(1.-abyss*.72));
  }
- if(abyss>.001){
+ if(abyss>.001&&prism<.999){
    float shaft=sin(dot(p,vec3(.91,.42,-.57))+1.68*sin(p.x*.217+time*.29));
    float light=smoothstep(.34,1.,shaft);
    col*=mix(vec3(1.),vec3(.74,.906,1.093),abyss);
@@ -682,6 +722,13 @@ void main(){
    fog+=storm*haze;
  }
  fog+=moon*(1.-exp(-.037*max(0.,dist-21.)));
+ if(prism>.001){
+    if(mode<3.5||mode>4.5&&mode<18.5){
+      col*=mix(vec3(1.),vec3(.94,.892,1.16),prism);
+      col+=prism*rim*vec3(.23,.054,.4);
+    }
+    fog+=prism*(1.-exp(-.027*max(0.,dist-13.)));
+ }
  col=mix(col,mist,clamp(fog,0.,.975));
  col+=vec3(.25,.148,.065)*pow(glow,12.)*(1.-woods)*(1.-moon)*(1.-veil)*(1.-abyss)*(1.-night)*(.32+fog);
  col=(col-vec3(.36))*1.12+vec3(.349,.35,.36);

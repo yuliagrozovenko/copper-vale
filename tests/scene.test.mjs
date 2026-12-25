@@ -84,7 +84,8 @@ test('В долине можно пройти от моста до пяти кр
    plumed.pose(42,12,0,0,3,1,.1)
    if(plumed.joints.filter(m=>m.name.startsWith('Крыло рассвета')).length!==2)throw Error('Missing wings')
    plumed.dispose()
-   const count=s.meshes.length
+   const outsidePool=()=>s.meshes.filter(m=>!m.metadata?.fxInstance).length
+   const count=outsidePool()
    const clone=hero(s,mat,0)
    const visible=()=>clone.root.getChildMeshes().filter(m=>m.isEnabled())
    const vertices=()=>visible().reduce((n,m)=>n+m.getTotalVertices(),0)
@@ -125,11 +126,15 @@ test('В долине можно пройти от моста до пяти кр
    if(crown.parent.rotation.x>.1)throw Error('Failed to stand up')
    clone.dispose()
    if(first.root.getChildMeshes().some(m=>m.isDisposed()||!m.geometry))throw Error('Lost original model')
-   for(let i=0;i<76;i++){
-    if((i>=7&&i<=11)||i===19||i===24||i===30||i===36||i===42||i===48||i===54||i===60||i===66||i===74)continue
-    const model=hero(s,mat,3,i,i>=70?74:i>=62?66:i>=56?60:i>=50?54:i>=44?48:i>=38?42:i>=32?36:i>=26?30:9,i===55?2:false,-1,i%10,i>=38?1+i%2:0,i>=56)
+   for(let i=0;i<82;i++){
+    if((i>=7&&i<=11)||i===19||i===24||i===30||i===36||i===42||i===48||i===54||i===60||i===66||i===74||i===80)continue
+    const model=hero(s,mat,3,i,i>=76?80:i>=70?74:i>=62?66:i>=56?60:i>=50?54:i>=44?48:i>=38?42:i>=32?36:i>=26?30:9,i===55?2:false,-1,i%10,i>=38?1+i%2:0,i>=56,i>=76?9:0)
     model.swing(true)
     model.pose(0,-16,0,0,0,1,.14)
+    if(i===76||i===77){
+      if(!!model.offhand!==(i===76))throw Error('Incorrect armament')
+      fx.magic(foes[127].loc,i-54)
+    }
     if(i===70||i===71)fx.magic(foes[117].loc,i-50)
     if(i===62||i===63)fx.magic(foes[107].loc,i-44)
     if(i===56||i===57)fx.magic(foes[97].loc,i-40)
@@ -145,7 +150,15 @@ test('В долине можно пройти от моста до пяти кр
     s.render()
     model.dispose()
    }
-   if(s.meshes.length!==count)throw Error('Equipment leaked meshes')
+   if(outsidePool()!==count)throw Error('Equipment leaked meshes')
+   for(let i=0;i<15;i++)fx.magic(foes[127].loc,22)
+   const echoes=s.meshes.filter(m=>m.name==='Эхо клинков')
+   if(echoes.length!==5||echoes.some(m=>m.geometry!==echoes[0].geometry))throw Error('Unbounded effect clones')
+   fx.update(.1,2,null,[],[{x:-48,z:-99,end:5000}],4000)
+   const light=s.getMeshByName('Звёздный свет')
+   if(!light.isEnabled()||light.scaling.x!==5)throw Error('Missing healing zone')
+   fx.update(.1,3,null,[],[],5010)
+   if(light.isEnabled())throw Error('Expired healing zone')
    update(3,-39,26,false,undefined,{active:1,count:2,used:false})
    s.render()
    if(!s.getMeshByName('Сигнальный огонь').isEnabled())throw Error('Missing beacon')
@@ -165,6 +178,7 @@ test('В долине можно пройти от моста до пяти кр
    if(guide.isEnabled()||!s.getMeshByName('Астролябия').isEnabled())throw Error('Missing dragon arena')
    update(9,0,-16)
    if(s.getMeshByName('Астролябия').isEnabled()||s.meshes.length!==east)throw Error('Eastern scene lifecycle')
+   for(let i=0;i<6;i++)fx.magic(foes[48].loc,6)
    const bursts=s.meshes.filter(m=>m.name==='Раскол')
    if(bursts.length!==5||bursts.some(m=>m.geometry!==bursts[0].geometry))throw Error('Unshared spell buffers')
    update(10,-18,-61,false,undefined,{active:15,count:2,used:false,beacon:0})
@@ -239,6 +253,14 @@ test('В долине можно пройти от моста до пяти кр
    if(seal.isEnabled()||!flag.isEnabled()||flag.position.z!==68.85)throw Error('Missing standard')
    update(33,0,-16)
    if(flag.isEnabled()||s.getMeshByName('Листопад').isEnabled()||s.meshes.length!==city)throw Error('City lifecycle')
+   if(s.getMeshByName('Камертон'))throw Error('Cavern loaded at spawn')
+   update(34,-53,-103,false,undefined,{active:57,count:2,used:false,beacon:0})
+   const tuning=s.getMeshByName('Камертон'),dust=s.getMeshByName('Светляки'),cavern=s.meshes.length
+   if(!tuning.isEnabled()||tuning.position.x!==-55||!dust.isEnabled())throw Error('Missing first crystal')
+   update(35,-32,-104,true,undefined,{active:57,count:2,used:false,beacon:2})
+   if(tuning.position.x!==-29)throw Error('Missing last crystal')
+   update(36,0,-16)
+   if(tuning.isEnabled()||dust.isEnabled()||s.meshes.length!==cavern)throw Error('Cavern lifecycle')
    for(const t of mat.getActiveTextures())if(t._texture)t._texture.isReady=true
    s.activeCamera.position.set(0,3,-20)
    s.activeCamera.setTarget(new Vector3(0,2,-14))
@@ -280,6 +302,10 @@ test('В долине можно пройти от моста до пяти кр
    assert.ok(queue.some(([a,b])=>Math.hypot(x-a/2,z-b/2)<.66))
  }
  for(const {x,z} of [...dials,...devices])assert.ok(queue.some(([a,b])=>Math.hypot(x-a/2,z-b/2)<1.9))
+ for(let z=-80;z< -68;z+=.25){
+   assert.ok(walkable(-48,z),'Blocked cavern path at '+z)
+   assert.ok(Math.abs(ground(-48,z)-ground(-48,z+.25))<.2,'Cavern slope at '+z)
+ }
  for(let x=-78;x< -62;x+=.25){
    assert.ok(walkable(x,63),'Blocked city bridge at '+x)
    assert.ok(Math.abs(ground(x,63)-ground(x+.25,63))<.14,'City bridge slope at '+x)

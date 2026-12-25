@@ -16,7 +16,7 @@ import {insignia,robe,palette,portrait,cuirass,mantle,pauldron,gauntlet,greave} 
 
 export const capes=[0x165864,0x851d37,0x2d51a1,0x662f84,0x24513d,0x9d491d]
 const models=new WeakMap<Scene,Map<string,Mesh>>()
-export function hero(s:Scene,mat:ShaderMaterial,shade:number,wp=0,armor=7,plumes:boolean|2=false,role=-1,look=0,fox=0,crown=false){
+export function hero(s:Scene,mat:ShaderMaterial,shade:number,wp=0,armor=7,plumes:boolean|2=false,role=-1,look=0,fox=0,crown=false,glow=0){
  const g=new Geo(),p=palette(shade,capes[shade%6],armor)
  const root=new TransformNode('Следопыт',s),body=new TransformNode('Тело',s)
  body.parent=root
@@ -62,8 +62,9 @@ export function hero(s:Scene,mat:ShaderMaterial,shade:number,wp=0,armor=7,plumes
    arms.push({arm,fore,side})
  }
  joint(body,'Доспех'+role,0,0,0,()=>{cuirass(g,p);robe(g,p,role)})
- const head=joint(body,role<0?'Венец':'Венец'+role,0,.593,.018,()=>{portrait(g,p,role<0?look:role>=31?[8,9,6][role-31]:role>=28?[7,5,6][role-28]:role>=25?[6,5,4][role-25]:role>=22?[5,1,2][role-22]:role>=19?[4,1,3][role-19]:role>=16?[3,1,2][role-16]:role>=13?[2,1,0][role-13]:role%3);insignia(g,p,role)})
+ const head=joint(body,role<0?'Венец':'Венец'+role,0,.593,.018,()=>{portrait(g,p,role<0?look:role>=34?[8,7,6][role-34]:role>=31?[8,9,6][role-31]:role>=28?[7,5,6][role-28]:role>=25?[6,5,4][role-25]:role>=22?[5,1,2][role-22]:role>=19?[4,1,3][role-19]:role>=16?[3,1,2][role-16]:role>=13?[2,1,0][role-13]:role%3);insignia(g,p,role)})
  const cloak=joint(body,'Плащ',0,0,0,()=>mantle(g,p))
+ const train=joint(cloak,'Подол',0,0,0,()=>{})
  const wings=plumes?[-1,1].map(d=>joint(body,'Крыло рассвета'+d,.139*d,.425,-.272,()=>{
    g.mode=12
    if(plumes===2){
@@ -108,12 +109,24 @@ export function hero(s:Scene,mat:ShaderMaterial,shade:number,wp=0,armor=7,plumes
  }):null
  const pet=fox?companion(s,mat,root,fox):null
  const held=weapon(s,mat,wp)
- const kind=items[wp].kind,bow=kind==='warbow'||kind==='crossbow'||kind==='bow',staff=kind==='lance'||kind==='cannon'||kind==='harp'||kind==='scythe'||kind==='staff'||kind==='trident',dagger=kind==='dagger'||kind==='sabre'
+ const kind=items[wp].kind,bow=kind==='warbow'||kind==='crossbow'||kind==='bow',staff=kind==='orrery'||kind==='lance'||kind==='cannon'||kind==='harp'||kind==='scythe'||kind==='staff'||kind==='trident',dagger=kind==='crescent'||kind==='dagger'||kind==='sabre'
  held.parent=arms[1].fore;held.position.set(.007,-.297,.055)
  const shield=kind==='bastard'?piece(arms[0].fore,'Львиный щит',-.058,-.225,.217,()=>escutcheon(g)):null
  const ball=kind==='flail'?piece(held,'Цепь '+wp,0,.739,0,()=>weight(g,items[wp].color)):null
  const offhand=dagger?weapon(s,mat,wp):null
  if(offhand){offhand.parent=arms[0].fore;offhand.position.set(-.007,-.297,.055)}
+ const aura=glow?piece(held,'Сияние'+wp+'-'+glow,0,0,0,()=>{
+   const color=glow===9?0xdc67ff:glow>=6?0xff5421:glow>=3?0xffce65:0x55fffc
+   const h=staff?1.32:dagger?.82:1.05
+   g.mode=4
+   for(let i=0;i<26;i++){
+     const a=i*.345,b=a+.33,y=i*h/26,r=.134+.041*sin(a*2)
+     g.rod([r*cos(a),y,r*sin(a)],[r*cos(b),y+.039,r*sin(b)],.003,.009,color,4)
+     if(i%2===0)g.ball(.266*cos(a),y+.127,.266*sin(a),.011,.029,.011,i%4?color:0xfff6cf,4,2)
+   }
+   g.mode=0
+ }):null
+ const twin=aura&&offhand?aura.clone('Второй ореол',offhand,true):null
  // Far silhouettes share the same poses but do not animate individual fingers and joints.
  const far=piece(root,'Дальний план'+wp,0,0,0,()=>{
    g.tube(0,.08,0,.196,.137,.87,p.cloth,7,.6)
@@ -169,6 +182,7 @@ export function hero(s:Scene,mat:ShaderMaterial,shade:number,wp=0,armor=7,plumes
        wing.rotation.y=d*(.084+.25*amount+.073*cos(t*2.7))
      })
      cloak.rotation.x=(.318+.067*sin(2*phase-.69))*amount+.13*strike+.026*sin(t*3)+.12*air-.22*kneel
+     train.rotation.set(.138*amount+.061*sin(2*phase-1.42)*amount+.023*sin(t*2.3),.085*amount*cos(phase-.58)+.19*wind,.042*sin(t*2.3))
      cloak.position.z=-.048*amount-.06*air;cloak.rotation.z=.065*sin(phase)*amount-.2*wind
      for(const {side,arm,fore} of arms){
        arm.rotation.x=side*amount*sin(phase)*.7-.035-.15*air
@@ -198,6 +212,17 @@ export function hero(s:Scene,mat:ShaderMaterial,shade:number,wp=0,armor=7,plumes
        right.arm.rotation.x-=.351*wind
        held.rotation.set(.603-right.arm.rotation.x-right.fore.rotation.x+1.612*strike-.362*wind,.187+sideSwing*.517*strike,-.613+1.316*wind*sideSwing)
        body.rotation.y+=.313*wind
+     }
+     if(aura){
+       aura.rotation.y=t*1.96+strike*3
+       aura.scaling.set(1+.57*strike,1+.046*sin(t*3),1+.57*strike)
+       if(twin){twin.rotation.y=-aura.rotation.y;twin.scaling.copyFrom(aura.scaling)}
+     }
+     if(kind==='orrery'){
+       const right=arms[1]
+       right.arm.rotation.z=.236+.086*sin(t*2)+strike*.258
+       right.fore.rotation.x-=.29+.48*strike
+       held.rotation.set(.19-right.fore.rotation.x-right.arm.rotation.x+.89*strike-.548*wind,.17*sin(t*1.52),-.326+.223*strike)
      }
      if(kind==='warbow'){
        arms[0].arm.rotation.z+=.634*strike
@@ -289,6 +314,13 @@ export function hero(s:Scene,mat:ShaderMaterial,shade:number,wp=0,armor=7,plumes
        held.position.z=.143
      }
      if(offhand)offhand.rotation.set(1.07+strike*1.7,.1,.88-strike-.6*wind)
+     if(kind==='crescent'&&offhand){
+       for(const {arm,fore,side} of arms){
+         arm.rotation.z+=side*(.183+.29*wind)
+         const blade=side===1?held:offhand
+         blade.rotation.set(.82-fore.rotation.x-arm.rotation.x+1.733*strike-.756*wind*side,side*(.51-1.64*strike),side*(-.898+.924*strike))
+       }
+     }
      for(const {side,thigh,calf} of legs){
        thigh.rotation.z=side*(.056+.17*strike+.08*collapse)
        thigh.rotation.x=.114*side*(1-amount)*(1-drop)-strike*(side*.33+.14)+amount*(side*sin(phase)*.79-.19)*(.99-air)+air*(side*.46-.61)-kneel*(side>0?1.18:.25)*(1-collapse)
