@@ -59,7 +59,7 @@ export function hero(s:Scene,mat:ShaderMaterial,shade:number,wp=0,armor=7,plumes
    arms.push({arm,fore,side})
  }
  joint(body,'Доспех'+role,0,0,0,()=>{cuirass(g,p);robe(g,p,role)})
- const head=joint(body,role<0?'Венец':'Венец'+role,0,.593,.018,()=>{portrait(g,p,role<0?look:role>=16?[3,1,2][role-16]:role>=13?[2,1,0][role-13]:role%3);insignia(g,p,role)})
+ const head=joint(body,role<0?'Венец':'Венец'+role,0,.593,.018,()=>{portrait(g,p,role<0?look:role>=19?[4,1,3][role-19]:role>=16?[3,1,2][role-16]:role>=13?[2,1,0][role-13]:role%3);insignia(g,p,role)})
  const cloak=joint(body,'Плащ',0,0,0,()=>mantle(g,p))
  const wings=plumes?[-1,1].map(d=>joint(body,'Крыло рассвета'+d,.139*d,.425,-.272,()=>{
    g.mode=12
@@ -85,7 +85,7 @@ export function hero(s:Scene,mat:ShaderMaterial,shade:number,wp=0,armor=7,plumes
  const animate=rig(figure,joints,body)
  const pet=fox?companion(s,mat,root,fox):null
  const held=weapon(s,mat,wp)
- const kind=items[wp].kind,bow=kind==='crossbow'||kind==='bow',staff=kind==='scythe'||kind==='staff'||kind==='trident',dagger=kind==='dagger'||kind==='sabre'
+ const kind=items[wp].kind,bow=kind==='crossbow'||kind==='bow',staff=kind==='harp'||kind==='scythe'||kind==='staff'||kind==='trident',dagger=kind==='dagger'||kind==='sabre'
  held.parent=arms[1].fore;held.position.set(.007,-.297,.055)
  const offhand=dagger?weapon(s,mat,wp):null
  if(offhand){offhand.parent=arms[0].fore;offhand.position.set(-.007,-.297,.055)}
@@ -106,7 +106,7 @@ export function hero(s:Scene,mat:ShaderMaterial,shade:number,wp=0,armor=7,plumes
  const shadowNode=new TransformNode('Тень',s)
  piece(shadowNode,'След',0,0,0,()=>{g.mode=7;g.ball(0,0,0,.31,.012,.2,0x604c40,12,2);g.mode=0})
  let phase=0,amount=0,elapsed=2,charge=false,recoil=0,drop=0,dead=false,combo=0
- const duration=bow?.61:dagger?.36:staff?.65:kind==='axe'?.77:.558
+ const duration=bow?.61:dagger?.36:staff?.65:kind==='hammer'?.83:kind==='axe'?.77:.558
  return {root,figure,joints,held,offhand,
    visible(v:boolean){if(v!==root.isEnabled()){root.setEnabled(v);shadowNode.setEnabled(v)}},
    swing(special:boolean){elapsed=0;charge=special;combo=1-combo},
@@ -163,6 +163,18 @@ export function hero(s:Scene,mat:ShaderMaterial,shade:number,wp=0,armor=7,plumes
      held.rotation.x=bow?.42+1.46*strike:staff?.27+1.29*strike:.83+2.32*strike-.44*wind
      held.rotation.y=kind==='disc'?t*2:staff?0:-.37*strike
      held.rotation.z=(bow||staff?-.18:-.83)*(1-strike)+wind*.87*sideSwing-.52*kneel
+     if(kind==='harp'){
+       const right=arms[1]
+       right.fore.rotation.x-=.81-.26*strike
+       arms[0].arm.rotation.z+=.88*strike
+       arms[0].fore.rotation.x-=1.07*strike
+       held.rotation.set(.24-right.fore.rotation.x-right.arm.rotation.x,.34-.68*strike,-.23+.14*sin(t*2))
+     }
+     if(kind==='hammer'){
+       const right=arms[1]
+       right.arm.rotation.x-=1.37*wind
+       held.rotation.set(.29-right.fore.rotation.x-right.arm.rotation.x-1.42*wind+2.06*strike,.56-.92*strike,-.83+.68*wind)
+     }
      if(kind==='fan'){
        arms[1].fore.rotation.x-=.52+.38*strike
        held.rotation.set(.8+1.12*strike,.94*wind,-.68-.45*wind-.089*cos(t*1.7))

@@ -603,3 +603,23 @@ body.viewing>:not(#view,#skyline,#showcase,#note),body:has(#death:not([hidden]))
  .travelGrid .oasisBanner{min-height:71px}
  .foxCard .actions{flex-wrap:wrap;gap:4px}
 }
+.dawnBanner.groveBanner{min-height:118px;background:linear-gradient(90deg,#081c20fa,#102631c9 42%,#03201a0a 85%),url(/grove.webp) center 62%/cover;color:#c5ffe5;border-color:#76dfbc94}
+.groveBanner small{color:#d8fff2}
+.travelGrid .dragonBanner{min-height:76px;font-size:19px}
+#panel:has(#grove:not([hidden])){width:min(576px,96vw)}
+#grove .tideCard,.foxCard.wardrobe{border:1px solid #65dfbf6e;background:linear-gradient(137deg,#144739,#182333 76%)}
+#grove .tideCard strong,#grove .tideCard>small{color:#acffdf}
+#grove .tideCard button:first-child{background:linear-gradient(#deffea,#74dab2);border-color:#9dfde0;color:#153832}
+#hotbar #special.charged{border-color:#baffeb;box-shadow:0 0 0 2px #5fe5bc,0 0 19px #1ceca3,inset 0 0 18px #3de099}
+#combo:not(:empty){position:absolute;top:-11px;left:50%;transform:translateX(-50%);padding:2px 6px;background:#10293b;border:1px solid #ffe29a91;border-radius:10px;font:800 12px/1.1 manrope,sans-serif;color:#ffe7b0;pointer-events:none}
+.charged #combo:not(:empty){background:#094839;color:#b8ffe4;border-color:#85ffcc}
+.outfit{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px;padding:8px 0;border-top:1px solid #c7f5e523}
+.outfit>span{flex:1 0 135px;font-size:14px;color:#cde7e8}
+.outfit b{color:#7efcd3;padding-right:6px}
+.outfit .actions{margin:0;gap:6px;flex-wrap:wrap}
+.outfit summary{padding:10px 4px;cursor:pointer;font-size:14px;color:#ffdea7}
+@media(max-width:550px){
+ .dawnBanner.groveBanner{min-height:93px;font-size:22px}
+ .travelGrid .dragonBanner{min-height:71px;font-size:17px}
+ .outfit>span{flex-basis:100%}
+}

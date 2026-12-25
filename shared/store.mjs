@@ -1,10 +1,11 @@
 // Permanent products. No SDK, real prices or payment credentials in this build.
 export const products=[
  {id:'no_ads',name:'Без рекламы',detail:'Отключает рекламные паузы после заданий.'},
- {id:'tide_pass',name:'Весь маршрут',detail:'Открывает выбор всех 24 заданий четырёх маршрутов. Рекомендуемый уровень, сложность и награды сохраняются.'},
+ {id:'tide_pass',name:'Весь маршрут',detail:'Открывает выбор всех 30 заданий пяти маршрутов. Рекомендуемый уровень, сложность и награды сохраняются.'},
  {id:'smith_pass',name:'Мастер гравировки',detail:'Позволяет менять узор на своём оружии без расхода руды. Сила узоров та же, что и при оплате рудой.'},
  {id:'forge_pass',name:'Абонемент кузницы',detail:'Закалка оружия без расхода руды. Цена в монетах и предел +3 сохраняются.'},
- {id:'fox_gold',name:'Золотой лисёнок',detail:'Открывает окрас спутника после первого задания Юны. Бесплатно за победу над Рэйном и сдачу задания «Клятва дракона». Цвет не влияет на лечение.'}
+ {id:'fox_gold',name:'Золотой лисёнок',detail:'Открывает окрас спутника после первого задания Юны. Бесплатно за победу над Рэйном и сдачу задания «Клятва дракона». Цвет не влияет на лечение.'},
+ {id:'armory_slot',name:'Третий комплект',detail:'Даёт дополнительную ячейку для сохранения экипировки. Также открывается за все шесть заданий любого маршрута. Снаряжение нужно добыть в игре.'}
 ]
 // The local simulator records the test command once, including reset.
 // Nothing received from the browser here could authorize a real purchase.
@@ -19,10 +20,15 @@ export function simulateProduct(account,cmd){
  else for(const q of products)account[q.id]=false
 }
 export const adInterval=10*60*1000
+// The client re-checks this for the whole pause because the world keeps ticking.
+export function safeForBreak(f){
+ return f.hp>0&&!f.dead&&!f.duel&&!f.invite&&!f.ask&&!f.others.length&&!f.moon?.phase&&
+   !(f.hostile>f.now)&&!(f.burn>f.now)&&
+   !f.mobs.some(m=>m.focus===f.id||m.wind&&Math.hypot(m.ax-f.x,m.az-f.z)<m.radius+2)
+}
 export function adBreak(f,actor,account){
  return !!account&&!account.no_ads&&account.finished>=2&&f.now>=account.nextAd&&
-   f.hp>0&&!f.duel&&!f.invite&&!f.others.length&&!(f.hostile>f.now)&&
-   f.now-actor.battle>=10000&&!f.mobs.some(m=>m.focus===f.id||m.wind&&Math.hypot(m.ax-f.x,m.az-f.z)<m.radius+2)
+   f.now-actor.battle>=10000&&safeForBreak(f)
 }
 export function recordFinish(f,actor,account){
  account.finished++

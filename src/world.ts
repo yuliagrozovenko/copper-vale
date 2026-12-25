@@ -1,3 +1,4 @@
+import {groveBounds,groveScene} from './grove'
 import {snowBounds,snowScene} from './snow'
 import {oasisBounds,oasisScene} from './oasis'
 import {astralBounds,astralScene} from './astral'
@@ -69,6 +70,8 @@ function cliffs(g:Geo){
   if(z< -36&&abs(x)<55)z-=62
   if(x>66&&z>0)x+=32
   if(x< -18&&z>10)z+=43
+  // Keep the entire footprint of distant cliffs beyond the northern lake.
+  if(x> -110&&x<15&&z>39)z=Math.max(z,129+7*cos(a*7))
   let h=r(14,32)+(abs(sin(a*3.1))*10),w=r(16,26)
   if(cos(a)>.92)h*=.66
   if(cos(a)>.79&&abs(sin(a))>.32)h+=7
@@ -222,7 +225,7 @@ export function world(scene:Scene,smallShadows=false){
  const g=new Geo(260000)
  terrain(g);cliffs(g);const {wheel,millY}=buildings(g);woods(g);expanse(g)
  const start=g.pos.length
- dawnScenery(g);coastBounds();astralBounds();oasisBounds();snowBounds()
+ dawnScenery(g);coastBounds();astralBounds();oasisBounds();snowBounds();groveBounds()
  const mat=painter(scene,bake(g,scene,smallShadows?1024:1536))
  const tiles=g.tiles('Долина',scene,mat,13,start).filter(m=>!m.name.includes('rim'))
  meadow(g)
@@ -253,6 +256,7 @@ export function world(scene:Scene,smallShadows=false){
  meadowAir.setBoundingInfo(new BoundingInfo(new Vector3(-21,-3,-26),new Vector3(21,19,43)))
  meadowAir.freezeWorldMatrix()
  let moon:ReturnType<typeof temple>|undefined,dawn:ReturnType<typeof animateDawn>|undefined
+ let grove:ReturnType<typeof groveScene>|undefined
  let snow:ReturnType<typeof snowScene>|undefined
  let oasis:ReturnType<typeof oasisScene>|undefined
  let stars:ReturnType<typeof astralScene>|undefined
@@ -261,6 +265,8 @@ export function world(scene:Scene,smallShadows=false){
  return {mat,update(t:number,x=0,z=0,economy=false,progress?:{step:number,active:boolean,count:number,mask:number},tide?:{active:number,count:number,used:boolean}){
    if(!coast&&x< -8&&z>3)coast=tideScene(scene,mat)
    coast?.(t,x,z,economy,tide)
+   if(!grove&&x< -12&&z>30)grove=groveScene(scene,mat,smallShadows||economy)
+   grove?.(t,x,z,economy,tide)
    if(!snow&&z>31&&abs(x-42)<29)snow=snowScene(scene,mat,smallShadows||economy)
    snow?.(t,x,z,economy,tide)
    if(!oasis&&z< -25&&abs(x)<27)oasis=oasisScene(scene,mat,smallShadows||economy)

@@ -40,6 +40,11 @@ test('В долине можно пройти от моста до пяти кр
    const gems=placeCrystals(s,mat)
    const {mobs}=createRealm(),fx=effects(s,mat)
    const foes=mobs.map(m=>creature(s,mat,m))
+   const parts=i=>foes[i].root.getChildMeshes()
+   const twins=parts(68),copy=parts(69)
+   if(twins.length!==3||twins.some((m,i)=>m===copy[i]||m.geometry!==copy[i].geometry))throw Error('Missing shared species')
+   const circles=s.meshes.filter(m=>m.name==='Зона удара')
+   if(circles.length!==9||circles.some(m=>m.geometry!==circles[0].geometry))throw Error('Unshared danger circles')
    mobs[8].fury=true;mobs[8].wind=5600;mobs[8].radius=5.1
    const packet={x:0,z:-16,c:1,n:1,a:0,v:0,j:0,cmd:{type:'moon',arg:0,nonce:'abcd1234'}}
    const {moon}=simulate(createRealm(),'hero',packet,null,50000)
@@ -69,6 +74,10 @@ test('В долине можно пройти от моста до пяти кр
    const vertices=()=>visible().reduce((n,m)=>n+m.getTotalVertices(),0)
    const full=vertices()
    const crown=clone.figure
+   for(const key of ['normal','color']){
+     const channel=crown.getVertexBuffer(key)
+     if(!channel.normalized||channel.byteStride!==4)throw Error('Unpacked hero channel '+key)
+   }
    if(crown.geometry!==first.figure.geometry||first.figure.metadata.palette===crown.metadata.palette)throw Error('Unshared head geometry')
    if(visible().some(m=>!m.isUnIndexed||!m.subMeshes[0]?.verticesCount))throw Error('Invalid cloned geometry')
    clone.pose(0,0,0,0,0,1,.1,true)
@@ -80,11 +89,12 @@ test('В долине можно пройти от моста до пяти кр
    if(crown.parent.rotation.x>.1)throw Error('Failed to stand up')
    clone.dispose()
    if(first.root.getChildMeshes().some(m=>m.isDisposed()||!m.geometry))throw Error('Lost original model')
-   for(let i=0;i<44;i++){
-    if((i>=7&&i<=11)||i===19||i===24||i===30||i===36||i===42)continue
-    const model=hero(s,mat,3,i,i>=38?42:i>=32?36:i>=26?30:9,false,-1,i%4,i>=38?1+i%2:0)
+   for(let i=0;i<50;i++){
+    if((i>=7&&i<=11)||i===19||i===24||i===30||i===36||i===42||i===48)continue
+    const model=hero(s,mat,3,i,i>=44?48:i>=38?42:i>=32?36:i>=26?30:9,false,-1,i%5,i>=38?1+i%2:0)
     model.swing(true)
     model.pose(0,-16,0,0,0,1,.14)
+    if(i===44||i===45)fx.magic(foes[77].loc,i-32)
     if(i===38||i===39)fx.magic(foes[67].loc,i-28)
     if(i===32||i===33)fx.magic(foes[48].loc,i-24)
     if(i===26||i===27)fx.magic(foes[43].loc,i-20)
@@ -134,6 +144,23 @@ test('В долине можно пройти от моста до пяти кр
    if(!tile||!tile.getVertexBuffer('normal').normalized||!tile.getVertexBuffer('color').normalized)throw Error('Unpacked terrain')
    update(15,0,-16)
    if(lotus.isEnabled()||s.meshes.length!==north)throw Error('Winter scene lifecycle')
+   update(16,-59,69,false,undefined,{active:27,count:2,used:false,beacon:0})
+   for(const t of mat.getActiveTextures())if(t._texture)t._texture.isReady=true
+   for(const tile of s.meshes.filter(m=>m.name.startsWith('Долина'))){
+     const positions=tile.getVerticesData('position')
+     for(let i=0;i<positions.length;i+=9){
+       const x=[positions[i],positions[i+3],positions[i+6]]
+       const y=[positions[i+1],positions[i+4],positions[i+7]]
+       const z=[positions[i+2],positions[i+5],positions[i+8]]
+       if(Math.min(...z)<=82&&Math.max(...z)>=50&&Math.min(...x)<=-19&&Math.max(...x)>=-63&&Math.max(...y)>4.65&&Math.min(...y)<10)throw Error('Cliff intersects grove '+tile.name)
+     }
+   }
+   const grove=s.meshes.length,star=s.getMeshByName('Звезда рощи')
+   if(!star.isEnabled()||star.position.x!==-59)throw Error('Missing first string')
+   update(17,-23,72,true,undefined,{active:27,count:2,used:false,beacon:1})
+   if(star.position.x!==-23)throw Error('Wrong second string')
+   update(18,0,-16)
+   if(star.isEnabled()||s.meshes.length!==grove)throw Error('Grove lifecycle')
    s.activeCamera.position.set(0,3,-20)
    s.activeCamera.setTarget(new Vector3(0,2,-14))
    palettes.clear()

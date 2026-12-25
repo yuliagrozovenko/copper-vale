@@ -151,3 +151,14 @@ export function beforeDragon(f){
   grave:f.grave?.kind>=30||f.grave?.shrine>=11?{...f.grave,kind:3,shrine:0}:f.grave,
   events:f.events.filter(e=>!(e.weapon>=38||e.item>=38||e.path>=10||['device','contractWin','sail'].includes(e.type)&&e.index>=18))}
 }
+
+// A cached Dragon Oath client only knows 68 camps, 12 classes and 44 items.
+export function beforeGrove(f){
+ const hero=h=>({...h,look:h.look===4?0:h.look,weapon:h.weapon>=44?0:h.weapon,armor:h.armor===48?9:h.armor,path:h.path>=12?0:h.path})
+ const p=f.profile,t=p.tide
+ const mods=Object.fromEntries(Object.entries(t.mods).filter(([id,k])=>Number(id)<44&&k<6))
+ return {...f,mobs:f.mobs.slice(0,68),others:f.others.map(hero),
+  profile:{...hero(p),bag:p.bag.filter(i=>i<44),tide:{...t,mods,active:t.active>=24?-1:t.active,paused:t.paused?.active>=24?undefined:t.paused}},
+  grave:f.grave?.kind>=36||f.grave?.shrine>=13?{...f.grave,kind:3,shrine:0}:f.grave,
+  events:f.events.filter(e=>!(e.weapon>=44||e.item>=44||e.path>=12||['device','contractWin','sail'].includes(e.type)&&e.index>=24))}
+}

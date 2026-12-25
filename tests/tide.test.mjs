@@ -16,7 +16,7 @@ function session(pass=false){
  let tm=200000
  const go=(ms=0,type,arg=0,pos={})=>{
    const a=w.players.h
-   return simulate(w,'h',{...start,wire:10,anchor:a?.revive,x:a?.x??0,z:a?.z??-16,...pos,cmd:type?command(type,arg):undefined},null,tm+=ms,false,pass)
+   return simulate(w,'h',{...start,wire:11,anchor:a?.revive,x:a?.x??0,z:a?.z??-16,...pos,cmd:type?command(type,arg):undefined},null,tm+=ms,false,pass)
  }
  go()
  const a=w.players.h,p=a.profile
@@ -56,7 +56,7 @@ function run(pass,path,start){
    const n=npcs[q.npc]
    if(i>start){
      go(5900)
-     for(const gear of start===18?[38,39,40,41,42]:start===12?[32,33,34,35,36]:start?[26,27,28,29,30]:[20,21,22,23,24])if(p.bag.includes(gear))go(60,'equip',gear)
+     for(const gear of start===24?[44,45,46,47,48]:start===18?[38,39,40,41,42]:start===12?[32,33,34,35,36]:start?[26,27,28,29,30]:[20,21,22,23,24])if(p.bag.includes(gear))go(60,'equip',gear)
      if(p.tide.mods[p.weapon]===undefined&&p.ore>=2)go(60,'temper',0)
      go(60,'rank')
    }
@@ -103,7 +103,7 @@ function run(pass,path,start){
  assert.equal(p.story,0);assert.equal(p.dawn.step,0)
  return steps
 }
-for(const start of [0,6,12,18])for(const [path,hero] of classes.entries())test((start===18?'Дракон. ':start===12?'Оазис. ':start?'Предел. ':'Берег. ')+hero.name+' проходит все шесть заданий с пропуском и без него',()=>{
+for(const start of [0,6,12,18,24])for(const [path,hero] of classes.entries())test((start===24?'Роща. ':start===18?'Дракон. ':start===12?'Оазис. ':start?'Предел. ':'Берег. ')+hero.name+' проходит все шесть заданий с пропуском и без него',()=>{
  const free=run(false,path,start),withPass=run(true,path,start)
  assert.deepEqual(free.map(q=>q.slice(0,3)),withPass.map(q=>q.slice(0,3)))
 })
@@ -117,7 +117,7 @@ test('Суммарное здоровье целей растёт от зада�
 test('Каждое оружие хранит свою гравировку. Срабатывание одно за приём',()=>{
  const {w,go,p,a}=session()
  go(1,'path',5)
- assert.equal(p.weapon,21);assert.equal(p.ranks.length,12)
+ assert.equal(p.weapon,21);assert.equal(p.ranks.length,14)
  const base=power(p)
  assert.match(go(1,'temper',0).message,/руды/)
  p.ore=12
@@ -147,7 +147,7 @@ test('Тестовый магазин восстанавливает права 
  assert.match((await post('sail',5,null)).message,/предыдущее/)
  await post('simulateProduct',1);await post('simulateProduct',0)
  assert.deepEqual(last.sandbox,{pass:true,noAds:true})
- assert.equal(last.mobs.length,68);assert.equal(last.moon.phase,0)
+ assert.equal(last.mobs.length,78);assert.equal(last.moon.phase,0)
  assert.equal((await post('sail',5)).x,stops[2].x)
  await post('leave')
  assert.equal((await post(null)).sandbox.pass,true)
@@ -161,7 +161,7 @@ test('Рекламная пауза разрешена только после �
  assert.equal(recordFinish(f,a,account),true)
  assert.equal(recordFinish({...f,now:f.now+adInterval-1},a,account),false)
  f.now+=adInterval
- for(const extra of [{duel:'a'},{hp:0},{others:[{}]},{mobs:[{focus:f.id}]},{hostile:f.now+5}])
+ for(const extra of [{duel:'a'},{invite:'b'},{ask:'c'},{moon:{phase:1}},{burn:f.now+50},{mobs:[{wind:f.now+30,ax:f.x+3,az:f.z,radius:2}]},{hp:0},{others:[{}]},{mobs:[{focus:f.id}]},{hostile:f.now+5}])
    assert.equal(recordFinish({...f,...extra},a,account),false)
  assert.equal(recordFinish(f,a,{...account,no_ads:true}),false)
  assert.equal(recordFinish(f,a,account),true)

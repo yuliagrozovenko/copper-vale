@@ -125,7 +125,7 @@ function district(g:Geo){
  arch(g,-67,37,10,ground(-67,37)+6.45,true)
  mosaic(g,-41,32,ground(-41,32)+.031,7.38,false)
  mosaic(g,-67,34,ground(-67,34)+.031,7.21,true)
- ship(g,-41,51,1.47);ship(g,-23,48,.84);ship(g,-58,63,1.1)
+ ship(g,-86,54,1.47);ship(g,-18,42,.84);ship(g,-73,63,1.1)
  // Two beacon towers, pennants, mooring posts and chains over the water.
  for(const d of [-1,1]){
    const x=-41+11*d
@@ -245,17 +245,17 @@ export function tideScene(s:Scene,mat:ShaderMaterial){
    if(t>last||Math.abs(x-ox)+Math.abs(z-oz)>6){
      for(const m of chunks){
        const b=m.getBoundingInfo().boundingSphere
-       const show=x< -8&&z>0&&(b.center.x-x)**2+(b.center.z-z)**2<(b.radius+(low?27:44))**2
+       const show=x< -8&&z>0&&z<67&&(b.center.x-x)**2+(b.center.z-z)**2<(b.radius+(low?27:44))**2
        if(show!==m.isEnabled())m.setEnabled(show)
      }
      last=t+.28;ox=x;oz=z
    }
    wheels.forEach((m,i)=>{
-     const visible=z>0&&Math.abs(x-m.position.x)<32
+     const visible=z>0&&z<59&&Math.abs(x-m.position.x)<32
      if(visible!==m.isEnabled())m.setEnabled(visible)
      if(visible)m.rotation.z=(i?-1:1)*t*.37
    })
-   const forge=x< -43&&z>0
+   const forge=x< -43&&z>0&&z<55
    if(forge!==sparks.isEnabled())sparks.setEnabled(forge)
    if(forge)sparks.position.set(.56*sin(t),1.26*sin(.4*t),.42*cos(t))
  }

@@ -6,7 +6,7 @@ import {devices,pendingDevice} from '../shared/tide.mjs'
 
 const ink=0x171933,tile=0x223653,wood=0x441d27,red=0xc22922,gold=0xfdb44d,silk=0xffefb8,
  ice=0xcddeff,snow=0xfffaff,plum=0xc14064,shadow=0x6a7599
-const shrines=devices.filter(q=>q.quest>=18)
+const shrines=devices.filter(q=>q.quest>=18&&q.quest<24)
 const houses=[[32,50.9,2.1,2],[49,51,2,2],[61,61,2.25,2],[24,56,2.71,3],[34,68,1.64,1],[50,68,1.64,1],[23,76,2,3],[61,78,2.12,3]]
 const trees=[[38,52],[46,53.8],[34,55.7],[29,60],[55,58],[61,53],[51.8,64],[32,63],[23,62],[26,71],[36,73],[48,73],[56.6,70],[58,79],[31,80],[21,69],[62,69]]
 const gates=[[42,55,3.55],[42,65,4.16],[42,70.5,4.85]]
@@ -221,7 +221,7 @@ export function snowScene(s:Scene,mat:ShaderMaterial,low=false){
    }
    if(dust.isEnabled()!==near)dust.setEnabled(near)
    if(near)dust.position.set(1.437*sin(t*.71),2.63-(t*1.17)%5.76,.86*cos(t*.72))
-   const q=near&&tide&&tide.active>=18&&pendingDevice({tide})
+   const q=near&&tide&&tide.active>=18&&tide.active<24&&pendingDevice({tide})
    if(guide.isEnabled()!==!!q)guide.setEnabled(!!q)
    if(q){guide.position.set(q.x,ground(q.x,q.z)+2.611+.12*sin(t*3),q.z);guide.rotation.y=t*1.41}
  }

@@ -29,7 +29,7 @@ function story(f:Snapshot,index:number){
 }
 export function school(p:Profile){
  const prof=classes[p.path],rank=p.ranks[p.path],l=level(p.xp),cost=35*(rank+1)
- return '<div class="chapter"><small>АКТИВНОЕ УМЕНИЕ　·　 C</small><h3>'+prof.skill+'　'+(rank+1)+' / 5</h3><p>'+prof.tip+'.</p><p>Урон ×'+(prof.rate*(1+rank*.17)).toFixed(2)+' · '+prof.range+' м · '+(prof.cd/1000)+' с · 30 маны</p><div class="actions">'+btn('rank',0,rank>=4?'Высший ранг':l<rank+2?'Нужен уровень '+(rank+2):'Усилить　·　'+cost+' монет　·　'+(rank+1)+' руды',rank>=4||l<rank+2||p.coins<cost||p.ore<rank+1)+'</div></div><div class="items">'+
+ return '<div class="chapter"><small>АКТИВНОЕ УМЕНИЕ　·　 C</small><h3>'+prof.skill+'　'+(rank+1)+' / 5</h3><p>'+prof.tip+'.</p><p>Урон ×'+(prof.rate*(1+rank*.17)).toFixed(2)+' · '+prof.range+' м · '+(prof.cd/1000)+' с · 30 маны</p><div class="actions">'+btn('rank',0,rank>=4?'Высший ранг':l<rank+2?'Нужен уровень '+(rank+2):'Усилить　·　'+cost+' монет　·　'+(rank+1)+' руды',rank>=4||l<rank+2||p.coins<cost||p.ore<rank+1)+'</div></div><p class="fine">Против монстров каждые три обычных удара заряжают приём на +35% урона. Между ударами — до 5,5 с. Гравировка «Созвучие» сокращает серию до двух ударов.</p><div class="items">'+
  classes.map((c,i)=>'<div class="item '+(p.path===i?'worn':'')+'"><div class="pic">'+icon(items[c.weapon].kind)+'</div><div><h3>'+c.name+'</h3><small>'+c.skill+'</small></div><div class="actions">'+btn('path',i,p.path===i?'Выбран':'Выбрать',p.path===i)+'</div></div>').join('')+'</div><p class="fine">Класс можно менять вне боя. У каждого своё умение. Оружие выбирается отдельно в рюкзаке.</p>'
 }
 function stockRows(f:Snapshot,sell=false){
@@ -39,6 +39,7 @@ function stockRows(f:Snapshot,sell=false){
 export function extraPane(id:string,f:Snapshot,name:(n:number,id:string)=>string){
  const p=f.profile
  const k=nearest(f.x,f.z),npc=npcs[k]
+ if(id==='grove')$('groveRoute').innerHTML=tidePanel(f,-1,24)
  if(id==='dragon')$('snowRoute').innerHTML=tidePanel(f,-1,18)
  if(id==='oasis')$('sandRoute').innerHTML=tidePanel(f,-1,12)
  if(id==='stars')$('skyRoute').innerHTML=tidePanel(f,-1,6)

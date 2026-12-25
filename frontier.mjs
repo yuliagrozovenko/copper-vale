@@ -35,6 +35,8 @@ export function fieldAttack(w,a,t,id,emit,hit){
    if(p.path===9&&distance>=8)rate*=1.65
    if(p.path===10&&retaliation)rate*=1.5
    if(p.path===11)spring(w,a,emit)
+   if(p.path===12)dawnShield(w,a)
+   if(p.path===13)b.slow=now+2000
    if(p.path===7)stars(w,a,emit)
    if(p.path===0)a.guard=now+5000
    if(p.path===2)b.slow=now+1550
@@ -50,7 +52,7 @@ export function fieldAttack(w,a,t,id,emit,hit){
 export function fall(w,source,p,emit){
  const player=!!source.profile,now=w.clock
  p.dead=now+respawnDelay;p.v=p.j=p.burn=p.slow=p.guard=p.shelter=0
- p.counter=p.hostile=0;p.parry=p.invite=p.ask=p.attacker=''
+ p.chain=p.counter=p.hostile=0;p.parry=p.invite=p.ask=p.attacker=''
  p.grave={at:now,who:source.id,n:player?source.n:null,kind:player?-1:source.kind,shrine:nearestShrine(p.x,p.z)}
  p.profile.stats.deaths++
  if(player)source.profile.stats.pvp++
@@ -76,6 +78,12 @@ export function stars(w,a,emit){
  }
 }
 
+export function dawnShield(w,a){
+ for(const q of Object.values(w.players)){
+   if(q!==a&&(!allied(q,a)||a.duel||q.duel||!q.hp||Math.hypot(q.x-a.x,q.z-a.z)>8))continue
+   q.guard=Math.max(q.guard||0,w.clock+3000)
+ }
+}
 export function spring(w,a,emit){
  for(const q of Object.values(w.players)){
    if(q!==a&&(!allied(q,a)||a.duel||q.duel||!q.hp||Math.hypot(q.x-a.x,q.z-a.z)>9))continue

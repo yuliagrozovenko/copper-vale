@@ -34,7 +34,7 @@ export function tideAction(w,a,t,i,emit,reward,clearFocus,pass,craft){
    d.beacon=(d.beacon||0)+1
    d.used=!pendingDevice(p)
    emit(w,'device',a.id,a.id,{x:device.x,z:device.z,index:i})
-   return i===19?(d.used?'Фонари зажжены':'Осталась западная чаша'):i===21?'Колокола · '+d.beacon+' / 3':i===13?(d.used?'Чаша наполнена':'Шлюз открыт'):i===15?'Отражения · '+d.beacon+' / 3':i===1?'Маяк зажжён':i===3?'Топка остыла':i===9?'Призма повёрнута':'Созвездие · '+d.beacon+' / 3'
+   return i===25?(d.used?'Вода засияла':'Теперь восточная кувшинка'):i===27?'Струны · '+d.beacon+' / 3':i===19?(d.used?'Фонари зажжены':'Осталась западная чаша'):i===21?'Колокола · '+d.beacon+' / 3':i===13?(d.used?'Чаша наполнена':'Шлюз открыт'):i===15?'Отражения · '+d.beacon+' / 3':i===1?'Маяк зажжён':i===3?'Топка остыла':i===9?'Призма повёрнута':'Созвездие · '+d.beacon+' / 3'
  }
  if(t==='withdraw'&&i===d.active){
    d.active=-1;d.count=0;d.used=false;d.beacon=0

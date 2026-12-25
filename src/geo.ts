@@ -40,19 +40,20 @@ export class Geo{
   // Every triangle has its own normals and colours. Sequential indices only
   // duplicate data, so use drawArrays and contiguous staging buffers.
   private points:Float32Array
-  private normals:Float32Array
-  private colors:Float32Array
+  private normals:Int8Array
+  private colors:Uint8Array
   private count=0
   mode=0
   joint=-1
   constructor(triangles=256,private creature=false){
     this.points=new Float32Array(triangles*9)
-    this.normals=new Float32Array(triangles*9)
-    this.colors=new Float32Array(triangles*12)
+    this.normals=new Int8Array(triangles*12)
+    this.colors=new Uint8Array(triangles*12)
   }
   get pos(){return this.points.subarray(0,this.count*9)}
-  private grow(buffer:Float32Array){
-    const out=new Float32Array(buffer.length*2)
+  private grow<T extends Float32Array|Int8Array|Uint8Array>(buffer:T){
+    const Factory=buffer.constructor as new(n:number)=>T
+    const out=new Factory(buffer.length*2)
     out.set(buffer)
     return out
   }
@@ -69,12 +70,21 @@ export class Geo{
       this.colors=this.grow(this.colors)
     }
     const p=this.points,n=this.normals,c=this.colors
+    // Encode once per face, directly in the GPU format. Tags 0..31 are
+    // props, 32..63 creatures and 64..95 scenery (marked during tiling).
+    // For rigged figures, each of 14 joints uses a block of ten tags.
+    let tag=this.mode+(this.creature?32:0)
+    if(this.joint>=0){
+      const mode=this.mode===0?0:this.mode===4?1:this.mode-10
+      if(mode<0||mode>9||this.joint>=14)throw Error('Invalid character material')
+      tag=96+10*this.joint+mode
+    }
+    const u8=Math.round(nx*scale*127),v8=Math.round(ny*scale*127),w8=Math.round(nz*scale*127)
     for(let i=0;i<3;i++){
       const point=i===0?a:i===1?b:d,color=i===0?col:i===1?c2:c3
-      p[j]=point[0];n[j++]=nx*scale
-      p[j]=point[1];n[j++]=ny*scale
-      p[j]=point[2];n[j++]=nz*scale
-      c[k++]=(color>>16)/255;c[k++]=((color>>8)&255)/255;c[k++]=(color&255)/255;c[k++]=this.mode+(this.creature?32:(this.joint+1)*64)
+      p[j++]=point[0];p[j++]=point[1];p[j++]=point[2]
+      n[k]=u8;n[k+1]=v8;n[k+2]=w8
+      c[k++]=color>>16;c[k++]=color>>8;c[k++]=color;c[k++]=tag
     }
     this.count++
   }
@@ -159,36 +169,32 @@ export class Geo{
       const out=tiles.get(keys[t])!.end++
       for(let j=0;j<3;j++){
         const a=t*9+j*3,b=out*9+j*3,c=t*12+j*4,d=out*12+j*4
-        for(let v=0;v<3;v++){
-          pos[b+v]=p[a+v]
-          normals[d+v]=Math.round(this.normals[a+v]*127)
-          colors[d+v]=Math.round(this.colors[c+v]*255)
-        }
+        pos[b]=p[a];pos[b+1]=p[a+1];pos[b+2]=p[a+2]
+        normals[d]=this.normals[c];normals[d+1]=this.normals[c+1];normals[d+2]=this.normals[c+2]
+        colors[d]=this.colors[c];colors[d+1]=this.colors[c+1];colors[d+2]=this.colors[c+2]
         colors[d+3]=64+this.colors[c+3]
       }
     }
     for(const [key,{first,end}] of tiles){
       const suffix=key>18000?'rim'+key:key>8000?'garden'+key:key
-      const m=new Mesh(name+suffix,s),v=new VertexData()
-      v.positions=pos.subarray(first*9,end*9)
-      // Build global bounds first. Enabling drawArrays before applyToMesh makes
-      // Babylon scan a nonexistent index array when it constructs the submesh.
-      v.applyToMesh(m)
-      const opts={normalized:true,stride:4,useBytes:true}
-      m.setVerticesBuffer(new VertexBuffer(s.getEngine(),normals.subarray(first*12,end*12),'normal',{...opts,size:3,type:VertexBuffer.BYTE}))
-      m.setVerticesBuffer(new VertexBuffer(s.getEngine(),colors.subarray(first*12,end*12),'color',{...opts,size:4,type:VertexBuffer.UNSIGNED_BYTE}))
-      m.isUnIndexed=true;m.material=mat;m.isPickable=false
+      const m=this.mesh(name+suffix,s,mat,pos.subarray(first*9,end*9),normals.subarray(first*12,end*12),colors.subarray(first*12,end*12))
       m.freezeWorldMatrix();parts.push(m)
     }
     this.count=0
     return parts
   }
-  make(name:string,s:Scene,mat:ShaderMaterial){
+  private mesh(name:string,s:Scene,mat:ShaderMaterial,positions:Float32Array,normals:Int8Array,colors:Uint8Array){
     const mesh=new Mesh(name,s),v=new VertexData()
-    v.positions=this.points.slice(0,this.count*9)
-    v.normals=this.normals.slice(0,this.count*9)
-    v.colors=this.colors.slice(0,this.count*12)
-    v.applyToMesh(mesh);mesh.isUnIndexed=true;mesh.material=mat;mesh.isPickable=false
+    v.positions=positions
+    v.applyToMesh(mesh)
+    const opts={normalized:true,stride:4,useBytes:true}
+    mesh.setVerticesBuffer(new VertexBuffer(s.getEngine(),normals,'normal',{...opts,size:3,type:VertexBuffer.BYTE}))
+    mesh.setVerticesBuffer(new VertexBuffer(s.getEngine(),colors,'color',{...opts,size:4,type:VertexBuffer.UNSIGNED_BYTE}))
+    mesh.isUnIndexed=true;mesh.material=mat;mesh.isPickable=false
+    return mesh
+  }
+  make(name:string,s:Scene,mat:ShaderMaterial){
+    const mesh=this.mesh(name,s,mat,this.points.slice(0,this.count*9),this.normals.slice(0,this.count*12),this.colors.slice(0,this.count*12))
     this.count=0
     return mesh
   }

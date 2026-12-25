@@ -19,6 +19,7 @@ const count=()=>heroB.root.getChildMeshes().filter(m=>m.isEnabled()).reduce((v,m
 heroA.pose(0,-16,0,0,0,1,.1)
 heroB.pose(1,-16,0,0,0,1,.1)
 const nearHero=count()
+const heroBytes=heroB.root.getChildMeshes().filter(m=>m.isEnabled()).reduce((sum,m)=>sum+m.getTotalVertices()*m.getVerticesDataKinds().reduce((n,k)=>n+(m.getVertexBuffer(k)?.byteStride||0),0),0)
 heroB.pose(1,-16,0,0,0,1,.1,true)
 const farHero=count()
 for(const texture of mat.getActiveTextures()){
@@ -32,5 +33,5 @@ for(let i=0;i<5;i++){
  await new Promise(resolve=>setTimeout(resolve,20))
 }
 if(!draws||!vertices||!nearHero||!farHero)throw Error('Empty frame')
-console.log(JSON.stringify({ms,rssMiB,staticBytes,nearHero,farHero,draws,vertices}))
+console.log(JSON.stringify({ms,rssMiB,staticBytes,heroBytes,nearHero,farHero,draws,vertices}))
 engine.dispose()
