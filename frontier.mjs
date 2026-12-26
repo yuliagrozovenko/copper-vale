@@ -45,6 +45,8 @@ export function fieldAttack(w,a,t,id,emit,hit){
    if(p.path===36)b.mana=Math.max(0,b.mana-10)
    if(p.path===38)rate*=1+.8*Math.max(0,1-a.hp/cap(p))
    if(p.path===42&&a.hp*2<cap(p))rate*=1.25
+   if(p.path===52)rate*=1.17
+   if(p.path===53)rate*=1.18
    if(p.path===50)rate*=1.15
    if(p.path===51)restore(w,a,.1,emit)
    if(p.path===48)a.guard=now+2000
@@ -99,7 +101,7 @@ export function fieldAttack(w,a,t,id,emit,hit){
 export function fall(w,source,p,emit){
  const player=!!source.profile,now=w.clock
  p.dead=now+respawnDelay;p.v=p.j=p.burn=p.slow=p.guard=p.shelter=0
- delete p.tether;delete p.pearl;delete p.foam;delete p.vow;delete p.lightSeed;delete p.spirit;delete p.light;p.echoes=p.bulwark=p.haste=p.roses=p.shells=p.chain=p.counter=p.hostile=0;p.parry=p.invite=p.ask=p.attacker=''
+ delete p.sprintStart;delete p.flare;delete p.volley;delete p.tether;delete p.pearl;delete p.foam;delete p.vow;delete p.lightSeed;delete p.spirit;delete p.light;p.echoes=p.bulwark=p.haste=p.roses=p.shells=p.chain=p.counter=p.hostile=0;p.parry=p.invite=p.ask=p.attacker=''
  p.grave={at:now,who:source.id,n:player?source.n:null,kind:player?-1:source.kind,shrine:nearestShrine(p.x,p.z)}
  p.profile.stats.deaths++
  if(player)source.profile.stats.pvp++

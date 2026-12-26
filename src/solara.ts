@@ -135,7 +135,7 @@ export function solarCity(s:Scene,mat:ShaderMaterial,low:boolean){
    }
    for(let j=0;j<5;j++){
      const z=10+j*6.92
-     if(d>0||j>1)dome(g,154+d*(23.52+1.87*cos(j*2.13)),z,3.8,3.19,12+6.53*sin(j*4.12),true)
+     if(j>1)dome(g,154+d*(23.52+1.87*cos(j*2.13)),z,3.8,3.19,12+6.53*sin(j*4.12),true)
      if(j<3)dome(g,154+d*(8.9+6.3*j),46+j%2*4,5,3.46-.23*j,16+(j===0?6:2),low)
    }
    for(let j=0;j<7;j++)column(g,154+d*(6.71+j*2.5),41.88,9,8,.443)
@@ -162,7 +162,7 @@ export function solarCity(s:Scene,mat:ShaderMaterial,low:boolean){
  const sparks=g.make('Песок времени',s,mat)
  let active=true
  return(t:number,x:number,z:number,economy:boolean,tide?:{active:number,count:number,used:boolean})=>{
-   const near=x>119&&z>4&&z<46
+   const near=x>119&&x<190&&z>4&&z<46
    if(near!==active){for(const m of tiles)m.setEnabled(near);sparks.setEnabled(near);active=near}
    const q=near&&tide&&tide.active>=132&&tide.active<138&&pendingDevice({tide})
    marker.setEnabled(!!q)

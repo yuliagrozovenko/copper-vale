@@ -35,7 +35,7 @@ test('Версия 3.0 не получает предметы рифа, в 3.1 �
  assert.equal(old.mobs.length,258)
  const decoded=unpack(JSON.parse(JSON.stringify(depths(frame,null,'rev'))))
  assert.equal(decoded.others[0].weapon,161)
- assert.equal(decoded.mobs.length,268)
+ assert.equal(decoded.mobs.length,278)
  assert.equal(decoded.profile.sets[0].weapon,160)
 })
 test('Публичный сервер отклоняет тестовую покупку, в песочнице возврат снимает Свет медуз',async()=>{

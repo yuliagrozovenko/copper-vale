@@ -3,7 +3,7 @@ import {aggroRange} from './rules.mjs'
 // Permanent products. No SDK, real prices or payment credentials in this build.
 export const products=[
  {id:'no_ads',name:'Без рекламы',detail:'Отключает рекламные паузы после заданий.'},
- {id:'tide_pass',name:'Весь маршрут',detail:'Открывает выбор всех 144 заданий на 24 маршрутах. Рекомендуемый уровень, сложность и награды сохраняются.'},
+ {id:'tide_pass',name:'Весь маршрут',detail:'Открывает выбор всех 150 заданий на 25 маршрутах. Рекомендуемый уровень, сложность и награды сохраняются.'},
  {id:'smith_pass',name:'Мастер гравировки',detail:'Позволяет менять узор на своём оружии без расхода руды. Сила узоров та же, что и при оплате рудой.'},
  {id:'forge_pass',name:'Абонемент кузницы',detail:'Закалка оружия без расхода руды. Цена в монетах и требования к уровню для +4…+8 сохраняются.'},
  {id:'fox_gold',name:'Золотой лисёнок',detail:'Открывает окрас спутника после первого задания Юны. Бесплатно за победу над Рэйном и сдачу задания «Клятва дракона». Цвет не влияет на лечение.'},
@@ -25,18 +25,20 @@ export const products=[
  {id:'royal_dusk',name:'Королевский флёр',detail:'Хрустальные лилии в лучах заката. Сдайте Элизе «Крылья заката», чтобы получить эффект за игру. Сила оружия сохраняется.'},
  {id:'forest_lights',name:'Лесные огни',detail:'Светляки и нефритовые листья у оружия. Сдайте Наире «Пробуждение Тёрна», чтобы получить этот же эффект за игру. Сила оружия сохраняется.'},
  {id:'solar_rings',name:'Кольца зенита',detail:'Венец из тонких золотых орбит вокруг оружия. Сдайте Лее «Золотой меридиан», чтобы получить этот же эффект за игру. Урон не меняется.'},
- {id:'reef_lights',name:'Свет медуз',detail:'Жемчужные нити и бирюзовые искры вокруг оружия. Сдайте Талии «Песнь глубин», чтобы получить тот же облик за игру. Сила оружия сохраняется.'}
+ {id:'reef_lights',name:'Свет медуз',detail:'Жемчужные нити и бирюзовые искры вокруг оружия. Сдайте Талии «Песнь глубин», чтобы получить тот же облик за игру. Сила оружия сохраняется.'},
+ {id:'wyvern_plume',name:'Огненные перья',detail:'Огненный венец и шлейф искр. Сдайте Кейлу «Клятву виверны» и откройте оформление без покупки. Урон не меняется.'},
+ {id:'voyager',name:'Вольный странник',detail:'Выбор любого задания и отключение рекламных пауз. Не выдаёт опыт, броню или урон. Бесплатно после 24 разных заданий.'}
 ]
 // The UI and the local store use the same free unlocks. A refunded
 // shortcut never consumes a quest completion or disables its reward.
-export const weaponGlows={prism_glow:9,ember_flame:10,lunar_bloom:11,night_swarm:12,sky_flock:13,leaf_fall:14,koi_dance:15,sun_splinters:16,royal_plume:17,northern_lights:18,royal_dusk:19,forest_lights:20,solar_rings:21,reef_lights:22}
-export const cosmeticQuests={fox_gold:23,storm_wings:35,pearl_crown:41,lion_helm:53,prism_glow:59,ember_flame:65,lunar_bloom:71,night_swarm:83,sky_flock:89,leaf_fall:95,koi_dance:101,sun_splinters:107,royal_plume:113,northern_lights:119,royal_dusk:125,forest_lights:131,solar_rings:137,reef_lights:143}
+export const weaponGlows={prism_glow:9,ember_flame:10,lunar_bloom:11,night_swarm:12,sky_flock:13,leaf_fall:14,koi_dance:15,sun_splinters:16,royal_plume:17,northern_lights:18,royal_dusk:19,forest_lights:20,solar_rings:21,reef_lights:22,wyvern_plume:23}
+export const cosmeticQuests={fox_gold:23,storm_wings:35,pearl_crown:41,lion_helm:53,prism_glow:59,ember_flame:65,lunar_bloom:71,night_swarm:83,sky_flock:89,leaf_fall:95,koi_dance:101,sun_splinters:107,royal_plume:113,northern_lights:119,royal_dusk:125,forest_lights:131,solar_rings:137,reef_lights:143,wyvern_plume:149}
 export function earnedProducts(profile){
  const result=new Set()
  if(!profile?.tide)return result
  const free=merit(profile)
  if(free.noAds)result.add('no_ads')
- if(free.pass)result.add('tide_pass')
+ if(free.pass){result.add('tide_pass');result.add('voyager')}
  if(free.craft)result.add('smith_pass')
  if(free.forge){result.add('forge_pass');result.add('clock_plans')}
  if(extraSet(profile))result.add('armory_slot')
@@ -55,6 +57,9 @@ export function simulateProduct(account,cmd,profile){
  processed.add(cmd.nonce)
  if(product){
    if(!!account[product.id]!==refund||!refund&&earnedProducts(profile).has(product.id))return
+   // No overlapping purchases. Keep the receipt on the bundle only.
+   if(!refund&&product.id==='voyager'&&(account.no_ads||account.tide_pass||earnedProducts(profile).has('no_ads')))return
+   if(!refund&&account.voyager&&(product.id==='no_ads'||product.id==='tide_pass'))return
    account[product.id]=!refund
  }else for(const q of products)account[q.id]=false
  account.history=[{index:cmd.arg,refund},...(account.history||[])].slice(0,6)
@@ -71,7 +76,7 @@ export function safeForBreak(f){
 // Evaluate once on delivery. The status shown in the sandbox uses the
 // same checks and never schedules a delayed display in a new encounter.
 export function breakStatus(f,actor,account){
- if(!account||account.no_ads||merit(f.profile).noAds)return 'off'
+ if(!account||account.no_ads||account.voyager||merit(f.profile).noAds)return 'off'
  if(f.others.length||f.group)return 'party'
  if(f.now-actor.battle<10000||!safeForBreak(f))return 'combat'
  if(f.now<account.nextAd)return 'cooldown'

@@ -435,3 +435,16 @@ export function beforeReef(f){
   grave:f.grave?.kind>=150||f.grave?.shrine>=52?{...f.grave,kind:3,shrine:0}:f.grave,
   events:f.events.filter(e=>!(e.weapon>=160||e.item>=160||e.path>=50||['device','contractWin','sail'].includes(e.type)&&e.index>=138))}
 }
+
+// Protocol 30 has 268 camps. Keep old tabs playable during the deployment.
+export function beforeWyvern(f){
+ const hero=h=>({...h,glow:h.glow===23?0:h.glow,weapon:h.weapon>=166?0:h.weapon,armor:h.armor===170?9:h.armor,path:h.path>=52?0:h.path})
+ const p=f.profile,t=p.tide
+ const mods=Object.fromEntries(Object.entries(t.mods).filter(([id,k])=>Number(id)<166&&k<26))
+ const sets=p.sets&&Object.fromEntries(Object.entries(p.sets).filter(([,q])=>q.weapon<166&&q.path<52&&q.armor<166))
+ const stories=Object.fromEntries(Object.entries(t.stories||{}).filter(([key])=>Number(key)<144))
+ return {...f,mobs:f.mobs.slice(0,268),others:f.others.map(hero),
+  profile:{...hero(p),sets,bag:p.bag.filter(i=>i<166),tide:{...t,wings:undefined,mods,stories,active:t.active>=144?-1:t.active,paused:t.paused?.active>=144?undefined:t.paused}},
+  grave:f.grave?.kind>=156||f.grave?.shrine>=54?{...f.grave,kind:3,shrine:0}:f.grave,
+  events:f.events.filter(e=>!(e.weapon>=166||e.item>=166||e.path>=52||['device','contractWin','sail'].includes(e.type)&&e.index>=144))}
+}

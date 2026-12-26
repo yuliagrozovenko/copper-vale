@@ -62,7 +62,13 @@ void main(){
     mode=7.;
  }else if(mode>21.5){
     float j=mode-22.;
-    if(a.x< -129.&&a.z>6.&&a.z<44.){
+    if(a.x>180.&&a.z>6.&&a.z<44.){
+      // Use the rounded layer and colour tag, never a per-vertex wrapped position.
+      float layer=floor((a.y-13.)/.66+.15);
+      a.x+=1.36*sin(.95*time+j+layer*.71);
+      a.y=13.84+mod(layer*.66-time*1.1+j*2.7+1300.,12.5)+(a.y-13.-layer*.66);
+      a.z+=1.41*cos(time*.7+j);
+    }else if(a.x< -129.&&a.z>6.&&a.z<44.){
       // z and y stay fixed along the fish's spine.
       a.x+=3.8*sin(time*.51+j*1.77+a.z*.5);
       a.y+=.46*cos(.87*time+a.z);
@@ -198,8 +204,9 @@ void main(){
  vec3 sun=normalize(vec3(-.73+.99*solar.x,.27+.85*abs(solar.y),-.43+.88*solar.z));
  float reef=smoothstep(126.,134.,-avatar.x)*step(7.,avatar.z)*step(avatar.z,45.);
  float thicket=smoothstep(79.,86.,-avatar.x)*step(6.,avatar.z)*step(avatar.z,44.)*(1.-reef);
- float solara=smoothstep(126.,134.,avatar.x)*step(7.,avatar.z)*step(avatar.z,45.);
- float palace=smoothstep(96.,102.,avatar.x)*step(7.,avatar.z)*step(avatar.z,45.)*(1.-solara);
+ float wyvern=smoothstep(174.,182.,avatar.x)*step(7.,avatar.z)*step(avatar.z,45.);
+ float solara=smoothstep(126.,134.,avatar.x)*step(7.,avatar.z)*step(avatar.z,45.)*(1.-wyvern);
+ float palace=smoothstep(96.,102.,avatar.x)*step(7.,avatar.z)*step(avatar.z,45.)*(1.-solara)*(1.-wyvern);
  float polar=smoothstep(82.,90.,avatar.z)*step(abs(avatar.x+7.),22.);
  float garden=smoothstep(82.,90.,avatar.z)*step(abs(avatar.x-42.),22.);
  float kiln=smoothstep(82.,90.,avatar.z)*step(-76.,avatar.x)*step(avatar.x,-34.);
@@ -283,6 +290,19 @@ void main(){
       sky+=vec3(1.,.876,.545)*(1.-.75*night)*(1.15*exp(-5.3*sunDisk)+1.-smoothstep(.053,.056,sunDisk));
       sky+=vec3(.304,.268,.181)*smoothstep(.35,.76,noise(uv*3.1+time*.026))*(1.-night);
       sky+=smoothstep(.998,1.,hash(floor(uv*171.)))*(.21+.74*night);
+      gl_FragColor=vec4(sky,1.);return;
+    }
+    if(wyvern>.98){
+      float h=max(.001,ray.y);
+      vec2 uv=ray.xz/(h+.16);
+      vec2 st=uv*vec2(1.43,3.8)+vec2(time*.061,0.);
+      float cloud=.61*noise(st)+.27*noise(st*2.7)+.12*noise(st*7.4);
+      vec3 sky=mix(vec3(1.,.693,.421),vec3(.143,.267,.518),smoothstep(.0,.68,h));
+      sky=mix(sky,vec3(1.,.858,.649),smoothstep(.475,.731,cloud)*smoothstep(.0,.22,h));
+      sky=mix(sky,vec3(.058,.034,.116)+cloud*vec3(.142,.088,.172),night);
+      float sunDist=length(ray-normalize(vec3(-.311,.41,1.)));
+      sky+=vec3(1.,.614,.233)*(1.26*exp(-5.4*sunDist)+1.-smoothstep(.074,.077,sunDist))*(1.-.94*night);
+      sky+=night*smoothstep(.991,1.,hash(floor(uv*230.)));
       gl_FragColor=vec4(sky,1.);return;
     }
     if(solara>.99){
@@ -639,7 +659,7 @@ void main(){
     col=base*(.85+.22*lit)+vec3(.38,.47,.6)*rim+vec3(1.,.77,.35)*pow(max(dot(reflect(ray,n),sun),0.),14.);
  }else if(mode>6.5&&mode<7.5){
     // Ground decals must not conceal the inner danger disk or the safe band.
-    if(reef>.5&&hazard.z>=36.)discard;
+    if((reef>.5||wyvern>.5)&&hazard.z>=36.)discard;
     col=base;
  }else if(mode==6.&&p.x< -85.&&p.z>40.&&p.z<45.){
     vec2 uv=vec2(p.x*7.7,p.y*1.4+time*8.6);
@@ -708,6 +728,40 @@ void main(){
     }else if(hazard.z>0.){
       float range=length(p.xz-hazard.xy);
       if(range<hazard.z)col=mix(col,range<hazard.w?vec3(.09,.88,.761):vec3(1.,.067,.151),.72);
+    }
+ }else if(mode>20.5&&p.x>174.09&&p.z>1.&&p.z<45.){
+    vec2 uv=p.xz-vec2(202.,37.);
+    float d=length(uv),sand=noise(uv*3.71),v=noise(uv*.553);
+    vec2 cell=p.xz*vec2(.52,1.22)+.028*sand;
+    cell.x+=.5*mod(floor(cell.y),2.);
+    vec2 q=abs(fract(cell)-.5);
+    float gap=smoothstep(.427,.499,max(q.x,q.y));
+    vec3 tiles=mix(vec3(.149,.097,.132),vec3(.74,.508,.352),.42*hash(floor(cell))+.4*v+.18*sand);
+    tiles*=.97-gap*.55;
+    vec3 earth=mix(vec3(.197,.101,.082),vec3(.647,.291,.092),v*.64+sand*.37);
+    earth+=vec3(.335,.142,.025)*smoothstep(.57,.72,noise(uv*13.));
+    col=mix(tiles,earth,smoothstep(2.4,3.4,abs(uv.x)+v*1.33)*smoothstep(10.,11.,d));
+    if(p.x<182.)col=tiles;
+    if(abs(uv.x)<2.13&&abs(uv.x)>1.87)col=mix(col,vec3(.98,.6,.16),.75);
+    if(d<10.){
+      float a=atan(uv.x,uv.y+.00001);
+      float border=min(min(abs(d-8.6),abs(d-7.99)),abs(d-3.98));
+      float radial=abs(d-(5.97+1.87*cos(a*8.)));
+      float runes=max(abs(d-8.27),abs(sin(a*32.))*.32);
+      float ring=min(min(radial,border),runes*.51);
+      col=mix(col,vec3(1.,.54,.148),1.-smoothstep(.045,.106,ring));
+      col+=vec3(.21,.046,.006)*exp(-9.*ring)*(.78+.216*sin(time*2.4));
+    }
+    if(hazard.z>=38.&&d<14.){
+      float edge=(hazard.z==38.?uv.x:-uv.x)-1.2-.48*abs(uv.y);
+      float wave=sin(edge*4.-time*6.);
+      vec3 safe=mix(vec3(.05,.313,.615),vec3(.087,.879,1.),.55+.33*wave);
+      vec3 heat=mix(vec3(.67,.031,.023),vec3(1.,.231,.012),v+.12*wave);
+      col=mix(col,mix(heat,safe,smoothstep(-.05,.05,edge)),.83);
+      col+=vec3(.97,.887,.52)*(1.-smoothstep(.04,.137,abs(edge)));
+    }else if(hazard.z>0.&&hazard.z<38.){
+      float r=distance(p.xz,hazard.xy);
+      if(r<hazard.z)col=mix(col,r<hazard.w?vec3(.06,.89,.99):vec3(.98,.06,.12),.76);
     }
  }else if(mode>20.5&&p.x>126.05&&p.z>1.&&p.z<45.){
     vec2 uv=p.xz-vec2(154.,34.);
@@ -1402,6 +1456,18 @@ void main(){
         float band=1.-smoothstep(.021,.18,abs(refl.y-.18));
         col+=vec3(.45,.151,.078)*band*palace*(.53+.47*gilt);
       }
+      if(climate.z<.5&&dist<10.){
+        // GGX highlight for etched plate, using the existing sun and view.
+        vec3 h=normalize(sun-ray);
+        float nv=max(.02,abs(dot(n,ray))),nl=max(.001,dot(n,sun)),nh=max(0.,dot(n,h));
+        float a2=mix(.008,.048,patina);
+        float den=nh*nh*(a2-1.)+1.;
+        float D=a2/(3.14159*den*den);
+        vec3 f0=mix(vec3(.45,.5,.56),vec3(.93,.57,.189),gilt);
+        vec3 F=f0+(1.-f0)*pow(1.-clamp(dot(h,sun),0.,1.),5.);
+        float G=nl/(nl*.84+.16)/(nv*.84+.16);
+        col=mix(col,col*(.806+.09*patina)+min(vec3(.79),D*F*G*.182),detail);
+      }
       col*=1.-sh*.28;
     }else if(mode<13.5){
       float stitch=.5;
@@ -1511,7 +1577,7 @@ void main(){
       float heat=1./(1.+.014*dot(p.xz-vec2(-67.,41.),p.xz-vec2(-67.,41.)));
       col=mix(col,col*vec3(.99,.74,.77)+vec3(.72,.19,.031)*heat*(.68+rim+.08*sin(time*4.+p.x)),forge);
     }
-    if(reef<.1&&solara<.1&&thicket<.1&&palace<.1&&hazard.z>0.&&mode>18.5){
+    if(wyvern<.1&&reef<.1&&solara<.1&&thicket<.1&&palace<.1&&hazard.z>0.&&mode>18.5){
       float d=distance(hazard.xy,p.xz);
       if(d<hazard.z)col=mix(col,d<hazard.w?vec3(.02,1.,.79):vec3(1.,.055,.097),.54+.082*sin(d*8.-time*9.));
     }
@@ -1689,6 +1755,27 @@ void main(){
      }
    }
    fog=mix(fog,(storm?.24:.93)*(1.-exp(-.044*max(0.,dist-6.))),thicket);
+ }
+ if(wyvern>.001){
+   bool storm=mode==21.&&hazard.z>0.;
+   if(!storm){
+     vec2 cell=vec2(abs(p.x-202.)-5.88,abs(p.z-20.4)-4.);
+     float flame=1./(1.+.118*dot(cell,cell)+.22*(18.-p.y)*(18.-p.y));
+     if(mode==21.){
+       // The iron pylons and ramparts cast long afternoon shadows.
+       vec2 post=cell+sun.xz*2.;
+       float u=clamp(dot(post,sun.xz)/max(.01,dot(sun.xz,sun.xz)),-2.,4.);
+       float shade=1.-smoothstep(.54,1.28,length(post-u*sun.xz));
+       col*=1.-.38*shade;
+     }
+     if(mode!=4.)col=mix(col,col*vec3(1.06,.953,.881)+vec3(.92,.304,.071)*(.22*rim+.39*flame),wyvern);
+     if(climate.z<.5){
+       float beam=noise(vec2(17.*(ray.x+ray.y*.549)+time*.044,eye.x*.07));
+       col+=vec3(.34,.186,.078)*smoothstep(.42,.91,beam)*smoothstep(3.,29.,dist)*(1.-night);
+     }
+   }
+   fog=mix(fog,(storm?.12:.87)*(1.-exp(-.034*max(0.,dist-10.))),wyvern);
+   mist=mix(mist,mix(vec3(1.,.655,.466),vec3(.173,.109,.237),night),wyvern);
  }
  if(solara>.001){
    if(mode<18.5&&mode!=4.)col=mix(col,col*vec3(.98,.924,.877)+(.032+.387*rim)*vec3(.914,.613,.244),solara);

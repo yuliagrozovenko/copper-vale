@@ -1,3 +1,4 @@
+import {wyvernBounds,wyvernScene} from './wyvern'
 import {reefScene,reefBounds} from './reef'
 import {solarCity,solarBounds} from './solara'
 import {mistScene,mistBounds} from "./mist"
@@ -133,10 +134,10 @@ function cliffs(g:Geo,low:boolean){
    if(z< -2&&z> -35)x=x<0?-91+sin(a*14)*3:113+sin(a*14)*3
    if(z<=-35)z-=64
    let h=r(5,14)
-   // Background outcrops only need three latitude bands. Keep the
+   // Background outcrops only need two latitude bands. Keep the
    // original RNG budget so the near rocks and woods land in the same
    // places on both clients. A jittered ball takes 4*n*m samples.
-   const sides=low?5:6,bands=3
+   const sides=low?5:6,bands=2
    for(let j=0;j<3;j++){
      const u=x+r(-3,3),v=z+r(-3,3),w=r(3.2,6)
      g.ball(u,h*j/3,v,w,h*.61,w*.81,0x686780,sides,bands,.19,tone(0x686780,1.24),false,true)
@@ -244,18 +245,20 @@ function water(g:Geo){
    g.quad(a,b,[z,b[1],15],[x,a[1],15],0xb4f5ff)
  }
  for(let j=0;j<37;j++){
-   g.ball(r(12,20),r(.03,.46),r(6.72,8.6),.84,r(.27,.79),.65,0xa3ebe8,6,3,.17,0xeefcfe)
+   g.ball(r(12,20),r(.03,.46),r(6.72,8.6),.84,r(.27,.79),.65,0xa3ebe8,6,3,.17,0xeefcfe,false,true)
  }
  for(let i=0;i<120;i++){
     let x=r(-24,24),z=pick([left(x)+.16,right(x)-.19])
-    g.ball(x,.012,z,r(.38,1.26),.032,r(.11,.47),0x8ce3d0,6,2,.26)
+    // Only the crest rises above the surface. Keep the RNG sequence
+    // for the waterfall and the rest of the world unchanged.
+    g.ball(x,.012,z,r(.38,1.26),.032,r(.11,.47),0x8ce3d0,6,2,.26,0x8ce3d0,true,true)
  }
  g.mode=0
 }
 export function world(scene:Scene,smallShadows=false){
  const g=new Geo(smallShadows?139000:236000)
  terrain(g,smallShadows);cliffs(g,smallShadows);const {wheel,millY}=buildings(g);woods(g,smallShadows);expanse(g)
- dawnBounds();coastBounds();astralBounds();oasisBounds();snowBounds();groveBounds();tempestBounds();abyssBounds();clockBounds();valBounds();prismBounds();cityBounds();phoenixBounds();seleneBounds();portBounds();cathedralBounds();heightsBounds();amberBounds();lotusBounds();furnaceBounds();gardenBounds();fjordBounds();vesperBounds();mistBounds();solarBounds();reefBounds()
+ dawnBounds();coastBounds();astralBounds();oasisBounds();snowBounds();groveBounds();tempestBounds();abyssBounds();clockBounds();valBounds();prismBounds();cityBounds();phoenixBounds();seleneBounds();portBounds();cathedralBounds();heightsBounds();amberBounds();lotusBounds();furnaceBounds();gardenBounds();fjordBounds();vesperBounds();mistBounds();solarBounds();reefBounds();wyvernBounds()
  const valleyDepth={}
  const shadows=(layer:Geo)=>bake(layer,scene,smallShadows?1024:1536,144,12,-6,valleyDepth)
  const mat=painter(scene,shadows(g))
@@ -274,7 +277,7 @@ export function world(scene:Scene,smallShadows=false){
  meadow(g,smallShadows)
  const grass=g.tiles('Луг',scene,mat,10).map(patch)
  water(g)
- g.make('Луг и вода',scene,mat).freezeWorldMatrix()
+ g.make('Вода и пена',scene,mat).freezeWorldMatrix()
  g.mode=9;g.ball(0,0,0,200,200,200,0xffffff,16,10)
  g.make('Небо',scene,mat).freezeWorldMatrix()
  const sails=wheel.make('Мельница',scene,mat)
@@ -300,6 +303,7 @@ export function world(scene:Scene,smallShadows=false){
  meadowAir.freezeWorldMatrix()
  let moon:ReturnType<typeof temple>|undefined,dawn:ReturnType<typeof animateDawn>|undefined
  let aurora:ReturnType<typeof cityScene>|undefined
+ let wyvern:ReturnType<typeof wyvernScene>|undefined
  let reef:ReturnType<typeof reefScene>|undefined
  let solara:ReturnType<typeof solarCity>|undefined
  let lanterns:ReturnType<typeof mistScene>|undefined
@@ -360,7 +364,9 @@ export function world(scene:Scene,smallShadows=false){
    grove?.(t,x,z,economy,tide)
    if(!reef&&x< -119&&z>4&&z<46)reef=reefScene(scene,mat,smallShadows||economy)
    reef?.(t,x,z,tide)
-   if(!solara&&x>119&&z>4&&z<46)solara=solarCity(scene,mat,smallShadows||economy)
+   if(!wyvern&&x>167&&z>4&&z<46)wyvern=wyvernScene(scene,mat,smallShadows||economy)
+   wyvern?.(t,x,z,tide)
+   if(!solara&&x>119&&x<190&&z>4&&z<46)solara=solarCity(scene,mat,smallShadows||economy)
    solara?.(t,x,z,economy,tide)
    if(!lanterns&&x< -72&&x> -142&&z>4&&z<46)lanterns=mistScene(scene,mat,smallShadows||economy)
    if(!palace&&x>=89&&x<142&&z>4&&z<46)palace=vesperScene(scene,mat,smallShadows||economy)

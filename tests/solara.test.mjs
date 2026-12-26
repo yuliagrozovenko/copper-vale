@@ -35,7 +35,7 @@ test('Версия 2.9 не получает предметы Солары, в 3
  assert.equal(old.mobs.length,248)
  const decoded=unpack(JSON.parse(JSON.stringify(depths(frame,null,'rev'))))
  assert.equal(decoded.others[0].weapon,155)
- assert.equal(decoded.mobs.length,268)
+ assert.equal(decoded.mobs.length,278)
  assert.equal(decoded.profile.sets[0].weapon,154)
 })
 test('Публичный сервер отклоняет тестовую покупку, в песочнице возврат снимает Кольца зенита',async()=>{
@@ -191,7 +191,7 @@ test('Разреженная запись лагерей восстанавли�
  w.mobs[257].open=63200
  const data=saveRealm(w),stored=JSON.parse(data)
  assert.ok(!Array.isArray(stored.mobs))
- assert.equal(stored.mobs.length,268)
+ assert.equal(stored.mobs.length,278)
  assert.ok(data.length<legacy.length*.45)
  assert.deepEqual(readRealm(data),w)
  for(const m of w.mobs)m.hp--

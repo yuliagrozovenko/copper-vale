@@ -26,7 +26,7 @@ export const temperings=[
 export const tideProfile=()=>({active:-1,done:0,count:0,used:false,mods:{}})
 // Do not truncate existing progress to a signed 32-bit mask. JSON numbers
 // represent 48 flags per page exactly. Keep the original page for old clients.
-const page=i=>i<48?'done':i<96?'medals':'seals'
+const page=i=>i<48?'done':i<96?'medals':i<144?'seals':'wings'
 const flags=(p,i)=>p.tide[page(i)]||0
 export const complete=(p,i)=>!!contracts[i]&&Math.floor(flags(p,i)/2**(i%48))%2===1
 export function finishContract(p,i){
@@ -35,9 +35,18 @@ export function finishContract(p,i){
 }
 // Count first clears only. No new persisted currency and no client-supplied flags.
 export const milestones={noAds:6,craft:12,forge:18,pass:24}
+// Keep both halves below JS's signed 32-bit bitwise limit.
+function pop24(bits){
+ let n=0
+ for(;bits;bits&=bits-1)n++
+ return n
+}
 export function merit(p){
  let count=0
- if(p?.tide)for(let i=0;i<contracts.length;i++)if(complete(p,i))count++
+ if(p?.tide)for(let i=0;i<contracts.length;i+=48){
+   const bits=flags(p,i) % 2**Math.min(48,contracts.length-i)
+   count+=pop24(bits&0xffffff)+pop24(Math.floor(bits/0x1000000))
+ }
  return {count,noAds:count>=milestones.noAds,craft:count>=milestones.craft,forge:count>=milestones.forge,pass:count>=milestones.pass}
 }
 export const available=(p,i,pass=false)=>!!contracts[i]&&(i===chapterStart(i)||pass||complete(p,i-1)||complete(p,i)||p.tide.active===i)
@@ -634,7 +643,31 @@ devices.push(
  {quest:141,x:-148,z:26,name:'Коралл',action:'Сыграть вторую ноту'},
  {quest:141,x:-157,z:27,name:'Янтарь',action:'Завершить мелодию'}
 )
-const areas=[inHarbour,inStars,inOasis,inSnow,inGrove,inTempest,inAbyss,inClock,inLion,inPrism,inPhoenix,inSelene,inPort,inCrimson,inSky,inAmber,inLotus,inForge,inGarden,inFjord,inVesper,inMist,inSolara,inReef]
+export const inWyvern=(x,z)=>x>=182&&x<=222&&z>=10&&z<=41||x>174&&x<182&&Math.abs(z-15)<2.35
+temperings.push({name:'Перо феникса',cost:10,tip:'Заряженный приём снимает горение и замедление. Если герой горел, он восстанавливает 18% здоровья, иначе получает 18 маны'})
+contracts.push(
+ {name:'Пропавший сокол',npc:84,kind:156,need:2,xp:1070,coins:288,item:166,
+  story:'Два волчонка утащили свистки дозора. Отбери их, пока стая не позвала с гор змеев.'},
+ {name:'Пепел на крыльях',npc:84,kind:157,need:2,xp:1930,coins:407,item:167,
+  story:'Добудь два огненных пера. Выстрели из сигнальных баллист на западном и восточном утёсе.'},
+ {name:'Клыки и угли',npc:85,kind:158,need:1,xp:3290,coins:738,item:168,
+  story:'Пока вепрь топает, отойди. Когда он опустит клыки, держись рядом с ним и не попадись в кольцо пламени.'},
+ {name:'Огонь дозора',npc:85,kind:159,need:2,xp:5250,coins:974,item:169,
+  story:'Сбей двух гарпий. Зажги чаши в порядке старой клятвы. Сначала зов сокола, затем ответ ветра и наконец голос гор.'},
+ {name:'Цена клятвы',npc:86,kind:160,need:2,xp:7420,coins:1370,item:170,
+  story:'Палачи охраняют гнездо. После первого взмаха сразу смени позицию, второй клинок ударит следом.'},
+ {name:'Клятва виверны',npc:86,kind:161,need:1,xp:17100,coins:2640,item:171,
+  story:'Укройся в синем клине в момент выдоха. За семь секунд верни пойманную искру ударом оружия. В следующий раз ветер сменит сторону.'}
+)
+stops.push({x:202,z:11},{x:192.55,z:22.64},{x:214,z:28})
+devices.push(
+ {quest:145,x:190,z:16,name:'Западная баллиста',action:'Выстрелить на западе'},
+ {quest:145,x:214,z:16,name:'Восточная баллиста',action:'Выстрелить на востоке'},
+ {quest:147,x:196,z:26,name:'Сокол',action:'Зажечь чашу сокола'},
+ {quest:147,x:208,z:26,name:'Ветер',action:'Зажечь чашу ветра'},
+ {quest:147,x:199,z:27,name:'Горы',action:'Зажечь чашу гор'}
+)
+const areas=[inHarbour,inStars,inOasis,inSnow,inGrove,inTempest,inAbyss,inClock,inLion,inPrism,inPhoenix,inSelene,inPort,inCrimson,inSky,inAmber,inLotus,inForge,inGarden,inFjord,inVesper,inMist,inSolara,inReef,inWyvern]
 export function trackedJob({profile:p,x,z}){
  if(current(p))return p.tide.active
  for(let j=0;j<areas.length;j++)if(areas[j](x,z)){
