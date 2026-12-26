@@ -164,7 +164,7 @@ export function amberForest(s:Scene,mat:ShaderMaterial,low:boolean){
      }
      leaves.setEnabled(near);last=t+.24;ox=x;oz=z;was=near
    }
-   const q=near&&tide&&tide.active>=90&&pendingDevice({tide})
+   const q=near&&tide&&tide.active>=90&&tide.active<96&&pendingDevice({tide})
    if(pin.isEnabled()!==!!q)pin.setEnabled(!!q)
    if(q){pin.position.set(q.x,ground(q.x,q.z)+2.4+.12*sin(3*t),q.z);pin.rotation.y=1.6*t}
  }

@@ -7,7 +7,7 @@ const cream=0xf3d7ab,rock=0xaa9588,stone=0xc6b7a3,ash=0x5c5360,ink=0x192138,
  oak=0x4c2832,tile=0x304364,red=0xad0c28,iron=0x354761,gold=0xf2ad46,
  sun=0xffe6a1,blue=0x2d66bb,ice=0x68ecff
 const seals=devices.filter(q=>q.quest>=48&&q.quest<54)
-const trees=[[-77,57],[-81,70],[-91,56],[-89,72],[-95,81],[-99,57],[-106,76],[-112,51],[-120,79],[-121,52]]
+const trees=[[-77,57],[-81,70],[-91,56],[-89,72],[-95,81],[-99,57],[-109,76],[-112,51],[-120,79],[-121,52]]
 const flags=[[-81,4.7],[-91,5.4],[-101,6.6],[-110,8.5]]
 const stalls=[[-79,53],[-87,74],[-95,56],[-96,80]]
 const sides=[-1,1]
@@ -205,6 +205,7 @@ export function valScene(s:Scene,mat:ShaderMaterial,low:boolean){
  const g=new Geo(94000)
  g.mode=21
  for(let x=-126;x< -76;x++)for(let z=48;z<87;z++){
+   if(z>=84&&x>=-107&&x< -103)continue
    const p=(i:number,j:number)=>vec(i,ground(i,j)+.015,j)
    g.quad(p(x,z),p(x+1,z),p(x+1,z+1),p(x,z+1),stone)
  }
@@ -219,11 +220,11 @@ export function valScene(s:Scene,mat:ShaderMaterial,low:boolean){
    }
  }
  for(const d of sides){
-   for(let i=0;i<8;i++)inn(g,-78.62-i*5.96,d===1?49.39:84.61,d,i,low)
+   for(let i=0;i<8;i++)if(d===1||i!==4&&i!==5)inn(g,-78.62-i*5.96,d===1?49.39:84.61,d,i,low)
    tower(g,-126,64+10.641*d,12,3.33,21.8,low)
    tower(g,-132,64+6.219*d,12,2.221,30.23,low)
    tower(g,-112.74,66.8+d*19.74,12,2.142,14.427,low)
-   tower(g,-104.45,66.8+d*19.73,10,2.13,13.418,low)
+   tower(g,d===1?-97.55:-104.45,66.8+d*19.73,10,2.13,13.418,low)
  }
  tower(g,-135,64,12,4.06,36,low)
  palace(g)
@@ -241,7 +242,7 @@ export function valScene(s:Scene,mat:ShaderMaterial,low:boolean){
    if(i<2){g.mode=4;g.ball(x,y+1.766,z,.375,.385,.375,i?ice:0xff2621,10,5)}
    else banner(g,x,z,4.375)
  })
- mat.setTexture('lionDepth',bake(g,s,low?512:768,77,92,-72))
+ const depth=bake(g,s,low?512:768,77,92,-72)
  const tiles=g.tiles('Вальгард',s,mat,11,0)
  const sections=tiles.map(m=>({m,b:m.getBoundingInfo().boundingSphere}))
  for(let i=0;i<(low?240:659);i++){
@@ -262,7 +263,8 @@ export function valScene(s:Scene,mat:ShaderMaterial,low:boolean){
  const safe=g.make('Знамя спасения',s,mat)
  let next=-1,ox=0,oz=0
  return (t:number,x:number,z:number,economy:boolean,tide?:{active:number,count:number,used:boolean},flag?:{x:number,z:number}):void=>{
-   const near=z>45&&x< -54
+   const near=z>45&&z<97&&x< -54
+   if(near&&z<=86)mat.setTexture('lionDepth',depth)
    if(t>=next||abs(ox-x)+abs(oz-z)>4){
      for(const {m,b:{center:b,radius:r}} of sections){
        const show=near&&(b.x< -121||(x-b.x)**2+(z-b.z)**2<(r+(economy?24:37))**2)
@@ -271,7 +273,7 @@ export function valScene(s:Scene,mat:ShaderMaterial,low:boolean){
      if(leaves.isEnabled()!==near)leaves.setEnabled(near)
      next=t+.22;ox=x;oz=z
    }
-   const q=near&&tide&&tide.active>=48&&pendingDevice({tide})
+   const q=near&&tide&&tide.active>=48&&tide.active<54&&pendingDevice({tide})
    if(pin.isEnabled()!==!!q)pin.setEnabled(!!q)
    if(q){pin.position.set(q.x,ground(q.x,q.z)+3.447+.17*sin(t*3),q.z);pin.rotation.y=t*1.69}
    if(safe.isEnabled()!==!!flag)safe.setEnabled(!!flag)

@@ -329,3 +329,16 @@ export function beforeAmber(f){
   grave:f.grave?.kind>=102||f.grave?.shrine>=36?{...f.grave,kind:3,shrine:0}:f.grave,
   events:f.events.filter(e=>!(e.weapon>=112||e.item>=112||e.path>=34||['device','contractWin','sail'].includes(e.type)&&e.index>=90))}
 }
+
+// Protocol 22 has 188 camps. Keep old tabs playable during the deployment.
+export function beforeLotus(f){
+ const hero=h=>({...h,glow:h.glow===15?0:h.glow,weapon:h.weapon>=118?0:h.weapon,armor:h.armor===122?9:h.armor,path:h.path>=36?0:h.path})
+ const p=f.profile,t=p.tide
+ const mods=Object.fromEntries(Object.entries(t.mods).filter(([id,k])=>Number(id)<118&&k<18))
+ const sets=p.sets&&Object.fromEntries(Object.entries(p.sets).filter(([,q])=>q.weapon<118&&q.path<36&&q.armor<118))
+ const stories=Object.fromEntries(Object.entries(t.stories||{}).filter(([key])=>Number(key)<96))
+ return {...f,mobs:f.mobs.slice(0,188),others:f.others.map(hero),
+  profile:{...hero(p),sets,bag:p.bag.filter(i=>i<118),tide:{...t,seals:undefined,mods,stories,active:t.active>=96?-1:t.active,paused:t.paused?.active>=96?undefined:t.paused}},
+  grave:f.grave?.kind>=108||f.grave?.shrine>=38?{...f.grave,kind:3,shrine:0}:f.grave,
+  events:f.events.filter(e=>!(e.weapon>=118||e.item>=118||e.path>=36||['device','contractWin','sail'].includes(e.type)&&e.index>=96))}
+}

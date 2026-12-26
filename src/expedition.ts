@@ -32,7 +32,7 @@ export function school(p:Profile){
  const prof=classes[p.path],rank=p.ranks[p.path],l=level(p.xp),cost=35*(rank+1)
  return '<div class="chapter"><small>АКТИВНОЕ УМЕНИЕ　·　 C</small><h3>'+prof.skill+'　'+(rank+1)+' / 5</h3><p>'+prof.tip+'.</p><p>Урон ×'+(prof.rate*(1+rank*.17)).toFixed(2)+' · '+prof.range+' м · '+(prof.cd/1000)+' с · 30 маны</p><div class="actions">'+btn('rank',0,rank>=4?'Высший ранг':l<rank+2?'Нужен уровень '+(rank+2):'Усилить　·　'+cost+' монет　·　'+(rank+1)+' руды',rank>=4||l<rank+2||p.coins<cost||p.ore<rank+1)+'</div></div><p class="fine">Против монстров каждые три обычных удара заряжают приём на +35% урона. Между ударами — до 5,5 с. Гравировка «Созвучие» сокращает серию до двух ударов.</p><div class="items">'+
  [...classes.keys()].sort((a,b)=>Math.floor(b/2)-Math.floor(a/2)).map(i=>{
-   const c=classes[i],art=i===34?' druid':i===35?' huntress':i===32?' aegis':i===33?' parasol':i===30?' vampire':i===31?' violin':i===28?' corsair':i===29?' hunter':i===26?' valor':i===27?' oracle':i===24?' sentinel':i===25?' guide':i===22?' dancer':i===23?' astro':i===20?' knight':i===21?' ranger':i===18?' keeper':i===19?' chrono':i===16?' duelist':i===17?' conjurer':''
+   const c=classes[i],art=i===36?' brush':i===37?' bell':i===34?' druid':i===35?' huntress':i===32?' aegis':i===33?' parasol':i===30?' vampire':i===31?' violin':i===28?' corsair':i===29?' hunter':i===26?' valor':i===27?' oracle':i===24?' sentinel':i===25?' guide':i===22?' dancer':i===23?' astro':i===20?' knight':i===21?' ranger':i===18?' keeper':i===19?' chrono':i===16?' duelist':i===17?' conjurer':''
    return '<div class="item '+(p.path===i?'worn':'')+art+'"><div class="pic">'+icon(items[c.weapon].kind)+'</div><div><h3>'+c.name+'</h3><small>'+c.skill+' · '+c.range+' м</small></div>'+
      (art?'<div class="portraitArt"></div><small class="ability">'+c.tip+'.</small>':'')+
      '<div class="actions">'+btn('path',i,p.path===i?'Выбран':'Выбрать',p.path===i)+'</div></div>'
@@ -67,6 +67,7 @@ export function extraPane(id:string,f:Snapshot,name:(n:number,id:string)=>string
  const p=f.profile
  const k=nearest(f.x,f.z),npc=npcs[k]
  if(id==='aurora')$('cityRoute').innerHTML=cityPanel(f)
+ if(id==='lotus')$('lotusRoute').innerHTML=tidePanel(f,-1,96)
  if(id==='amber')$('amberRoute').innerHTML=tidePanel(f,-1,90)
  if(id==='skywhale')$('heightsRoute').innerHTML=tidePanel(f,-1,84)
  if(id==='crimson')$('crimsonRoute').innerHTML=tidePanel(f,-1,78)

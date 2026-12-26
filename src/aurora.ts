@@ -301,7 +301,7 @@ export function cityScene(s:Scene,mat:ShaderMaterial,low:boolean){
      const px=a+w*sin(u),pz=b+h*cos(u)
      const show=near&&(!reduced||i%2===0)&&(px-x)**2+(pz-z)**2<(reduced?13:19)**2
      if(!show){walkers[i]?.visible(false);continue}
-     const actor=walkers[i]??=hero(s,mat,i+1,0,7,false,60+i)
+     const actor=walkers[i]??=hero(s,mat,i+1,0,7,false,63+i)
      actor.visible(true)
      actor.pose(px,pz,Math.atan2(w*cos(u),-h*sin(u)),0,1.27,t,dt,(px-x)**2+(pz-z)**2>101)
    }

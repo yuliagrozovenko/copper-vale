@@ -26,12 +26,12 @@ export const temperings=[
 export const tideProfile=()=>({active:-1,done:0,count:0,used:false,mods:{}})
 // Do not truncate existing progress to a signed 32-bit mask. JSON numbers
 // represent 48 flags per page exactly. Keep the original page for old clients.
-const flags=(p,i)=>i<48?p.tide.done:p.tide.medals||0
+const page=i=>i<48?'done':i<96?'medals':'seals'
+const flags=(p,i)=>p.tide[page(i)]||0
 export const complete=(p,i)=>!!contracts[i]&&Math.floor(flags(p,i)/2**(i%48))%2===1
 export function finishContract(p,i){
  if(complete(p,i)||!contracts[i])return
- if(i<48)p.tide.done+=2**i
- else p.tide.medals=(p.tide.medals||0)+2**(i-48)
+ p.tide[page(i)]=flags(p,i)+2**(i%48)
 }
 // Count first clears only. No new persisted currency and no client-supplied flags.
 export const milestones={noAds:6,craft:12,forge:18,pass:24}
@@ -442,7 +442,31 @@ devices.push(
  {quest:93,x:105,z:110,name:'Росток',action:'Опылить росток'},
  {quest:93,x:113,z:108,name:'Крона',action:'Опылить крону'}
 )
-const areas=[inHarbour,inStars,inOasis,inSnow,inGrove,inTempest,inAbyss,inClock,inLion,inPrism,inPhoenix,inSelene,inPort,inCrimson,inSky,inAmber]
+export const inLotus=(x,z)=>x>=-125&&x<=-85&&z>=90&&z<=125||z>84&&z<90&&Math.abs(x+105)<2.35
+temperings.push({name:'Речной звон',cost:10,tip:'Заряженный приём сокращает ожидание блока на 4 с и возвращает 10 маны'})
+contracts.push(
+ {name:'Лодки без огней',npc:60,kind:108,need:2,xp:705,coins:198,item:118,
+  story:'Два карпа унесли огни с носа моей лодки. Верни оба, пока не опустился туман.'},
+ {name:'Свет в камышах',npc:60,kind:109,need:2,xp:1180,coins:263,item:119,
+  story:'Зимородки украли фитили. Забери их у двух птиц и зажги фонари сначала у западного причала, потом у восточного.'},
+ {name:'Немой привратник',npc:61,kind:110,need:1,xp:2020,coins:463,item:120,
+  story:'Идол не пропустит нас за ворота. Когда он поднимет руки, отбеги от него. При втором ударе спрячься у ног.'},
+ {name:'Письмо дождя',npc:61,kind:111,need:2,xp:3240,coins:650,item:121,
+  story:'Поймай двух блуждающих фонарей. Их светом прояви знаки на чашах. Вспомни путь капли с неба до солёной воды.'},
+ {name:'Львы на страже',npc:62,kind:112,need:2,xp:4620,coins:940,item:122,
+  story:'У восточной стены бродят два каменных льва. Каждый прыгает дважды. Отведи их от входа в тронный зал.'},
+ {name:'Песнь лотоса',npc:62,kind:113,need:1,xp:9010,coins:1610,item:123,
+  story:'Освободи реку от Сэйрина. На «Тихой воде» отпусти джойстик и не прыгай последнюю секунду. Бить можно! Дальше беги в центр кольца, затем прочь от метки.'}
+)
+stops.push({x:-105,z:91},{x:-117,z:103},{x:-92,z:109})
+devices.push(
+ {quest:97,x:-117,z:100,name:'Западный причал',action:'Зажечь фонарь'},
+ {quest:97,x:-93,z:100,name:'Восточный причал',action:'Зажечь маяк'},
+ {quest:99,x:-113,z:108,name:'Дождь',action:'Призвать дождь'},
+ {quest:99,x:-105,z:110,name:'Река',action:'Наполнить реку'},
+ {quest:99,x:-97,z:108,name:'Море',action:'Разбудить море'}
+)
+const areas=[inHarbour,inStars,inOasis,inSnow,inGrove,inTempest,inAbyss,inClock,inLion,inPrism,inPhoenix,inSelene,inPort,inCrimson,inSky,inAmber,inLotus]
 export function trackedJob({profile:p,x,z}){
  if(current(p))return p.tide.active
  for(let j=0;j<areas.length;j++)if(areas[j](x,z)){

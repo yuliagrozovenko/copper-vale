@@ -34,6 +34,8 @@ export function tideAction(w,a,t,i,emit,reward,clearFocus,pass,craft){
    d.beacon=(d.beacon||0)+1
    d.used=!pendingDevice(p)
    emit(w,'device',a.id,a.id,{x:device.x,z:device.z,index:i})
+   if(i===97)return d.used?'Лодки нашли путь домой':'К восточному причалу'
+   if(i===99)return ['','Дождь · найдите реку','Река · найдите море','Письмо прочитано'][d.beacon]
    if(i===91)return d.used?'Пчёлы вернулись':'К восточному улью'
    if(i===93)return ['','Семя · теперь росток','Росток · теперь крона','Дерево проснулось'][d.beacon]
    if(i===85)return d.used?'Флюгеры поют':'Теперь западный флюгер'
