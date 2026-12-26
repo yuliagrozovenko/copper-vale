@@ -54,9 +54,9 @@ export function fir(g:Geo,x:number,y:number,z:number,h:number,c:number,remote:bo
    g.mode=0
    if(!remote&&q<.74)g.rod([x,b,z],tip,.027,.003,0x56372b,4,false)
    g.mode=11
-   const steps=remote?2:q>.72?3:5
+   const steps=remote?(q>.5?1:2):q>.72?2:4
    for(let j=0;j<steps;j++){
-     const d=(j+.2)/steps,w=.135*(1.-d)*h+.043
+     const d=(j+.2)/steps,w=.151*(1.-d)*h+.043
      const at=(u:number,v:number,t:number)=>vec(x+(r*d+t)*cos(a)-u*sin(a),b+v-.038*d*h,z+(r*d+t)*sin(a)+u*cos(a))
      for(const side of [-1,1]){
        const hue=tone(c,.83+.27*sin(i*31.7)+.39*q)

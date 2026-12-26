@@ -394,7 +394,31 @@ devices.push(
  {quest:81,x:105,z:-105,name:'Звон',action:'Высокий удар'},
  {quest:81,x:112,z:-105,name:'Эхо',action:'Тихий удар'}
 )
-const areas=[inHarbour,inStars,inOasis,inSnow,inGrove,inTempest,inAbyss,inClock,inLion,inPrism,inPhoenix,inSelene,inPort,inCrimson]
+export const inSky=(x,z)=>x>=-125&&x<=-85&&z>=-124&&z<=-84||z< -71&&z> -84&&Math.abs(x+105)<2.35
+temperings.push({name:'Громоотвод',cost:10,tip:'Заряженный приём ставит заслон на 4 с. Он поглотит 60% следующего удара монстра и вернёт 12 маны'})
+contracts.push(
+ {name:'Почта над морем',npc:54,kind:96,need:2,xp:650,coins:185,item:106,
+  story:'Два ската унесли письма, в которых чертежи шлюза. Догони обоих у причалов и верни мне сумку.'},
+ {name:'Попутный ветер',npc:54,kind:97,need:2,xp:1120,coins:250,item:107,
+  story:'Прогони двух змеев и разверни флюгеры к храму. Сначала на востоке, затем на западе. Когда они запоют вместе, я смогу отправить почту.'},
+ {name:'Не буди смотрителя',npc:55,kind:98,need:1,xp:1890,coins:422,item:108,
+  story:'Страж шлюза принял нас за воров. Когда он опустит руки, беги от него. Когда раскроет ладони, ныряй в центр кольца.'},
+ {name:'Реки вспять',npc:55,kind:99,need:2,xp:3050,coins:590,item:109,
+  story:'Собери перья двух жар-птиц. Вставь их в печати шлюза в порядке падения воды. Сначала туча, потом река, потом море.'},
+ {name:'Охотники за грозой',npc:56,kind:100,need:2,xp:4310,coins:887,item:110,
+  story:'Два ловчих приковали кита к шпилям. Их молнии бьют дважды. Не останавливайся у первой метки.'},
+ {name:'Колыбель небес',npc:56,kind:101,need:1,xp:8250,coins:1500,item:111,
+  story:'Освободи Ориона. Во время шквала встань в любой голубой вихрь. В одиночку хватит одного. Если займёте оба, кит останется уязвимым дольше.'}
+)
+stops.push({x:-105,z:-85},{x:-118,z:-96},{x:-92,z:-104})
+devices.push(
+ {quest:85,x:-93,z:-94,name:'Восточный флюгер',action:'Повернуть восточный'},
+ {quest:85,x:-117,z:-94,name:'Западный флюгер',action:'Повернуть западный'},
+ {quest:87,x:-105,z:-106,name:'Туча',action:'Открыть тучу'},
+ {quest:87,x:-113,z:-105,name:'Река',action:'Открыть реку'},
+ {quest:87,x:-97,z:-105,name:'Море',action:'Открыть море'}
+)
+const areas=[inHarbour,inStars,inOasis,inSnow,inGrove,inTempest,inAbyss,inClock,inLion,inPrism,inPhoenix,inSelene,inPort,inCrimson,inSky]
 export function trackedJob({profile:p,x,z}){
  if(current(p))return p.tide.active
  for(let j=0;j<areas.length;j++)if(areas[j](x,z)){

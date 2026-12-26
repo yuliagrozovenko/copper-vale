@@ -1,3 +1,4 @@
+import {heights,heightsBounds} from './heights'
 import {cathedral,cathedralBounds} from './cathedral'
 import {portScene,portBounds} from './stormport'
 import {seleneScene,seleneBounds} from './selene'
@@ -84,7 +85,7 @@ function terrain(g:Geo,low:boolean){
    g.ball(x,earth(x,z)+.006,z,rad,.018+rad*.09,rad*r(.43,1.14),pick([0xc49366,0xe2b685,0xf2cf93,0xbd845a]),5,2,.19)
  }
 }
-function cliffs(g:Geo){
+function cliffs(g:Geo,low:boolean){
  function boulder(x:number,z:number,y:number,w:number,h:number,c:number,n=7){
    g.ball(x,y,z,w,h,w*.81,c,n,4,.19,tone(c,1.24))
  }
@@ -119,7 +120,15 @@ function cliffs(g:Geo){
    if(z< -2&&z> -35)x=x<0?-91+sin(a*14)*3:113+sin(a*14)*3
    if(z<=-35)z-=64
    let h=r(5,14)
-   for(let j=0;j<3;j++)boulder(x+r(-3,3),z+r(-3,3),h*j/3,r(3.2,6),h*.61,0x686780)
+   // Background outcrops only need three latitude bands. Keep the
+   // original RNG budget so the near rocks and woods land in the same
+   // places on both clients. A jittered ball takes 4*n*m samples.
+   const sides=low?5:6,bands=3
+   for(let j=0;j<3;j++){
+     const u=x+r(-3,3),v=z+r(-3,3),w=r(3.2,6)
+     g.ball(u,h*j/3,v,w,h*.61,w*.81,0x686780,sides,bands,.19,tone(0x686780,1.24))
+     for(let k=4*sides*bands;k<4*7*4;k++)r()
+   }
  }
  // Stepped outcrop above the falls.
  for(let i=0;i<8;i++){
@@ -230,8 +239,8 @@ function water(g:Geo){
 }
 export function world(scene:Scene,smallShadows=false){
  const g=new Geo(260000)
- terrain(g,smallShadows);cliffs(g);const {wheel,millY}=buildings(g);woods(g,smallShadows);expanse(g)
- dawnBounds();coastBounds();astralBounds();oasisBounds();snowBounds();groveBounds();tempestBounds();abyssBounds();clockBounds();valBounds();prismBounds();cityBounds();phoenixBounds();seleneBounds();portBounds();cathedralBounds()
+ terrain(g,smallShadows);cliffs(g,smallShadows);const {wheel,millY}=buildings(g);woods(g,smallShadows);expanse(g)
+ dawnBounds();coastBounds();astralBounds();oasisBounds();snowBounds();groveBounds();tempestBounds();abyssBounds();clockBounds();valBounds();prismBounds();cityBounds();phoenixBounds();seleneBounds();portBounds();cathedralBounds();heightsBounds()
  const valleyDepth={}
  const shadows=(layer:Geo)=>bake(layer,scene,smallShadows?1024:1536,144,12,-6,valleyDepth)
  const mat=painter(scene,shadows(g))
@@ -276,6 +285,7 @@ export function world(scene:Scene,smallShadows=false){
  meadowAir.freezeWorldMatrix()
  let moon:ReturnType<typeof temple>|undefined,dawn:ReturnType<typeof animateDawn>|undefined
  let aurora:ReturnType<typeof cityScene>|undefined
+ let sky:ReturnType<typeof heights>|undefined
  let choir:ReturnType<typeof cathedral>|undefined
  let port:ReturnType<typeof portScene>|undefined
  let selene:ReturnType<typeof seleneScene>|undefined
@@ -302,7 +312,9 @@ export function world(scene:Scene,smallShadows=false){
    aurora?.(t,x,z,economy)
    if(!choir&&z< -64&&x>78)choir=cathedral(scene,mat,smallShadows||economy)
    choir?.(t,x,z,economy,tide)
-   if(!prism&&z< -64&&(z< -70&&x< -21||abs(x+48)<5))prism=prismScene(scene,mat,smallShadows||economy)
+   if(!sky&&z< -64&&x< -80)sky=heights(scene,mat,smallShadows||economy)
+   sky?.(t,x,z,economy,tide)
+   if(!prism&&z< -64&&x> -79&&(z< -70&&x< -21||abs(x+48)<5))prism=prismScene(scene,mat,smallShadows||economy)
    prism?.(t,x,z,economy,tide)
    if(!val&&z>45&&x< -60&&(x< -63||abs(z-63)<4))val=valScene(scene,mat,smallShadows||economy)
    val?.(t,x,z,economy,tide,flag)
@@ -338,11 +350,11 @@ export function world(scene:Scene,smallShadows=false){
     const low=economy||smallShadows
     for(const tile of tiles){
       const {m,garden}=tile
-      const visible=!indoors&&(!garden||x>15||z>10)&&tile.near(x,z,garden?(low?21:28):(low?27:36))
+      const visible=!indoors&&(!garden||x>15||z>10)&&tile.near(x,z,garden?(low?21:28):(low?24:33))
       if(m.isEnabled()!==visible)m.setEnabled(visible)
     }
     for(const grassTile of grass){
-      const {m}=grassTile,visible=!indoors&&grassTile.near(x,z,low?8:13)
+      const {m}=grassTile,visible=!indoors&&grassTile.near(x,z,low?7:11)
       if(m.isEnabled()!==visible)m.setEnabled(visible)
     }
     last=t+.27;lastX=x;lastZ=z

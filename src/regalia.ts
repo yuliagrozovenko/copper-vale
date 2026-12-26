@@ -1,3 +1,4 @@
+import {skyMantle,wingCrown} from './zephyr'
 import {circlet,thorn} from './thorns'
 import {epaulette,tricorn} from './privateers'
 import {diadem,plume} from './lunar'
@@ -8,6 +9,7 @@ import {Geo,abs,cos,sin,blend,tone,vec,type P} from './geo'
 
 const brass=0xc28d49,light=0xffdb94,night=0x14182b,leather=0x41232b
 export function palette(shade:number,cape:number,armor:number){
+ if(armor===110)return {cape:blend(0x086099,cape,.056),cloth:0x102f59,base:0x4275a0,gold:0xe9a551,trim:0xfff6d5,jewel:0x57f9ff,hair:0xe9dcbe,tier:18}
  if(armor===104)return {cape:blend(0xab0930,cape,.093),cloth:0x230f21,base:0x42304e,gold:0xe69747,trim:0xffe6c9,jewel:0xff2241,hair:0xe2c7af,tier:17}
  if(armor===98)return {cape:blend(0x0e5362,cape,.18),cloth:0x101b32,base:0x1b4152,gold:0xe69739,trim:0xffe6af,jewel:0x54fcd2,hair:0x4c2624,tier:16}
  if(armor===92)return {cape:0x284898,cloth:0x162343,base:0xabc8df,gold:0xe5ac54,trim:0xffebc7,jewel:0x78feff,hair:0xe6dcee,tier:15}
@@ -315,6 +317,7 @@ export function pauldron(g:Geo,d:number,p:Colors){
    g.tube(0,y,0,w,w+.013,.067,tone(base,.7+j*.13),10,1.08)
    g.tube(0,y,0,w+.006,w+.011,.014,gold,10,1.08)
  }
+ if(tier===18)return skyMantle(g,d)
  if(tier===17)return thorn(g,d)
  if(tier===16)return epaulette(g,d)
  if(tier===15)return plume(g,d)
@@ -465,6 +468,14 @@ export function mantle(g:Geo,p:Colors){
  }
  for(const d of [-1,1]){
    const pt=(x:number,y:number)=>cloth(x*d,y,.024)
+   if(p.tier===18){
+     for(let j=0;j<7;j++){
+       const y=.32+.055*j
+       g.tri(pt(.024,y),pt(.084,y+.111),pt(.814-.078*j,y-.162),p.gold,p.jewel,p.trim)
+     }
+     g.tri(pt(0,.183),pt(.141,.313),pt(0,.535),p.trim,p.gold,p.trim)
+     continue
+   }
    if(p.tier===17){
      for(let j=0;j<36;j++){
        const rosette=(i:number,u:number)=>{
@@ -590,6 +601,7 @@ export function mantle(g:Geo,p:Colors){
 
 // Distinguishing silhouettes for the courier, gardener and astronomer.
 export function insignia(g:Geo,p:Colors,role:number){
+ if(p.tier===18)return wingCrown(g)
  if(p.tier===17)return circlet(g)
  if(p.tier===16)return tricorn(g)
  if(p.tier===15)return diadem(g)

@@ -35,7 +35,7 @@ test('Версия 2.0 не получает предметы собора, а �
  assert.equal(old.mobs.length,158)
  const decoded=unpack(JSON.parse(JSON.stringify(depths(frame,null,'rev'))))
  assert.equal(decoded.others[0].weapon,101)
- assert.equal(decoded.mobs.length,168)
+ assert.equal(decoded.mobs.length,178)
  assert.equal(decoded.profile.sets[0].weapon,100)
 })
 test('Рой ночи меняет только облик. Возврат тестовой покупки возвращает базовый облик',async()=>{
@@ -155,7 +155,7 @@ test('За игру можно открыть весь каталог. Мага�
  assert.equal(earnedProducts(p).size,0)
  simulateProduct(account,command('simulateProduct',13),p)
  assert.ok(account.night_swarm)
- for(let i=0;i<84;i++)finishContract(p,i)
+ for(let i=0;i<90;i++)finishContract(p,i)
  assert.deepEqual(earnedProducts(p),new Set(products.map(q=>q.id)))
  simulateProduct(account,command('simulateRefund',13),p)
  assert.equal(account.night_swarm,false)
@@ -169,7 +169,7 @@ test('За игру можно открыть весь каталог. Мага�
 test('Уровни собора заканчиваются на 80',()=>{
  assert.equal(level(711299),79)
  assert.equal(level(711300),80)
- assert.equal(level(900000),80)
+ assert.equal(level(731999),80)
 })
 test('В открытом PvP Вампир лечит себя на 10%, Скрипачка замедляет врага на три секунды',()=>{
  const {go,w,a,b}=setup()
@@ -189,9 +189,9 @@ test('Переход с 2.0 сохраняет здоровье Ворна, ур
  finishContract(a.profile,77)
  const upgraded=readRealm(saveRealm(w))
  const f=simulate(upgraded,'a',origin,null,w.clock+100)
- assert.equal(f.mobs.length,168)
+ assert.equal(f.mobs.length,178)
  assert.equal(f.mobs[157].hp,3120)
  assert.equal(f.mobs[167].hp,foes[95].hp)
- assert.deepEqual(f.profile.ranks.slice(29),[3,0,0])
+ assert.deepEqual(f.profile.ranks.slice(29),[3,0,0,0,0])
  assert.equal(f.profile.tide.medals,2**29)
 })

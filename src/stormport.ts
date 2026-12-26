@@ -13,7 +13,7 @@ export function portBounds(){
  for(const d of sides){
    for(const x of lights)block(x,-51+3.46*d,.43)
    for(const x of [-93,-107])block(x,-51+8*d,.7)
-   for(let j=0;j<4;j++)block(-93-8*j,-51+19.15*d,3.54,1.22,10)
+   for(let j=0;j<4;j++)if(d>0||j===0||j===3)block(-93-8*j,-51+19.15*d,3.54,1.22,10)
  }
  for(const q of marks)block(q.x,q.z,.52)
 }
@@ -144,10 +144,11 @@ export function portScene(s:Scene,mat:ShaderMaterial,low:boolean){
  for(const d of sides){
    g.mode=0
    for(let i=-126;i<=-88;i+=2){
+     if(d<0&&abs(i+105)<3.15)continue
      g.box(i,1,-51+d*19.98,2.01,6,.22,slate)
      g.tube(i,-1,-51+d*20, .29,.242,ground(i,-51)+2.21,cedar,8)
    }
-   for(let j=0;j<4;j++)warehouse(g,-93-j*8,-51+19.15*d,d,j)
+   for(let j=0;j<4;j++)if(d>0||j===0||j===3)warehouse(g,-93-j*8,-51+19.15*d,d,j)
    for(let i=-88;i<=-78;i+=2){
      const z=-51+d*2.42
      lamp(g,i,ground(i,-51),z,.92,ice)

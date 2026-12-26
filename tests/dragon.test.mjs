@@ -128,7 +128,7 @@ test('Формат 10 восстанавливает мир после проп�
  go('a',401);m.hp-=171;m.heal=w.clock
  const later=unpack(packed(compact(go('a',400),'v1','v1',true,true)),first)
  assert.equal(later.profile,first.profile)
- assert.equal(later.mobs.length,168)
+ assert.equal(later.mobs.length,178)
  assert.equal(later.mobs[67].hp,foes[35].hp-171)
  for(const i of [0,1,2,3])assert.ok(Math.abs(later.mobs[i].x-w.mobs[i].x)<.006)
 })

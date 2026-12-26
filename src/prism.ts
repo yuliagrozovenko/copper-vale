@@ -167,7 +167,7 @@ export function prismScene(s:Scene,mat:ShaderMaterial,low:boolean){
  const pin=g.make('Камертон',s,mat)
  let last=-1,ox=0,oz=0
  return (t:number,x:number,z:number,economy:boolean,tide?:{active:number,count:number,used:boolean})=>{
-   const near=z< -62&&x< -21
+   const near=z< -62&&x< -21&&x> -79
    if(t>=last||abs(x-ox)+abs(z-oz)>4){
      for(const {m,b:{center:c,radius:r}} of tiles){
        const show=near&&(c.z< -122||(x-c.x)**2+(z-c.z)**2<(r+(economy?25:38))**2)
