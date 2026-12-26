@@ -456,7 +456,7 @@ body:has(#aimPlayer:not([hidden])) #announcements{top:calc(var(--top) + 187px)}
 #abilityReadout{pointer-events:none;position:fixed;bottom:calc(var(--bot) + 89px);left:50%;translate:-50%;display:flex;gap:15px;white-space:nowrap;color:#fff4ce;text-shadow:0 2px 4px #000,0 1px 2px #000;font:700 16px alegreya,serif}
 #weaponHint:before{content:'E　';color:#ffcb78}
 #classHint:before{content:'C　';color:#bde8ff}
-.mobile #abilityReadout,body:has(#parry:not([hidden])) #abilityReadout{display:none}
+.mobile #abilityReadout,body:has(:is(#talk,#parry):not([hidden])) #abilityReadout{display:none}
 #hotbar .slot b:not(:empty){background:conic-gradient(#020918d9 var(--rest),#09112342 0deg);text-shadow:0 1px 4px black}
 #hotbar .slot.buffered{border-color:white;box-shadow:0 0 0 3px #98ecff,0 0 26px #45c2fb}
 #hotbar #cast{background:radial-gradient(ellipse at 50% 110%,var(--class),#3b3e62 55%,#111426)}

@@ -2,8 +2,9 @@ import {build,transform} from 'esbuild'
 import {createHash} from 'node:crypto'
 import {mkdir,readFile,writeFile,cp} from 'node:fs/promises'
 import {pathToFileURL} from 'node:url'
-export async function compile(){
- const out=await build({entryPoints:['src/main.ts'],format:'esm',target:'es2022',minify:true,bundle:true,write:false,legalComments:'eof'})
+export async function compile({xsenplay=false,solo=false}={}){
+ if(xsenplay&&solo)throw Error('Choose exactly one edition')
+ const out=await build({entryPoints:['src/main.ts'],format:'esm',target:'es2022',minify:true,bundle:true,write:false,legalComments:'eof',define:{__XSENPLAY__:JSON.stringify(xsenplay),__SOLO__:JSON.stringify(solo)}})
  let css=(await transform(await readFile('src/ui.css','utf8'),{loader:'css',minify:true,target:['chrome90','safari14','firefox92']})).code
  for(let [font,w] of [['alegreya',700],['manrope',600]])for(let sub of ['latin','cyrillic']){
    const buf=await readFile('node_modules/@fontsource/'+font+'/files/'+font+'-'+sub+'-'+w+'-normal.woff2')

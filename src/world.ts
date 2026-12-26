@@ -269,7 +269,7 @@ export function world(scene:Scene,smallShadows=false){
  dawnBounds();coastBounds();astralBounds();oasisBounds();snowBounds();groveBounds();tempestBounds();abyssBounds();clockBounds();valBounds();prismBounds();cityBounds();phoenixBounds();seleneBounds();portBounds();cathedralBounds();heightsBounds();amberBounds();lotusBounds();furnaceBounds();gardenBounds();fjordBounds();vesperBounds();mistBounds();solarBounds();reefBounds();wyvernBounds();ravenBounds();hanamiBounds();abbeyBounds();dreamBounds();irisBounds()
  const valleyDepth={}
  const shadows=(layer:Geo)=>bake(layer,scene,smallShadows?896:1408,144,12,-6,valleyDepth)
- const mat=painter(scene,shadows(g))
+ const {mat,selectLandscape}=painter(scene,shadows(g))
  const all=g.tiles('Долина',scene,mat,13)
  // Horizontal distance to the actual footprint avoids counting the height
  // of a tree or spire as extra view distance. Cache immutable bounds.
@@ -343,6 +343,7 @@ export function world(scene:Scene,smallShadows=false){
  let coast:ReturnType<typeof tideScene>|undefined
  let last=0,lastX=0,lastZ=0,lastEconomy=false
  return {mat,update(t:number,x=0,z=0,economy=false,progress?:{step:number,active:boolean,count:number,mask:number},tide?:{active:number,count:number,used:boolean},flag?:{x:number,z:number}){
+   selectLandscape(x,z,all[0])
    if(!port&&x< -73&&z< -29&&z> -74)port=portScene(scene,mat,smallShadows||economy)
    port?.(t,x,z,economy,tide)
    if(!selene&&z< -65&&abs(x)<19&&(z<=-80||abs(x)<7))selene=seleneScene(scene,mat,smallShadows||economy)

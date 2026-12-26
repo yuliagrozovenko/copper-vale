@@ -1,3 +1,4 @@
+import {assetRoot} from './xsenplay'
 import {items} from '../shared/rules.mjs'
 // All sounds are recordings. The SFX file stores 11 cues in 1.8 s slots.
 export function sound(){
@@ -23,7 +24,7 @@ export function sound(){
    music=c.createGain();music.connect(c.destination)
    fx=c.createGain();fx.connect(c.destination);mix()
    const read=async(name:string)=>{
-     const r=await fetch('/'+name+'03.mp3')
+     const r=await fetch(assetRoot+name+'03.mp3')
      if(!r.ok)throw Error('audio')
      return c.decodeAudioData(await r.arrayBuffer())
    }

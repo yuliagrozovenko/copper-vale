@@ -1,3 +1,5 @@
+import {accountURL,assetRoot,xsenplay} from './xsenplay'
+import {solo} from './edition'
 import {commission,inAurora,merchantAt,shops} from '../shared/aurora.mjs'
 import {support,tidePanel} from './voyage'
 import {dawnPanel} from './dawn'
@@ -42,7 +44,7 @@ export function school(p:Profile,query='',range='any'){
  found.sort((a,b)=>Math.floor(b/2)-Math.floor(a/2)).map(i=>{
    const c=classes[i],art=i===62?' vanguard':i===63?' maestro':i===60?' moonhunter':i===61?' dreamer':i===58?' inquisitor':i===59?' cantor':i===56?' sentinelSpring':i===57?' miko':i===54?' herald':i===55?' warlock':i===52?' dragoon':i===53?' kestrel':i===50?' deepknight':i===51?' priestess':i===48?' templar':i===49?' navigator':i===46?' tracker':i===47?' enchantress':i===44?' guardsman':i===45?' cartomancer':i===42?' berserker':i===43?' skald':i===40?' windguard':i===41?' weaver':i===38?' ashen':i===39?' pyre':i===36?' brush':i===37?' bell':i===34?' druid':i===35?' huntress':i===32?' aegis':i===33?' parasol':i===30?' vampire':i===31?' violin':i===28?' corsair':i===29?' hunter':i===26?' valor':i===27?' oracle':i===24?' sentinel':i===25?' guide':i===22?' dancer':i===23?' astro':i===20?' knight':i===21?' ranger':i===18?' keeper':i===19?' chrono':i===16?' duelist':i===17?' conjurer':''
    return '<div class="item '+(p.path===i?'worn':'')+art+'"><div class="pic">'+icon(items[c.weapon].kind)+'</div><div><h3>'+c.name+'</h3><small>'+c.skill+' · '+c.range+' м</small></div>'+
-     (art?'<img class="portraitArt" alt="" loading="lazy" decoding="async" src="/'+(i===56?'spring':art.trim())+'.webp"><small class="ability">'+c.tip+'.</small>':'')+
+     (art?'<img class="portraitArt" alt="" loading="lazy" decoding="async" src="'+assetRoot+(i===56?'spring':art.trim())+'.webp"><small class="ability">'+c.tip+'.</small>':'')+
      '<div class="actions">'+btn('path',i,p.path===i?'Выбран':'Выбрать',p.path===i)+'</div></div>'
  }).join('')+'</div><p class="fine">Класс можно менять вне боя. У каждого своё умение. Оружие выбирается отдельно в рюкзаке.</p>'
 }
@@ -138,10 +140,15 @@ export function extraPane(id:string,f:Snapshot,name:(n:number,id:string)=>string
      (f.group?'<p>'+mates.map(q=>name(q.n,q.id)).join(' · ')+'</p>':'')+
      '<div class="actions">'+(f.group?btn('quit',0,'Покинуть группу'):'')+tab('chat','Чат')+tab('market','Торги')+'</div>'
  }
+ if(id==='account'&&solo){
+   $('auth').innerHTML='<div class="chapter"><small>ПРОФИЛЬ ГЕРОЯ</small><h3>'+name(f.portrait??0,f.id)+' · '+classes[p.path].name+'</h3><p>Уровень '+level(p.xp)+' · Добыто трофеев '+p.stats.kills+'</p></div><p>Герой сохраняется на этом устройстве. При удалении данных приложения или сайта прогресс будет потерян.</p>'
+   return
+ }
  if(id==='account'){
    const target=encodeURIComponent(location.pathname+location.search)
    $('auth').innerHTML='<div class="chapter"><small>ПРОФИЛЬ ГЕРОЯ</small><h3>'+name(f.portrait??0,f.id)+' · '+classes[p.path].name+'</h3><p>Уровень '+level(p.xp)+' · Победы в PvP '+p.stats.pvp+' · Дуэли '+p.stats.wins+' · Смерти '+p.stats.deaths+' · Добыто трофеев '+p.stats.kills+'</p></div>'+
-   (f.member?'<p>Герой связан с аккаунтом ChatGPT. Для игры на другом устройстве закройте эту вкладку, откройте ту же ссылку и войдите в свой аккаунт.</p><a class="primary" target="_top" href="/signout-with-chatgpt?returnTo='+target+'">Выйти из аккаунта</a>':
+   (xsenplay?'<p>'+(f.member?'Герой связан с XsenPlay. Войдите в тот же аккаунт и откройте ссылку на этот мир, чтобы продолжить на другом устройстве.':'Сейчас вы играете как гость. При первом входе в XsenPlay герой перейдёт в аккаунт, если в нём ещё нет героя этого мира. Сохраните ссылку на мир.')+'</p><a class="primary" target="_top" href="'+accountURL+'">'+(f.member?'Личный кабинет XsenPlay':'Войти в XsenPlay')+'</a>':
+   f.member?'<p>Герой связан с аккаунтом ChatGPT. Для игры на другом устройстве закройте эту вкладку, откройте ту же ссылку и войдите в свой аккаунт.</p><a class="primary" target="_top" href="/signout-with-chatgpt?returnTo='+target+'">Выйти из аккаунта</a>':
    '<p>Сейчас вы играете как гость. Зарегистрируйте героя через ChatGPT, чтобы играть на разных устройствах.</p><p class="fine">При первом входе в этом мире сохранение гостя перейдёт в аккаунт. Если в нём уже есть герой, откроется его прогресс.</p><a class="primary" target="_top" href="/signin-with-chatgpt?returnTo='+target+'">Регистрация или вход через ChatGPT</a>')+
    '<div class="actions">'+tab('friends','Ссылка на мир')+'</div>'
  }

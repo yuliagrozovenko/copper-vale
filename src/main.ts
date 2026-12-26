@@ -19,6 +19,8 @@ import {capes,hero} from './hero'
 import {creature,effects,type MobState} from './actors'
 import {blocksCamera} from './land'
 import {sound} from './sound'
+import {identity as portalIdentity,playURL,xsenplay} from './xsenplay'
+import {requestFrame,solo} from './edition'
 import {perfectRange,irisWave,irisGap,dreamWave,havenX,havenDistance,organWave,aisle,moonVeil,moonSide,inSilver,siege,sealAt,sealZ,dragonBreath,leeSide,leeMargin,sheltered,undertow,calmRadius,calmWidth,onReefRing,conjunction,sunSeals,sealGuide,bloomStorm,springX,springZ,gambit,safeSquare,onBoard,polarStorm,runeCover,peacockEye,smelting,stillWater,calmWindow,threat,rootWave,leapWindow,squall,updraft,requiem,inLight,gleam,isBoss,onMoon,allied,foes,tasks,npcs,classes,items,jobs,jobNPC,regionAt,monsterSkill,tier,rarity} from '../shared/rules.mjs'
 import {$,names,nick,note,reward,gameUI,move,nextWeapon,type Packet,type Snapshot,type Cmd,type BattleEvent} from './interface'
 const view=$<HTMLCanvasElement>('view'),panel=$<HTMLDialogElement>('panel')
@@ -28,10 +30,10 @@ const hex=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toStrin
 // Some identity providers return to the root. Preserve the chosen shard across top-level navigation.
 try{
  const previous=sessionStorage.getItem('vale.return')
- if(previous&&!location.search&&/^[a-z0-9]{5,12}$/.test(previous))history.replaceState(null,'','/?r='+previous)
+ if(previous&&!location.search&&/^[a-z0-9]{5,12}$/.test(previous))history.replaceState(null,'','?r='+previous)
  sessionStorage.removeItem('vale.return')
 }catch{}
-const room=new URLSearchParams(location.search).get('r')?.match(/^[a-z0-9]{5,12}$/)?.[0]||'valley'
+const room=solo?'valley':new URLSearchParams(location.search).get('r')?.match(/^[a-z0-9]{5,12}$/)?.[0]||'valley'
 const setting=(k:string,d:string)=>{try{return localStorage.getItem('valley.'+k)||d}catch{return d}}
 const save=(k:string,v:string)=>{try{localStorage.setItem('valley.'+k,v)}catch{}}
 let x=0,z=-16,angle=0,pitch=-.023,zoom=clamp(Number(setting('zoom','6.85')),3,9)
@@ -53,6 +55,7 @@ async function acquireProfile(){
 const count=(num:number)=>num+' '+(num===1?'игрок':num<5?'игрока':'игроков')+' в мире'
 function norm(a:number){return atan2(sin(a),cos(a))}
 async function start(){
+ const portal=portalIdentity()
  const key=await acquireProfile(),session=hex().slice(0,12)
  let retired=false,seq=0,latency=0,previousReply=0,inspection=false,portraitView=false
  const latestInput={x:0,z:-16}
@@ -634,19 +637,26 @@ async function start(){
    after=data.ordinal
    updateAim();ui.update(data,n)
    connected=true;failures=0
-   $('online').textContent=count(guests.size+1)
+   $('online').textContent=solo?'Одиночная игра':count(guests.size+1)
  }
  async function send(){
-  if(requesting||retired||document.hidden)return
+  if(requesting||retired||document.hidden||solo&&window.valeSolo.paused)return
   requesting=true
   const ab=new AbortController(),timeout=window.setTimeout(()=>ab.abort(),4100),began=performance.now()
   while(queue[0]?.expires<=began)queue.shift()
   const cmd=queue[0]?.cmd
   try{
+    if(!await portal.check(ab.signal)){
+      retired=true;connected=false;reset();clearAim();panel.close()
+      $('online').textContent='Аккаунт изменился'
+      note('Обновите страницу для продолжения с текущим аккаунтом XsenPlay.')
+      return
+    }
     latestInput.x=x;latestInput.z=z
     const body=JSON.stringify({wire:36,skipBreak:state?.sandbox&&(breaksMuted()||document.hidden||ad.open)||undefined,session,seq:++seq,anchor:state?.anchor||undefined,revision:state?.revision,room,key,x,z,a:heading||undefined,j:jump||undefined,v:v||undefined,c:c||undefined,n:n||undefined,after:after||undefined,cmd})
-    const response=await fetch('/play',{method:'POST',headers:{'content-type':'application/json'},cache:'no-store',body,signal:ab.signal})
+    const response=await requestFrame(playURL,{method:'POST',headers:portal.headers(),cache:'no-store',body,signal:ab.signal})
     if(!response.ok){
+      if(response.status===401)portal.invalidate()
       if(response.status===409){const status=await response.json()
         if(status.retired){
           retired=true;connected=false;reset();clearAim();panel.close()
@@ -677,7 +687,7 @@ async function start(){
     if(ad.open)ad.close()
     failures++
     connected=!!state&&performance.now()-previousReply<3500
-    $('online').textContent=connected?'Повтор…':'Нет связи'
+    $('online').textContent=solo?'Ошибка сохранения':connected?'Повтор…':'Нет связи'
     if(!connected)reset()
     if(failures===1)console.warn('Синхронизация',err)
     if(performance.now()-previousReply>4500){
@@ -689,7 +699,12 @@ async function start(){
  }
  addEventListener('online',()=>{lastNet=-10000;void send()})
  addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
- addEventListener('pagehide',()=>{navigator.sendBeacon('/play',new Blob([JSON.stringify({key,room,leave:true,wire:36,session,seq:++seq})],{type:'application/json'}))})
+ if(xsenplay)document.addEventListener('visibilitychange',()=>{if(!document.hidden)portal.invalidate()})
+ addEventListener('pagehide',()=>{
+   if(retired||!state)return
+   const body=JSON.stringify({key,room,leave:true,wire:36,session,seq:++seq})
+   void requestFrame(playURL,{method:'POST',headers:portal.headers(),body,keepalive:true}).catch(()=>{})
+ })
  function canTarget(q?:MobState){
    return !!q&&!!q.hp&&!q.shield&&moonKind(q.kind)===onMoon(x,z)
  }
@@ -797,6 +812,7 @@ async function start(){
    if(q&&!state?.duel&&q.wind!==leapt){leapt=q.wind;enqueue('leap',q.wind)}
  }
  function openPanel(id:string){
+   if(solo&&['friends','chat','market','guild'].includes(id))return
    if(state?.dead||inspection||ad.open)return
    reset()
    for(let sec of panel.querySelectorAll('section'))sec.hidden=sec.id!==id
@@ -868,7 +884,7 @@ async function start(){
    if(e.code==='KeyN')openPanel('stars')
    if(e.code==='KeyB')openPanel('tide')
    if(e.code==='KeyH')openPanel('dawn')
-   if(e.code==='Enter'){e.preventDefault();openPanel('chat');$('phrase').focus();return}
+   if(e.code==='Enter'&&!solo){e.preventDefault();openPanel('chat');$('phrase').focus();return}
    if(e.code==='KeyQ')swap()
    if(e.code==='KeyF'){fight();held=true;repeatAt=t+.35}
    if(e.code==='KeyE')fight(true)
@@ -1003,7 +1019,8 @@ async function start(){
    }
  })
  const input=$<HTMLInputElement>('link')
- input.value=location.href.split('#')[0]
+ // Launch parameters from social networks must never appear in a shared link.
+ input.value=solo?'':location.origin+location.pathname+'?r='+room
  input.onclick=()=>input.select()
  $('copy').onclick=async()=>{
   try{await navigator.clipboard.writeText(input.value);$('copy').textContent='Ссылка скопирована'}
@@ -1494,8 +1511,22 @@ async function start(){
  // A stationary camera sees the same ground and blockers until its pose,
  // requested zoom, or the set of loaded obstacles changes.
  let probeX=NaN,probeZ=NaN,probeY=NaN,probeAngle=NaN,probePitch=NaN,probeZoom=0,probeCount=-1,clearance=0
- let tick=performance.now(),frames=0,total=0,loaded=false
+ let tick=performance.now(),frames=0,total=0
+ // A frame can finish while WebGL is still compiling the terrain shader.
+ mat.onBindObservable.addOnce(()=>{
+   $('loading').style.opacity='0'
+   setTimeout(()=>$('loading').remove(),460)
+   if(solo)window.valeSolo.visible()
+ })
+ if(solo){
+   window.valeSolo.onPause=paused=>{reset();music.pause(paused);tick=performance.now()}
+   if(window.valeSolo.paused)window.valeSolo.onPause(true)
+ }
  function frame(){
+   if(solo){
+     if(window.valeSolo.paused)return
+     window.valeSolo.playing(!panel.open&&!inspection&&!state?.dead)
+   }
    let now=performance.now(),delta=min(.12,(now-tick)*.001);tick=now
    t+=delta
    if(pending&&state){
@@ -1699,7 +1730,6 @@ async function start(){
     if(panel.open&&!$('atlas').hidden&&t-lastAtlas>.2)atlas()
    }
    $('help').style.opacity=hintAt&&t-hintAt<5?'0':'1'
-   if(frames===1&&!loaded){loaded=true;$('loading').style.opacity='0';setTimeout(()=>$('loading').remove(),460)}
    if(delta>.001)total+=delta
    frames++
    if(total>=3){
@@ -1719,4 +1749,11 @@ async function start(){
 function fatal(e:unknown){
  console.error(e);if($('loadText'))$('loadText').textContent='Не удалось запустить 3D. Включите WebGL 2 и обновите страницу.'
 }
-requestAnimationFrame(()=>setTimeout(()=>start().catch(fatal),40))
+async function launch(){
+ if(solo){
+   try{await window.valeSolo.ready}
+   catch{$('loadText').textContent='Площадка недоступна. Разрешите локальные сохранения и перезапустите игру.';return}
+ }
+ await start()
+}
+requestAnimationFrame(()=>setTimeout(()=>launch().catch(fatal),40))
