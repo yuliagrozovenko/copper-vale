@@ -1,0 +1,40 @@
+import {Vector4} from '@babylonjs/core/Maths/math.vector'
+import type {Scene} from '@babylonjs/core/scene'
+import type {ShaderMaterial} from '@babylonjs/core/Materials/shaderMaterial'
+import {weatherAt} from '../shared/sky.mjs'
+import {Geo} from './geo'
+
+// Each triangle stores the same seed at all three vertices. The GPU unwraps
+// the field around the eye, so an individual drop never stretches on wrap.
+export function atmosphere(s:Scene,mat:ShaderMaterial,low:boolean){
+ const g=new Geo()
+ const sun=new Vector4(),climate=new Vector4()
+ let seed=5479
+ const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
+ function field(){
+   g.mode=8
+   for(let i=0;i<(low?395:965);i++){
+     const x=-300+rand()*19,y=rand()*11,z=rand()*19
+     g.tri([x,y,z],[x+.0625,y,z],[x,y+.0625,z],0x000000,0xff0000,0x00ff00)
+   }
+   const m=g.make('Осадки',s,mat)
+   m.alwaysSelectAsActiveMesh=true;m.isPickable=false
+   return m
+ }
+ let drops:ReturnType<typeof field>|undefined
+ let last=0,current=weatherAt(0)
+ return (now:number,x:number,z:number,lighting:string,weather:string)=>{
+   if(Math.abs(now-last)>120||last===0){
+     current=weatherAt(now,lighting,weather,x,z)
+     last=now
+     const {height,angle,night,amber,fog,rain,snow}=current
+     mat.setFloat('night',night)
+     mat.setVector4('solar',sun.set(Math.cos(angle),height,amber,fog))
+     mat.setVector4('climate',climate.set(rain,snow,low?1:0,1))
+     const show=rain+snow>.02
+     if(show&&!drops)drops=field()
+     if(drops&&drops.isEnabled()!==show)drops.setEnabled(show)
+   }
+   return current.title
+ }
+}

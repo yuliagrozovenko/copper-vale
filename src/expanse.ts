@@ -82,7 +82,7 @@ export function expanse(g:Geo){
    torch(x,earth(x,z),z,x<0)
  }
  // Eastern market, stalls with two-tone canvas, casks, a well and strings of lanterns.
- for(let x of [30,39,45])for(let d of [-1,1]){
+ for(let x of [30,37.5,46.5])for(let d of [-1,1]){
    let z=-19+d*4.85,y=earth(x,z)
    const cloth=pick([0x9b442f,0x255456,0xb47c43])
    block(x,z,2.1,1.3)

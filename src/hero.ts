@@ -1,163 +1,654 @@
+import {ariaGlow} from './aria'
+import {stagGlow} from './stag'
+import {choirGlow} from './seraph'
+import {blossomGlow} from './hoshiko'
+import {flockGlow} from './malric'
+import {cinderPlume} from './astragar'
+import {reefLight} from './nereus'
+import {solarRings} from './raen'
+import {fireflies} from './thorn'
+import {lilies} from './aurex'
+import {northernLights} from './north'
+import {royalFeathers} from './plume'
+import {bowStick} from './nocturne'
+import {escutcheon} from './lions'
+import {weight} from './automata'
+import {feather as vane} from './skyborn'
+import {companion} from './fox'
+import {rig} from './rig'
+import {feather} from './bestiary'
 import {weapon} from './actors'
 import {items} from '../shared/rules.mjs'
 import {TransformNode} from '@babylonjs/core/Meshes/transformNode'
+import type {Mesh} from '@babylonjs/core/Meshes/mesh'
 import type {Scene} from '@babylonjs/core/scene'
 import type {ShaderMaterial} from '@babylonjs/core/Materials/shaderMaterial'
-import {Geo,PI,tau,abs,cos,sin,blend,tone,max,clamp,vec,type P} from './geo'
+import {Geo,PI,abs,cos,sin,clamp,smooth,vec} from './geo'
 import {ground} from './land'
-export const capes=[0x17424a,0x73202f,0x4055c1,0x8c368d,0x376035,0xad5716]
-const brown=0x5c3026,leather=0x7d4230,boots=0x362333,gold=0xbc874a,edge=0xeed5a2,metal=0xa86533,chain=0x324161,dark=0x192036,skin=0xffb67d,hair=0x763221
-export function hero(s:Scene,mat:ShaderMaterial,shade:number,wp=0,armor=7){
- let g=new Geo()
- const cape=capes[shade%6],navy=blend(cape,dark,.72),plate=armor===7?gold:items[armor].color
+import {insignia,robe,palette,portrait,cuirass,mantle,pauldron,gauntlet,greave} from './regalia'
+
+export const capes=[0x165864,0x851d37,0x2d51a1,0x662f84,0x24513d,0x9d491d]
+const models=new WeakMap<Scene,Map<string,Mesh>>()
+export function hero(s:Scene,mat:ShaderMaterial,shade:number,wp=0,armor=7,plumes:boolean|2=false,role=-1,look=0,fox=0,crown=false,glow=0,livery=false){
+ const g=new Geo(),p=palette(shade,capes[shade%6],livery?-1:armor)
  const root=new TransformNode('Следопыт',s),body=new TransformNode('Тело',s)
- body.parent=root;body.scaling.set(.83,1.012,.86)
- function piece(group:TransformNode,name:string,x=0,y=0,z=0){
-  let m=g.make(name,s,mat);m.parent=group;m.position.set(x,y,z);return m
+ body.parent=root
+ let cache=models.get(s)
+ if(!cache){cache=new Map();models.set(s,cache)}
+ function piece(group:TransformNode,name:string,x:number,y:number,z:number,build:()=>void){
+   const key=shade+'/'+Number(livery)+'/'+armor+'/'+name
+   const ref=cache!.get(key)
+   let m:Mesh
+   if(ref&&!ref.isDisposed()){
+     m=ref.clone(name,group,true)
+     m.rotation.setAll(0);m.scaling.setAll(1);m.setEnabled(true)
+   }else{
+     build();m=g.make(name,s,mat);m.parent=group
+   }
+   cache!.set(key,m)
+   m.position.set(x,y,z)
+   return m
  }
- function band(y:number,w:number,h:number,c:number,ratio=.83){g.tube(0,y,0,w,w,h,c,12,ratio)}
- function jewel(x:number,y:number,z:number,r:number,c:number){
-   g.mode=5;g.ball(x,y,z,r,r*1.25,r*.6,c,6,4);g.mode=0
+ const key='Страж/'+[shade,armor,Number(livery),role,Number(plumes),look].join('/')
+ const template=cache.get(key)
+ const shared=template&&!template.isDisposed()?template:null
+ const joints:TransformNode[]=[]
+ function joint(parent:TransformNode,name:string,x:number,y:number,z:number,build:()=>void){
+   const node=new TransformNode(name,s)
+   node.parent=parent;node.position.set(x,y,z)
+   if(!shared){g.joint=joints.length;g.mode=0;build();g.mode=0}
+   joints.push(node)
+   return node
  }
- const arms:{arm:TransformNode,side:number}[]=[],legs:{thigh:TransformNode,calf:TransformNode,side:number}[]=[]
- for(let side of [-1,1]){
-   g.tube(0,-.418,0,.097,.126,.42,chain,9)
-   band(-.275,.122,.091,leather);band(-.25,.126,.024,gold)
-   g.ball(0,-.41,.016,.111,.113,.11,boots)
-   const thigh=piece(body,'Бедро',side*.127,0,0)
-   g.tube(0,-.395,0,.077,.113,.39,boots,9)
-   band(-.12,.121,.11,leather,.99);band(-.093,.125,.024,gold,.99)
-   band(-.35,.105,.065,leather,.96)
-   g.ball(0,-.403,.062,.105,.105,.179,brown)
-   g.box(0,-.477,.059,.203,.059,.32,dark)
-   g.ball(0,-.037,.082,.084,.109,.055,metal)
-   legs.push({thigh,calf:piece(thigh,'Сапог',0,-.412,0),side})
-   g.tube(0,-.332,0,.081,.111,.348,navy,10)
-   g.ball(0,-.017,0,.164,.14,.173,metal,10,5)
-   g.tube(0,-.059,0,.186,.155,.095,plate,10)
-   g.tube(0,.026,0,.164,.086,.084,armor===7?0xd18c45:plate,10)
-   band(-.157,.143,.039,gold,1)
-   g.ball(0,-.324,0,.088,.09,.09,chain)
-   g.rod([0,-.326,0],[0,-.566,.141],.107,.074,brown,9)
-   g.rod([0,-.343,.012],[0,-.392,.041],.114,.112,gold,9)
-   g.rod([0,-.50,.10],[0,-.546,.13],.089,.09,metal,8)
-   g.ball(0,-.591,.162,.083,.101,.092,boots,8,4)
+ const arms:{side:number,arm:TransformNode,fore:TransformNode}[]=[],legs:{side:number,thigh:TransformNode,calf:TransformNode}[]=[]
+ for(const side of [-1,1]){
+   const thigh=joint(body,'Бедро'+side,side*.1,0,0,()=>{
+     g.mode=13;g.tube(0,-.409,0,.074,.099,.411,p.cloth,10,1.08)
+     g.mode=12;g.tube(0,-.406,0,.087,.104,.21,p.base,10)
+     for(const y of [-.358,-.226])g.band(0,y,0,.1,.11,.022,p.gold)
+     g.mode=0
+   })
+   const calf=joint(thigh,'Поножа'+side,0,-.443,0,()=>greave(g,side,p))
+   legs.push({thigh,calf,side})
+   const arm=joint(body,'Наплечник'+side,side*.243,.465,0,()=>pauldron(g,side,p))
+   const fore=joint(arm,'Наруч'+side,0,-.318,0,()=>gauntlet(g,side,p))
+   arms.push({arm,fore,side})
+ }
+ joint(body,'Доспех'+role,0,0,0,()=>{cuirass(g,p);robe(g,p,role)})
+ const head=joint(body,role<0?'Венец':'Венец'+role,0,.624,.018,()=>{portrait(g,p,role<0?look:role>=99?[5,8,3][role-99]:role>=96?[6,8,7][role-96]:role>=93?[6,8,7][role-93]:role>=90?[4,1,6][role-90]:role>=87?[2,1,6][role-87]:role>=84?[1,6,8][role-84]:role>=81?[4,8,6][role-81]:role>=78?[6,1,2][role-78]:role>=75?[6,8,4][role-75]:role>=72?[5,1,6][role-72]:role>=69?[4,1,6][role-69]:role>=66?[6,8,2][role-66]:role>=63?[8,4,1][role-63]:role>=37?[1,0,2,8,7,3,7,8,6,3,4,7,5,6,7,5,6,5,7,3,8,7,1,6,4,8,7,5,4,0,2][role-37]:role>=34?[8,7,6][role-34]:role>=31?[8,9,6][role-31]:role>=28?[7,5,6][role-28]:role>=25?[6,5,4][role-25]:role>=22?[5,1,2][role-22]:role>=19?[4,1,3][role-19]:role>=16?[3,1,2][role-16]:role>=13?[2,1,0][role-13]:role%3);insignia(g,p,role)})
+ const cloak=joint(body,'Плащ',0,0,0,()=>mantle(g,p))
+ const train=joint(cloak,'Подол',0,0,0,()=>{})
+ const wings=plumes?[-1,1].map(d=>joint(body,'Крыло рассвета'+d,.139*d,.425,-.272,()=>{
+   g.mode=12
+   if(plumes===2){
+     for(let j=0;j<2;j++)for(let i=0;i<12;i++){
+       const f=i/11,m=1-j*.294
+       vane(g,[d*.421*f,.316*f,-.073*j],[d*(.326+.992*f)*m,(-.824+1.619*f)*m+.154*j,-.45-.18*j+.26*f],.091,.033*d,j?p.trim:0x3265aa,j?p.gold:0x50ffff)
+     }
+     g.rod([0,0,0],[d*.523,.416,-.157],.058,.01,p.gold,7)
+     g.mode=4;g.rod([.13*d,.046,-.093],[.744*d,.523,-.197],.029,0,0x6ffaff,5);g.mode=0
+     return
+   }
    for(let j=0;j<3;j++){
-    const u=.152-j*.012
-    g.tube(0,-.183+j*.068,0,u,u+.036,.076,j===2?plate:0x586371,9)
+     for(let i=0;i<10;i++){
+       const k=i/9,m=1-j*.2
+       feather(g,[d*.17*k,k*.19,-.036*j],[d*(.263+.63*k)*m,(-.63+1.31*k)*m+.06*j,-.309+.079*k-.038*j],.086-.014*j,[p.cloth,p.cape,p.gold][j],[p.gold,p.jewel,p.trim][j])
+     }
    }
-   for(let j=0;j<3;j++)g.rod([side*.115,.045,-.065+j*.065],[side*(.21-j*.018),.196-j*.032,-.137+j*.063],.048,.002,plate,5)
-   arms.push({arm:piece(body,'Наплечник',side*.307,.489,0),side})
+   g.rod([0,0,0],[d*.366,.285,-.104],.051,.004,p.gold,6)
+   g.mode=4;g.ball(.066*d,.051,-.042,.045,.059,.044,p.jewel,6,4);g.mode=0
+ })):null
+ g.joint=-1
+ // Never clone per-instance metadata. A new palette is allocated for every pose.
+ let figure:Mesh
+ if(shared){
+   const meta=shared.metadata
+   shared.metadata=null
+   try{figure=shared.clone('Фигура',body,true)}finally{shared.metadata=meta}
+ }else{
+   figure=g.make('Фигура',s,mat);figure.parent=body
  }
- g.tube(0,-.112,0,.276,.196,.275,navy,12,.73)
- g.tube(0,.134,0,.182,.286,.39,chain,12,.69)
- g.tube(0,.518,0,.285,.136,.092,navy,12,.67)
- band(.035,.237,.103,brown);band(.04,.241,.015,gold);band(.131,.23,.015,gold)
- g.box(0,.094,.192,.133,.097,.047,gold)
- g.box(.243,.035,-.028,.116,.16,.137,leather)
- for(let f of [.18,.27,.36])g.tube(0,f,0,.218+(f-.18)*.23,.231+(f-.18)*.23,.075,navy,10,.79)
- g.rod([-.226,.154,.149],[.189,.561,.147],.054,.05,leather)
- g.tube(0,.522,0,.208,.266,.112,cape,12,.82);band(.631,.246,.022,gold)
- g.tube(0,.637,0,.23,.209,.037,navy,12,.85)
- jewel(0,.546,.211,.061,0x30f6de)
- piece(body,'Доспех')
- // A narrow face under a folded, metal-edged hood.
- const hood=blend(cape,0x171d24,.59)
- g.ball(0,.142,-.018,.161,.196,.163,hood,12,8,.018)
- g.ball(0,.121,.043,.119,.149,.124,0x784c35,12,6,0,0xba8661)
- g.ball(0,.161,-.065,.175,.218,.173,hood,12,7,.087)
- g.rod([0,.31,-.137],[0,.145,-.304],.099,.022,hood,8)
- for(let sign of [-1,1]){
-    let a=vec(0,.305,.132),b=vec(.143*sign,.211,.125),c=vec(.159*sign,-.019,.131)
-    g.tri(a,b,[0,.36,-.105],hood)
-    g.quad(b,c,[.186*sign,.002,-.142],[.15*sign,.29,-.081],hood)
-    g.rod(a,b,.012,.014,gold,5);g.rod(b,c,.014,.006,metal,4)
-    g.rod([.021*sign,.148,.168],[.092*sign,.17,.142],.014,.005,dark,5)
-    g.mode=4;g.rod([.032*sign,.136,.17],[.071*sign,.144,.158],.005,.003,0xb7e6fb,4);g.mode=0
-    g.tri([0,.106,.187],[.117*sign,.13,.117],[0,-.047,.138],dark)
-    g.tri([.117*sign,.13,.117],[.119*sign,-.032,.116],[0,-.047,.138],chain)
-    for(let i=0;i<4;i++)g.rod([.18*sign,.18-i*.042,-.056],[.145*sign,-.05,-.18-i*.02],.017,0,metal)
- }
- const head=piece(body,'Капюшон',0,.601,.012)
- // A folded coat embroidered with a diamond and a long gold border.
- function cloth(a:number,t:number,offset=0):P{
-   return [a*(.326+.213*t),.55-1.312*t+.155*abs(a)**2*t,-.222-.202*t-.042*cos(5*PI*a)*(.46+t*.54)+a*a*.112-offset]
- }
- for(let i=0;i<40;i++){
-   let a=i/20-1,b=(i+1)/20-1
-   for(let [t,h,c] of [[0,.032,gold],[.032,.847,i==0||i==39?metal:cape],[.847,.87,edge],[.87,.947,navy],[.947,.991,gold],[.991,1,dark]]){
-    g.quad(cloth(a,h),cloth(b,h),cloth(b,t),cloth(a,t),tone(c,.65+.32*(1-h)),tone(c,1.05-.35*t))
+ cache.set(key,figure)
+ const animate=rig(figure,joints,body)
+ const halo=crown?piece(head,'Венец прилива',0,.485,0,()=>{
+   for(let i=0;i<24;i++){
+     const r=(j:number,y=0)=>[.222*cos(j*PI/12),y,.222*sin(j*PI/12)] as [number,number,number]
+     g.mode=12;g.rod(r(i),r(i+1),.01,.01,0xffc767,5)
+     if(i%3===0){
+       g.rod(r(i-1),r(i,.098),.009,.002,0xffecb9,5);g.rod(r(i+1),r(i,.098),.009,.002,0xffecb9,5)
+       g.mode=4;g.ball(...r(i,.052),.017,.026,.017,0x7afff9,7,4)
+     }
    }
- }
- for(let d of [-1,1]){
-   const f=(x:number,y:number)=>cloth(x*d,y,.022)
-   for(let i=0;i<8;i++){
-     let a=i/8,b=(i+1)/8
-     g.quad(f(a*.41,.19+a*.19),f(b*.41,.19+b*.19),f(b*.41,.219+b*.19),f(a*.41,.219+a*.19),gold)
-     g.quad(f(a*.41,.663-a*.283),f(b*.41,.663-b*.283),f(b*.41,.624-b*.283),f(a*.41,.624-a*.283),gold)
+   g.mode=0
+ }):null
+ const pet=fox?companion(s,mat,root,fox):null
+ const civilian=role>=37&&(role<42||role>80&&role<84)
+ const held=civilian?new TransformNode('Ладонь',s):weapon(s,mat,wp)
+ const kind=civilian?'civilian':items[wp].kind,bow=kind==='yumi'||kind==='longbow'||kind==='warbow'||kind==='crossbow'||kind==='bow',staff=kind==='shuttle'||kind==='scepter'||kind==='brush'||kind==='bell'||kind==='bough'||kind==='boomerang'||kind==='parasol'||kind==='violin'||kind==='harpoon'||kind==='pistol'||kind==='labrys'||kind==='mirror'||kind==='glaive'||kind==='lantern'||kind==='orrery'||kind==='lance'||kind==='cannon'||kind==='harp'||kind==='scythe'||kind==='staff'||kind==='trident',dagger=kind==='claws'||kind==='crescent'||kind==='dagger'||kind==='sabre'
+ if(kind==='cards')held.scaling.setAll(.658)
+ if(kind==='lyre')held.scaling.setAll(.634)
+ if(kind==='poleaxe')held.scaling.set(.69,.901,.91)
+ held.parent=arms[1].fore;held.position.set(.007,-.297,.055)
+ const shield=role<37&&kind==='bastard'?piece(arms[0].fore,'Львиный щит',-.058,-.225,.217,()=>escutcheon(g)):null
+ const ball=kind==='flail'?piece(held,'Цепь '+wp,0,.739,0,()=>weight(g,items[wp].color)):null
+ const offhand=kind==='violin'?piece(arms[0].fore,'Смычок',0,0,0,()=>bowStick(g)):kind==='claws'||role<37&&dagger?weapon(s,mat,wp):null
+ if(offhand){offhand.parent=arms[0].fore;offhand.position.set(-.007,-.297,.055)}
+ const aura=glow?piece(held,'Сияние'+wp+'-'+glow,0,0,0,()=>{
+   const color=glow===28?0x71ffe4:glow===27?0x87ffcc:glow===26?0xffd769:glow===25?0xffabce:glow===24?0x57ffef:glow===23?0xffab52:glow===22?0x83ffde:glow===21?0xffbe5b:glow===20?0x99ffe0:glow===19?0xff648d:glow===18?0x70edff:glow===17?0x75ffeb:glow===16?0xffbe47:glow===15?0x4deafb:glow===14?0xffba39:glow===13?0x58ffff:glow===12?0xff2054:glow===11?0x77faff:glow===10?0xffab14:glow===9?0xdc67ff:glow>=6?0xff5421:glow>=3?0xffce65:0x55fffc
+   const h=staff?1.32:dagger?.82:1.05
+   g.mode=4
+   if(glow===28)ariaGlow(g)
+   else if(glow===27)stagGlow(g)
+   else if(glow===26)choirGlow(g)
+   else if(glow===25)blossomGlow(g)
+   else if(glow===24)flockGlow(g)
+   else if(glow===23)cinderPlume(g)
+   else if(glow===22)reefLight(g)
+   else if(glow===21)solarRings(g)
+   if(glow===20)fireflies(g)
+   if(glow===19)lilies(g)
+   else if(glow===18)northernLights(g)
+   if(glow===17)royalFeathers(g)
+   if(glow===16)for(let i=0;i<8;i++){
+     const a=i*2.39,x=.183*sin(a),z=.183*cos(a),y=.126+.138*i
+     g.rod([x,y-.054,z],[x,y,z],.002,.033,0xff5606,5,false)
+     g.rod([x,y,z],[x,y+.093,z],.033,.002,0xffe377,5,false)
    }
-   g.tri(f(0,.286),f(.085,.396),f(0,.519),edge)
- }
- for(let sign of [-1,1])for(let i=0;i<7;i++){
-    const u=i*.045
-    g.tri(cloth(sign*(.12+u),.39+u*.36,.022),cloth(sign*(.19+u),.43+u*.37,.024),cloth(sign*(.56+u),.295+u*.55,.022),metal,edge,gold)
- }
- const cloak=piece(body,'Плащ')
- const held=weapon(s,mat,wp)
- const bow=items[wp].kind==='bow',staff=items[wp].kind==='staff'
- held.parent=arms[1].arm;held.position.set(.03,-.594,.186)
- held.rotation.x=bow?.67:staff?.54:1.11
- const dagger=items[wp].kind==='dagger'
- const offhand=dagger?weapon(s,mat,wp):null
- if(offhand){offhand.parent=arms[0].arm;offhand.position.set(-.03,-.594,.186)}
+   if(glow===15)for(let i=0;i<5;i++){
+     const p=(a:number,y:number,r:number)=>vec(r*cos(i*2.39+a),.07+i*.175+y,r*sin(i*2.39+a))
+     g.ball(...p(0,0,.199),.034,.042,.049,i%2?0xff891a:0xff4c37,7,4,0,0xffefbb)
+     g.tri(p(0,0,.199),p(-.52,.046,.202),p(-.54,-.061,.193),0xff3704,0xffdf74,0xffdf74)
+   }
+   if(glow===14)for(let i=0;i<12;i++){
+     const p=(a:number,y:number,r:number)=>vec(r*cos(i*2.39+a),.06+i*.077+y,r*sin(i*2.39+a))
+     g.quad(p(0,.064,.173),p(.284,0,.208),p(.447,-.062,.193),p(.02,-.018,.168),0xff832a,0xffeb78)
+   }
+   if(glow===13)for(let i=0;i<6;i++){
+     const pt=(a:number,y:number,r:number)=>vec(r*cos(i*2.39+a),.17+i*.143+y,r*sin(i*2.39+a))
+     for(const d of [-1,1]){
+       g.tri(pt(0,.092,.29),pt(.33*d,.067,.37),pt(0,-.077,.29),0x377ffe,0x75ffff,0xc0eaff)
+       g.tri(pt(0,.083,.32),pt(0,-.213,.35),pt(d*.052,-.028,.304),0x85ecff,0xdafbff,0xffc867)
+     }
+   }
+   if(glow===12)for(let i=0;i<7;i++){
+     const a=i*2.39
+     const pt=(d:number,y:number,r:number)=>vec(r*cos(a)+d*sin(a),.12+i*.123+y,r*sin(a)-d*cos(a))
+     for(const d of [-1,1]){
+       g.tri(pt(0,0,.25),pt(d*.088,.096,.33),pt(d*.136,.118,.24),0x6a0328,0xff1144,0xffcf76)
+       g.tri(pt(0,0,.25),pt(d*.088,.096,.33),pt(d*.066,-.022,.24),0x6a0328,0xff1144,0xcf2443)
+     }
+   }
+   if(glow===11)for(let i=0;i<14;i++){
+     const a=i*2.4
+     const bud=(t:number,d:number)=>[cos(a+d)*(.124+.237*t),.24+.054*i+.197*t,sin(a+d)*(.124+.237*t)] as [number,number,number]
+     for(const d of [-1,1])g.tri(bud(0,0),bud(.65,.17*d),bud(1,0),0x254fc3,i%2?0x77faff:0xff7dac,0xffffff)
+   }
+   if(glow===10)for(let i=0;i<12;i++){
+     const a=i*.817
+     const knot=(u:number,r:number,y:number)=>[r*cos(a+u),y*h,r*sin(a+u)] as [number,number,number]
+     g.tri(knot(0,.09,i/14),knot(.28,.183,(i+.72)/14),knot(1,.26,(i+2)/14),0xff3814,0xffaf1b,0xfff2af)
+   }
+   for(let i=0;i<26;i++){
+     const a=i*.345,b=a+.33,y=i*h/26,r=.134+.041*sin(a*2)
+     g.rod([r*cos(a),y,r*sin(a)],[r*cos(b),y+.039,r*sin(b)],.003,.009,color,4)
+     if(i%2===0)g.ball(.266*cos(a),y+.127,.266*sin(a),.011,.029,.011,i%4?color:0xfff6cf,4,2)
+   }
+   g.mode=0
+ }):null
+ const twin=aura&&offhand?aura.clone('Второй ореол',offhand,true):null
+ // Far silhouettes share the same poses but do not animate individual fingers and joints.
+ const far=piece(root,'Дальний план'+wp,0,0,0,()=>{
+   g.tube(0,.08,0,.196,.137,.87,p.cloth,7,.6)
+   g.tube(0,.86,0,.177,.24,.591,p.base,7,.72)
+   g.tube(0,1.31,0,.27,.25,.082,p.gold,8,.74)
+   g.ball(0,1.69,0,.137,.175,.132,p.hair,7,4)
+   g.quad([-.29,.38,-.31],[.29,.38,-.31],[.185,1.41,-.162],[-.185,1.41,-.162],p.cloth,p.cape)
+   for(const d of [-1,1]){
+     g.rod([d*.229,1.4,0],[d*.35,.87,.17],.131,.082,p.base,5)
+     g.rod([d*.224,1.4,0],[d*.415,1.611,0],.133,.008,p.gold,5)
+   }
+   if(!civilian)g.rod([.35,.85,.155],[.91,1.6,.47],.066,.002,items[wp].color,5)
+ })
+ far.setEnabled(false)
  const shadowNode=new TransformNode('Тень',s)
- g.mode=7
- g.ball(0,0,0,.36,.014,.235,0x705238,12,2)
- piece(shadowNode,'След')
+ piece(shadowNode,'След',0,0,0,()=>{g.mode=7;g.ball(0,0,0,.31,.012,.2,0x604c40,12,2);g.mode=0})
  let phase=0,amount=0,elapsed=2,charge=false,recoil=0,drop=0,dead=false,combo=0
- const duration=bow?.52:dagger?.36:staff?.62:items[wp].kind==='axe'?.73:.548
- return {root,
+ const duration=bow?.61:dagger?.36:staff?.65:kind==='hammer'?.83:kind==='axe'?.77:.558
+ const stride=[0,1,0,1]
+ return {root,figure,joints,held,offhand,stride,
+   visible(v:boolean){if(v!==root.isEnabled()){root.setEnabled(v);shadowNode.setEnabled(v)}},
    swing(special:boolean){elapsed=0;charge=special;combo=1-combo},
    hurt(){recoil=.25},
    down(value:boolean){dead=value},
-   dispose(){root.dispose();shadowNode.dispose()},pose(x:number,z:number,a:number,jump:number,v:number,t:number,dt:number){
-   const h=ground(x,z)
-   elapsed+=dt;recoil=max(0,recoil-dt);drop+=((dead?1:0)-drop)*clamp(dt*8)
-   const raw=clamp(elapsed/duration)
-   const f=raw<.36?raw*.52:raw<.62?.1872+(raw-.36)*2.6:.8632+(raw-.62)*.36
-   const strike=sin(PI*f),wind=sin(PI*f*2)*strike,sideSwing=combo?1:-1
-   if(offhand)offhand.rotation.set(1.2+strike*1.53,.1,1-strike-.6*wind)
-   root.rotation.z=drop*1.35+sin(recoil*29)*recoil*.57
-   root.rotation.x=-recoil*.67
-   root.position.set(x,h+jump,z);root.rotation.y=a
-   shadowNode.position.set(x+.038,h+.032,z+.02)
-   shadowNode.scaling.setAll(1/(1+jump*.68))
-   amount+=(clamp(v/3.5)-amount)*clamp(dt*12)
-   phase+=dt*(6.4+v*1.19)
-   const air=clamp(jump*6)
-   body.position.y=.912+.009*sin(t*2.7)+amount*.047*abs(cos(phase))-.027*air-strike*.102
-   body.rotation.x=.175*amount+.08*air+strike*(bow?-.043:.155)
-   body.rotation.y=cos(phase)*amount*.095+wind*(bow?.68:1.23*sideSwing)+(charge&&!bow&&!staff?tau*f:0)
-   held.rotation.x=bow?.67+1.01*strike:staff?.54+1.59*strike:1.11+1.83*strike
-   held.rotation.z=(bow||staff?-.36:-.95)*(1-strike)+wind*.86*sideSwing
-   head.rotation.y=.076*sin(t*1.94);head.rotation.x=.032*sin(t*2)-.075*amount
-   cloak.rotation.x=.449*amount+.32*strike+.033*sin(t*3)+.04*sin(phase*2)*amount+.16*air
-   cloak.position.z=-.077*amount-.06*air;cloak.rotation.z=.089*sin(phase)*amount-.26*wind
-   for(let {side,arm} of arms){
-     arm.rotation.x=side*amount*sin(phase)*.72-.11-.26*air
-     arm.rotation.z=side*(.147+.67*air+.08*amount)
-     if(side>0){
-       arm.rotation.x=arm.rotation.x*.63-(staff?.35:.23)-strike*(bow?1.16:1.38)-.57*wind
-       arm.rotation.z+=.127+strike*.326+wind*.46
-     }else{
-       arm.rotation.x-=strike*(bow?1.21:dagger?1.48:.46)
-       arm.rotation.z+=bow?strike*.53:-strike*.31
+   dispose(){root.dispose();shadowNode.dispose()},
+   pose(x:number,z:number,a:number,jump:number,v:number,t:number,dt:number,distant=false){
+     const h=ground(x,z)
+     elapsed+=dt;recoil=Math.max(0,recoil-dt)
+     drop=clamp(drop+(dead?1.03:-3.6)*dt)
+     const kneel=smooth(0,.52,drop),collapse=smooth(.41,1,drop)
+     const raw=clamp(elapsed/duration)
+     const f=raw<.36?raw*.52:raw<.62?.1872+(raw-.36)*2.6:.8632+(raw-.62)*.36
+     const strike=sin(PI*f)*(1-kneel),wind=sin(PI*f*2)*strike,sideSwing=combo?1:-1
+     root.position.set(x,h+jump,z);root.rotation.y=a
+     shadowNode.position.set(x+.038,h+.032,z+.02)
+     shadowNode.scaling.set(1/(1+jump*.68),1,(1+collapse*2.7)/(1+jump*.68))
+     const reduced=distant&&!dead&&!drop
+     if(far.isEnabled()!==reduced){far.setEnabled(reduced);body.setEnabled(!reduced)}
+     pet?.(x,z,a,jump,v,t,distant||dead)
+     if(reduced){far.position.y=v>.14?.054*abs(sin(t*8)):.008*sin(t*3);return}
+     amount+=(clamp(v/3.5)-amount)*(1-Math.exp(-14*dt))
+     phase=(phase+dt*(6.4+v*1.19))%(2*PI)
+     const air=clamp(jump*6)
+     stride[0]=sin(a);stride[1]=cos(a);stride[2]=amount*sin(phase);stride[3]=1-collapse
+     body.position.y=.961+.009*sin(t*2.7)+amount*(.026+.024*cos(2*phase-.21))-.053*air-strike*.095-.431*kneel-.319*collapse
+     body.rotation.x=.142*amount+.08*air+strike*(bow?-.043:.155)-recoil*.57+.38*kneel+1.12*collapse
+     body.rotation.y=cos(phase)*amount*.087+wind*(bow?.68:1.04*sideSwing)+(charge&&!bow&&!staff?2*PI*f:0)
+     body.rotation.z=.029*sin(phase)*amount+.011*sin(1.43*t)*(1-amount)+sin(recoil*29)*recoil*.57+.12*kneel
+     if(halo){halo.rotation.y=.54*t;halo.position.y=.48+.032*sin(2.4*t)}
+     head.rotation.z=-body.rotation.z*.48-.053*wind
+     head.rotation.y=.071*sin(t*1.27)+.036*sin(t*.71)-.051*amount*cos(phase)-.135*wind+.89*collapse
+     head.rotation.x=.026*sin(t*1.77)-.104*amount+.017*amount*cos(2*phase-.31)+.23*kneel-.37*collapse
+     wings?.forEach((wing,i)=>{
+       const d=i?1:-1
+       wing.rotation.z=d*(.049*sin(t*2.7)+.23*air+.19*strike-.24*kneel)
+       wing.rotation.y=d*(.084+.25*amount+.073*cos(t*2.7))
+     })
+     cloak.rotation.x=(.318+.067*sin(2*phase-.69))*amount+.13*strike+.026*sin(t*3)+.12*air-.22*kneel
+     train.rotation.set(.138*amount+.061*sin(2*phase-1.42)*amount+.023*sin(t*2.3),.085*amount*cos(phase-.58)+.19*wind,.042*sin(t*2.3))
+     cloak.position.z=-.048*amount-.06*air;cloak.rotation.z=.065*sin(phase)*amount-.2*wind
+     for(const {side,arm,fore} of arms){
+       arm.rotation.x=side*amount*sin(phase-.091)*.665-.035+.025*cos(t*1.76)*side*(1-amount)-.15*air
+       arm.rotation.z=side*(.167+.58*air+.06*amount+.22*kneel)
+       fore.rotation.x=-.212-amount*(.537+.199*side*sin(phase-.28))-.17*air
+       if(side>0){
+         arm.rotation.x-=strike*(bow?1.29:staff?.95:1.46)+.41*wind
+         arm.rotation.z+=.08+.39*strike+.26*wind
+         fore.rotation.x-=wind*.69+.17*strike
+       }else{
+         arm.rotation.x-=strike*(bow?.73:dagger?1.34:.48)
+         arm.rotation.z+=bow?strike*.17:-strike*.31
+         fore.rotation.x-=strike*(bow?1.24:dagger?.53:.29)
+       }
+       arm.rotation.x+=(side<0?.29:-.16)*collapse
+       arm.rotation.z+=side*(side>0?.66:.29)*collapse
      }
+     held.rotation.x=bow?.42+1.46*strike:staff?.27+1.29*strike:.83+2.32*strike-.44*wind
+     held.rotation.y=kind==='disc'?t*2:staff?0:-.37*strike
+     held.rotation.z=(bow||staff?-.18:-.83)*(1-strike)+wind*.87*sideSwing-.52*kneel
+     if(shield){
+       const left=arms[0],right=arms[1]
+       left.arm.rotation.x=-.533-.183*amount-.419*wind
+       left.fore.rotation.x=-.687+.28*strike
+       left.arm.rotation.z=-.234+.11*strike
+       shield.rotation.set(-left.fore.rotation.x-left.arm.rotation.x+.041*sin(t*2),-.485+.276*wind,.173)
+       right.arm.rotation.x-=.351*wind
+       held.rotation.set(.603-right.arm.rotation.x-right.fore.rotation.x+1.612*strike-.362*wind,.187+sideSwing*.517*strike,-.613+1.316*wind*sideSwing)
+       body.rotation.y+=.313*wind
+     }
+     if(aura){
+       aura.rotation.y=t*1.96+strike*3
+       aura.scaling.set(1+.57*strike,1+.046*sin(t*3),1+.57*strike)
+       if(twin){twin.rotation.y=-aura.rotation.y;twin.scaling.copyFrom(aura.scaling)}
+     }
+     if(kind==='estoc'||kind==='lute'){
+       const right=arms[1],left=arms[0],playing=kind==='lute'
+       if(playing){
+         right.arm.rotation.x=-.58-.113*wind+.083*amount*cos(phase)
+         right.fore.rotation.x=-.754-.231*strike
+         right.arm.rotation.z=.27
+         left.arm.rotation.x=-.88+.261*wind
+         left.fore.rotation.x=-.642-.367*strike
+         left.arm.rotation.z=.174+.22*wind
+         body.rotation.y+=.231-.274*strike
+         held.rotation.set(.198-right.arm.rotation.x-right.fore.rotation.x+.214*wind,.17+.092*strike,-.336-.144*strike)
+       }else{
+         right.arm.rotation.x=-.518+.311*wind-1.11*strike+.209*amount*cos(phase)
+         right.fore.rotation.x=-.912+.781*strike-.521*wind
+         right.arm.rotation.z=.373+.61*wind-.316*strike
+         left.arm.rotation.z-=.349+.653*strike
+         left.arm.rotation.x+=.54*strike-.411*wind
+         body.rotation.y+=.452+.42*wind-1.281*strike
+         held.rotation.set(.673-right.arm.rotation.x-right.fore.rotation.x+.942*strike-.428*wind,-.27+.411*wind,-.496+.446*strike)
+       }
+     }
+     if(kind==='sickle'||kind==='dreamorb'){
+       const right=arms[1],left=arms[0],orb=kind==='dreamorb'
+       right.arm.rotation.x=-.44-1.42*wind-.74*strike+.239*amount*cos(phase)
+       right.fore.rotation.x=-.498-.49*wind-.206*strike
+       right.arm.rotation.z=orb?.41:.52+.74*wind-.679*strike
+       left.arm.rotation.x-=(orb?.42:.14)+.51*wind+.867*strike
+       left.fore.rotation.x-=.33*wind
+       left.arm.rotation.z+=orb?.19+.4*strike:.093
+       body.rotation.y+=orb?.342-.58*strike:.96*wind-1.253*strike
+       held.rotation.set(.099-right.arm.rotation.x-right.fore.rotation.x+(orb?.27:1.55)*strike-.717*wind,orb?.62*t:.122+.451*wind,orb?.174:-.46+.721*strike-.34*wind)
+     }
+     if(kind==='poleaxe'||kind==='lyre'){
+       const right=arms[1],left=arms[0],playing=kind==='lyre'
+       right.arm.rotation.x=(playing?-.53:-.44)-1.24*wind-.62*strike+.158*amount*cos(phase)
+       right.fore.rotation.x=-.59-.25*wind+.276*strike
+       right.arm.rotation.z=playing?.318:.411+.53*wind-.27*strike
+       left.arm.rotation.x-=(playing?.79:.19)+.62*wind+.738*strike
+       left.fore.rotation.x-=.397+.58*strike
+       left.arm.rotation.z+=playing?.51+.36*strike:.03
+       body.rotation.y+=playing?.24-.442*strike:.741*wind-1.11*strike
+       held.rotation.set(.111-right.arm.rotation.x-right.fore.rotation.x+(playing?.16:1.524)*strike-.614*wind,.037+.41*wind,playing?-.267:-.391+.919*strike-.44*wind)
+     }
+     if(kind==='naginata'){
+       const right=arms[1],left=arms[0]
+       right.arm.rotation.x=-.465-1.11*wind-.82*strike+.147*amount*cos(phase)
+       right.fore.rotation.x=-.562-.41*wind+.342*strike
+       right.arm.rotation.z=.401+.51*wind-.464*strike
+       left.arm.rotation.x-=.562*wind+.824*strike
+       left.fore.rotation.x-=.427+.49*strike
+       body.rotation.y+=.671*wind-1.062*strike
+       held.rotation.set(.132-right.arm.rotation.x-right.fore.rotation.x+1.437*strike-.762*wind,.031+.592*wind,-.283+.799*strike-.47*wind)
+     }
+     if(kind==='flamberge'){
+       const right=arms[1],left=arms[0]
+       right.arm.rotation.x=-.377-.93*wind-1.09*strike+.158*amount*cos(phase)
+       right.fore.rotation.x=-.69-.31*wind+.462*strike
+       right.arm.rotation.z=.31+.618*wind-.342*strike
+       left.arm.rotation.x-=.4*wind+.704*strike
+       left.fore.rotation.x-=.419+.47*strike
+       body.rotation.y+=.826*wind-1.204*strike
+       held.rotation.set(.201-right.arm.rotation.x-right.fore.rotation.x+1.463*strike-.84*wind,.138+.742*wind,-.431+.764*strike-.47*wind)
+     }
+     if(kind==='censer'){
+       const right=arms[1],left=arms[0]
+       right.arm.rotation.x=-.613-1.139*strike-.61*wind
+       right.arm.rotation.z=.576+.064*sin(t*2.47)-.39*strike
+       right.fore.rotation.x=-.813+.436*strike
+       left.arm.rotation.x-=1.486*strike
+       left.arm.rotation.z-=.689*strike
+       body.rotation.y+=.63*wind
+       held.rotation.set(.125-right.arm.rotation.x-right.fore.rotation.x+.98*strike-.31*wind,.384*sin(2*t)+1.88*strike,-.29+.194*wind)
+     }
+     if(kind==='partisan'){
+       const right=arms[1],left=arms[0]
+       right.arm.rotation.x=-.59-1.11*wind-.83*strike+.158*amount*cos(phase)
+       right.fore.rotation.x=-.88-.37*wind+.79*strike
+       right.arm.rotation.z=.327+.85*wind-.52*strike
+       left.arm.rotation.x-=.55*wind+.41*strike
+       left.fore.rotation.x-=.342+.39*strike
+       body.rotation.y+=.63*wind-1.079*strike
+       held.rotation.set(-right.arm.rotation.x-right.fore.rotation.x+1.63*strike-.633*wind,
+        -.129+1.16*wind-.886*strike,-.32+.46*strike-.32*wind)
+     }
+     if(kind==='anchor'||kind==='conch'){
+       const right=arms[1],left=arms[0],song=kind==='conch'
+       const lift=sin(PI*strike)
+       right.arm.rotation.x=-.58-1.42*wind-(song?1.38:-.63)*strike+.164*amount*cos(phase)
+       right.fore.rotation.x=-.84-.38*wind+(song?-.18:.671)*strike
+       right.arm.rotation.z=.274+.87*wind-(song?.24:.93)*strike
+       left.arm.rotation.x-=.33*wind+(song?1.33:.49)*strike
+       left.fore.rotation.x-=.421+.54*lift
+       body.rotation.y+=.689*wind-(song?.28:1.26)*strike
+       held.rotation.set(-right.arm.rotation.x-right.fore.rotation.x+(song?.47:1.82)*strike-.536*wind,
+        (song?.28:-.24)+1.2*wind-.886*strike,song?-.347+.52*strike:-.49+.78*strike-.311*wind)
+     }
+     if(kind==='mace'||kind==='atlas'){
+       const right=arms[1],left=arms[0],sky=kind==='atlas'
+       right.arm.rotation.x=-.58-1.42*wind-(sky?1.52:-.46)*strike+.164*amount*cos(phase)
+       right.fore.rotation.x=-.84-.38*wind+(sky?.19:.632)*strike
+       right.arm.rotation.z=.342+1.092*wind-.16*strike
+       left.arm.rotation.x-=.33*wind+(sky?1.23:.44)*strike
+       left.fore.rotation.x-=.421-.112*strike
+       body.rotation.y+=.751*wind-(sky?.28:1.021)*strike
+       held.rotation.set(-right.arm.rotation.x-right.fore.rotation.x+(sky?.391:1.91)*strike-.536*wind,
+        (sky?.28:-.449)+1.2*wind-.886*strike,sky?-.374+.74*strike:-.65+.78*strike-.311*wind)
+     }
+     if(kind==='flute'||kind==='kukri'){
+       const right=arms[1],left=arms[0],flute=kind==='flute'
+       right.arm.rotation.x=-.431-.626*wind-(flute?.44:1.04)*strike+.257*amount*cos(phase)
+       right.fore.rotation.x=-.956-.584*wind+(flute?-.966:.241)*strike
+       right.arm.rotation.z=.297+(flute?-.322:.651)*wind-.092*strike
+       left.arm.rotation.x-=.314*wind+.514*strike
+       left.fore.rotation.x-=.409+(flute?1.32:-.313)*strike
+       body.rotation.y+=.617*wind-(flute?.413:.866)*strike
+       held.rotation.set(-right.arm.rotation.x-right.fore.rotation.x+(flute?.348:1.44)*strike-.554*wind,
+        (flute?.28:-.449)+1.2*wind-.886*strike,flute?-.465+1.92*strike:-.938+.938*strike-.311*wind)
+     }
+     if(kind==='halberd'||kind==='cards'){
+       const right=arms[1],left=arms[0],pole=kind==='halberd'
+       right.arm.rotation.x=-.387-.87*wind-(pole?.702:1.034)*strike+.145*amount*cos(phase)
+       right.fore.rotation.x=-.827-.689*wind+.347*strike
+       right.arm.rotation.z=.406+.624*wind-.38*strike
+       left.arm.rotation.x-=.396*wind+.337*strike
+       left.fore.rotation.x-=.408+.416*wind-.344*strike
+       body.rotation.y+=.725*wind-(pole?1.12:.535)*strike
+       body.rotation.x+=(pole?.18:.027)*strike-.109*wind
+       held.rotation.set(-right.arm.rotation.x-right.fore.rotation.x+(pole?1.61:.846)*strike-.68*wind,
+        (pole?.156:-.239)+1.55*wind-.96*strike,(pole?-.387:-.798)+.55*strike-.143*wind)
+     }
+     if(kind==='pick'||kind==='horn'){
+       const right=arms[1],axe=kind==='pick'
+       right.arm.rotation.x=-.376-(axe?1.39:.454)*wind-(axe?.481:.929)*strike+.145*amount*cos(phase)
+       right.fore.rotation.x=-.839-.661*wind+.353*strike
+       right.arm.rotation.z=.39+.46*wind-.38*strike
+       body.rotation.y+=.591*wind-(axe?.986:.23)*strike
+       body.rotation.x+=(axe?.298:-.067)*strike-.109*wind
+       held.rotation.set(-right.arm.rotation.x-right.fore.rotation.x+(axe?1.621:.313)*strike-.685*wind,
+        (axe?.18:.23)+.584*wind,(axe?-.66:-.287)+.344*strike)
+       arms[0].fore.rotation.x-=.425*wind+.49*strike
+     }
+     if(kind==='twinblade'||kind==='shuttle'){
+       const right=arms[1],twin=kind==='twinblade'
+       right.arm.rotation.x=-.381-.72*wind-.813*strike+.113*amount*cos(phase)
+       right.fore.rotation.x=-.822-.38*wind+.406*strike
+       right.arm.rotation.z=.51+.36*wind-.29*strike
+       body.rotation.y+=.59*wind-(twin?1.06:.397)*strike
+       body.rotation.x+=.165*strike-.075*wind
+       held.rotation.set(-right.arm.rotation.x-right.fore.rotation.x+(twin?1.55:.79)*strike-.244*wind,
+        (twin?.1:.36)+1.16*wind,(twin?-.86:-.25)+(twin?2*PI*f:1.04*strike))
+       arms[0].fore.rotation.x-=.538*wind+.375*strike
+     }
+     if(kind==='greatsword'||kind==='scepter'){
+       const right=arms[1],blade=kind==='greatsword'
+       right.arm.rotation.x=-.324-.89*wind-.67*strike+.147*amount*cos(phase)
+       right.fore.rotation.x=-.883-.48*wind+.315*strike
+       right.arm.rotation.z=.347+.37*wind-.418*strike
+       body.rotation.y+=.67*wind-(blade?.893:.36)*strike
+       body.rotation.x+=.12*strike-.047*wind
+       held.rotation.set(-right.arm.rotation.x-right.fore.rotation.x+(blade?2.16:.97)*strike-.266*wind,
+        (blade?.08:.36)+1.16*wind,(blade?-.433:-.208)+(blade?1.31:.521)*strike)
+       if(!blade)arms[0].fore.rotation.x-=.62*wind+.544*strike
+     }
+     if(kind==='bell'||kind==='brush'){
+       const right=arms[1],heavy=kind==='bell'
+       right.arm.rotation.x=-.31-.91*strike-.78*wind+.093*amount*cos(phase)
+       right.fore.rotation.x=-.877-.38*wind+.38*strike
+       right.arm.rotation.z=.38+(heavy?.46:.93)*wind-.58*strike
+       body.rotation.y+=.55*wind-.53*strike
+       held.rotation.set(-right.arm.rotation.x-right.fore.rotation.x+(heavy?1.59:.6)*strike,.4+1.3*wind,-.27+.714*strike)
+     }
+     if(kind==='bough'||kind==='boomerang'){
+       const right=arms[1],blade=kind==='boomerang'
+       right.arm.rotation.x=-.25-.74*strike-.47*wind+.093*amount*cos(phase)
+       right.fore.rotation.x=-.91-.33*wind+.17*strike
+       right.arm.rotation.z=.453+(blade?.784:.21)*wind-.32*strike
+       body.rotation.y+=.46*wind-.48*strike
+       held.rotation.set(-right.arm.rotation.x-right.fore.rotation.x+.89*strike,blade?.42+1.21*wind:.28,blade?-.24+1.41*strike:-.314+.14*wind)
+       if(blade)held.scaling.setAll(1-.991*strike)
+     }
+     if(kind==='aegis'||kind==='parasol'){
+       const right=arms[1],bat=kind==='aegis'
+       right.arm.rotation.x=-.37-.724*strike-.197*wind+.11*amount*cos(phase)
+       right.fore.rotation.x=-.84-.117*wind+.086*strike
+       right.arm.rotation.z=bat?.288-.436*strike:.477+.181*wind
+       body.rotation.y+=.326*wind
+       held.rotation.set(-right.arm.rotation.x-right.fore.rotation.x+(bat?.131*wind:-.17+1.23*strike),bat?.43-.69*strike:t*.42+strike*3,bat?-.24:-.51+.16*strike)
+     }
+     if(kind==='pistol'){
+       const right=arms[1]
+       body.rotation.y+=.36*wind-.22*strike
+       right.arm.rotation.x=-.19-.86*strike-.471*wind+.19*amount*cos(phase)
+       right.arm.rotation.z=.312-.26*strike
+       right.fore.rotation.x=-.66+.153*sin(t*2)-.024*strike
+       held.rotation.set(.58-right.arm.rotation.x-right.fore.rotation.x-.681*strike+.147*wind,-.33+.31*strike,-.06)
+       arms[0].arm.rotation.z-=.412*strike
+     }
+     if(kind==='harpoon'){
+       const right=arms[1]
+       right.arm.rotation.z=.251+.371*wind
+       right.arm.rotation.x-=.33*wind
+       right.fore.rotation.x-=.24+.52*strike
+       held.rotation.set(.254-right.arm.rotation.x-right.fore.rotation.x+1.27*strike-.94*wind,.24*wind,-.247+.233*strike)
+       body.rotation.y+=.34*wind-.278*strike
+     }
+     if(kind==='labrys'){
+       const right=arms[1]
+       body.rotation.y+=.59*wind
+       right.arm.rotation.z=.29+.5*strike
+       right.fore.rotation.x-=.271+.49*strike
+       held.rotation.set(.16-right.arm.rotation.x-right.fore.rotation.x+1.431*strike-.473*wind,1.14+1.51*wind,-.27+.817*wind)
+       arms[0].arm.rotation.z-=.381*strike
+     }
+     if(kind==='mirror'){
+       const right=arms[1]
+       right.arm.rotation.z=.413+.115*strike
+       right.fore.rotation.x-=.36+.45*strike
+       held.rotation.set(.04-right.arm.rotation.x-right.fore.rotation.x+.779*strike,.66*sin(t*1.29)+1.2*wind,-.498-.33*strike)
+       held.position.y=-.24+.036*sin(t*2.61)+.31*strike
+     }
+     if(kind==='glaive'){
+       const right=arms[1]
+       body.rotation.y+=.48*wind
+       right.arm.rotation.z=.27+.49*strike
+       right.fore.rotation.x-=.33+.6*strike
+       held.rotation.set(.16-right.arm.rotation.x-right.fore.rotation.x+1.34*strike-.573*wind,.167+1.59*wind,-.33+.762*wind)
+       arms[0].arm.rotation.z-=.21*strike
+     }
+     if(kind==='lantern'){
+       const right=arms[1]
+       right.arm.rotation.z=.212+.23*strike
+       right.fore.rotation.x-=.42+.41*strike
+       held.rotation.set(.16-right.arm.rotation.x-right.fore.rotation.x+.88*strike,t*.58,-.332+.16*wind)
+       held.position.y=-.245+.069*sin(t*3)+.29*strike
+     }
+     if(kind==='orrery'){
+       const right=arms[1]
+       right.arm.rotation.z=.236+.086*sin(t*2)+strike*.258
+       right.fore.rotation.x-=.29+.48*strike
+       held.rotation.set(.19-right.fore.rotation.x-right.arm.rotation.x+.89*strike-.548*wind,.17*sin(t*1.52),-.326+.223*strike)
+     }
+     if(kind==='warbow'||kind==='longbow'||kind==='yumi'){
+       arms[0].arm.rotation.z+=.634*strike
+       arms[0].fore.rotation.x-=.628*strike
+       held.rotation.set(.17-arms[1].fore.rotation.x-arms[1].arm.rotation.x,.117-.29*strike,-.37+.297*strike)
+     }
+     if(ball){
+       const right=arms[1]
+       right.arm.rotation.z+=.296*strike
+       right.arm.rotation.x-=.887*wind
+       held.rotation.set(.459+1.327*strike-right.arm.rotation.x-right.fore.rotation.x,.284*wind,-.68+.518*strike)
+       ball.rotation.set(-.42+.163*cos(3*t)+.47*amount*sin(phase)-2.51*strike,.66*wind,.767+.111*sin(2*t)+.961*wind*sideSwing)
+       body.rotation.y+=.448*sideSwing*wind
+     }
+     if(kind==='hourglass'){
+       const right=arms[1]
+       right.fore.rotation.x-=1.01-.374*strike
+       right.arm.rotation.z+=.129
+       held.position.z=.164+.052*sin(2.6*t)
+       held.rotation.set(.151-right.arm.rotation.x-right.fore.rotation.x,t*.56,-.446+2*PI*f)
+       arms[0].arm.rotation.z-=.68*strike
+     }
+     if(kind==='rapier'){
+       const right=arms[1]
+       right.arm.rotation.x-=.33*wind
+       right.arm.rotation.z-=.463*strike
+       arms[0].arm.rotation.z-=.581*strike
+       body.rotation.y-=.593*wind
+       held.rotation.set(.85+.657*strike-right.fore.rotation.x-right.arm.rotation.x,.084*sideSwing,-.671+.63*strike)
+       held.position.z=.087+.17*strike
+     }
+     if(kind==='grimoire'){
+       const right=arms[1]
+       right.fore.rotation.x-=1.14-.253*strike
+       right.arm.rotation.z+=.419
+       arms[0].arm.rotation.z-=.472*strike
+       arms[0].fore.rotation.x-=.772*strike
+       held.rotation.set(.345-right.fore.rotation.x-right.arm.rotation.x,.229*sin(t*1.6)+strike*1.62,-.272+.094*sin(t*2))
+       held.position.x=.12;held.position.z=.156+.047*sin(t*2.8)+.153*strike
+     }
+     if(kind==='lance'||kind==='cannon'){
+       const right=arms[1],gun=kind==='cannon'
+       right.fore.rotation.x-=.62*strike
+       arms[0].arm.rotation.z+=.61*strike
+       body.rotation.y-=wind*.731*sideSwing
+       const pitch=gun?1.28+.32*strike+.261*wind:.185+1.394*strike
+       held.rotation.set(pitch-right.fore.rotation.x-right.arm.rotation.x,.065*wind,-.169+.164*strike)
+       held.position.z=gun?.146+.123*wind:.147+.498*strike
+     }
+     if(kind==='harp'){
+       const right=arms[1]
+       right.fore.rotation.x-=.81-.26*strike
+       arms[0].arm.rotation.z+=.88*strike
+       arms[0].fore.rotation.x-=1.07*strike
+       held.rotation.set(.24-right.fore.rotation.x-right.arm.rotation.x,.34-.68*strike,-.23+.14*sin(t*2))
+     }
+     if(kind==='hammer'){
+       const right=arms[1]
+       right.arm.rotation.x-=1.37*wind
+       held.rotation.set(.29-right.fore.rotation.x-right.arm.rotation.x-1.42*wind+2.06*strike,.56-.92*strike,-.83+.68*wind)
+     }
+     if(kind==='fan'){
+       arms[1].fore.rotation.x-=.52+.38*strike
+       held.rotation.set(.8+1.12*strike,.94*wind,-.68-.45*wind-.089*cos(t*1.7))
+     }
+     if(kind==='katana'){
+       arms[1].arm.rotation.z+=.51*wind*sideSwing
+       held.rotation.set(.83+2.357*strike-.989*wind,.449*sideSwing,-.492+wind*1.36*sideSwing)
+     }
+     if(kind==='orb'){
+       held.position.set(.25,.07*sin(3*t)-.43,.186+strike*.27)
+       held.rotation.set(.17*sin(t),t*1.82,.28*cos(2*t))
+       arms[1].fore.rotation.x-=.87-.61*strike
+     }
+     if(kind==='scythe'){
+       held.rotation.x=.22+1.94*strike-arms[1].fore.rotation.x-arms[1].arm.rotation.x
+       held.rotation.z=-.42+wind*1.49*sideSwing
+       held.position.z=.19+strike*.43
+     }
+     if(kind==='trident'){
+       held.rotation.x=.31+strike*1.04-arms[1].fore.rotation.x-arms[1].arm.rotation.x
+       held.position.z=.055+.315*strike
+     }
+     if(kind==='crossbow'){
+       const right=arms[1]
+       right.fore.rotation.x-=.44+.45*strike
+       right.arm.rotation.z=.116
+       held.rotation.set(.5-.49*strike-right.fore.rotation.x-right.arm.rotation.x,0,-.116)
+       held.position.z=.143
+     }
+     if(offhand)offhand.rotation.set(1.07+strike*1.7,.1,.88-strike-.6*wind)
+     if(kind==='violin'&&offhand){
+       const left=arms[0],right=arms[1]
+       right.arm.rotation.x=-.49-.74*strike+.097*amount*sin(phase)
+       right.fore.rotation.x=-.45-.34*strike
+       right.arm.rotation.z=.431-.246*strike
+       held.rotation.set(.26-right.arm.rotation.x-right.fore.rotation.x+.74*strike,.51,-.22+1.36*strike)
+       left.arm.rotation.x-=.46+.514*strike;left.fore.rotation.x-=.62*strike
+       left.arm.rotation.z+=.37*strike+.52*wind
+       offhand.rotation.set(-left.arm.rotation.x-left.fore.rotation.x+.43,0,.24-1.11*strike)
+     }
+     if(kind==='claws'&&offhand)for(const {arm,fore,side} of arms){
+       const blade=side===1?held:offhand
+       arm.rotation.z+=side*(.183+.29*wind)
+       blade.rotation.set(1.02-fore.rotation.x-arm.rotation.x+.74*strike,.28*side,.36*side-.63*wind)
+     }
+     if(kind==='crescent'&&offhand){
+       for(const {arm,fore,side} of arms){
+         arm.rotation.z+=side*(.183+.29*wind)
+         const blade=side===1?held:offhand
+         blade.rotation.set(.82-fore.rotation.x-arm.rotation.x+1.733*strike-.756*wind*side,side*(.51-1.64*strike),side*(-.898+.924*strike))
+       }
+     }
+     for(const {side,thigh,calf} of legs){
+       thigh.rotation.z=side*(.056-.044*amount+.17*strike+.08*collapse)
+       thigh.rotation.x=.114*side*(1-amount)*(1-drop)-strike*(side*.33+.14)+amount*(side*(.75*sin(phase)+.055*sin(phase*2-.5))-.19)*(.99-air)+air*(side*.46-.61)-kneel*(side>0?1.18:.25)*(1-collapse)
+       calf.rotation.x=.07+.38*strike+amount*(.136+1.076*Math.max(0,side*cos(phase-.094))**2)*(1-air)+air*.92+kneel*(1.55-1.42*collapse)
+     }
+     animate()
    }
-   for(let {side,thigh,calf} of legs){
-     thigh.rotation.z=side*(.064+.23*strike)
-     thigh.rotation.x=-strike*(side*.33+.14)+amount*(side*sin(phase)*.79-.19)*(1-air)+air*(side*.46-.61)
-     calf.rotation.x=.07+.38*strike+amount*(.17+.85*max(0,side*cos(phase)))*(1-air)+air*.92
-   }
- }}
+ }
 }

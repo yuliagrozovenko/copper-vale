@@ -59,7 +59,10 @@ test('Путь от первого боя до Стража, закалка ор
  claim(6);assert.equal(p.stats.hunt,0)
  const xp=p.xp
  step(0,'claim',6);assert.equal(p.xp,xp)
- assert.equal(level(9999),10)
+ assert.equal(level(8280),15)
+ assert.equal(level(9999),16)
+ assert.equal(level(18300),20)
+ assert.equal(level(99999),36)
 })
 test('Союзники делят добычу, дистанция и время восстановления учитываются',()=>{
  const {tick,world}=session()
@@ -113,7 +116,8 @@ test('Телеграф удара, уклонение, зелье, гибель 
  assert.equal(a.hp,105);assert.equal(a.profile.potions,2)
  for(let i=0;i<60&&a.hp;i++)tick('a',1000)
  assert.equal(a.hp,0);assert.ok(a.dead)
- const f=tick('a',3600)
+ assert.equal(tick('a',3600).hp,0)
+ const f=tick('a',6500)
  assert.equal(f.hp,105);assert.equal(f.z,-16);assert.equal(f.correct,true)
 })
 test('Два HTTPS-клиента, одновременные изменения, повтор запроса, возврат в свой мир',async()=>{

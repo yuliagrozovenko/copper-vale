@@ -5,7 +5,8 @@ import {handle} from './server.mjs'
 import {watch} from 'node:fs'
 const flag=(name)=>process.argv.includes(name)?process.argv[process.argv.indexOf(name)+1]:null
 let files=await compile(),port=Number(flag("--port")||process.env.PORT||5173)
-let env={DB:localDB()},timer
+const sandbox=process.argv.includes('--sandbox')
+let env={DB:localDB(),...(sandbox?{sandbox:new Map()}:null)},timer
 watch('src',()=>{clearTimeout(timer);timer=setTimeout(async()=>{try{files=await compile();console.log('compiled')}catch(e){console.error(e)}},200)})
 createServer(async(req,res)=>{
  try{
@@ -16,4 +17,4 @@ createServer(async(req,res)=>{
    res.writeHead(result.status,Object.fromEntries(result.headers))
    res.end(new Uint8Array(await result.arrayBuffer()))
  }catch(err){console.error(err);res.end('error')}
-}).listen(port,flag("--host")||'0.0.0.0',()=>console.log('http://localhost:'+port))
+}).listen(port,sandbox?'127.0.0.1':flag("--host")||'0.0.0.0',()=>console.log('http://localhost:'+port))

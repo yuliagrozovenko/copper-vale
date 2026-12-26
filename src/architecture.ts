@@ -14,7 +14,7 @@ export function buildings(g:Geo){
   h*=1.24;cap*=1.3
   let top=y+h,roof=top+w*.44
   g.tube(x,y,z,w*1.16,w,h,stone,12,1,0,0xffe1b5)
-  for(let f of [.09,.57,.88,.97])trim(x,y+h*f,z,w*(1.205-.16*f),.22,0xae8267,12)
+  for(let f of [.09,.57,.88,.97])g.band(x,y+h*f,z,w*(1.205-.16*f),w*(1.205-.16*f),.22,0xae8267,12)
   g.tube(x,top-.24,z,w,w*1.22,w*.42,0x966d50,12)
   trim(x,top+w*.25,z,w*1.18,.24,plaster,12)
   for(let i=0;i<12;i++){
@@ -29,7 +29,7 @@ export function buildings(g:Geo){
   for(let j=0;j<4;j++){
     const a=roof+j*cap/4,sz=w*(1.32-j*.31)
     g.tube(x,a,z,sz,sz-.315*w,cap*.25+.06,tone(j%2?patina:slate,1.13),12)
-    trim(x,a,z,sz+.02,.11,j==0?gold:0x214656,12)
+    g.band(x,a,z,sz+.02,sz+.02,.11,j==0?gold:0x214656,12)
   }
   for(let i=0;i<6;i++)g.rod([x+sin(i*PI/3)*w*1.3,roof,z+cos(i*PI/3)*w*1.3],[x,roof+cap,z],.05,.027,gold,4)
   finial(x,roof+cap,z,1.3)
@@ -88,7 +88,7 @@ export function buildings(g:Geo){
    block(11*s,29,6,1.9)
  }
  for(let i=-2;i<=2;i++)g.box(1.13*i,10.22,27.28,.68,.78,.9,plaster)
- for(let i=0;i<6;i++)arch(-14.6-i*7.9,5.7-i*.26,32-i*2.7,3.36,4.48,2.15,10)
+ for(let i=0;i<2;i++)arch(-14.6-i*7.9,5.7-i*.26,32-i*2.7,3.36,4.48,2.15,10)
  function lantern(x:number,y:number,z:number,k:number){
   trim(x,y,z,.17*k,.18*k,timber,6)
   g.tube(x,y+.1*k,z,.21*k,.265*k,.59*k,0xff8734,6,1,0,0xffebb2)
@@ -174,10 +174,10 @@ export function buildings(g:Geo){
  home(-17,-9.6,5.4,4.3,4.3,patina);home(10,-23,5.9,4.5,4.7,0xa84433)
  home(-2,-30,6.6,4,4.4,0xc55a35);home(19,-6.8,4.8,4.7,4.2,slate)
  for(let j=0;j<4;j++){
-   for(let d of [-1,1])home(26+j*8.15,-19+d*9.38,5.6+j*.29,4.5+j%2,4.77,(j+d)%2?slate:0x79412f)
+   for(let d of [-1,1])if(j!==2||d<0)home(26+j*8.15,-19+d*9.38,5.6+j*.29,4.5+j%2,4.77,(j+d)%2?slate:0x79412f)
  }
  tower(52,-12,1.9,2.5,10,5.7);tower(53,-26,1.6,2.1,8,5.5)
- arch(38,7,-4,3.1,4,2.3)
+
  let millY=earth(-15,14.1)
  g.tube(-15,millY-2,14.1,2.9,1.51,9.1,plaster,10)
  g.tube(-15,millY+7,14.1,2.4,0,3.6,0xb43e28,10)

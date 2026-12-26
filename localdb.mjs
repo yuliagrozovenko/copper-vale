@@ -7,10 +7,20 @@ export function localDB(){
   prepare(sql){
     let st=db.prepare(sql)
     return {bind(...args){return {first:()=>st.get(...args),list:()=>{
-    if(st.columns().length)return {results:st.all(...args)}
+    if(st.columns?.().length??/^\s*SELECT\b/i.test(sql))return {results:st.all(...args)}
     return {results:[],meta:st.run(...args)}
    },run:()=>st.run(...args)}}}
   },
-  batch(stmts){return stmts.map(stmt=>stmt.list())}
+  batch(stmts){
+    db.exec('BEGIN')
+    try {
+      const rows=stmts.map(stmt=>stmt.list())
+      db.exec('COMMIT')
+      return rows
+    } catch (error) {
+      db.exec('ROLLBACK')
+      throw error
+    }
+  }
  }
 }
