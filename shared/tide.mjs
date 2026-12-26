@@ -466,7 +466,31 @@ devices.push(
  {quest:99,x:-105,z:110,name:'Река',action:'Наполнить реку'},
  {quest:99,x:-97,z:108,name:'Море',action:'Разбудить море'}
 )
-const areas=[inHarbour,inStars,inOasis,inSnow,inGrove,inTempest,inAbyss,inClock,inLion,inPrism,inPhoenix,inSelene,inPort,inCrimson,inSky,inAmber,inLotus]
+export const inForge=(x,z)=>x>=-75&&x<=-37&&z>=90&&z<=125||z>82&&z<90&&Math.abs(x+56)<2.35
+temperings.push({name:'Несгораемая искра',cost:10,tip:'Заряженный приём оставляет один заряд на 8 с и возвращает 3% здоровья'})
+contracts.push(
+ {name:'Последняя вагонетка',npc:63,kind:114,need:2,xp:735,coins:211,item:124,
+  story:'Два краба вцепились в тормозные цепи. Сбей их с рельсов по обе стороны от спуска.'},
+ {name:'Воздух для шахт',npc:63,kind:115,need:2,xp:1270,coins:279,item:125,
+  story:'Отбери у огнекрылов ключи от воздуходувок. Запусти восточную и только потом западную, иначе пепел засыплет шахту.'},
+ {name:'Голос под наковальней',npc:64,kind:116,need:1,xp:2160,coins:493,item:126,
+  story:'Смотритель забыл, что должен защищать людей. Отойди, когда он опустит пресс, и вернись под молот, когда огонь пойдёт кольцом.'},
+ {name:'Жажда горы',npc:64,kind:117,need:2,xp:3370,coins:694,item:127,
+  story:'Освободи два устья от духов шлака. Проведи воду по трубам от источника через колесо к котлу.'},
+ {name:'Сталь для доспеха',npc:65,kind:118,need:2,xp:4910,coins:990,item:128,
+  story:'Принеси пластины двух вепрей с востока. Из них я соберу латы. С клинком плавильни или скипетром они вернут здоровье за точный блок.'},
+ {name:'Горнило титана',npc:65,kind:119,need:1,xp:9670,coins:1790,item:129,
+  story:'Когда Громар начнёт плавку, нанеси обычный удар. Он сразу подготовит оружейный приём. Примени его по титану сам или позови напарника. Потом прячься в центре кольца и уходи от метки.'}
+)
+stops.push({x:-56,z:91},{x:-68,z:103},{x:-43,z:109})
+devices.push(
+ {quest:103,x:-44,z:100,name:'Восточные мехи',action:'Впустить воздух'},
+ {quest:103,x:-68,z:100,name:'Западные мехи',action:'Раздуть угли'},
+ {quest:105,x:-67,z:108,name:'Источник',action:'Открыть затвор'},
+ {quest:105,x:-56,z:110,name:'Колесо',action:'Пустить воду'},
+ {quest:105,x:-45,z:108,name:'Котёл',action:'Охладить котёл'}
+)
+const areas=[inHarbour,inStars,inOasis,inSnow,inGrove,inTempest,inAbyss,inClock,inLion,inPrism,inPhoenix,inSelene,inPort,inCrimson,inSky,inAmber,inLotus,inForge]
 export function trackedJob({profile:p,x,z}){
  if(current(p))return p.tide.active
  for(let j=0;j<areas.length;j++)if(areas[j](x,z)){

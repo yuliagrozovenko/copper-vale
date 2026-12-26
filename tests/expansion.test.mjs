@@ -107,7 +107,7 @@ test('Мир версии 0.2 сохраняет инвентарь, расши�
  w.mobs=w.mobs.slice(0,9);delete w.chat
  const old=JSON.parse(JSON.stringify(w))
  const migrated=simulate(old,'guest',packet,null,51000)
- assert.equal(migrated.mobs.length,198)
+ assert.equal(migrated.mobs.length,208)
  assert.equal(migrated.profile.xp,1090)
  assert.equal(migrated.profile.story,0)
  assert.equal(migrated.profile.weapon,5)

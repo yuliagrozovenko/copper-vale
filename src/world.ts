@@ -1,3 +1,4 @@
+import {furnaceScene,furnaceBounds} from "./furnace"
 import {lotusScene,lotusBounds} from "./lotus"
 import {amberForest,amberBounds} from "./amber"
 import {heights,heightsBounds} from './heights'
@@ -195,9 +196,10 @@ function meadow(g:Geo,low:boolean){
    const h=r(.17,.43)*(.88+.21*sin(x*.74-z))
    // Keep flower density and the deterministic positions. Use smaller
    // tufts away from the river path.
-   const blades=abs(x)>10?(low?i%2:1+(i%2)):abs(x)>5?(low?1+i%2:2+i%2):(low?3:4)
+   const verge=abs(x)>5||z>6||z< -22
+   const blades=abs(x)>10?(low?i%2:1):verge?(low?1:2):(low?2+i%2:3+i%2)
    for(let j=0;j<blades;j++){
-     const a=i*2.39+j*1.91,s=sin(a),v=cos(a),w=.025+.007*v
+     const a=i*2.39+j*1.91,s=sin(a),v=cos(a),w=(verge?.033:.028)+.007*v
      const xx=x+s*.094,zz=z+v*.094
      const tip=vec(xx+s*h*.36+.057,y+h*(.8+.21*cos(i+j)),zz+v*h*.28)
      g.tri([xx-v*w,y,zz+s*w],[xx+v*w,y,zz-s*w],tip,0x304827,0x607632,c)
@@ -244,7 +246,7 @@ function water(g:Geo){
 export function world(scene:Scene,smallShadows=false){
  const g=new Geo(smallShadows?139000:236000)
  terrain(g,smallShadows);cliffs(g,smallShadows);const {wheel,millY}=buildings(g);woods(g,smallShadows);expanse(g)
- dawnBounds();coastBounds();astralBounds();oasisBounds();snowBounds();groveBounds();tempestBounds();abyssBounds();clockBounds();valBounds();prismBounds();cityBounds();phoenixBounds();seleneBounds();portBounds();cathedralBounds();heightsBounds();amberBounds();lotusBounds()
+ dawnBounds();coastBounds();astralBounds();oasisBounds();snowBounds();groveBounds();tempestBounds();abyssBounds();clockBounds();valBounds();prismBounds();cityBounds();phoenixBounds();seleneBounds();portBounds();cathedralBounds();heightsBounds();amberBounds();lotusBounds();furnaceBounds()
  const valleyDepth={}
  const shadows=(layer:Geo)=>bake(layer,scene,smallShadows?1024:1536,144,12,-6,valleyDepth)
  const mat=painter(scene,shadows(g))
@@ -289,6 +291,7 @@ export function world(scene:Scene,smallShadows=false){
  meadowAir.freezeWorldMatrix()
  let moon:ReturnType<typeof temple>|undefined,dawn:ReturnType<typeof animateDawn>|undefined
  let aurora:ReturnType<typeof cityScene>|undefined
+ let forgeHall:ReturnType<typeof furnaceScene>|undefined
  let gardenCity:ReturnType<typeof lotusScene>|undefined
  let forest:ReturnType<typeof amberForest>|undefined
  let sky:ReturnType<typeof heights>|undefined
@@ -322,7 +325,7 @@ export function world(scene:Scene,smallShadows=false){
    sky?.(t,x,z,economy,tide)
    if(!prism&&z< -64&&x> -79&&(z< -70&&x< -21||abs(x+48)<5))prism=prismScene(scene,mat,smallShadows||economy)
    prism?.(t,x,z,economy,tide)
-   if(!val&&z>45&&z<97&&x< -60&&(x< -63||abs(z-63)<4))val=valScene(scene,mat,smallShadows||economy)
+   if(!val&&z>45&&z<97&&(z<=84||x< -80)&&x< -60&&(x< -63||abs(z-63)<4))val=valScene(scene,mat,smallShadows||economy)
    val?.(t,x,z,economy,tide,flag)
    if(!coast&&x< -8&&x> -85&&z>3&&z<61&&(x> -64||z<45))coast=tideScene(scene,mat)
    coast?.(t,x,z,economy,tide)
@@ -336,7 +339,9 @@ export function world(scene:Scene,smallShadows=false){
    abyss?.(t,x,z,economy,tide)
    if(!tempest&&z> -80&&z< -34&&x<91&&x>13&&(x>22||abs(z+51)<8))tempest=tempestScene(scene,mat,smallShadows||economy)
    tempest?.(t,x,z,economy,tide)
-   if(!grove&&x< -12&&x> -76&&z>30)grove=groveScene(scene,mat,smallShadows||economy)
+   if(!forgeHall&&z>76&&x>=-75&&x< -32)forgeHall=furnaceScene(scene,mat,smallShadows||economy)
+   forgeHall?.(t,x,z,economy,tide)
+   if(!grove&&x< -12&&x> -76&&z>30&&z<95)grove=groveScene(scene,mat,smallShadows||economy)
    grove?.(t,x,z,economy,tide)
    if(!snow&&z>31&&abs(x-42)<29)snow=snowScene(scene,mat,smallShadows||economy)
    snow?.(t,x,z,economy,tide)
@@ -355,7 +360,7 @@ export function world(scene:Scene,smallShadows=false){
    if(!moon&&x<80&&x>24&&z<6&&z> -35)moon=temple(scene,mat)
    moon?.(t,x<80&&z<5&&z> -35?x:0)
    if(t>=last||abs(lastX-x)+abs(lastZ-z)>7){
-    const indoors=x>=85&&z< -29||z< -70||x< -31&&z< -34||(x>69||x< -69)&&z>46
+    const indoors=z>85&&x< -30||x>=85&&z< -29||z< -70||x< -31&&z< -34||(x>69||x< -69)&&z>46
     for(const rim of skyline)if(rim.isEnabled()===indoors)rim.setEnabled(!indoors)
     const low=economy||smallShadows
     for(const tile of tiles){

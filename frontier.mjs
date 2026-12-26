@@ -43,6 +43,8 @@ export function fieldAttack(w,a,t,id,emit,hit){
    if(p.path===11)spring(w,a,emit)
    if(p.path===12)dawnShield(w,a)
    if(p.path===36)b.mana=Math.max(0,b.mana-10)
+   if(p.path===38)rate*=1+.8*Math.max(0,1-a.hp/cap(p))
+   if(p.path===39)b.mana=Math.max(0,b.mana-15)
    if(p.path===37)b.guard=0
    if(p.path===34)restore(w,a,.12,emit)
    if(p.path===35&&perfectRange(distance)){rate*=1.25;a.cd.cast-=3000;emit(w,'bullseye',a.id,b.id)}

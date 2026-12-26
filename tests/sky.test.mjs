@@ -35,7 +35,7 @@ test('Версия 2.1 не получает предметы Пристани, 
  assert.equal(old.mobs.length,168)
  const decoded=unpack(JSON.parse(JSON.stringify(depths(frame,null,'rev'))))
  assert.equal(decoded.others[0].weapon,107)
- assert.equal(decoded.mobs.length,198)
+ assert.equal(decoded.mobs.length,208)
  assert.equal(decoded.profile.sets[0].weapon,106)
 })
 test('Небесная стая меняет только облик. Возврат тестовой покупки возвращает базовый облик',async()=>{

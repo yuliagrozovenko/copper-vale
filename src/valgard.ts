@@ -263,7 +263,7 @@ export function valScene(s:Scene,mat:ShaderMaterial,low:boolean){
  const safe=g.make('Знамя спасения',s,mat)
  let next=-1,ox=0,oz=0
  return (t:number,x:number,z:number,economy:boolean,tide?:{active:number,count:number,used:boolean},flag?:{x:number,z:number}):void=>{
-   const near=z>45&&z<97&&x< -54
+   const near=z>45&&z<97&&(z<=84||x< -80)&&x< -54
    if(near&&z<=86)mat.setTexture('lionDepth',depth)
    if(t>=next||abs(ox-x)+abs(oz-z)>4){
      for(const {m,b:{center:b,radius:r}} of sections){

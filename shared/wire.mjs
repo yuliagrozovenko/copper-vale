@@ -342,3 +342,16 @@ export function beforeLotus(f){
   grave:f.grave?.kind>=108||f.grave?.shrine>=38?{...f.grave,kind:3,shrine:0}:f.grave,
   events:f.events.filter(e=>!(e.weapon>=118||e.item>=118||e.path>=36||['device','contractWin','sail'].includes(e.type)&&e.index>=96))}
 }
+
+// Protocol 23 has 198 camps. Keep old tabs playable during the deployment.
+export function beforeCrucible(f){
+ const hero=h=>({...h,glow:h.glow===16?0:h.glow,weapon:h.weapon>=124?0:h.weapon,armor:h.armor===128?9:h.armor,path:h.path>=38?0:h.path})
+ const p=f.profile,t=p.tide
+ const mods=Object.fromEntries(Object.entries(t.mods).filter(([id,k])=>Number(id)<124&&k<19))
+ const sets=p.sets&&Object.fromEntries(Object.entries(p.sets).filter(([,q])=>q.weapon<124&&q.path<38&&q.armor<124))
+ const stories=Object.fromEntries(Object.entries(t.stories||{}).filter(([key])=>Number(key)<102))
+ return {...f,mobs:f.mobs.slice(0,198),others:f.others.map(hero),
+  profile:{...hero(p),sets,bag:p.bag.filter(i=>i<124),tide:{...t,seals:(t.seals||0)%64,mods,stories,active:t.active>=102?-1:t.active,paused:t.paused?.active>=102?undefined:t.paused}},
+  grave:f.grave?.kind>=114||f.grave?.shrine>=40?{...f.grave,kind:3,shrine:0}:f.grave,
+  events:f.events.filter(e=>!(e.weapon>=124||e.item>=124||e.path>=38||['device','contractWin','sail'].includes(e.type)&&e.index>=102))}
+}

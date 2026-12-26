@@ -23,6 +23,9 @@ export function broadleaf(g:Geo,x:number,y:number,z:number,h:number,color:number
      const c=tone(color,.58+.74*rand()+k/r*.29)
      // Keep the folded leaves on the silhouette. Use one wider blade
      // for leaves buried in the crown instead of two overlapping faces.
+     // Do not draw a second layer of individual leaves inside the
+     // solid crown. Consume the same samples to preserve its outline.
+     if(d<r*.8&&i%3!==0)continue
      const folded=!low&&d>r,width=folded||low?.16:.247
      g.tri(root,[root[0]-width*sin(t),root[1]+width*1.21,root[2]+width*cos(t)],end,tone(c,.57),c,blend(c,0xffcf6b,.186))
      if(folded)g.tri(root,end,[end[0]+.128*sin(t),end[1]-.136,end[2]-.128*cos(t)],tone(c,.72),c,tone(c,.82))
@@ -47,14 +50,14 @@ export function broadleaf(g:Geo,x:number,y:number,z:number,h:number,color:number
 export function fir(g:Geo,x:number,y:number,z:number,h:number,c:number,remote:boolean){
  // Branch ends are embedded in the trunk and needles. Sample the tapered
  // tips more sparsely and keep the base silhouette on distant trees.
- const boughs=remote?18:48
+ const boughs=remote?16:48
  for(let i=0;i<boughs;i++){
    const q=i/boughs,a=2.4*i,r=h*(.221-.19*q)*(.9+.12*sin(43*i)),b=y+h*(.294+.744*q)
    const tip=vec(x+r*cos(a),b-.033*h,z+r*sin(a))
    g.mode=0
-   if(!remote&&q<.74)g.rod([x,b,z],tip,.027,.003,0x56372b,4,false)
+   if(!remote&&q<.64)g.rod([x,b,z],tip,.027,.003,0x56372b,4,false)
    g.mode=11
-   const steps=remote?(q>.5?1:2):q>.72?2:4
+   const steps=remote?(q>.48?1:2):q>.72?2:q>.26?3:4
    for(let j=0;j<steps;j++){
      const d=(j+.2)/steps,w=.151*(1.-d)*h+.043
      const at=(u:number,v:number,t:number)=>vec(x+(r*d+t)*cos(a)-u*sin(a),b+v-.038*d*h,z+(r*d+t)*sin(a)+u*cos(a))

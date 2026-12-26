@@ -139,7 +139,7 @@ export class Geo{
     const l=this.ring(x,y,z,bottom,bottom*ratio,n,rot),u=this.ring(x,y+h,z,top,top*ratio,n,rot)
     const start=this.count
     this.join(l,u,c,c2)
-    if(n>=8&&h&&bottom&&top&&ratio){
+    if(n>=7&&h&&bottom&&top&&ratio){
       const slope=(bottom-top)/h
       this.curve(start,(a,b,d)=>[(a-x),slope*(bottom-slope*(b-y)),(d-z)/(ratio*ratio)])
     }
@@ -178,10 +178,13 @@ export class Geo{
     let prev:P[]=[]
     for(let k=0;k<=m;k++){
       let a=k/m*PI-PI/2
-      let ring=this.ring(x,y+sin(a)*sy,z,sx*cos(a),sz*cos(a),n,k%2*PI/n,jitter)
+      // Use the exact same point for all triangles at a pole. cos(π/2)
+      // leaves a small residue that otherwise defeats vertex sharing.
+      const radius=k===0||k===m?0:cos(a)
+      const ring=this.ring(x,y+sin(a)*sy,z,sx*radius,sz*radius,n,k%2*PI/n,jitter)
       if(jitter)for(let p of ring)p[1]+=r(-1,1)*jitter*sy*cos(a)
       const t=blend(c,c2,(k-.5)/m),f=jitter*.44
-      const gradient=!jitter&&n>=7&&c!==c2&&k>0
+      const gradient=!jitter&&n>=6&&c!==c2&&k>0
       const low=gradient?blend(c,c2,(k-1)/m):t,high=gradient?blend(c,c2,k/m):t
       if(k)for(let i=0;i<n;i++){
         const j=(i+1)%n, next=k%2?i:j, last=k%2?j:i
@@ -198,7 +201,7 @@ export class Geo{
     }
     // Analytic ellipsoid normals remove ridges on skin and polished metal.
     // Jittered rocks, foliage and low-sided gems retain their cut faces.
-    if(!jitter&&n>=7&&sx&&sy&&sz){
+    if(!jitter&&n>=6&&sx&&sy&&sz){
       this.curve(start,(a,b,d)=>[(a-x)/(sx*sx),(b-y)/(sy*sy),(d-z)/(sz*sz)])
     }
   }

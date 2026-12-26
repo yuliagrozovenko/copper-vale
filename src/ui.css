@@ -179,7 +179,7 @@ dialog h2{margin-bottom:15px}
 .item .gain{color:#82ffe3}.item .loss{color:#ffa291}
 .item>div{min-width:0}.item h3{overflow-wrap:anywhere}
 #lessons .item .actions{align-self:end}
-#lessons .item .actions button,.items .actions button,#abyss .actions button,#clock .actions button,#lion .actions button,#aurora .actions button,#lotus .actions button,#amber .actions button,#skywhale .actions button,#crimson .actions button,#port .actions button,#selene .actions button,#phoenix .actions button,#prism .actions button{min-height:44px;font-size:15px}
+#lessons .item .actions button,.items .actions button,#abyss .actions button,#clock .actions button,#lion .actions button,#aurora .actions button,#furnace .actions button,#lotus .actions button,#amber .actions button,#skywhale .actions button,#crimson .actions button,#port .actions button,#selene .actions button,#phoenix .actions button,#prism .actions button{min-height:44px;font-size:15px}
 #lessons .ability{grid-column:1/-1;align-self:start;font-size:14px}
 #lessons .portraitArt{grid-column:1/-1;grid-row:1;height:132px;border-radius:4px;background-position:50% 34%;background-size:cover}
 .keeper .portraitArt{background-image:url(/keeper.webp)}
@@ -638,7 +638,7 @@ body.viewing>:not(#view,#skyline,#showcase,#note),body:has(#death:not([hidden]))
 .dawnBanner.groveBanner{min-height:118px;background:linear-gradient(90deg,#081c20fa,#102631c9 42%,#03201a0a 85%),url(/grove.webp) center 62%/cover;color:#c5ffe5;border-color:#76dfbc94}
 .groveBanner small{color:#d8fff2}
 .travelGrid .dragonBanner{min-height:76px;font-size:19px}
-#panel:has(#aurora:not([hidden])),#panel:has(#lotus:not([hidden])),#panel:has(#amber:not([hidden])),#panel:has(#skywhale:not([hidden])),#panel:has(#crimson:not([hidden])),#panel:has(#port:not([hidden])),#panel:has(#selene:not([hidden])),#panel:has(#phoenix:not([hidden])),#panel:has(#prism:not([hidden])),#panel:has(#lion:not([hidden])),#panel:has(#clock:not([hidden])),#panel:has(#abyss:not([hidden])),#panel:has(#tempest:not([hidden])),#panel:has(#grove:not([hidden])){width:min(576px,96vw)}
+#panel:has(#aurora:not([hidden])),#panel:has(#furnace:not([hidden])),#panel:has(#lotus:not([hidden])),#panel:has(#amber:not([hidden])),#panel:has(#skywhale:not([hidden])),#panel:has(#crimson:not([hidden])),#panel:has(#port:not([hidden])),#panel:has(#selene:not([hidden])),#panel:has(#phoenix:not([hidden])),#panel:has(#prism:not([hidden])),#panel:has(#lion:not([hidden])),#panel:has(#clock:not([hidden])),#panel:has(#abyss:not([hidden])),#panel:has(#tempest:not([hidden])),#panel:has(#grove:not([hidden])){width:min(576px,96vw)}
 #grove .tideCard,.foxCard.wardrobe{border:1px solid #65dfbf6e;background:linear-gradient(137deg,#144739,#182333 76%)}
 #grove .tideCard strong,#grove .tideCard>small{color:#acffdf}
 #grove .tideCard button:first-child{background:linear-gradient(#deffea,#74dab2);border-color:#9dfde0;color:#153832}
@@ -700,7 +700,7 @@ body.viewing>:not(#view,#skyline,#showcase,#note),body:has(#death:not([hidden]))
 #lessons .valor .portraitArt{background-image:url(/valor.webp);background-position:50% 30%}
 #lessons .oracle .portraitArt{background-image:url(/oracle.webp);background-position:50% 30%}
 @media(max-width:680px){.dawnBanner.seleneBanner{min-height:104px;font-size:22px}}
-.shopPlan summary,#lotus summary,#amber summary,#skywhale summary,#crimson summary,#port summary,#selene summary,#phoenix summary{padding:12px 0;color:#ffdb97;cursor:pointer;line-height:1.35}
+.shopPlan summary,#furnace summary,#lotus summary,#amber summary,#skywhale summary,#crimson summary,#port summary,#selene summary,#phoenix summary{padding:12px 0;color:#ffdb97;cursor:pointer;line-height:1.35}
 .shopPlan b{color:#ffdc93}
 @media(max-width:680px){.dawnBanner.phoenixBanner{min-height:71px;font-size:17px}}
 #eclipseGuide:not([hidden]){display:inline-flex;align-items:center;gap:8px;min-height:24px;padding:1px 10px;margin-top:3px;color:#b9fffa;background:#0d213aea;border:1px solid #67e9e585;border-radius:20px;font:600 14px/1.2 system-ui;font-variant-numeric:tabular-nums}
@@ -733,11 +733,16 @@ body.viewing>:not(#view,#skyline,#showcase,#note),body:has(#death:not([hidden]))
 #lessons .violin .portraitArt{background-image:url(/violin.webp);background-position:50% 30%}
 @media(max-width:680px){.dawnBanner.crimsonBanner{min-height:108px;font-size:22px}}
 .dawnBanner.skyBanner{min-height:144px;background:linear-gradient(90deg,#0b2746fa,#16365cc9 39%,#24699119 85%),url(/skywhale.webp) center 38%/cover;color:#ffefbd;border-color:#95def2b8;text-shadow:0 2px 6px #021128}
+.dawnBanner.furnaceBanner{min-height:144px;background:linear-gradient(90deg,#26162afc,#3c1b29ce 36%,#28051410 88%),url(/furnace.webp) center 42%/cover;color:#ffefc3;border-color:#ffc17fc9;text-shadow:0 2px 6px #240a12}
+#furnace .tideCard,.inn.furnace{background:linear-gradient(125deg,#582b2a,#23182f 82%);border-color:#ffbe829c}
+#lessons .ashen .portraitArt{background-image:url(/ashen.webp);background-position:50% 27%}
+#lessons .pyre .portraitArt{background-image:url(/pyre.webp);background-position:50% 27%}
+#attack.coreSignal,#special.coreSignal{outline:3px solid #fff6ae;outline-offset:2px;box-shadow:0 0 20px 4px #ff9a37,inset 0 0 17px #e6730f}
 .dawnBanner.lotusBanner{min-height:144px;background:linear-gradient(90deg,#0d2534fa,#09303dc7 37%,#11222812 89%),url(/lotus.webp) center 44%/cover;color:#ffefc3;border-color:#ffd59cbd;text-shadow:0 2px 6px #081425}
 #lotus .tideCard,.inn.lotus{background:linear-gradient(120deg,#10484b,#102135 82%);border-color:#97ebd09c}
 #lessons .brush .portraitArt{background-image:url(/brush.webp);background-position:49% 27%}
 #lessons .bell .portraitArt{background-image:url(/bell.webp);background-position:49% 27%}
-.travelGrid .amberBanner{grid-column:1/-1;min-height:76px;font-size:19px}
+.travelGrid .lotusBanner,.travelGrid .amberBanner{min-height:76px;font-size:19px}
 .dawnBanner.amberBanner{min-height:144px;background:linear-gradient(90deg,#292019f5,#472e14c4 38%,#66402014 87%),url(/amber.webp) center 38%/cover;color:#fff4b1;border-color:#ffc978bd;text-shadow:0 2px 6px #160e04}
 #amber .tideCard,.inn.amber{background:linear-gradient(125deg,#45351f,#132c2c 85%);border-color:#e4b56590}
 #lessons .druid .portraitArt{background-image:url(/druid.webp);background-position:49% 31%}
@@ -746,8 +751,8 @@ body.viewing>:not(#view,#skyline,#showcase,#note),body:has(#death:not([hidden]))
 #leap.signal{background:#ffde78;color:#173829;border-color:white;box-shadow:0 0 17px #ffca43,0 0 0 4px #fff3ae}
 .travelGrid .skyBanner,.travelGrid .crimsonBanner{grid-column:auto;min-height:76px;font-size:19px}
 @media(max-width:680px){
- .dawnBanner.lotusBanner{min-height:112px;font-size:clamp(18px,5.6vw,23px)}
- .travelGrid .skyBanner,.travelGrid .crimsonBanner{min-height:71px;font-size:17px}
+ .dawnBanner.furnaceBanner{min-height:112px;font-size:clamp(18px,5.6vw,23px)}
+ .travelGrid .lotusBanner,.travelGrid .amberBanner,.travelGrid .skyBanner,.travelGrid .crimsonBanner{min-height:71px;font-size:17px}
 }
 #skywhale .tideCard,.inn.sky{background:linear-gradient(125deg,#194870,#172640 85%);border-color:#9cdaeb88}
 #lessons .aegis .portraitArt{background-image:url(/aegis.webp);background-position:49% 31%}
@@ -758,3 +763,4 @@ body.viewing>:not(#view,#skyline,#showcase,#note),body:has(#death:not([hidden]))
 .breakSample h3{margin:8px 0;color:#fff4d8}
 .breakSample small{color:#bbf6ff;letter-spacing:.08em}
 .shopReward .actions button{min-height:44px;white-space:normal}
+.chapter .comparison,.shopReward .comparison{padding:9px 12px;border-left:2px solid #e8ba70;background:#ffb0410d;color:#ffe1ac;font-size:14px;line-height:1.45}
