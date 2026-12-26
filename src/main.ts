@@ -18,7 +18,7 @@ import {capes,hero} from './hero'
 import {creature,effects,type MobState} from './actors'
 import {blocksCamera} from './land'
 import {sound} from './sound'
-import {squall,updraft,requiem,inLight,gleam,isBoss,onMoon,allied,foes,tasks,npcs,classes,items,jobs,jobNPC,regionAt,monsterSkill,tier,rarity} from '../shared/rules.mjs'
+import {perfectRange,threat,rootWave,leapWindow,squall,updraft,requiem,inLight,gleam,isBoss,onMoon,allied,foes,tasks,npcs,classes,items,jobs,jobNPC,regionAt,monsterSkill,tier,rarity} from '../shared/rules.mjs'
 import {$,names,nick,note,reward,gameUI,move,nextWeapon,type Packet,type Snapshot,type Cmd,type BattleEvent} from './interface'
 const view=$<HTMLCanvasElement>('view'),panel=$<HTMLDialogElement>('panel')
 const mobile=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0
@@ -57,8 +57,8 @@ async function start(){
  const latestInput={x:0,z:-16}
  const music=sound()
  const ad=$<HTMLDialogElement>('adTest')
- let adTimer=0
- ad.addEventListener('close',()=>{clearTimeout(adTimer);music.pause(false)})
+ let adTimer=0,adEnd=0
+ ad.addEventListener('close',()=>{clearTimeout(adTimer);clearInterval(adEnd);music.pause(false)})
  $('adClose').onclick=()=>ad.close()
  n=parseInt(key.slice(0,4),16)%names.length
  const engine=new Engine(view,true,{stencil:false,adaptToDeviceRatio:false,preserveDrawingBuffer:false,powerPreference:'high-performance'})
@@ -160,7 +160,7 @@ async function start(){
  function enqueue(type:string,arg:string|number=0){
    if(!connected){note('Подключаемся к миру…');return}
    if(queue.length>=4||queue.some(q=>q.cmd.type===type))return
-   const expires=/attack|special|cast|parry|beacon/i.test(type)?performance.now()+850:Infinity
+   const expires=/attack|special|cast|parry|beacon|leap/i.test(type)?performance.now()+850:Infinity
    queue.push({cmd:{type,arg,nonce:hex().slice(0,12)},expires})
    if(!requesting)void send()
  }
@@ -191,8 +191,9 @@ async function start(){
    const vol=local||mine?.73:max(0,.52-dist/27)
    if(e.type==='device'&&local){
      const at=new Vector3(e.x,ground(e.x,e.z),e.z)
-     fx.magic(at,e.index>=84?33:e.index>=78?31:e.index>=72?29:e.index>=66?27:e.index>=60?25:e.index>=54?23:e.index>=48?21:e.index>=42?19:e.index>=36?17:e.index>=30?15:e.index>=24?13:e.index>=18?11:e.index>=12?9:e.index>=6?7:4);fx.wave(at,3.8)
-     if(e.index>=84){music.play(4,0,.7,1+.018*(e.x+105));music.play(10,.12,.48,1.08)}
+     fx.magic(at,e.index>=90?34:e.index>=84?33:e.index>=78?31:e.index>=72?29:e.index>=66?27:e.index>=60?25:e.index>=54?23:e.index>=48?21:e.index>=42?19:e.index>=36?17:e.index>=30?15:e.index>=24?13:e.index>=18?11:e.index>=12?9:e.index>=6?7:4);fx.wave(at,3.8)
+     if(e.index>=90){music.play(4,0,.7,1+.018*(e.x-105));music.play(8,.12,.48,1.08)}
+     else if(e.index>=84){music.play(4,0,.7,1+.018*(e.x+105));music.play(10,.12,.48,1.08)}
      else if(e.index>=78){music.play(4,0,.7,1+.018*(e.x-105));music.play(10,.14,.5,1.3)}
      else if(e.index>=72){music.play(4,0,.7,1+.018*(e.z+51));music.play(10,.14,.5,1.3)}
      else if(e.index>=66){music.play(4,0,.7,1+.07*e.x);music.play(10,.14,.5,1.3)}
@@ -206,10 +207,10 @@ async function start(){
      music.play(10);reward('Аурелия · торговая площадь')
    }else if(e.type==='sail'&&local){
      clearAim();reset();panel.close()
-     angle=heading=e.index>=84?(e.index<86?PI:e.index<88?1.57:-2.26):e.index>=78?(e.index<80?PI:e.index<82?1.57:-2.26):e.index>=72?(e.index<74?-1.57:e.index<76?3.14:-.79):e.index>=66?(e.index<68?PI:e.index<70?1.57:-2.22):e.index>=60?(e.index<62?PI:e.index<64?1.57:-2.22):e.index>=54?(e.index<56?PI:e.index<58?1.66:-2.22):e.index>=48?(e.index<50?-1.55:e.index<52?-2.91:-1.04):e.index>=42?1.49:e.index>=36?-1.571:e.index>=30?1.571:e.index>=24?(e.index<26?-.41:e.index<28?.49:-.172):e.index>=18?(e.index<20?0:e.index<22?-1.27:.287):e.index>=12?(e.index<14?3.12:e.index<16?1.86:-2.68):e.index>=6?(e.index<8?1.99:e.index<10?.34:-.14):e.index<2?-.53:e.index<4?.1:-.29;v=jump=vy=velX=velZ=0;pitch=e.index>=66?-.086:e.index>=54?-.045:e.index>=42?-.085:e.index>=30?.025:.12
+     angle=heading=e.index>=90?(e.index<92?0:e.index<94?-1.57:2.2):e.index>=84?(e.index<86?PI:e.index<88?1.57:-2.26):e.index>=78?(e.index<80?PI:e.index<82?1.57:-2.26):e.index>=72?(e.index<74?-1.57:e.index<76?3.14:-.79):e.index>=66?(e.index<68?PI:e.index<70?1.57:-2.22):e.index>=60?(e.index<62?PI:e.index<64?1.57:-2.22):e.index>=54?(e.index<56?PI:e.index<58?1.66:-2.22):e.index>=48?(e.index<50?-1.55:e.index<52?-2.91:-1.04):e.index>=42?1.49:e.index>=36?-1.571:e.index>=30?1.571:e.index>=24?(e.index<26?-.41:e.index<28?.49:-.172):e.index>=18?(e.index<20?0:e.index<22?-1.27:.287):e.index>=12?(e.index<14?3.12:e.index<16?1.86:-2.68):e.index>=6?(e.index<8?1.99:e.index<10?.34:-.14):e.index<2?-.53:e.index<4?.1:-.29;v=jump=vy=velX=velZ=0;pitch=e.index>=66?-.086:e.index>=54?-.045:e.index>=42?-.085:e.index>=30?.025:.12
      music.play(10);reward(regionAt(e.x,e.z))
    }else if(e.type==='contractWin'&&local){
-     music.play(8);reward(e.index===89?'Небесная стая · включите в кузнице':e.index===83?'Рой ночи · включите в кузнице':e.index===77?'Семь ветров · Последний довод в рюкзаке':e.index===71?'Лунный сад · включите в кузнице':e.index===65?'Пламя Каэна · включите в кузнице':e.index===59?'Сияние Веспера · включите в кузнице':e.index===53?'Белый лев · выберите шлем в меню «Внешность»':e.index===47?'Чертежи открыты · Часовая мастерская в кузнице':e.index===41?'Венец прилива · наденьте в рюкзаке':e.index===35?'Крылья грозы · наденьте в рюкзаке':e.index===18?'Спутник получен · Белый лисёнок':e.index===23?'Открыт окрас · Золотой лисёнок':'Завершено · '+contracts[e.index].name);fx.magic(player.root.position.clone(),e.index>=72?29:e.index>=66?27:e.index>=60?25:e.index>=54?23:e.index>=48?21:e.index>=42?19:e.index>=36?17:e.index>=30?14:e.index>=24?12:e.index>=18?11:4)
+     music.play(8);reward(e.index===95?'Листопад · включите в кузнице':e.index===89?'Небесная стая · включите в кузнице':e.index===83?'Рой ночи · включите в кузнице':e.index===77?'Семь ветров · Последний довод в рюкзаке':e.index===71?'Лунный сад · включите в кузнице':e.index===65?'Пламя Каэна · включите в кузнице':e.index===59?'Сияние Веспера · включите в кузнице':e.index===53?'Белый лев · выберите шлем в меню «Внешность»':e.index===47?'Чертежи открыты · Часовая мастерская в кузнице':e.index===41?'Венец прилива · наденьте в рюкзаке':e.index===35?'Крылья грозы · наденьте в рюкзаке':e.index===18?'Спутник получен · Белый лисёнок':e.index===23?'Открыт окрас · Золотой лисёнок':'Завершено · '+contracts[e.index].name);fx.magic(player.root.position.clone(),e.index>=72?29:e.index>=66?27:e.index>=60?25:e.index>=54?23:e.index>=48?21:e.index>=42?19:e.index>=36?17:e.index>=30?14:e.index>=24?12:e.index>=18?11:4)
    }else if(e.type==='journey'&&local){
      clearAim();reset();panel.close()
      angle=heading=v=jump=vy=velX=velZ=0;pitch=.1
@@ -292,7 +293,7 @@ async function start(){
      if(local&&e.path!==0){heading=atan2(to.x-from.x,to.z-from.z);lockUntil=t+.42}
      source?.swing(true);fx.swing(from,to,e.weapon,true)
      fx.magic(e.path===12||e.path===20||e.path===23||e.path===26||e.path===32?from:to,e.path);fx.wave(to,e.path===0?5:3.98,.14);fx.burst(to,.2)
-     if(vol){music.play([9,3,10,1,4,5,10,4,1,3,1,4,9,4,1,7,1,4,9,10,9,3,1,4,9,4,9,4,6,9,9,4,6,10][e.path],0,vol);music.play([0,3,8,5,8,10,7,8,7,4,5,8,7,10,9,0,5,10,7,4,7,10,10,8,1,10,7,10,1,7,1,10,7,4][e.path],.19,vol,.8)}
+     if(vol){music.play([9,3,10,1,4,5,10,4,1,3,1,4,9,4,1,7,1,4,9,10,9,3,1,4,9,4,9,4,6,9,9,4,6,10,8,5][e.path],0,vol);music.play([0,3,8,5,8,10,7,8,7,4,5,8,7,10,9,0,5,10,7,4,7,10,10,8,1,10,7,10,1,7,1,10,7,4,4,7][e.path],.19,vol,.8)}
      if(local)note(classes[e.path].skill)
    }else if(e.type==='drop'&&local){
      reward((e.item>=20?'В рюкзаке':rarity[tier(e.item)])+' · '+items[e.item].name)
@@ -326,11 +327,11 @@ async function start(){
      if(vol)music.play(8,0,vol);fx.heal(to);float(to,(e.fox?'Лисёнок +':'+')+e.points,'#8effb7')
    }else if(e.type==='slam'){
      const kind=enemies.get(e.source)?.q.kind||0
-     if(vol)music.play([1,4,7,9,2,10,6,10,7,2,10,6,0,4,2,10,7,6,9,10,5,4,7,6,9,4,0,10,5,6,9,4,6,10,0,6,2,4,7,10,1,6,1,4,7,10,0,6,2,4,7,10,1,6,1,4,7,10,9,6,9,3,6,1,7,10,1,3,7,1,9,10,1,4,9,3,1,10,4,7,10,3,4,10,4,7,9,3,6,10,9,4,7,3,6,10,4,10,6,3,9,10][kind]??7,0,vol)
+     if(vol)music.play([1,4,7,9,2,10,6,10,7,2,10,6,0,4,2,10,7,6,9,10,5,4,7,6,9,4,0,10,5,6,9,4,6,10,0,6,2,4,7,10,1,6,1,4,7,10,0,6,2,4,7,10,1,6,1,4,7,10,9,6,9,3,6,1,7,10,1,3,7,1,9,10,1,4,9,3,1,10,4,7,10,3,4,10,4,7,9,3,6,10,9,4,7,3,6,10,4,10,6,3,9,10,3,10,6,4,9,7][kind]??7,0,vol)
      const impact=new Vector3(e.x,ground(e.x,e.z),e.z)
      fx.wave(impact,e.radius)
      if(kind===7&&e.radius<10)fx.magic(impact,2)
-     if(kind>=36)fx.magic(impact,[8,11,12,13,10,4,8,15,14,9,15,14,4,15,8,13,16,17,14,15,18,8,18,19,14,21,18,8,20,20,15,22,17,8,20,23,24,25,24,25,24,24,27,26,27,27,26,27,29,26,28,29,28,29,30,31,30,31,30,31,32,33,32,33,33,32][kind-36]??5)
+     if(kind>=36)fx.magic(impact,[8,11,12,13,10,4,8,15,14,9,15,14,4,15,8,13,16,17,14,15,18,8,18,19,14,21,18,8,20,20,15,22,17,8,20,23,24,25,24,25,24,24,27,26,27,27,26,27,29,26,28,29,28,29,30,31,30,31,30,31,32,33,32,33,33,32,35,34,34,34,35,35][kind-36]??5)
      else if(kind>=12)fx.magic(impact,kind===13||kind===12?4:5)
      else if(kind===5||kind===6||kind>=9)fx.magic(impact,kind===5||kind===9?2:kind===10?3:0)
    }else if(e.type==='updraft'&&from&&dist<24){
@@ -346,8 +347,15 @@ async function start(){
      if(local)float(from,'Заслон · +12 маны','#8eeeff')
    }else if(e.type==='arc'&&from&&to&&vol){
      fx.swing(from,to,107,false);music.play(10,.11,vol*.6,1.22)
+   }else if(e.type==='soarRoot'&&to&&vol){
+     fx.magic(to,34);fx.wave(to,3);music.play(4,0,vol,.94)
+     if(mine)note('Прыжок · +20 маны · +35% урона на 4 с')
+   }else if(e.type==='bloom'&&to&&vol){
+     fx.magic(to,34);fx.heal(to);music.play(8,.09,vol*.65,1.17)
+   }else if(e.type==='bullseye'&&to&&local){
+     float(to,'Золотая дуга · −3 с','#ffdb71')
    }else if(e.type==='fury'&&from&&hypot(from.x-x,from.z-z)<17){
-     fx.burst(from);fx.wave(from,4.6);note(enemies.get(e.source)?.q.kind===101?'Ярость Ориона · вихри погаснут быстрее!':enemies.get(e.source)?.q.kind===95?'Ярость Изольды · ищите свет быстрее!':enemies.get(e.source)?.q.kind===89?'Ворн в ярости · маяк понадобится раньше!':enemies.get(e.source)?.q.kind===83?'Ярость Нимеи · укрытия меняются быстрее!':enemies.get(e.source)?.q.kind===77?'Каэн в коконе · нанесите три удара!':enemies.get(e.source)?.q.kind===71?'Ярость Веспера · кометы падают быстрее!':enemies.get(e.source)?.q.kind===65?'Ярость Альдрена · к золотому знамени, затем прочь от короля!':enemies.get(e.source)?.q.kind===59?'Ярость Архонта · после кольца отбегите от центра':enemies.get(e.source)?.q.kind===53?'Ярость Левиафана · берегитесь двойной волны':enemies.get(e.source)?.q.kind===47?'Ярость Эйрона · следите за второй меткой':enemies.get(e.source)?.q.kind===41?'Ярость Ортана · прервите замах заряженным приёмом':enemies.get(e.source)?.q.kind===35?'Рэйн в ярости! Уходите от двойного залпа':enemies.get(e.source)?.q.kind===29?'Азхар ускоряет огненные вспышки!':enemies.get(e.source)?.q.kind===23?'Астраэль ускоряет удары!':enemies.get(e.source)?.q.kind===17?'Келтар ускоряет удары!':enemies.get(e.source)?.q.kind===11?'Гнев Арктура · в кольце ищите бирюзовый центр!':'Ярость короны · берегитесь второй волны!')
+     fx.burst(from);fx.wave(from,4.6);note(enemies.get(e.source)?.q.kind===107?'Ярость Эрдана · готовьтесь прыгать раньше!':enemies.get(e.source)?.q.kind===101?'Ярость Ориона · вихри погаснут быстрее!':enemies.get(e.source)?.q.kind===95?'Ярость Изольды · ищите свет быстрее!':enemies.get(e.source)?.q.kind===89?'Ворн в ярости · маяк понадобится раньше!':enemies.get(e.source)?.q.kind===83?'Ярость Нимеи · укрытия меняются быстрее!':enemies.get(e.source)?.q.kind===77?'Каэн в коконе · нанесите три удара!':enemies.get(e.source)?.q.kind===71?'Ярость Веспера · кометы падают быстрее!':enemies.get(e.source)?.q.kind===65?'Ярость Альдрена · к золотому знамени, затем прочь от короля!':enemies.get(e.source)?.q.kind===59?'Ярость Архонта · после кольца отбегите от центра':enemies.get(e.source)?.q.kind===53?'Ярость Левиафана · берегитесь двойной волны':enemies.get(e.source)?.q.kind===47?'Ярость Эйрона · следите за второй меткой':enemies.get(e.source)?.q.kind===41?'Ярость Ортана · прервите замах заряженным приёмом':enemies.get(e.source)?.q.kind===35?'Рэйн в ярости! Уходите от двойного залпа':enemies.get(e.source)?.q.kind===29?'Азхар ускоряет огненные вспышки!':enemies.get(e.source)?.q.kind===23?'Астраэль ускоряет удары!':enemies.get(e.source)?.q.kind===17?'Келтар ускоряет удары!':enemies.get(e.source)?.q.kind===11?'Гнев Арктура · в кольце ищите бирюзовый центр!':'Ярость короны · берегитесь второй волны!')
    }else if(e.type==='loot'&&local){
      reward('+'+e.xp+' опыта  ·  +'+e.coins+' монет'+(e.ore?'  ·  +'+e.ore+' руды':''))
      if(e.up){music.play(8);note('Новый уровень  ·  '+e.up);fx.wave(player.root.position.clone(),3.7);fx.heal(player.root.position.clone())}
@@ -459,7 +467,7 @@ async function start(){
   const cmd=queue[0]?.cmd
   try{
     latestInput.x=x;latestInput.z=z
-    const body=JSON.stringify({wire:21,session,seq:++seq,anchor:state?.anchor||undefined,revision:state?.revision,room,key,x,z,a:heading||undefined,j:jump||undefined,v:v||undefined,c:c||undefined,n:n||undefined,after:after||undefined,cmd})
+    const body=JSON.stringify({wire:22,session,seq:++seq,anchor:state?.anchor||undefined,revision:state?.revision,room,key,x,z,a:heading||undefined,j:jump||undefined,v:v||undefined,c:c||undefined,n:n||undefined,after:after||undefined,cmd})
     const response=await fetch('/play',{method:'POST',headers:{'content-type':'application/json'},cache:'no-store',body,signal:ab.signal})
     if(!response.ok){
       if(response.status===409){const status=await response.json()
@@ -487,6 +495,13 @@ async function start(){
     if(ad.open&&(!safeForBreak(data)||data.sandbox?.noAds))ad.close()
     if(data.intermission&&data.sandbox&&!data.sandbox.noAds&&!ad.open&&safeForBreak(data)&&!document.hidden){
       panel.close();reset();ad.showModal();music.pause(true)
+      const until=performance.now()+4000
+      const countdown=()=>{
+        const seconds=Math.max(0,Math.ceil((until-performance.now())/1000))
+        $('adClock').textContent='Автовозврат через '+seconds+' с'
+      }
+      countdown()
+      adEnd=window.setInterval(countdown,1000)
       adTimer=window.setTimeout(()=>ad.close(),4000)
     }
   }catch(err){
@@ -505,7 +520,7 @@ async function start(){
  }
  addEventListener('online',()=>{lastNet=-10000;void send()})
  addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
- addEventListener('pagehide',()=>{navigator.sendBeacon('/play',new Blob([JSON.stringify({key,room,leave:true,wire:21,session,seq:++seq})],{type:'application/json'}))})
+ addEventListener('pagehide',()=>{navigator.sendBeacon('/play',new Blob([JSON.stringify({key,room,leave:true,wire:22,session,seq:++seq})],{type:'application/json'}))})
  function canTarget(q?:MobState){
    return !!q&&!!q.hp&&!q.shield&&moonKind(q.kind)===onMoon(x,z)
  }
@@ -576,7 +591,7 @@ async function start(){
        const p=state.profile,school=classes[p.path],mv=move(p.weapon),cast=id==='cast'
        const name=cast?school.skill:mv.name
        const reach=cast?school.range:mv.radius>mv.range?mv.radius:mv.range
-       const field=pvp?(cast?['Удар и защита на 5 с','Залп в одного героя','Замедление героя на 1,55 с','Усиленный удар по раненому','При попадании восстанавливает 18% здоровья','Усилен против целей выше 70% здоровья','Снимает защитную стойку противника','Возвращает 15 маны вам и союзникам','Сразу возвращает оружейный приём','С 8 м на 65% больше урона','Удар в ответ на 50% сильнее','Лечит группу на 13% здоровья','На 3 с защищает вас и группу в радиусе 8 м','Замедляет героя на 2 с','Удар и защита на 2,5 с','Снимает до 15 маны у противника','Восстанавливает 10% здоровья','Замедляет на 1,45 с и снимает защитную стойку','Замедляет противника на 2,4 с','Возвращает 20 маны','Даёт защиту на 3 с','Снимает защиту и замедляет на 1,6 с','Восстанавливает 12% здоровья','Похищает до 14 маны','Замедляет на 4 с','Возвращает 12 маны','Даёт защиту на 2 с','Восстанавливает 10% здоровья','Замедляет на 2 с','Снимает защиту','Возвращает 10% здоровья','Замедляет на 3 с','Даёт защиту на 3 с','Снимает защиту и 12 маны'][p.path]:'Удар по выбранному игроку'):null
+       const field=pvp?(cast?['Удар и защита на 5 с','Залп в одного героя','Замедление героя на 1,55 с','Усиленный удар по раненому','При попадании восстанавливает 18% здоровья','Усилен против целей выше 70% здоровья','Снимает защитную стойку противника','Возвращает 15 маны вам и союзникам','Сразу возвращает оружейный приём','С 8 м на 65% больше урона','Удар в ответ на 50% сильнее','Лечит группу на 13% здоровья','На 3 с защищает вас и группу в радиусе 8 м','Замедляет героя на 2 с','Удар и защита на 2,5 с','Снимает до 15 маны у противника','Восстанавливает 10% здоровья','Замедляет на 1,45 с и снимает защитную стойку','Замедляет противника на 2,4 с','Возвращает 20 маны','Даёт защиту на 3 с','Снимает защиту и замедляет на 1,6 с','Восстанавливает 12% здоровья','Похищает до 14 маны','Замедляет на 4 с','Возвращает 12 маны','Даёт защиту на 2 с','Восстанавливает 10% здоровья','Замедляет на 2 с','Снимает защиту','Возвращает 10% здоровья','Замедляет на 3 с','Даёт защиту на 3 с','Снимает защиту и 12 маны','Лечит вас на 12%','На 6–12 м +25% урона и −3 с'][p.path]:'Удар по выбранному игроку'):null
        $('tipName').textContent=name+' · '+reach+' м'+(cast?' · 30 маны':'')
        $('tipText').textContent=field||(cast?school.tip:mv.tip+' · Серия из '+strikesNeeded(p)+' обычных ударов усиливает приём на 35% против монстров.')
        tip.hidden=false;skipClick=true
@@ -604,7 +619,14 @@ async function start(){
  let stickX=0,stickY=0,sprint=false,joy=-1
  const touches=new Map<number,[number,number]>()
  function reset(){closeTip();discardCombat();held=false;pending=undefined;keys.clear();stickX=stickY=0;joy=-1;$('thumb').style.transform='none';touches.clear()}
- function doJump(){if(!state?.dead&&jump<=.002&&!panel.open)vy=6.1}
+ let leapt=0,signalled=false,goldenRange=false
+ function doJump(){
+   if(state?.dead||jump>.002||panel.open)return
+   vy=6.1
+   const now=clock()
+   const q=warnings.find(q=>rootWave(q)&&q.wind>now&&q.wind-now<=leapWindow&&threat(q,x,z))
+   if(q&&!state?.duel&&q.wind!==leapt){leapt=q.wind;enqueue('leap',q.wind)}
+ }
  function openPanel(id:string){
    if(state?.dead||inspection||ad.open)return
    reset()
@@ -632,7 +654,7 @@ async function start(){
  panel.onclick=e=>{if(e.target===panel){let b=panel.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)panel.close()}}
  addEventListener('keydown',e=>{
    if(ad.open)return
-   if(panel.open){if(e.target instanceof HTMLInputElement||e.target instanceof HTMLSelectElement)return;if(['KeyM','KeyJ','KeyI','KeyP','KeyL','KeyB','KeyN','KeyO','KeyU','KeyY','KeyZ','Digit1','Digit2','Digit3','Digit4','Digit5','Digit6','Digit7','Digit8','Digit9','Digit0'].includes(e.code))panel.close();return}
+   if(panel.open){if(e.target instanceof HTMLInputElement||e.target instanceof HTMLSelectElement)return;if(['KeyM','KeyJ','KeyI','KeyP','KeyL','KeyB','KeyN','KeyO','KeyU','KeyY','KeyZ','Minus','Digit1','Digit2','Digit3','Digit4','Digit5','Digit6','Digit7','Digit8','Digit9','Digit0'].includes(e.code))panel.close();return}
    if(e.metaKey||e.ctrlKey||e.altKey||e.repeat)return
    if(inspection){if(e.code==='Escape'||e.code==='KeyI')inspect(false);return}
    if(state?.dead)return
@@ -649,6 +671,7 @@ async function start(){
    if(e.code==='KeyK')openPanel('school')
    if(e.code==='KeyC')cast()
    if(e.code==='KeyT'&&!$('talk').hidden)interactNearby()
+   if(e.code==='Minus')openPanel('amber')
    if(e.code==='Digit1')openPanel('skywhale')
    if(e.code==='Digit2')openPanel('crimson')
    if(e.code==='Digit3')openPanel('port')
@@ -806,12 +829,12 @@ async function start(){
    $('mapZoom').setAttribute('aria-pressed',String(closeMap))
    $('mapPlace').textContent=regionAt(x,z)
    const ctx=$<HTMLCanvasElement>('mapView').getContext('2d')!
-   const scale=closeMap?16:5.74
-   const tx=closeMap?730-clamp(x,-82,110)*scale:736
-   const ty=closeMap?610+clamp(z,-90,51)*scale:500
+   const scale=closeMap?16:4.65
+   const tx=closeMap?730-clamp(x,-112,112)*scale:730
+   const ty=closeMap?610+clamp(z,-110,110)*scale:610
    ctx.setTransform(scale,0,0,-scale,tx,ty)
    const visible=(u:number,v:number,pad=4)=>abs(tx+scale*u-730)<730+pad*scale&&abs(ty-scale*v-610)<610+pad*scale
-   ctx.fillStyle='#49664e';ctx.fillRect(-130,-130,260,230)
+   ctx.fillStyle='#49664e';ctx.fillRect(-160,-134,320,268)
    ctx.fillStyle='#728454';ctx.beginPath();ctx.ellipse(0,-1,27.4,31.8,0,0,tau);ctx.fill()
    ctx.fillRect(-53,-30,105,22)
    ctx.fillStyle='#344d42';ctx.fillRect(-55,-30,33,22)
@@ -867,6 +890,8 @@ async function start(){
    ctx.fillStyle='#ffcb68';ctx.fillRect(-76,60.7,13,4.6)
    ctx.strokeStyle='#ffcb68';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(-76,63);ctx.lineTo(-96,63);ctx.lineTo(-113,64);ctx.stroke()
    ctx.lineWidth=.51;ctx.beginPath();ctx.arc(-118,64,5,0,tau);ctx.stroke()
+   ctx.fillStyle='#99672c';ctx.fillRect(85,90,40,35)
+   ctx.fillStyle='#e2b569';ctx.fillRect(102.55,82,4.9,8)
    ctx.fillStyle='#357ea0';ctx.fillRect(-125,-124,40,40)
    ctx.fillStyle='#59a4c0';ctx.fillRect(-125,-104,40,20)
    ctx.fillStyle='#c9dce6';ctx.fillRect(-107.45,-84,4.9,13);ctx.fillRect(-106,-113,2,29)
@@ -952,6 +977,7 @@ async function start(){
      ctx.strokeText(title,u,v);ctx.fillText(title,u,v)
    }
    label('Аурелия',1094,523)
+   label('Брод',1092,-269);label('Эрдан',1092,-392)
    label('Облака',-93,749);label('Орион',-135,943)
    label('Маски',1046,749);label('Собор',1120,943)
    label('Селена',486,753);label('Нимея',486,945)
@@ -991,6 +1017,15 @@ async function start(){
  const guide=$('eclipseGuide'),arrow=$('eclipseArrow'),guideText=$('eclipseText')
  // Point to the moving shelter relative to the camera, including when off-screen.
  function shelterHint(q:MobState|undefined,now:number){
+   const shock=q&&rootWave(q)&&q.wind>now
+   const ready=!!shock&&q.wind!==leapt&&q.wind-now<=leapWindow
+   if(signalled!==ready){signalled=ready;$('leap').classList.toggle('signal',ready)}
+   if(shock){
+     guide.hidden=false;arrow.hidden=true
+     const text=q.wind===leapt?'В прыжке':ready?'Прыгай!':'Прыжок через '+((q.wind-now-leapWindow)/1000).toFixed(1).replace('.',',')+' с'
+     if(guideText.textContent!==text)guideText.textContent=text
+     return
+   }
    const pad=q&&squall(q),lane=q&&requiem(q)
    if(!q||q.wind<=now||!pad&&!lane&&(!q.inner||q.kind!==80&&q.kind!==83)){if(!guide.hidden)guide.hidden=true;return}
    const dx=q.ax-x+(pad?(x<q.ax?-5:5):0),dz=lane?0:q.az-z+(pad?4:0)
@@ -1076,7 +1111,7 @@ async function start(){
        else entry.model?.visible(false)
        continue
      }
-     const model=entry.model??=hero(s,mat,npc.color,npc.wp,i>=54?110:i>=51?104:i>=48?98:i>=45?92:i>=42?86:i>=37?7+i%3:i>=34?80:i>=31?74:i>=28?66:i>=25?60:i>=22?54:i>=19?48:i>=16?42:i>=13?36:i>=10?30:i>3?7:8,false,i)
+     const model=entry.model??=hero(s,mat,npc.color,npc.wp,i>=57?116:i>=54?110:i>=51?104:i>=48?98:i>=45?92:i>=42?86:i>=37?7+i%3:i>=34?80:i>=31?74:i>=28?66:i>=25?60:i>=22?54:i>=19?48:i>=16?42:i>=13?36:i>=10?30:i>3?7:8,false,i)
      model.visible(true)
      model.pose(npc.x,npc.z,d<6?atan2(x-npc.x,z-npc.z):2.73,0,0,t,delta,d>(mobile?10:17))
    }
@@ -1091,15 +1126,24 @@ async function start(){
        model.update(q,t,delta,serverNow,distanceSq<(mobile?21:30)**2)
        if(!model.root.isEnabled())continue
        const aim=position(q.focus)
-       const yaw=aim?atan2(aim.x-q.x,aim.z-q.z):q.kind>=90?0:q.kind>=84?PI/2:q.kind>=66?0:q.kind>=60?PI/2:q.kind>=54?-PI/2:q.kind>=48?PI/2:q.kind===7||q.kind>=42?-PI/2:q.kind>=30?PI+.24*sin(t+q.x):q.kind>=24?.31*sin(t+q.x):PI+.31*sin(t+q.x)
+       const yaw=aim?atan2(aim.x-q.x,aim.z-q.z):q.kind>=102?PI:q.kind>=90?0:q.kind>=84?PI/2:q.kind>=66?0:q.kind>=60?PI/2:q.kind>=54?-PI/2:q.kind>=48?PI/2:q.kind===7||q.kind>=42?-PI/2:q.kind>=30?PI+.24*sin(t+q.x):q.kind>=24?.31*sin(t+q.x):PI+.31*sin(t+q.x)
        model.root.rotation.y+=norm(yaw-model.root.rotation.y)*min(1,delta*9)
        if(!canTarget(q)&&id===selected)selected=''
      }
      const marked=position(state.duel||selected)
+     if(state.profile.path===35||goldenRange){
+       const target=pvp?position(pvp):marked
+       const gold=!!target&&state.profile.path===35&&perfectRange(hypot(target.x-x,target.z-z))
+       if(gold!==goldenRange){
+         goldenRange=gold
+         $('cast').classList.toggle('golden',gold)
+       }
+     }
      const inRift=onMoon(x,z)
      const verse=x>80&&z< -86&&warnings.find(q=>requiem(q)&&q.wind>serverNow&&hypot(q.ax-x,q.az-z)<q.radius)
      const gust=x< -80&&z< -84&&warnings.find(q=>squall(q)&&q.wind>serverNow&&hypot(q.ax-x,q.az-z)<q.radius)
-     const eclipse=gust||verse||z< -84&&abs(x)<=18&&warnings.find(q=>(q.kind===83||q.kind===80)&&q.inner&&q.wind>serverNow)
+     const tremor=x>80&&z>84&&warnings.find(q=>rootWave(q)&&q.wind>serverNow&&threat(q,x,z))
+     const eclipse=tremor||gust||verse||z< -84&&abs(x)<=18&&warnings.find(q=>(q.kind===83||q.kind===80)&&q.inner&&q.wind>serverNow)
      shelterHint(eclipse&&!state.duel&&state.hp?eclipse:undefined,serverNow)
      const kraken=x< -87&&z< -31?engaged.find(q=>q.kind===89):undefined
      const wave=kraken&&kraken.wind>serverNow&&kraken.radius===21&&kraken

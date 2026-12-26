@@ -168,7 +168,7 @@ export function heights(s:Scene,mat:ShaderMaterial,low:boolean){
      }
      petals.setEnabled(near);was=near;last=t+.24;ox=x;oz=z
    }
-   const q=near&&tide&&tide.active>=84&&pendingDevice({tide})
+   const q=near&&tide&&tide.active>=84&&tide.active<90&&pendingDevice({tide})
    if(pin.isEnabled()!==!!q)pin.setEnabled(!!q)
    if(q){pin.position.set(q.x,ground(q.x,q.z)+3.36+.14*sin(3*t),q.z);pin.rotation.y=t*1.67}
  }

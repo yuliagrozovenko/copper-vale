@@ -1,3 +1,4 @@
+import {amberForest,amberBounds} from "./amber"
 import {heights,heightsBounds} from './heights'
 import {cathedral,cathedralBounds} from './cathedral'
 import {portScene,portBounds} from './stormport'
@@ -58,10 +59,10 @@ function terrain(g:Geo,low:boolean){
   // The riverbanks and central road retain the full grid on mobile.
   // Skip whole rows or columns elsewhere, preserving the random sequence
   // so all quality settings generate exactly the same tree collisions.
-  const skip=low&&abs(i)>12&&abs(i)<=48&&i%2!==0
+  const skip=abs(i)>(low?10:29)&&abs(i)<=48&&i%2!==0
   const cur=[]
   for(let j=-69;j<=77;j++){
-    if(skip||i< -54&&j>13||low&&abs(j)>24&&j%2!==0&&j!==-69&&j!==77){
+    if(skip||i< -54&&j>13||abs(j)>(low?21:40)&&j%2!==0&&j!==-69&&j!==77){
       r();r();r()
       continue
     }
@@ -192,9 +193,9 @@ function meadow(g:Geo,low:boolean){
    const h=r(.17,.43)*(.88+.21*sin(x*.74-z))
    // Keep flower density and the deterministic positions. Use smaller
    // tufts away from the river path.
-   const blades=abs(x)>10?(low?2:3):abs(x)>5?(low?2:4):(low?3:5)
+   const blades=abs(x)>10?(low?1:2):abs(x)>5?(low?2:3):(low?3:4)
    for(let j=0;j<blades;j++){
-     const a=i*2.39+j*1.91,s=sin(a),v=cos(a),w=.021+.007*v
+     const a=i*2.39+j*1.91,s=sin(a),v=cos(a),w=.025+.007*v
      const xx=x+s*.094,zz=z+v*.094
      const tip=vec(xx+s*h*.36+.057,y+h*(.8+.21*cos(i+j)),zz+v*h*.28)
      g.tri([xx-v*w,y,zz+s*w],[xx+v*w,y,zz-s*w],tip,0x304827,0x607632,c)
@@ -238,9 +239,9 @@ function water(g:Geo){
  g.mode=0
 }
 export function world(scene:Scene,smallShadows=false){
- const g=new Geo(260000)
+ const g=new Geo(smallShadows?139000:236000)
  terrain(g,smallShadows);cliffs(g,smallShadows);const {wheel,millY}=buildings(g);woods(g,smallShadows);expanse(g)
- dawnBounds();coastBounds();astralBounds();oasisBounds();snowBounds();groveBounds();tempestBounds();abyssBounds();clockBounds();valBounds();prismBounds();cityBounds();phoenixBounds();seleneBounds();portBounds();cathedralBounds();heightsBounds()
+ dawnBounds();coastBounds();astralBounds();oasisBounds();snowBounds();groveBounds();tempestBounds();abyssBounds();clockBounds();valBounds();prismBounds();cityBounds();phoenixBounds();seleneBounds();portBounds();cathedralBounds();heightsBounds();amberBounds()
  const valleyDepth={}
  const shadows=(layer:Geo)=>bake(layer,scene,smallShadows?1024:1536,144,12,-6,valleyDepth)
  const mat=painter(scene,shadows(g))
@@ -285,6 +286,7 @@ export function world(scene:Scene,smallShadows=false){
  meadowAir.freezeWorldMatrix()
  let moon:ReturnType<typeof temple>|undefined,dawn:ReturnType<typeof animateDawn>|undefined
  let aurora:ReturnType<typeof cityScene>|undefined
+ let forest:ReturnType<typeof amberForest>|undefined
  let sky:ReturnType<typeof heights>|undefined
  let choir:ReturnType<typeof cathedral>|undefined
  let port:ReturnType<typeof portScene>|undefined
@@ -320,8 +322,10 @@ export function world(scene:Scene,smallShadows=false){
    val?.(t,x,z,economy,tide,flag)
    if(!coast&&x< -8&&x> -85&&z>3&&z<61&&(x> -64||z<45))coast=tideScene(scene,mat)
    coast?.(t,x,z,economy,tide)
-   if(!city&&z>45&&x>55&&(x>64||abs(z-58)<8))city=clockScene(scene,mat,smallShadows||economy)
+   if(!city&&z>45&&z<97&&x>55&&(x>64||abs(z-58)<8))city=clockScene(scene,mat,smallShadows||economy)
    city?.(t,x,z,economy,tide)
+   if(!forest&&z>76&&x>80)forest=amberForest(scene,mat,smallShadows||economy)
+   forest?.(t,x,z,economy,tide)
    if(!abyss&&x> -98&&z> -80&&z< -34&&x< -12&&(x< -22||abs(z+48)<8))abyss=abyssScene(scene,mat,smallShadows||economy)
    abyss?.(t,x,z,economy,tide)
    if(!tempest&&z> -80&&z< -34&&x<91&&x>13&&(x>22||abs(z+51)<8))tempest=tempestScene(scene,mat,smallShadows||economy)

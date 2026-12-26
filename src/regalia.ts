@@ -1,3 +1,4 @@
+import {antlers,leafMantle} from './erdan'
 import {skyMantle,wingCrown} from './zephyr'
 import {circlet,thorn} from './thorns'
 import {epaulette,tricorn} from './privateers'
@@ -9,6 +10,7 @@ import {Geo,abs,cos,sin,blend,tone,vec,type P} from './geo'
 
 const brass=0xc28d49,light=0xffdb94,night=0x14182b,leather=0x41232b
 export function palette(shade:number,cape:number,armor:number){
+ if(armor===116)return {cape:blend(0x0d523c,cape,.062),cloth:0x17342b,base:0x278067,gold:0xe79535,trim:0xffe6a9,jewel:0x8dff8d,hair:0xa05d27,tier:19}
  if(armor===110)return {cape:blend(0x086099,cape,.056),cloth:0x102f59,base:0x4275a0,gold:0xe9a551,trim:0xfff6d5,jewel:0x57f9ff,hair:0xe9dcbe,tier:18}
  if(armor===104)return {cape:blend(0xab0930,cape,.093),cloth:0x230f21,base:0x42304e,gold:0xe69747,trim:0xffe6c9,jewel:0xff2241,hair:0xe2c7af,tier:17}
  if(armor===98)return {cape:blend(0x0e5362,cape,.18),cloth:0x101b32,base:0x1b4152,gold:0xe69739,trim:0xffe6af,jewel:0x54fcd2,hair:0x4c2624,tier:16}
@@ -172,7 +174,7 @@ export function portrait(g:Geo,p:Colors,look:number){
      for(let j=0;j<2;j++)g.rod([.054*d,.095-j*.012,.121],[.094*d,.114-j*.016,.083],.002,.005,0xb51b23,4)
    }
    g.tube(0,.297,-.149,.099,.098,.047,0xab0a17,10)
-   g.tube(0,.331,-.149,.101,.1,.011,p.gold,10)
+   g.band(0,.331,-.149,.101,.1,.011,p.gold,10)
  }else if(look===1){
    // A fan of swept-back locks, temples and a split, tapered beard.
    g.ball(0,.137,-.076,.125,.129,.072,root,14,6)
@@ -202,7 +204,7 @@ export function portrait(g:Geo,p:Colors,look:number){
        g.mode=15
        g.rod([x-.024,y,z],[x+.017,y-.065,z-.029],.029,.025,tone(hair,.84),7)
        g.rod([x+.029,y,z+.004],[x-.013,y-.061,z-.006],.029,.021,tone(hair,1.23),7)
-       if(j%4===2){g.mode=12;g.tube(x,y-.05,z-.008,.049,.051,.021,p.gold,9)}
+       if(j%4===2){g.mode=12;g.band(x,y-.05,z-.008,.049,.051,.021,p.gold,9)}
      }
      g.mode=12
      for(let j=0;j<6;j++){
@@ -299,10 +301,10 @@ export function cuirass(g:Geo,p:Colors){
  }
  g.mode=13;g.tube(0,.021,0,.202,.171,.09,leather,12,.76)
  g.mode=12
- for(const y of [.023,.105])g.tube(0,y,0,.207-(y-.02)*.32,.204-(y-.02)*.32,.013,gold,12,.8)
+ for(const y of [.023,.105])g.band(0,y,0,.207-(y-.02)*.32,.204-(y-.02)*.32,.013,gold,12,.8)
  inlay(g,[0,.068,.168],.048,.057,p.jewel)
  g.tube(0,.5,0,.143,.133,.079,night,12,.87)
- g.tube(0,.568,0,.134,.138,.016,gold,12,.86)
+ g.band(0,.568,0,.134,.138,.016,gold,12,.86)
  if(tier===11)crest(g,0,.381,.206,.098)
  inlay(g,[0,.467,.19],.04,.071,p.jewel)
  g.mode=0
@@ -315,8 +317,9 @@ export function pauldron(g:Geo,d:number,p:Colors){
  for(let j=0;j<3;j++){
    const y=-.213+j*.057,w=.091+j*.013
    g.tube(0,y,0,w,w+.013,.067,tone(base,.7+j*.13),10,1.08)
-   g.tube(0,y,0,w+.006,w+.011,.014,gold,10,1.08)
+   g.band(0,y,0,w+.006,w+.011,.014,gold,10,1.08)
  }
+ if(tier===19)return leafMantle(g,d)
  if(tier===18)return skyMantle(g,d)
  if(tier===17)return thorn(g,d)
  if(tier===16)return epaulette(g,d)
@@ -432,7 +435,7 @@ export function gauntlet(g:Geo,d:number,p:Colors){
  g.tube(0,-.234,0,.058,.094,.185,p.base,9)
  for(let i=0;i<4;i++){
    const w=.063+i*.011
-   g.tube(0,-.233+i*.053,0,w,w+.003,.014,i===1?p.trim:p.gold,8)
+   g.band(0,-.233+i*.053,0,w,w+.003,.014,i===1?p.trim:p.gold,8)
  }
  g.rod([0,-.211,.045],[d*.081,.034,.107],.047,.001,p.gold,5)
  g.mode=13;g.ball(0,-.293,.015,.057,.071,.071,night,7,5)
@@ -449,7 +452,7 @@ export function greave(g:Geo,d:number,p:Colors){
  g.tube(0,-.395,0,.068,.101,.324,p.base,10,1.1)
  g.ball(0,-.014,.071,.087,.126,.079,p.base,9,5,0,p.gold)
  g.rod([0,-.383,.077],[0,-.112,.113],.012,.024,p.gold,5)
- for(let y of [-.357,-.302,-.146])g.tube(0,y,0,.083+(y+.357)*.136,.081+(y+.357)*.136,.017,p.gold,9,1.08)
+ for(let y of [-.357,-.302,-.146])g.band(0,y,0,.083+(y+.357)*.136,.081+(y+.357)*.136,.017,p.gold,9,1.08)
  for(let j=0;j<3;j++)g.ball(0,-.411-.015*j,.084+.046*j,.08-.008*j,.042,.063,j===2?p.gold:p.base,8,4)
  g.rod([d*.062,-.36,0],[d*.091,-.409,.158],.022,.008,p.gold)
  inlay(g,[0,-.021,.151],.036,.06,p.jewel)
@@ -468,6 +471,14 @@ export function mantle(g:Geo,p:Colors){
  }
  for(const d of [-1,1]){
    const pt=(x:number,y:number)=>cloth(x*d,y,.024)
+   if(p.tier===19){
+     for(let j=0;j<8;j++){
+       const y=.18+.067*j
+       g.tri(pt(0,y),pt(.43+.2*sin(j*.421),y+.219),pt(.046,y+.093),p.gold,j%2?p.trim:p.jewel,p.gold)
+     }
+     g.tri(pt(0,.12),pt(.087,.25),pt(0,.96),p.gold,p.jewel,p.trim)
+     continue
+   }
    if(p.tier===18){
      for(let j=0;j<7;j++){
        const y=.32+.055*j
@@ -601,6 +612,7 @@ export function mantle(g:Geo,p:Colors){
 
 // Distinguishing silhouettes for the courier, gardener and astronomer.
 export function insignia(g:Geo,p:Colors,role:number){
+ if(p.tier===19)return antlers(g)
  if(p.tier===18)return wingCrown(g)
  if(p.tier===17)return circlet(g)
  if(p.tier===16)return tricorn(g)
@@ -675,7 +687,7 @@ export function insignia(g:Geo,p:Colors,role:number){
      // The postman's peaked cap carries a brass courier's badge.
      g.ball(0,.29,-.019,.193,.109,.183,0xb52135,13,6,0,0xf4473d)
      g.tube(0,.207,0,.159,.177,.045,p.cloth,12)
-     g.tube(0,.232,0,.174,.179,.014,p.gold,12)
+     g.band(0,.232,0,.174,.179,.014,p.gold,12)
      g.ball(0,.21,.122,.153,.017,.127,p.cloth,11,4)
      inlay(g,[0,.265,.162],.042,.05,p.gold)
      return
@@ -780,7 +792,7 @@ export function insignia(g:Geo,p:Colors,role:number){
    if(role===7){
      g.tube(0,.237,0,.324,.19,.076,p.cloth,10,.88)
      g.tube(0,.285,0,.168,.143,.112,p.base,10)
-     g.tube(0,.285,0,.178,.177,.024,p.gold,10)
+     g.band(0,.285,0,.178,.177,.024,p.gold,10)
    }else if(role===8){
      g.tube(0,.207,0,.165,.151,.117,p.base,8)
      for(const d of [-1,1])g.rod([.118*d,.236,0],[.266*d,.398,-.126],.074,.003,p.trim,6)

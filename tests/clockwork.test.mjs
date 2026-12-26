@@ -173,7 +173,7 @@ test('Формат 14 передаёт новый комплект. Старый
  const decoded=unpack(JSON.parse(JSON.stringify(depths(frame,null,'rev'))))
  assert.equal(decoded.others[0].look,7)
  assert.equal(decoded.others[0].weapon,63)
- assert.equal(decoded.mobs.length,178)
+ assert.equal(decoded.mobs.length,188)
  assert.equal(decoded.profile.sets[0].weapon,62)
 })
 test('Сжатие покоя сохраняет позиции, вклад, метки и новые поля. Старые полные записи тоже читаются',()=>{

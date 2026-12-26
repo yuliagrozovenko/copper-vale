@@ -131,7 +131,11 @@ export class Geo{
       this.quad(low[j],low[i],high[i],high[j],rand?tone(c,f):c,rand?tone(d,f):d)
     }
   }
-  tube(x:number,y:number,z:number,bottom:number,top:number,h:number,c:number,n=10,ratio=1,rot=0,c2=c){
+  // A decorative band wraps an existing solid. Skip the two hidden triangle fans.
+  band(x:number,y:number,z:number,bottom:number,top:number,h:number,c:number,n=10,ratio=1){
+    this.tube(x,y,z,bottom,top,h,c,n,ratio,0,c,false)
+  }
+  tube(x:number,y:number,z:number,bottom:number,top:number,h:number,c:number,n=10,ratio=1,rot=0,c2=c,caps=true){
     const l=this.ring(x,y,z,bottom,bottom*ratio,n,rot),u=this.ring(x,y+h,z,top,top*ratio,n,rot)
     const start=this.count
     this.join(l,u,c,c2)
@@ -139,7 +143,7 @@ export class Geo{
       const slope=(bottom-top)/h
       this.curve(start,(a,b,d)=>[(a-x),slope*(bottom-slope*(b-y)),(d-z)/(ratio*ratio)])
     }
-    for(let i=1;i<n-1;i++){
+    if(caps)for(let i=1;i<n-1;i++){
       if(top)this.tri(u[0],u[i+1],u[i],c2)
       if(bottom)this.tri(l[0],l[i],l[i+1],c)
     }

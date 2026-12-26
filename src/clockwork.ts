@@ -155,6 +155,7 @@ export function clockScene(s:Scene,mat:ShaderMaterial,low:boolean){
  const g=new Geo(81000)
  g.mode=21
  for(let z=48;z<85;z++)for(let x=76;x<124;x++){
+   if(z>=82&&x>=103&&x<107)continue
    const p=(a:number,b:number)=>vec(a,ground(a,b)+.016,b)
    g.quad(p(x,z),p(x+1,z),p(x+1,z+1),p(x,z+1),stone)
  }
@@ -173,6 +174,7 @@ export function clockScene(s:Scene,mat:ShaderMaterial,low:boolean){
  for(const d of [-1,1]){
    for(let j=0;j<9;j++){
      const x=76+5.545*j,z=66+d*20
+     if(d>0&&(j===5||j===6))continue
      town(g,x,z,-d,8+2.38*sin(j*4+d),j)
      if(!low||j%2)spire(g,x,z+d*5,2.117,9,14+4.24*sin(j*3.2+d),false)
    }
@@ -230,8 +232,8 @@ export function clockScene(s:Scene,mat:ShaderMaterial,low:boolean){
  const pin=g.make('Ключ времени',s,mat)
  let last=-1,ox=0,oz=0
  return (t:number,x:number,z:number,economy:boolean,tide?:{active:number,count:number,used:boolean})=>{
-   const near=z>45&&x>55
-   if(near)mat.setTexture('clockDepth',depth)
+   const near=z>45&&z<97&&x>55
+   if(near&&z<=85)mat.setTexture('clockDepth',depth)
    if(t>=last||abs(ox-x)+abs(oz-z)>4){
      for(const m of tiles){
        const {center:b,radius}=m.getBoundingInfo().boundingSphere

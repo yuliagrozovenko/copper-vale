@@ -16,14 +16,14 @@ export function broadleaf(g:Geo,x:number,y:number,z:number,h:number,color:number
      const t=a+j*(low?2.99:2.15),s=r*((low?.64:.53)+.22*rand())
      g.ball(u+.46*r*cos(t),v+.26*j*r,w+.46*r*sin(t),s,s*.73,s,tone(color,.49),low?5:6,low?3:4,.27,tone(color,1.14+.26*rand()))
    }
-   for(let i=0;i<(low?18:82);i++){
+   for(let i=0;i<(low?15:62);i++){
      const t=rand()*tau,d=r*(.54+.71*rand()),k=(rand()-.44)*r
      const root=vec(u+cos(t)*d,v+k,w+sin(t)*d)
      const end=vec(root[0]+.39*cos(t),root[1]-.11+.24*rand(),root[2]+.39*sin(t))
      const c=tone(color,.58+.74*rand()+k/r*.29)
      // Keep the folded leaves on the silhouette. Use one wider blade
      // for leaves buried in the crown instead of two overlapping faces.
-     const folded=!low&&d>r,width=folded||low?.135:.218
+     const folded=!low&&d>r,width=folded||low?.16:.247
      g.tri(root,[root[0]-width*sin(t),root[1]+width*1.21,root[2]+width*cos(t)],end,tone(c,.57),c,blend(c,0xffcf6b,.186))
      if(folded)g.tri(root,end,[end[0]+.128*sin(t),end[1]-.136,end[2]-.128*cos(t)],tone(c,.72),c,tone(c,.82))
    }

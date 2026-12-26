@@ -61,7 +61,7 @@ void main(){
     mode=7.;
  }else if(mode>21.5){
     float j=mode-22.;
-    if((a.x< -75.&&a.z>47.)||(a.x>80.&&a.z< -80.)){
+    if((a.x>80.&&a.z>82.)||(a.x< -75.&&a.z>47.)||(a.x>80.&&a.z< -80.)){
       a.x+=1.17*sin(time*.833+j+a.z*.7);
       a.y+=3.91-mod(1.16*time+j*.83+a.x*.356,7.82);
       a.z+=1.71*cos(time*.7+j);
@@ -169,6 +169,7 @@ void main(){
  vec3 sun=normalize(vec3(-.73+.99*solar.x,.27+.85*abs(solar.y),-.43+.88*solar.z));
  float vale=smoothstep(61.,77.,-avatar.x)*smoothstep(42.,49.,avatar.z);
  float city=smoothstep(61.,76.,avatar.x)*smoothstep(43.,49.,avatar.z);
+ float autumn=city*smoothstep(82.,90.,avatar.z);
  float port=smoothstep(78.,88.,-avatar.x)*smoothstep(27.,31.,-avatar.z)*(1.-smoothstep(71.,78.,-avatar.z));
  float selene=(1.-smoothstep(18.1,21.8,abs(avatar.x)))*smoothstep(70.,84.,-avatar.z);
  float phoenix=(1.-town)*step(20.,avatar.x)*smoothstep(68.,80.,-avatar.z);
@@ -216,6 +217,7 @@ void main(){
  mist=mix(mist,vec3(.946,.483,.259),dusk*(.32+.41*glow));
  mist=mix(mist,vec3(.613,.711,.743)*(1.-.69*night),min(1.,air));
  mist=mix(mist,mix(vec3(.919,.469,.358),vec3(.236,.103,.257),night),choir);
+ mist=mix(mist,mix(vec3(1.,.684,.351),vec3(.047,.231,.303),night),autumn);
  mist=mix(mist,mix(vec3(.943,.875,.831),vec3(.113,.198,.421),night),heavens);
  if(mode>8.5&&mode<9.5){
     if(heavens>.99){
@@ -342,6 +344,12 @@ void main(){
       dusk=mix(dusk,vec3(.89,.36,.33),smoothstep(.41,.694,clouds)*.79);
       dusk+=vec3(1.,.58,.218)*pow(k,14.)+vec3(1.,.96,.694)*smoothstep(.993,.994,k);
       sky=mix(sky,dusk,city*(1.-night));
+      if(autumn>.0){
+        float s=max(0.,dot(ray,normalize(vec3(-.427,.391,1.))));
+        vec3 blue=mix(vec3(1.,.83,.64),vec3(.142,.465,.604),smoothstep(.0,.63,h));
+        blue=mix(blue,vec3(1.,.894,.821),smoothstep(.37,.79,clouds));
+        sky=mix(sky,blue,autumn*(1.-night))+autumn*vec3(1.,.76,.26)*(pow(s,43.)*.51+.9*smoothstep(.997,.998,s));
+      }
     }
     if(abyss>.001){
       float a=atan(ray.x,ray.z+.00001)*8.+time*.09;
@@ -806,6 +814,32 @@ void main(){
       float range=distance(hazard.xy,p.xz);
       if(range<hazard.z)col=mix(col,range<hazard.w?vec3(.12,1.,.739):vec3(1.,.032,.04),.71+.1*sin(range*9.-time*9.));
     }
+ }else if(mode>20.5&&p.x>80.&&p.z>82.){
+    vec2 uv=p.xz-vec2(105.,117.);
+    float r=length(uv),a=atan(uv.x,uv.y+.00001);
+    float grain=noise(uv*1.67),leaf=noise(uv*9.);
+    float trail=min(abs(uv.x+.63*sin(p.z*.53))-2.,r-6.);
+    vec3 bed=mix(vec3(.16,.263,.102),vec3(.67,.584,.133),.54*grain+.39*leaf);
+    vec3 soil=mix(vec3(.404,.26,.13),vec3(.88,.704,.35),.69*grain+.31*leaf);
+    float gap=max(abs(fract(p.x*.65+mod(floor(p.z),2.)*.5)-.5),abs(fract(p.z)-.5));
+    col=mix(soil*(1.-.29*smoothstep(.41,.5,gap)),bed,smoothstep(-.77,.57,trail+.8*grain));
+    if(p.z<90.)col=mix(vec3(.17,.061,.027),vec3(.82,.46,.17),(.67+.24*leaf)*(1.-smoothstep(.43,.48,abs(fract(p.z*2.)-.5))));
+    if(r<6.4){
+      float glyph=min(abs(r-5.62),abs(r-3.78-1.24*cos(7.*a)));
+      col=mix(col,vec3(1.,.746,.126),1.-smoothstep(.04,.107,glyph));
+    }
+    vec2 tex=(p.xz+vec2(.73,.43)*p.y-vec2(117.,112.))/74.+.5;
+    vec2 depth=texture2D(clockDepth,tex).rg;
+    float cover=smoothstep(.139,.36,(depth.x*256.+depth.y)*64./257.-10.-p.y);
+    col*=mix(vec3(1.),vec3(.54,.55,.761),cover);
+    if(hazard.z>0.){
+      float d=distance(hazard.xy,p.xz);
+      if(d<hazard.z){
+        float pulse=.11*sin(5.*d-10.*time);
+        col=mix(col,d<hazard.w?vec3(.09,1.,.7):vec3(1.,.046,.03),.66+pulse);
+        if(hazard.z==24.)col+=vec3(.66,.38,.103)*pow(.5+.5*cos(2.4*d-7.5*time),8.);
+      }
+    }
  }else if(mode>20.5&&p.x>=75.99&&p.z>=47.){
     vec2 grid=p.xz*vec2(.831,1.31);
     grid.x+=mod(floor(grid.y),2.)*.5;
@@ -1127,6 +1161,13 @@ void main(){
      float lamp=abs(abs(p.x-46.)-3.33);
      col+=vec3(1.,.364,.086)*night*exp(-lamp*1.13)*(.67+.33*sin(p.z*1.64))*.63;
    }
+ }
+ if(autumn>.0){
+   float shaft=sin(dot(ray,vec3(19.,5.,-7.))+.72*sin(49.*ray.x+time*.23));
+   col+=vec3(1.,.672,.204)*smoothstep(.41,.99,shaft)*smoothstep(3.,28.,dist)*.228*autumn*(1.-night);
+   float path=abs(abs(p.x-105.)-4.3);
+   col+=night*vec3(1.,.561,.095)*exp(-1.43*path)*.42*autumn;
+   fog*=1.-.41*autumn;
  }
  if(heavens>.0){
    col+=heavens*vec3(.146,.33,.365)*rim*.35;

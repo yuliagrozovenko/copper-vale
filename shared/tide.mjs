@@ -418,7 +418,31 @@ devices.push(
  {quest:87,x:-113,z:-105,name:'Река',action:'Открыть реку'},
  {quest:87,x:-97,z:-105,name:'Море',action:'Открыть море'}
 )
-const areas=[inHarbour,inStars,inOasis,inSnow,inGrove,inTempest,inAbyss,inClock,inLion,inPrism,inPhoenix,inSelene,inPort,inCrimson,inSky]
+export const inAmber=(x,z)=>x>=85&&x<=125&&z>=90&&z<=125||z>82&&z<90&&Math.abs(x-105)<2.35
+temperings.push({name:'Живица',cost:10,tip:'Заряженный приём тушит огонь, снимает замедление и восстанавливает 7% здоровья'})
+contracts.push(
+ {name:'Огонь в хвостах',npc:57,kind:102,need:2,xp:670,coins:195,item:112,
+  story:'Две огневки носят искры в хвостах. Погаси их у брода, пока огонь не добрался до крыш.'},
+ {name:'Сладкий дым',npc:57,kind:103,need:2,xp:1130,coins:256,item:113,
+  story:'Сбей двух шершней. Потом подкури ульи с запада на восток, по ветру. Из дыма проступит тропа Эрдана.'},
+ {name:'Дубовые кулаки',npc:58,kind:104,need:1,xp:1940,coins:445,item:114,
+  story:'Сторож врос в тропу и бьёт по земле. От первой волны отступай. На второй забеги в светлое кольцо под его ветвями.'},
+ {name:'Сон в коконе',npc:58,kind:105,need:2,xp:3130,coins:620,item:115,
+  story:'Собери пыльцу двух лунных мотыльков. Посыпь резные чаши в порядке роста дерева. Сначала семя, потом росток, потом крона.'},
+ {name:'Сломанные ветви',npc:59,kind:106,need:2,xp:4450,coins:920,item:116,
+  story:'Клыкачи выкапывают корни старого дуба. Прогони обоих. Каждый бьёт дважды, шагни в сторону и не возвращайся сразу.'},
+ {name:'Янтарная крона',npc:59,kind:107,need:1,xp:8620,coins:1550,item:117,
+  story:'Разбуди Эрдана. Когда увидишь «Прыгай!», перепрыгни гул корней. Тогда олень на несколько секунд опустит золотые рога. Если оступишься, ставь блок.'}
+)
+stops.push({x:105,z:91},{x:93,z:103},{x:118,z:109})
+devices.push(
+ {quest:91,x:93,z:100,name:'Западный улей',action:'Зажечь дымарь'},
+ {quest:91,x:117,z:100,name:'Восточный улей',action:'Подкурить улей'},
+ {quest:93,x:97,z:108,name:'Семя',action:'Опылить семя'},
+ {quest:93,x:105,z:110,name:'Росток',action:'Опылить росток'},
+ {quest:93,x:113,z:108,name:'Крона',action:'Опылить крону'}
+)
+const areas=[inHarbour,inStars,inOasis,inSnow,inGrove,inTempest,inAbyss,inClock,inLion,inPrism,inPhoenix,inSelene,inPort,inCrimson,inSky,inAmber]
 export function trackedJob({profile:p,x,z}){
  if(current(p))return p.tide.active
  for(let j=0;j<areas.length;j++)if(areas[j](x,z)){
