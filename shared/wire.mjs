@@ -80,7 +80,8 @@ export function light(frame,latest=false){
  // One unsigned integer for a resting camp and two signed centimetre offsets.
  if(latest&&out.sparse)for(let k=0;k<out.mobs.length;k++){
    const r=out.mobs[k]
-   if(r.length===3&&r[1]>=-128&&r[1]<128&&r[2]>=-128&&r[2]<128)out.mobs[k]=(r[0]<<16)|((r[1]+128)<<8)|(r[2]+128)
+   // Base64 reserves one byte for the camp index. Keep later camps as offset tuples.
+   if(r.length===3&&r[0]<256&&r[1]>=-128&&r[1]<128&&r[2]>=-128&&r[2]<128)out.mobs[k]=(r[0]<<16)|((r[1]+128)<<8)|(r[2]+128)
  }
  if(!Object.values(out.cd).some(t=>t>out.now))delete out.cd
  return out
@@ -406,4 +407,17 @@ export function beforeMist(f){
   profile:{...hero(p),sets,bag:p.bag.filter(i=>i<148),tide:{...t,seals:(t.seals||0)%1073741824,mods,stories,active:t.active>=126?-1:t.active,paused:t.paused?.active>=126?undefined:t.paused}},
   grave:f.grave?.kind>=138||f.grave?.shrine>=48?{...f.grave,kind:3,shrine:0}:f.grave,
   events:f.events.filter(e=>!(e.weapon>=148||e.item>=148||e.path>=46||['device','contractWin','sail'].includes(e.type)&&e.index>=126))}
+}
+
+// Protocol 28 has 248 camps. Keep old tabs playable during the deployment.
+export function beforeSolara(f){
+ const hero=h=>({...h,glow:h.glow===21?0:h.glow,weapon:h.weapon>=154?0:h.weapon,armor:h.armor===158?9:h.armor,path:h.path>=48?0:h.path})
+ const p=f.profile,t=p.tide
+ const mods=Object.fromEntries(Object.entries(t.mods).filter(([id,k])=>Number(id)<154&&k<24))
+ const sets=p.sets&&Object.fromEntries(Object.entries(p.sets).filter(([,q])=>q.weapon<154&&q.path<48&&q.armor<154))
+ const stories=Object.fromEntries(Object.entries(t.stories||{}).filter(([key])=>Number(key)<132))
+ return {...f,mobs:f.mobs.slice(0,248),others:f.others.map(hero),
+  profile:{...hero(p),sets,bag:p.bag.filter(i=>i<154),tide:{...t,seals:(t.seals||0)%68719476736,mods,stories,active:t.active>=132?-1:t.active,paused:t.paused?.active>=132?undefined:t.paused}},
+  grave:f.grave?.kind>=144||f.grave?.shrine>=50?{...f.grave,kind:3,shrine:0}:f.grave,
+  events:f.events.filter(e=>!(e.weapon>=154||e.item>=154||e.path>=48||['device','contractWin','sail'].includes(e.type)&&e.index>=132))}
 }

@@ -102,8 +102,8 @@ export function vesperScene(s:Scene,mat:ShaderMaterial,low:boolean){
  for(const d of sides){
    for(let j=0;j<6;j++){
      const z=13+5.29*j
-     if(d>0||j>1)arch(g,114+12.37*d,ground(114,z)-.35,z,2.65,5.75,true)
-     tower(g,114+d*(17+3.1*cos(j)),z,3,1.6+.5*sin(j),11+3.43*sin(j*2.9+d),low?8:12)
+     if(j>1)arch(g,114+12.37*d,ground(114,z)-.35,z,2.65,5.75,true)
+     if(d<0)tower(g,114+d*(17+3.1*cos(j)),z,3,1.6+.5*sin(j),11+3.43*sin(j*2.9+d),low?8:12)
    }
    for(const z of [14,20,25]){
      const x=114+d*5.25,y=ground(x,z)
@@ -143,7 +143,7 @@ export function vesperScene(s:Scene,mat:ShaderMaterial,low:boolean){
  const marker=g.make('Знак аркана',s,mat)
  let active=true
  return(t:number,x:number,z:number,economy:boolean,tide?:{active:number,count:number,used:boolean})=>{
-   const near=x>=89&&z>4&&z<46
+   const near=x>=89&&x<142&&z>4&&z<46
    if(near!==active){for(const m of tiles)m.setEnabled(near);petals.setEnabled(near);active=near}
    const q=near&&tide&&tide.active>=120&&tide.active<126&&pendingDevice({tide})
    if(marker.isEnabled()!==!!q)marker.setEnabled(!!q)

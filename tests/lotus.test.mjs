@@ -35,7 +35,7 @@ test('Версия 2.3 не получает предметы заводи, в 2
  assert.equal(old.mobs.length,188)
  const decoded=unpack(JSON.parse(JSON.stringify(depths(frame,null,'rev'))))
  assert.equal(decoded.others[0].weapon,119)
- assert.equal(decoded.mobs.length,248)
+ assert.equal(decoded.mobs.length,258)
  assert.equal(decoded.profile.sets[0].weapon,118)
 })
 test('Танец карпов меняет только облик. Возврат тестовой покупки возвращает базовый облик',async()=>{
@@ -83,7 +83,7 @@ test('Третья страница не пересекается с двумя 
  const legacy=readRealm(saveRealm(w)).players.a.profile
  assert.ok(!legacy.tide.seals)
  for(const i of [96,101,96])finishContract(legacy,i)
- for(let i=0;i<132;i++)assert.equal(complete(legacy,i),marks.includes(i)||i===96||i===101)
+ for(let i=0;i<138;i++)assert.equal(complete(legacy,i),marks.includes(i)||i===96||i===101)
  assert.equal(merit(legacy).count,8)
  assert.equal(legacy.tide.seals,33)
 })

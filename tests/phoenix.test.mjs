@@ -25,7 +25,7 @@ test('Все 66 заданий независимы. Награду храма �
  const {go,a}=setup(),p=a.profile
  assert.equal(level(436799),64)
  assert.equal(level(436800),65)
- assert.equal(level(9999999),120)
+ assert.equal(level(9999999),125)
  assert.match(go('a',1,'ember').message,/Айле/)
  for(let i=65;i>=0;i--){
    assert.ok(!complete(p,i))
@@ -35,7 +35,7 @@ test('Все 66 заданий независимы. Награду храма �
  const saved=upgrade(JSON.parse(JSON.stringify(p)))
  assert.equal(saved.tide.medals,2**18-1)
  assert.equal(saved.tide.done,2**48-1)
- assert.equal(contracts.length,132)
+ assert.equal(contracts.length,138)
  assert.ok(contracts.every((_,i)=>complete(saved,i)===(i<66)))
  assert.equal(gleam(saved),10)
  assert.equal(saved.prism,false)
@@ -148,7 +148,7 @@ test('Версия 1.7 получает только знакомые предм
  const decoded=unpack(JSON.parse(JSON.stringify(depths(frame,null,'rev'))))
  assert.equal(decoded.others[0].glow,10)
  assert.equal(decoded.others[0].weapon,83)
- assert.equal(decoded.mobs.length,248)
+ assert.equal(decoded.mobs.length,258)
  assert.equal(decoded.profile.sets[0].weapon,82)
 })
 test('Пламя Каэна меняет только облик. Сброс тестовой покупки возвращает базовый облик',async()=>{
@@ -183,7 +183,7 @@ test('Загрузка мира 1.7 дополняет лагеря без по�
  finishContract(a.profile,59)
  const upgraded=readRealm(saveRealm(w))
  const f=simulate(upgraded,'a',origin,null,w.clock+100)
- assert.equal(f.mobs.length,248)
+ assert.equal(f.mobs.length,258)
  assert.equal(f.mobs[127].hp,3210)
  assert.equal(f.mobs[137].hp,foes[77].hp)
  assert.equal(f.profile.ranks[22],2)

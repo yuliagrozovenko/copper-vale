@@ -586,7 +586,31 @@ devices.push(
  {quest:129,x:-106,z:27,name:'Дождь',action:'Позвать дождь'},
  {quest:129,x:-99,z:26,name:'Гром',action:'Позвать гром'}
 )
-const areas=[inHarbour,inStars,inOasis,inSnow,inGrove,inTempest,inAbyss,inClock,inLion,inPrism,inPhoenix,inSelene,inPort,inCrimson,inSky,inAmber,inLotus,inForge,inGarden,inFjord,inVesper,inMist]
+export const inSolara=(x,z)=>x>=134&&x<=174&&z>=10&&z<=41||x>126&&x<134&&Math.abs(z-15)<2.35
+temperings.push({name:'Золотой час',cost:10,tip:'Заряженный приём сокращает ожидание зелья на пять секунд и возвращает 12 маны'})
+contracts.push(
+ {name:'Украденные стрелки',npc:78,kind:144,need:2,xp:940,coins:268,item:154,
+  story:'Два скарабея унесли стрелки маятника. Поищи между шатрами по обе стороны от ворот.'},
+ {name:'Часы на площади',npc:78,kind:145,need:2,xp:1710,coins:362,item:155,
+  story:'Сбей двух коршунов. Установи часовую стрелку на западе и минутную на востоке.'},
+ {name:'Сердце из бронзы',npc:79,kind:146,need:1,xp:2910,coins:662,item:156,
+  story:'Останови бронзового льва. На первый рёв отойди, на второй спрячься у его лап.'},
+ {name:'Небесный атлас',npc:79,kind:147,need:2,xp:4600,coins:911,item:157,
+  story:'Освободи свет двух джиннов. Настрой линзы по старой карте Фарида. Сначала восточная, затем западная, последней центральная.'},
+ {name:'Ворота зенита',npc:80,kind:148,need:2,xp:6520,coins:1240,item:158,
+  story:'Защитники купола нападают парами ударов. Уклонись от первого и сразу отступай ещё раз.'},
+ {name:'Золотой меридиан',npc:80,kind:149,need:1,xp:14900,coins:2380,item:159,
+  story:'Укройся на бирюзовой печати в момент затмения. Одна печать ослабит Раэна на пять секунд. Займите обе с товарищем, чтобы получить девять секунд.'}
+)
+stops.push({x:154,z:11},{x:144.55,z:22.64},{x:166,z:28})
+devices.push(
+ {quest:133,x:142,z:16,name:'Западные часы',action:'Поставить часовую стрелку'},
+ {quest:133,x:166,z:16,name:'Восточные часы',action:'Поставить минутную стрелку'},
+ {quest:135,x:161,z:26,name:'Восточная линза',action:'Настроить на восход'},
+ {quest:135,x:147,z:26,name:'Западная линза',action:'Настроить на закат'},
+ {quest:135,x:157,z:27,name:'Линза полудня',action:'Соединить лучи'}
+)
+const areas=[inHarbour,inStars,inOasis,inSnow,inGrove,inTempest,inAbyss,inClock,inLion,inPrism,inPhoenix,inSelene,inPort,inCrimson,inSky,inAmber,inLotus,inForge,inGarden,inFjord,inVesper,inMist,inSolara]
 export function trackedJob({profile:p,x,z}){
  if(current(p))return p.tide.active
  for(let j=0;j<areas.length;j++)if(areas[j](x,z)){

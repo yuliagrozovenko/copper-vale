@@ -41,7 +41,7 @@ function circle(n:number){
 }
 // Single-threaded mesh construction. The scratch table holds indices
 // into the current mesh only. Hash collisions never merge unequal vertices.
-const recent=new Uint16Array(8192)
+const recent=new Uint32Array(16384)
 export class Geo{
   // Stage triangles contiguously. Upload indices only for meshes that
   // benefit from sharing vertices with identical shading attributes.
@@ -142,7 +142,7 @@ export class Geo{
     const l=this.ring(x,y,z,bottom,bottom*ratio,n,rot),u=this.ring(x,y+h,z,top,top*ratio,n,rot)
     const start=this.count
     this.join(l,u,c,c2)
-    if(n>=6&&h&&bottom&&top&&ratio){
+    if(n>=5&&h&&bottom&&top&&ratio){
       const slope=(bottom-top)/h
       this.curve(start,x,y,z,1,-slope*slope,1/(ratio*ratio),slope*bottom)
     }
@@ -170,7 +170,7 @@ export class Geo{
     // Share normals along a round tapered shaft. The six corners per side
     // are emitted in the order next, current, current, current, next, next.
     // End caps keep their own normals. A pointed tip may skip triangles.
-    if((n>=5||n===4&&max(ra,rb)<.08)&&this.count-start===2*n){
+    if(n>=4&&this.count-start===2*n){
       const slope=(ra-rb)/sqrt(delta[0]**2+delta[1]**2+delta[2]**2)
       const scale=127/sqrt(1+slope*slope),out=this.normals
       for(let i=0;i<n;i++){
@@ -206,7 +206,7 @@ export class Geo{
       const ring=this.ring(x,y+sin(a)*sy,z,sx*radius,sz*radius,n,k%2*PI/n,jitter)
       if(jitter)for(let p of ring)p[1]+=r(-1,1)*jitter*sy*cos(a)
       const t=blend(c,c2,(k-.5)/m),f=jitter*.44
-      const gradient=(soft||!jitter&&n>=5)&&c!==c2&&k>0
+      const gradient=(soft||!jitter&&n>=4)&&c!==c2&&k>0
       const low=gradient?blend(c,c2,(k-1)/m):t,high=gradient?blend(c,c2,k/m):t
       if(k)for(let i=0;i<n;i++){
         const j=(i+1)%n, next=k%2?i:j, last=k%2?j:i
@@ -226,7 +226,7 @@ export class Geo{
     // Analytic ellipsoid normals remove ridges on skin and polished metal.
     // For distant rocks and shrubs, share vertices along rough rings.
     // Still draw the per-face random samples to preserve seeded scenery.
-    if((soft||!jitter&&n>=5)&&sx&&sy&&sz){
+    if((soft||!jitter&&n>=4)&&sx&&sy&&sz){
       this.curve(start,x,y,z,1/(sx*sx),1/(sy*sy),1/(sz*sz))
     }
   }
@@ -273,6 +273,12 @@ export class Geo{
     // Tiled scenery uses a fixed grid of 1/256 m, rigged figures 1/16384 m.
     // Flags are per mesh. Distant outliers can retain full precision.
     let scale=colors[3]>=96?16384:colors[3]>=64?256:0
+    if(scale===256&&name.startsWith('Купола Солары')){
+      // Keep the entire eastern district on the same millimetre grid
+      // as the capital, even though its world x exceeds 128 metres.
+      for(let j=0;j<positions.length;j+=3)positions[j]-=128
+      mesh.position.x=128
+    }
     if(scale===256){
       for(let i=0;i<positions.length;i++)if(abs(positions[i])>=127.99){
         for(let j=3;j<colors.length;j+=4)colors[j]-=64
@@ -282,29 +288,30 @@ export class Geo{
     const stride=scale?12:18
     // The grass is made of independent, flat-shaded blades. Their corners
     // are unique, so omit the transient index buffer and hash pass.
-    if(count>=96&&count<=65535&&!name.startsWith('Луг')){
+    if(count>=96&&!name.startsWith('Луг')){
       const ids=new Uint16Array(count)
       const n=new Uint32Array(normals.buffer,normals.byteOffset,count)
       const c=new Uint32Array(colors.buffer,colors.byteOffset,count)
       const bits=new Uint32Array(positions.buffer,positions.byteOffset,count*3)
-      recent.fill(0,0,count<768?1024:8192)
-      const mask=count<768?1023:8191
+      const mask=count<768?1023:count<8192?8191:16383
+      recent.fill(0,0,mask+1)
       let used=0
       for(let i=0;i<count;i++){
         const a=i*3
         const h=Math.imul(bits[a],73)^Math.imul(bits[a+1],127)^bits[a+2]^n[i]^c[i]
-        const slot=Math.imul(h^(h>>>16),0x9e3779b1)>>>19&mask
+        const slot=Math.imul(h^(h>>>16),0x9e3779b1)>>>18&mask
         const j=recent[slot]-1,b=j*3
         if(j>=0&&n[i]===n[j]&&c[i]===c[j]&&positions[a]===positions[b]&&positions[a+1]===positions[b+1]&&positions[a+2]===positions[b+2]){
           ids[i]=ids[j]
         }else{
+          if(used===65535){used++;break}
           ids[i]=used++
           recent[slot]=i+1
         }
       }
       // The 16-bit index buffer also costs memory. Keep scattered triangles
       // unindexed when the complete upload would not shrink by at least 5%.
-      if(used*stride+count*2<=count*stride*.95){
+      if(used<=65535&&used*stride+count*2<=count*stride*.95){
         let next=0
         for(let i=0;i<count;i++)if(ids[i]===next){
           const a=i*3,b=next*3

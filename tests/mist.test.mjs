@@ -35,7 +35,7 @@ test('Версия 2.8 не получает предметы леса, в 2.9 �
  assert.equal(old.mobs.length,238)
  const decoded=unpack(JSON.parse(JSON.stringify(depths(frame,null,'rev'))))
  assert.equal(decoded.others[0].weapon,149)
- assert.equal(decoded.mobs.length,248)
+ assert.equal(decoded.mobs.length,258)
  assert.equal(decoded.profile.sets[0].weapon,148)
 })
 test('Публичный сервер отклоняет тестовую покупку, в песочнице возврат снимает Лесные огни',async()=>{

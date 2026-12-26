@@ -1,3 +1,4 @@
+import {solarCity,solarBounds} from './solara'
 import {mistScene,mistBounds} from "./mist"
 import {vesperScene,vesperBounds} from "./viarra"
 import {fjordScene,fjordBounds} from "./fjord"
@@ -253,7 +254,7 @@ function water(g:Geo){
 export function world(scene:Scene,smallShadows=false){
  const g=new Geo(smallShadows?139000:236000)
  terrain(g,smallShadows);cliffs(g,smallShadows);const {wheel,millY}=buildings(g);woods(g,smallShadows);expanse(g)
- dawnBounds();coastBounds();astralBounds();oasisBounds();snowBounds();groveBounds();tempestBounds();abyssBounds();clockBounds();valBounds();prismBounds();cityBounds();phoenixBounds();seleneBounds();portBounds();cathedralBounds();heightsBounds();amberBounds();lotusBounds();furnaceBounds();gardenBounds();fjordBounds();vesperBounds();mistBounds()
+ dawnBounds();coastBounds();astralBounds();oasisBounds();snowBounds();groveBounds();tempestBounds();abyssBounds();clockBounds();valBounds();prismBounds();cityBounds();phoenixBounds();seleneBounds();portBounds();cathedralBounds();heightsBounds();amberBounds();lotusBounds();furnaceBounds();gardenBounds();fjordBounds();vesperBounds();mistBounds();solarBounds()
  const valleyDepth={}
  const shadows=(layer:Geo)=>bake(layer,scene,smallShadows?1024:1536,144,12,-6,valleyDepth)
  const mat=painter(scene,shadows(g))
@@ -298,6 +299,7 @@ export function world(scene:Scene,smallShadows=false){
  meadowAir.freezeWorldMatrix()
  let moon:ReturnType<typeof temple>|undefined,dawn:ReturnType<typeof animateDawn>|undefined
  let aurora:ReturnType<typeof cityScene>|undefined
+ let solara:ReturnType<typeof solarCity>|undefined
  let lanterns:ReturnType<typeof mistScene>|undefined
  let palace:ReturnType<typeof vesperScene>|undefined
  let fjord:ReturnType<typeof fjordScene>|undefined
@@ -354,8 +356,10 @@ export function world(scene:Scene,smallShadows=false){
    forgeHall?.(t,x,z,economy,tide)
    if(!grove&&x< -12&&x> -76&&z>30&&z<95)grove=groveScene(scene,mat,smallShadows||economy)
    grove?.(t,x,z,economy,tide)
+   if(!solara&&x>119&&z>4&&z<46)solara=solarCity(scene,mat,smallShadows||economy)
+   solara?.(t,x,z,economy,tide)
    if(!lanterns&&x< -72&&z>4&&z<46)lanterns=mistScene(scene,mat,smallShadows||economy)
-   if(!palace&&x>=89&&z>4&&z<46)palace=vesperScene(scene,mat,smallShadows||economy)
+   if(!palace&&x>=89&&x<142&&z>4&&z<46)palace=vesperScene(scene,mat,smallShadows||economy)
    lanterns?.(t,x,z,economy,tide)
    palace?.(t,x,z,economy,tide)
    if(!fjord&&z>76&&abs(x+7)<24)fjord=fjordScene(scene,mat,smallShadows||economy)
@@ -366,7 +370,7 @@ export function world(scene:Scene,smallShadows=false){
    snow?.(t,x,z,economy,tide)
    if(!oasis&&z> -87&&z< -25&&abs(x)<27)oasis=oasisScene(scene,mat,smallShadows||economy)
    oasis?.(t,x,z,economy,tide)
-   if(!stars&&x>35&&z>5&&z<48)stars=astralScene(scene,mat)
+   if(!stars&&x>35&&x<105&&z>5&&z<48)stars=astralScene(scene,mat)
    stars?.(t,x,z,economy,tide)
    if(!dawn&&(x>12||z>9)&&x<69&&x> -11&&z> -30&&z<49){
      const east=new Geo(42000)
