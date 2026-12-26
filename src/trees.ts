@@ -11,10 +11,12 @@ export function broadleaf(g:Geo,x:number,y:number,z:number,h:number,color:number
  g.rod([x,y-.35,z],lean,h*.05,h*.026,bark,8,false)
  const canopy=(p:P,a:number,r:number)=>{
    const [u,v,w]=p
+   // Smooth the solid crown so adjoining faces share vertices. The folded
+   // leaves below retain separate colours and normals along the silhouette.
    g.mode=11
    for(let j=0;j<(low?2:3);j++){
      const t=a+j*(low?2.99:2.15),s=r*((low?.64:.53)+.22*rand())
-     g.ball(u+.46*r*cos(t),v+.26*j*r,w+.46*r*sin(t),s,s*.73,s,tone(color,.49),low?5:6,low?3:4,.27,tone(color,1.14+.26*rand()))
+     g.ball(u+.46*r*cos(t),v+.26*j*r,w+.46*r*sin(t),s,s*.73,s,tone(color,.49),low?5:6,low?3:4,.27,tone(color,1.14+.26*rand()),false,true)
    }
    for(let i=0;i<(low?15:62);i++){
      const t=rand()*tau,d=r*(.54+.71*rand()),k=(rand()-.44)*r

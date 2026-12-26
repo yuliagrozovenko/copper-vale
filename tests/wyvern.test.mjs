@@ -35,7 +35,7 @@ test('Версия 3.1 не получает предметы долины, в 3
  assert.equal(old.mobs.length,268)
  const decoded=unpack(JSON.parse(JSON.stringify(depths(frame,null,'rev'))))
  assert.equal(decoded.others[0].weapon,167)
- assert.equal(decoded.mobs.length,298)
+ assert.equal(decoded.mobs.length,308)
  assert.equal(decoded.profile.sets[0].weapon,166)
 })
 test('Публичный сервер отклоняет тестовую покупку, в песочнице возврат снимает Огненные перья',async()=>{
@@ -165,7 +165,7 @@ test('Счётчик учитывает старшие разряды стран
    finishContract(p,i);finishContract(p,i)
    assert.ok(complete(p,i))
  }
- assert.equal(p.tide.wings,262143)
+ assert.equal(p.tide.wings,16777215)
  p.tide.wings+=2**47
  assert.equal(merit(p).count,contracts.length)
 })

@@ -1,3 +1,4 @@
+import {choirGlow} from './seraph'
 import {blossomGlow} from './hoshiko'
 import {flockGlow} from './malric'
 import {cinderPlume} from './astragar'
@@ -72,7 +73,7 @@ export function hero(s:Scene,mat:ShaderMaterial,shade:number,wp=0,armor=7,plumes
    arms.push({arm,fore,side})
  }
  joint(body,'Доспех'+role,0,0,0,()=>{cuirass(g,p);robe(g,p,role)})
- const head=joint(body,role<0?'Венец':'Венец'+role,0,.624,.018,()=>{portrait(g,p,role<0?look:role>=90?[4,1,6][role-90]:role>=87?[2,1,6][role-87]:role>=84?[1,6,8][role-84]:role>=81?[4,8,6][role-81]:role>=78?[6,1,2][role-78]:role>=75?[6,8,4][role-75]:role>=72?[5,1,6][role-72]:role>=69?[4,1,6][role-69]:role>=66?[6,8,2][role-66]:role>=63?[8,4,1][role-63]:role>=37?[1,0,2,8,7,3,7,8,6,3,4,7,5,6,7,5,6,5,7,3,8,7,1,6,4,8,7,5,4,0,2][role-37]:role>=34?[8,7,6][role-34]:role>=31?[8,9,6][role-31]:role>=28?[7,5,6][role-28]:role>=25?[6,5,4][role-25]:role>=22?[5,1,2][role-22]:role>=19?[4,1,3][role-19]:role>=16?[3,1,2][role-16]:role>=13?[2,1,0][role-13]:role%3);insignia(g,p,role)})
+ const head=joint(body,role<0?'Венец':'Венец'+role,0,.624,.018,()=>{portrait(g,p,role<0?look:role>=93?[6,8,7][role-93]:role>=90?[4,1,6][role-90]:role>=87?[2,1,6][role-87]:role>=84?[1,6,8][role-84]:role>=81?[4,8,6][role-81]:role>=78?[6,1,2][role-78]:role>=75?[6,8,4][role-75]:role>=72?[5,1,6][role-72]:role>=69?[4,1,6][role-69]:role>=66?[6,8,2][role-66]:role>=63?[8,4,1][role-63]:role>=37?[1,0,2,8,7,3,7,8,6,3,4,7,5,6,7,5,6,5,7,3,8,7,1,6,4,8,7,5,4,0,2][role-37]:role>=34?[8,7,6][role-34]:role>=31?[8,9,6][role-31]:role>=28?[7,5,6][role-28]:role>=25?[6,5,4][role-25]:role>=22?[5,1,2][role-22]:role>=19?[4,1,3][role-19]:role>=16?[3,1,2][role-16]:role>=13?[2,1,0][role-13]:role%3);insignia(g,p,role)})
  const cloak=joint(body,'Плащ',0,0,0,()=>mantle(g,p))
  const train=joint(cloak,'Подол',0,0,0,()=>{})
  const wings=plumes?[-1,1].map(d=>joint(body,'Крыло рассвета'+d,.139*d,.425,-.272,()=>{
@@ -123,16 +124,19 @@ export function hero(s:Scene,mat:ShaderMaterial,shade:number,wp=0,armor=7,plumes
  const held=civilian?new TransformNode('Ладонь',s):weapon(s,mat,wp)
  const kind=civilian?'civilian':items[wp].kind,bow=kind==='yumi'||kind==='longbow'||kind==='warbow'||kind==='crossbow'||kind==='bow',staff=kind==='shuttle'||kind==='scepter'||kind==='brush'||kind==='bell'||kind==='bough'||kind==='boomerang'||kind==='parasol'||kind==='violin'||kind==='harpoon'||kind==='pistol'||kind==='labrys'||kind==='mirror'||kind==='glaive'||kind==='lantern'||kind==='orrery'||kind==='lance'||kind==='cannon'||kind==='harp'||kind==='scythe'||kind==='staff'||kind==='trident',dagger=kind==='claws'||kind==='crescent'||kind==='dagger'||kind==='sabre'
  if(kind==='cards')held.scaling.setAll(.658)
+ if(kind==='lyre')held.scaling.setAll(.634)
+ if(kind==='poleaxe')held.scaling.set(.69,.901,.91)
  held.parent=arms[1].fore;held.position.set(.007,-.297,.055)
  const shield=role<37&&kind==='bastard'?piece(arms[0].fore,'Львиный щит',-.058,-.225,.217,()=>escutcheon(g)):null
  const ball=kind==='flail'?piece(held,'Цепь '+wp,0,.739,0,()=>weight(g,items[wp].color)):null
  const offhand=kind==='violin'?piece(arms[0].fore,'Смычок',0,0,0,()=>bowStick(g)):kind==='claws'||role<37&&dagger?weapon(s,mat,wp):null
  if(offhand){offhand.parent=arms[0].fore;offhand.position.set(-.007,-.297,.055)}
  const aura=glow?piece(held,'Сияние'+wp+'-'+glow,0,0,0,()=>{
-   const color=glow===25?0xffabce:glow===24?0x57ffef:glow===23?0xffab52:glow===22?0x83ffde:glow===21?0xffbe5b:glow===20?0x99ffe0:glow===19?0xff648d:glow===18?0x70edff:glow===17?0x75ffeb:glow===16?0xffbe47:glow===15?0x4deafb:glow===14?0xffba39:glow===13?0x58ffff:glow===12?0xff2054:glow===11?0x77faff:glow===10?0xffab14:glow===9?0xdc67ff:glow>=6?0xff5421:glow>=3?0xffce65:0x55fffc
+   const color=glow===26?0xffd769:glow===25?0xffabce:glow===24?0x57ffef:glow===23?0xffab52:glow===22?0x83ffde:glow===21?0xffbe5b:glow===20?0x99ffe0:glow===19?0xff648d:glow===18?0x70edff:glow===17?0x75ffeb:glow===16?0xffbe47:glow===15?0x4deafb:glow===14?0xffba39:glow===13?0x58ffff:glow===12?0xff2054:glow===11?0x77faff:glow===10?0xffab14:glow===9?0xdc67ff:glow>=6?0xff5421:glow>=3?0xffce65:0x55fffc
    const h=staff?1.32:dagger?.82:1.05
    g.mode=4
-   if(glow===25)blossomGlow(g)
+   if(glow===26)choirGlow(g)
+   else if(glow===25)blossomGlow(g)
    else if(glow===24)flockGlow(g)
    else if(glow===23)cinderPlume(g)
    else if(glow===22)reefLight(g)
@@ -281,6 +285,17 @@ export function hero(s:Scene,mat:ShaderMaterial,shade:number,wp=0,armor=7,plumes
        aura.rotation.y=t*1.96+strike*3
        aura.scaling.set(1+.57*strike,1+.046*sin(t*3),1+.57*strike)
        if(twin){twin.rotation.y=-aura.rotation.y;twin.scaling.copyFrom(aura.scaling)}
+     }
+     if(kind==='poleaxe'||kind==='lyre'){
+       const right=arms[1],left=arms[0],playing=kind==='lyre'
+       right.arm.rotation.x=(playing?-.53:-.44)-1.24*wind-.62*strike+.158*amount*cos(phase)
+       right.fore.rotation.x=-.59-.25*wind+.276*strike
+       right.arm.rotation.z=playing?.318:.411+.53*wind-.27*strike
+       left.arm.rotation.x-=(playing?.79:.19)+.62*wind+.738*strike
+       left.fore.rotation.x-=.397+.58*strike
+       left.arm.rotation.z+=playing?.51+.36*strike:.03
+       body.rotation.y+=playing?.24-.442*strike:.741*wind-1.11*strike
+       held.rotation.set(.111-right.arm.rotation.x-right.fore.rotation.x+(playing?.16:1.524)*strike-.614*wind,.037+.41*wind,playing?-.267:-.391+.919*strike-.44*wind)
      }
      if(kind==='naginata'){
        const right=arms[1],left=arms[0]

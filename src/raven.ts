@@ -114,7 +114,7 @@ export function ravenScene(scene:Scene,mat:ShaderMaterial,low:boolean){
  const g=new Geo(low?28000:49000)
  for(let z=6;z<44;z++){
    const y=ground(-202,z)+.02,b=ground(-202,z+1)+.02
-   g.mode=21;g.quad([-223,y,z],[-182,y,z],[-182,b,z+1],[-223,b,z+1],slate)
+   g.mode=21;g.quad([-222,y,z],[-182,y,z],[-182,b,z+1],[-222,b,z+1],slate)
  }
  for(let x=-182;x< -174;x++){
    const y=ground(x,15),b=ground(x+1,15)
@@ -128,7 +128,7 @@ export function ravenScene(scene:Scene,mat:ShaderMaterial,low:boolean){
  }
  for(const d of sides){
    for(let i=0;i<4;i++){
-     if(d>0&&i===0)continue
+     if(i<2)continue
      bastion(g,-202+25*d,10+10.06*i,3.66,18+3.71*sin(i*19.7+d),true)
    }
    for(let i=0;i<3;i++)bastion(g,-202+d*(7.68+i*6.56),44+i%2*4.8,3.44,25+8.54*cos(i*2.7),low)
@@ -139,7 +139,7 @@ export function ravenScene(scene:Scene,mat:ShaderMaterial,low:boolean){
      g.mode=4;g.tube(x,12.44,43.32,.124,.088,1.64,fire,6)
    }
    for(let j=0;j<14;j++){
-     if(d>0&&j<5)continue
+     if(j<5)continue
      const z=6+j*2.8
      g.mode=0;g.ball(-202+d*22.38,4,z,2.28,5.37+3.36*cos(j*2.86),3.37,lead,7,4,.21,slate,false,true)
    }
@@ -184,7 +184,7 @@ export function ravenScene(scene:Scene,mat:ShaderMaterial,low:boolean){
  flock.position.set(-202,8.52,0);flock.alwaysSelectAsActiveMesh=true
  let active=true
  return (t:number,x:number,z:number,tide?:{active:number,count:number,used:boolean})=>{
-   const near=x< -167&&z>4&&z<46
+   const near=x< -167&&x> -238&&z>4&&z<46
    if(near!==active){for(const m of tiles)m.setEnabled(near);flock.setEnabled(near);active=near}
    if(!near&&!mark.isEnabled())return
    const q=near&&tide&&tide.active>=150&&tide.active<156&&pendingDevice({tide})

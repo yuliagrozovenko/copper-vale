@@ -8,10 +8,12 @@ export function legacyFrame(frame){
 }
 // Far, undamaged creatures are displayed at their camp on the map.
 // Include every fought or fallen creature so a respawn is visible immediately.
-export function compact(frame,ack,revision,sparse=false,offsets=false){
- const mobs=[]
- for(let i=0;i<frame.mobs.length;i++){
-   const m=frame.mobs[i]
+export function compact(frame,ack,revision,sparse=false,offsets=false,liveMobs){
+ // Encode only the public fields of visible camps. Compute the warning
+ // for the current player after the distance check, never send hit records.
+ const mobs=[],source=liveMobs??frame.mobs
+ for(let i=0;i<source.length;i++){
+   const m=source[i]
    const marked=m.marks>0&&m.markEnd>frame.now&&m.hp>0
    const engaged=m.focus||m.wind||m.frozen>frame.now||m.fury||marked
    if(sparse&&!engaged&&m.hp===foes[m.kind].hp&&(m.x-frame.x)**2+(m.z-frame.z)**2>34**2)continue
@@ -24,7 +26,7 @@ export function compact(frame,ack,revision,sparse=false,offsets=false){
    }
    const row=[Math.round(m.x*100),Math.round(m.z*100),m.hp]
    if(engaged){
-     row.push(m.focus,m.wind,Math.round(m.ax*100),Math.round(m.az*100),m.radius,m.frozen||0,!!m.fury,m.threatens!==false)
+     row.push(m.focus,m.wind,Math.round(m.ax*100),Math.round(m.az*100),m.radius,m.frozen||0,!!m.fury,liveMobs&&m.wind&&m.kind<4?frame.id in m.hits:m.threatens!==false)
      if(m.wind&&m.facets||m.open>frame.now)row.push(m.inner||0,marked?m.marks:0,marked?m.markEnd:0,m.wind?m.facets:0,m.open||0)
      else if(marked)row.push(m.inner||0,m.marks,m.markEnd)
      else if(m.inner)row.push(m.inner)
@@ -107,8 +109,8 @@ export function packed(frame){
 }
 // A revision marker of 1 in protocol 12 acknowledges the exact profile
 // that the client just sent. A missing or unrelated baseline cannot decode it.
-export function breeze(frame,ack,revision){
- const out=packed(compact(frame,ack,revision,true,true))
+export function breeze(frame,ack,revision,liveMobs){
+ const out=packed(compact(frame,ack,revision,true,true,liveMobs))
  if(!out.profile)out.revision=1
  if(out.others)out.others.forEach((tuple,j)=>{
    if(frame.others[j].plumes===2)tuple[19]=2
@@ -197,8 +199,8 @@ export function beforeTempest(f){
 
 // 1.3 adds a visible pearl crown to the compact peer record. Keep the
 // local authoritative position exact, round only display data of peers.
-export function depths(frame,ack,revision){
- const out=breeze(frame,ack,revision)
+export function depths(frame,ack,revision,liveMobs){
+ const out=breeze(frame,ack,revision,liveMobs)
  out.others?.forEach((r,j)=>{
    for(let k=1;k<=5;k++)r[k]=Math.round(r[k]*1000)/1000
    if(frame.others[j].crown)r[22]=1
@@ -473,4 +475,17 @@ export function beforeHanami(f){
   profile:{...hero(p),sets,bag:p.bag.filter(i=>i<178),tide:{...t,wings:(t.wings||0)%4096,mods,stories,active:t.active>=156?-1:t.active,paused:t.paused?.active>=156?undefined:t.paused}},
   grave:f.grave?.kind>=168||f.grave?.shrine>=58?{...f.grave,kind:3,shrine:0}:f.grave,
   events:f.events.filter(e=>!(e.weapon>=178||e.item>=178||e.path>=56||['device','contractWin','sail'].includes(e.type)&&e.index>=156))}
+}
+
+// Protocol 33 has 298 camps. Keep old tabs playable during the deployment.
+export function beforeAbbey(f){
+ const hero=h=>({...h,glow:h.glow===26?0:h.glow,weapon:h.weapon>=184?0:h.weapon,armor:h.armor===188?9:h.armor,path:h.path>=58?0:h.path})
+ const p=f.profile,t=p.tide
+ const mods=Object.fromEntries(Object.entries(t.mods).filter(([id,k])=>Number(id)<184&&k<29))
+ const sets=p.sets&&Object.fromEntries(Object.entries(p.sets).filter(([i,q])=>+i<3&&q.weapon<184&&q.path<58&&q.armor<184))
+ const stories=Object.fromEntries(Object.entries(t.stories||{}).filter(([key])=>Number(key)<162))
+ return {...f,mobs:f.mobs.slice(0,298),others:f.others.map(hero),
+  profile:{...hero(p),sets,bag:p.bag.filter(i=>i<184),tide:{...t,wings:(t.wings||0)%262144,mods,stories,active:t.active>=162?-1:t.active,paused:t.paused?.active>=162?undefined:t.paused}},
+  grave:f.grave?.kind>=174||f.grave?.shrine>=60?{...f.grave,kind:3,shrine:0}:f.grave,
+  events:f.events.filter(e=>!(e.weapon>=184||e.item>=184||e.path>=58||['device','contractWin','sail'].includes(e.type)&&e.index>=162))}
 }

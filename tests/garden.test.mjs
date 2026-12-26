@@ -35,7 +35,7 @@ test('Версия 2.5 не получает предметы сада, в 2.6 �
  assert.equal(old.mobs.length,208)
  const decoded=unpack(JSON.parse(JSON.stringify(depths(frame,null,'rev'))))
  assert.equal(decoded.others[0].weapon,131)
- assert.equal(decoded.mobs.length,298)
+ assert.equal(decoded.mobs.length,308)
  assert.equal(decoded.profile.sets[0].weapon,130)
 })
 test('Публичный сервер отклоняет тестовую покупку, в песочнице возврат снимает Перо Арвена',async()=>{

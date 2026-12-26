@@ -22,7 +22,7 @@ function setup(){
 test('Пять новых уровней, два босса и два места возрождения в роще',()=>{
  assert.equal(level(90300),35)
  assert.equal(level(90299),34)
- assert.equal(level(9999999),145)
+ assert.equal(level(9999999),150)
  assert.ok(thresholds.every((t,i)=>!i||t>thresholds[i-1]))
  assert.deepEqual(foes.slice(36,42).map((_,i)=>36+i).filter(isBoss),[38,41])
  assert.equal(nearestShrine(-47,58),13)
@@ -124,7 +124,7 @@ test('Комплект сохраняет только снаряжение и �
  p.bag=p.bag.filter(i=>i!==45)
  assert.match(go('a',1,'wearSet',1).message,/недоступно/)
  assert.equal(p.weapon,44)
- assert.match(go('a',1,'saveSet',3).message,/Неизвестный/)
+ assert.match(go('a',1,'saveSet',4).message,/Неизвестный/)
 })
 test('Полный маршрут открывает третью ячейку даже после сброса тестовой покупки',()=>{
  for(const first of [0,6,12,18,24]){
@@ -148,7 +148,7 @@ test('Формат 11 передаёт новую главу, клиенты 1.0
  assert.equal(old.others[0].look,0);assert.equal(old.others[0].path,0)
  assert.equal(old.mobs.length,68)
  const restored=unpack(packed(compact(frame,null,'v11',true,true)))
- assert.equal(restored.mobs.length,298)
+ assert.equal(restored.mobs.length,308)
  assert.equal(restored.profile.weapon,44)
  assert.equal(restored.others[0].path,13)
  assert.equal(restored.others[0].look,4)

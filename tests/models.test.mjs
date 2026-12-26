@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFile} from 'node:fs/promises'
 
-for(const model of ['dragoon','kestrel','herald','warlock','spring','miko'])test('GLB с полным набором движений · '+model,async()=>{
+for(const model of ['dragoon','kestrel','herald','warlock','spring','miko','inquisitor','cantor'])test('GLB с полным набором движений · '+model,async()=>{
  const file=await readFile(new URL('../models/'+model+'.glb',import.meta.url))
  assert.equal(file.toString('ascii',0,4),'glTF')
  assert.equal(file.readUInt32LE(4),2)

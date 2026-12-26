@@ -1,9 +1,9 @@
-import {merit,complete,extraSet} from './tide.mjs'
+import {milestones,merit,complete,extraSet} from './tide.mjs'
 import {aggroRange} from './rules.mjs'
 // Permanent products. No SDK, real prices or payment credentials in this build.
 export const products=[
  {id:'no_ads',name:'Без рекламы',detail:'Отключает рекламные паузы после заданий.'},
- {id:'tide_pass',name:'Весь маршрут',detail:'Открывает выбор всех 162 заданий на 27 маршрутах. Рекомендуемый уровень, сложность и награды сохраняются.'},
+ {id:'tide_pass',name:'Весь маршрут',detail:'Открывает выбор всех 168 заданий на 28 маршрутах. Рекомендуемый уровень, сложность и награды сохраняются.'},
  {id:'smith_pass',name:'Мастер гравировки',detail:'Позволяет менять узор на своём оружии без расхода руды. Сила узоров та же, что и при оплате рудой.'},
  {id:'forge_pass',name:'Абонемент кузницы',detail:'Закалка оружия без расхода руды. Цена в монетах и требования к уровню для +4…+8 сохраняются.'},
  {id:'fox_gold',name:'Золотой лисёнок',detail:'Открывает окрас спутника после первого задания Юны. Бесплатно за победу над Рэйном и сдачу задания «Клятва дракона». Цвет не влияет на лечение.'},
@@ -30,12 +30,14 @@ export const products=[
  {id:'voyager',name:'Вольный странник',detail:'Выбор любого задания и отключение рекламных пауз. Не выдаёт опыт, броню или урон. Бесплатно после 24 разных заданий.'},
  {id:'raven_flock',name:'Воронья стая',detail:'Тёмные перья с изумрудными искрами. Награда за финал «Осады Чёрного шпиля». Можно получить за игру, урон не меняется.'},
  {id:'cherry_bloom',name:'Цветение сакуры',detail:'Хоровод светлых цветов вокруг оружия. Сдайте Чиё задание «Девять хвостов» для бесплатного открытия. Урон не меняется.'},
- {id:'workshop',name:'Оружейная мастерская',detail:'Гравировка и закалка без руды. Уровень оружия, стоимость в монетах и сила прежние. Обе льготы можно заработать за 18 разных заданий.'}
+ {id:'workshop',name:'Оружейная мастерская',detail:'Гравировка и закалка без руды. Уровень оружия, стоимость в монетах и сила прежние. Обе льготы можно заработать за 18 разных заданий.'},
+ {id:'heavenly_choir',name:'Небесный хор',detail:'Венец из золотых труб и искр над оружием. Пройдите «Реквием глубин» для бесплатного открытия. Сила оружия сохраняется.'},
+ {id:'field_armory',name:'Походный арсенал',detail:'Четвёртая ячейка для смены класса, оружия, доспеха и кольца вне боя. Открывается за 9 разных заданий. Только из вашего снаряжения.'}
 ]
 // The UI and the local store use the same free unlocks. A refunded
 // shortcut never consumes a quest completion or disables its reward.
-export const weaponGlows={prism_glow:9,ember_flame:10,lunar_bloom:11,night_swarm:12,sky_flock:13,leaf_fall:14,koi_dance:15,sun_splinters:16,royal_plume:17,northern_lights:18,royal_dusk:19,forest_lights:20,solar_rings:21,reef_lights:22,wyvern_plume:23,raven_flock:24,cherry_bloom:25}
-export const cosmeticQuests={fox_gold:23,storm_wings:35,pearl_crown:41,lion_helm:53,prism_glow:59,ember_flame:65,lunar_bloom:71,night_swarm:83,sky_flock:89,leaf_fall:95,koi_dance:101,sun_splinters:107,royal_plume:113,northern_lights:119,royal_dusk:125,forest_lights:131,solar_rings:137,reef_lights:143,wyvern_plume:149,raven_flock:155,cherry_bloom:161}
+export const weaponGlows={prism_glow:9,ember_flame:10,lunar_bloom:11,night_swarm:12,sky_flock:13,leaf_fall:14,koi_dance:15,sun_splinters:16,royal_plume:17,northern_lights:18,royal_dusk:19,forest_lights:20,solar_rings:21,reef_lights:22,wyvern_plume:23,raven_flock:24,cherry_bloom:25,heavenly_choir:26}
+export const cosmeticQuests={fox_gold:23,storm_wings:35,pearl_crown:41,lion_helm:53,prism_glow:59,ember_flame:65,lunar_bloom:71,night_swarm:83,sky_flock:89,leaf_fall:95,koi_dance:101,sun_splinters:107,royal_plume:113,northern_lights:119,royal_dusk:125,forest_lights:131,solar_rings:137,reef_lights:143,wyvern_plume:149,raven_flock:155,cherry_bloom:161,heavenly_choir:167}
 export function earnedProducts(profile){
  const result=new Set()
  if(!profile?.tide)return result
@@ -44,6 +46,7 @@ export function earnedProducts(profile){
  if(free.pass){result.add('tide_pass');result.add('voyager')}
  if(free.craft)result.add('smith_pass')
  if(free.forge){result.add('workshop');result.add('forge_pass');result.add('clock_plans')}
+ if(free.count>=milestones.arsenal)result.add('field_armory')
  if(extraSet(profile))result.add('armory_slot')
  for(const [id,index] of Object.entries(cosmeticQuests))if(complete(profile,index))result.add(id)
  return result

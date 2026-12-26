@@ -34,7 +34,7 @@ export function finishContract(p,i){
  p.tide[page(i)]=flags(p,i)+2**(i%48)
 }
 // Count first clears only. No new persisted currency and no client-supplied flags.
-export const milestones={noAds:6,craft:12,forge:18,pass:24}
+export const milestones={noAds:6,arsenal:9,craft:12,forge:18,pass:24}
 // Keep both halves below JS's signed 32-bit bitwise limit.
 function pop24(bits){
  let n=0
@@ -715,7 +715,31 @@ devices.push(
  {quest:159,x:256,z:26,name:'Ветер',action:'Барабан ветра'},
  {quest:159,x:247,z:27,name:'Гром',action:'Барабан грома'}
 )
-const areas=[inHarbour,inStars,inOasis,inSnow,inGrove,inTempest,inAbyss,inClock,inLion,inPrism,inPhoenix,inSelene,inPort,inCrimson,inSky,inAmber,inLotus,inForge,inGarden,inFjord,inVesper,inMist,inSolara,inReef,inWyvern,inRaven,inHanami]
+export const inAbbey=(x,z)=>x>=-270&&x<=-230&&z>=10&&z<=41||x< -222&&x> -230&&Math.abs(z-15)<2.35
+temperings.push({name:'Камертон',cost:10,tip:'Заряженный приём по монстру снимает 3 с с ожидания следующего приёма и возвращает 9 маны'})
+contracts.push(
+ {name:'Соль на страницах',npc:93,kind:174,need:2,xp:1280,coins:325,item:184,
+  story:'Две страницы хроники пропали в прилив. Поищи их под панцирями соляных крабов.'},
+ {name:'Расколотое окно',npc:93,kind:175,need:2,xp:2280,coins:526,item:185,
+  story:'Добудь два осколка у нетопырей. Сначала вставь янтарный в восточную розу, затем лазурный в западную.'},
+ {name:'Ржавые обеты',npc:94,kind:176,need:1,xp:3860,coins:890,item:186,
+  story:'Рыцарь затопил часовню вместе с собой. Шагни к нему сквозь кольцо воды, затем отбеги от удара.'},
+ {name:'Память труб',npc:94,kind:177,need:2,xp:6240,coins:1100,item:187,
+  story:'Верни тишину в зал. Останови две тени и открой трубы в порядке хора. Средняя, левая, правая.'},
+ {name:'Падшие крылья',npc:95,kind:178,need:2,xp:8370,coins:1590,item:188,
+  story:'Освободи двух привратников от клятвы. Уходи в сторону после первого взмаха крыльев.'},
+ {name:'Реквием глубин',npc:95,kind:179,need:1,xp:20500,coins:3120,item:189,
+  story:'Встань на одну из двух световых дорожек к концу отсчёта. Вдвоём займите разные дорожки, в одиночку смени сторону на следующем залпе.'}
+)
+stops.push({x:-250,z:11},{x:-259.45,z:22.64},{x:-238,z:28})
+devices.push(
+ {quest:163,x:-238,z:16,name:'Янтарная роза',action:'Вставить янтарь'},
+ {quest:163,x:-262,z:16,name:'Лазурная роза',action:'Вставить лазурь'},
+ {quest:165,x:-250,z:26,name:'Средняя труба',action:'Открыть среднюю трубу'},
+ {quest:165,x:-256,z:26,name:'Левая труба',action:'Открыть левую трубу'},
+ {quest:165,x:-244,z:26,name:'Правая труба',action:'Открыть правую трубу'}
+)
+const areas=[inHarbour,inStars,inOasis,inSnow,inGrove,inTempest,inAbyss,inClock,inLion,inPrism,inPhoenix,inSelene,inPort,inCrimson,inSky,inAmber,inLotus,inForge,inGarden,inFjord,inVesper,inMist,inSolara,inReef,inWyvern,inRaven,inHanami,inAbbey]
 export function trackedJob({profile:p,x,z}){
  if(current(p))return p.tide.active
  for(let j=0;j<areas.length;j++)if(areas[j](x,z)){

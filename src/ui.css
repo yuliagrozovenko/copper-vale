@@ -179,13 +179,9 @@ dialog h2{margin-bottom:15px}
 .item .gain{color:#82ffe3}.item .loss{color:#ffa291}
 .item>div{min-width:0}.item h3{overflow-wrap:anywhere}
 #lessons .item .actions{align-self:end}
-#lessons .item .actions button,.items .actions button,#abyss .actions button,#clock .actions button,#lion .actions button,#aurora .actions button,#hanami .actions button,#raven .actions button,#wyvern .actions button,#reef .actions button,#solara .actions button,#mist .actions button,#vesper .actions button,#fjord .actions button,#garden .actions button,#furnace .actions button,#lotus .actions button,#amber .actions button,#skywhale .actions button,#crimson .actions button,#port .actions button,#selene .actions button,#phoenix .actions button,#prism .actions button{min-height:44px;font-size:15px}
+#lessons .item .actions button,.items .actions button,#abyss .actions button,#clock .actions button,#lion .actions button,#aurora .actions button,#abbey .actions button,#hanami .actions button,#raven .actions button,#wyvern .actions button,#reef .actions button,#solara .actions button,#mist .actions button,#vesper .actions button,#fjord .actions button,#garden .actions button,#furnace .actions button,#lotus .actions button,#amber .actions button,#skywhale .actions button,#crimson .actions button,#port .actions button,#selene .actions button,#phoenix .actions button,#prism .actions button{min-height:44px;font-size:15px}
 #lessons .ability{grid-column:1/-1;align-self:start;font-size:14px}
-#lessons .portraitArt{grid-column:1/-1;grid-row:1;height:132px;border-radius:4px;background-position:50% 34%;background-size:cover}
-.keeper .portraitArt{background-image:url(/keeper.webp)}
-.chrono .portraitArt{background-image:url(/chrono.webp)}
-.duelist .portraitArt{background-image:url(/duelist.webp)}
-.conjurer .portraitArt{background-image:url(/conjurer.webp)}
+#lessons .portraitArt{display:block;width:100%;min-width:0;background-color:#172337;grid-column:1/-1;grid-row:1;height:132px;border-radius:4px;object-position:50% 34%;object-fit:cover}
 .item .actions{grid-column:1/-1;display:flex;gap:6px}
 .actions button{flex:1;padding:7px 3px;font-size:13px;color:var(--gold);background:#123043;border:1px solid #ffe4ad45;border-radius:7px}
 .actions .money{gap:3px;justify-content:center;font-size:13px}.actions .money svg{height:15px;width:15px}
@@ -662,8 +658,8 @@ body.viewing>:not(#view,#skyline,#showcase,#note),body:has(#death:not([hidden]))
 .abyssBanner small{color:#d5eeff}
 .dawnBanner.prismBanner{min-height:120px;background:linear-gradient(90deg,#140f30fa,#251346d6 38%,#3714500a 86%),url(/prism.webp) center 46%/cover;color:#c4fff9;border-color:#96ebffaf}
 #prism .tideCard,.inn.glow{background:linear-gradient(130deg,#402461,#141832 86%);border-color:#b990ffa6}
-#lessons .dancer .portraitArt{background-image:url(/dancer.webp);background-position:50% 28%}
-#lessons .astro .portraitArt{background-image:url(/astro.webp);background-position:50% 22%}
+#lessons .dancer .portraitArt{object-position:50% 28%}
+#lessons .astro .portraitArt{object-position:50% 22%}
 .dawnBanner.auroraBanner{min-height:120px;background:linear-gradient(90deg,#181929fa,#2b2638cc 34%,#2012170a 86%),url(/aurora.webp) center 52%/cover;color:#ffdd9e;border-color:#ffc677bd}
 #panel .guildCard{background:linear-gradient(120deg,#413428,#132335);border-color:#e4b5748c}
 #cityRoute .row{padding-block:10px}
@@ -673,8 +669,8 @@ body.viewing>:not(#view,#skyline,#showcase,#note),body:has(#death:not([hidden]))
 .inn{display:flex;align-items:center;gap:14px;margin:12px 0;padding:10px 12px;border:1px solid #deb4777d;border-radius:6px;background:#572f244f}
 #panel .inn p{font-size:15px;line-height:1.35;margin:0}
 .inn button{min-height:46px;flex-shrink:0}
-#lessons .knight .portraitArt{background-image:url(/knight.webp);background-position:50% 28%}
-#lessons .ranger .portraitArt{background-image:url(/ranger.webp);background-position:50% 22%}
+#lessons .knight .portraitArt{object-position:50% 28%}
+#lessons .ranger .portraitArt{object-position:50% 22%}
 @media(max-width:440px){.inn{display:grid;gap:8px}}
 .dawnBanner.clockBanner{min-height:120px;background:linear-gradient(90deg,#241322fa,#321d2dd6 35%,#38152a0a 86%),url(/city.webp) center 44%/cover;color:#ffdd9e;border-color:#ffc677bd}
 .clockBanner small{color:#fff3dc}
@@ -693,14 +689,14 @@ body.viewing>:not(#view,#skyline,#showcase,#note),body:has(#death:not([hidden]))
 }
 .dawnBanner.phoenixBanner{min-height:76px;font-size:19px;background:linear-gradient(90deg,#241322fa,#4c1919da 35%,#612c0f0a 85%),url(/phoenix.webp) center 52%/cover;color:#ffdf91;border-color:#ffc677bd}
 #phoenix .tideCard,.inn.flame{background:linear-gradient(130deg,#61291e,#241624 86%);border-color:#ffb673b0}
-#lessons .sentinel .portraitArt{background-image:url(/sentinel.webp);background-position:50% 32%}
-#lessons .guide .portraitArt{background-image:url(/guide.webp);background-position:50% 31%}
+#lessons .sentinel .portraitArt{object-position:50% 32%}
+#lessons .guide .portraitArt{object-position:50% 31%}
 .dawnBanner.seleneBanner{min-height:120px;background:linear-gradient(90deg,#111936f7,#2e2043cc 39%,#19468c00 84%),url(/selene.webp) center 46%/cover;color:#c5fffa;border-color:#96ebfa99}
 #selene .tideCard,.inn.lunar{background:linear-gradient(130deg,#283457,#142630 84%);border-color:#90e8f384}
-#lessons .valor .portraitArt{background-image:url(/valor.webp);background-position:50% 30%}
-#lessons .oracle .portraitArt{background-image:url(/oracle.webp);background-position:50% 30%}
+#lessons .valor .portraitArt{object-position:50% 30%}
+#lessons .oracle .portraitArt{object-position:50% 30%}
 @media(max-width:680px){.dawnBanner.seleneBanner{min-height:104px;font-size:22px}}
-.shopPlan summary,#hanami summary,#raven summary,#wyvern summary,#reef summary,#solara summary,#mist summary,#vesper summary,#fjord summary,#garden summary,#furnace summary,#lotus summary,#amber summary,#skywhale summary,#crimson summary,#port summary,#selene summary,#phoenix summary{padding:12px 0;color:#ffdb97;cursor:pointer;line-height:1.35}
+.shopPlan summary,#abbey summary,#hanami summary,#raven summary,#wyvern summary,#reef summary,#solara summary,#mist summary,#vesper summary,#fjord summary,#garden summary,#furnace summary,#lotus summary,#amber summary,#skywhale summary,#crimson summary,#port summary,#selene summary,#phoenix summary{padding:12px 0;color:#ffdb97;cursor:pointer;line-height:1.35}
 .shopPlan b{color:#ffdc93}
 @media(max-width:680px){.dawnBanner.phoenixBanner{min-height:71px;font-size:17px}}
 #eclipseGuide:not([hidden]){display:inline-flex;align-items:center;gap:8px;min-height:24px;padding:1px 10px;margin-top:3px;color:#b9fffa;background:#0d213aea;border:1px solid #67e9e585;border-radius:20px;font:600 14px/1.2 system-ui;font-variant-numeric:tabular-nums}
@@ -708,8 +704,8 @@ body.viewing>:not(#view,#skyline,#showcase,#note),body:has(#death:not([hidden]))
 .dawnBanner.portBanner{min-height:120px;background:linear-gradient(90deg,#0a192af5,#143b46d9 35%,#0728331a 88%),url(/stormport.webp) center 46%/cover;color:#ffda8b;border-color:#ffc571a1}
 .travelGrid .seleneBanner,.travelGrid .portBanner{min-height:76px;font-size:19px}
 #port .tideCard{background:linear-gradient(125deg,#174957,#102434 83%);border-color:#7ad5d190}
-#lessons .corsair .portraitArt{background-image:url(/corsair.webp);background-position:50% 30%}
-#lessons .hunter .portraitArt{background-image:url(/hunter.webp);background-position:50% 30%}
+#lessons .corsair .portraitArt{object-position:50% 30%}
+#lessons .hunter .portraitArt{object-position:50% 30%}
 .merits{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin:12px 0}
 .merits>div{background:#071b2c88;border:1px solid #47737c;border-radius:10px;padding:10px 6px;display:flex;align-items:center;gap:7px;flex-direction:column;text-align:center;font-size:14px;line-height:1.26}
 .merits svg{width:44px;height:44px;padding:5px;border:1px solid #e6bf82;border-radius:50%;background:radial-gradient(#174e67,#102431)}
@@ -729,29 +725,33 @@ body.viewing>:not(#view,#skyline,#showcase,#note),body:has(#death:not([hidden]))
 
 .dawnBanner.crimsonBanner{min-height:136px;background:linear-gradient(90deg,#280e26fa,#471630bb 36%,#491b3011 83%),url(/crimson.webp) center 31%/cover;color:#ffddaa;border-color:#ffc690ad}
 #crimson .tideCard,.inn.crimson{background:linear-gradient(123deg,#58213c,#24172c 82%);border-color:#e9a47f99}
-#lessons .vampire .portraitArt{background-image:url(/vampire.webp);background-position:50% 30%}
-#lessons .violin .portraitArt{background-image:url(/violin.webp);background-position:50% 30%}
+#lessons .vampire .portraitArt{object-position:50% 30%}
+#lessons .violin .portraitArt{object-position:50% 30%}
 @media(max-width:680px){.dawnBanner.crimsonBanner{min-height:108px;font-size:22px}}
 .dawnBanner.skyBanner{min-height:144px;background:linear-gradient(90deg,#0b2746fa,#16365cc9 39%,#24699119 85%),url(/skywhale.webp) center 38%/cover;color:#ffefbd;border-color:#95def2b8;text-shadow:0 2px 6px #021128}
 body:not(.mobile) #thumbChoice{display:none}
+.dawnBanner.abbeyBanner{min-height:144px;background:linear-gradient(90deg,#081a2efc,#0a243b9c 44%,#041d2000 93%),url(/abbey.webp) center 46%/cover}
+#abbey .tideCard,.inn.abbey{background:linear-gradient(127deg,#13485c,#141930 82%);border-color:#f7d48887}
+#lessons .inquisitor .portraitArt,#lessons .cantor .portraitArt{object-position:50% 27%}
+.travelGrid .hanamiBanner{min-height:92px;font-size:19px}
 .dawnBanner.hanamiBanner{min-height:144px;background:linear-gradient(90deg,#201327fa,#481a39ad 44%,#041d2000 93%),url(/hanami.webp) center 46%/cover}
 #hanami .tideCard,.inn.hanami{background:linear-gradient(127deg,#552c46,#1d1b32 82%);border-color:#f7bcda78}
-#lessons .sentinelSpring .portraitArt{background-image:url(/spring.webp);background-position:50% 25%}
-#lessons .miko .portraitArt{background-image:url(/miko.webp);background-position:50% 25%}
+#lessons .sentinelSpring .portraitArt{object-position:50% 25%}
+#lessons .miko .portraitArt{object-position:50% 25%}
 .travelGrid .ravenBanner{min-height:92px;font-size:19px}
 .dawnBanner.ravenBanner{min-height:144px;background:linear-gradient(90deg,#09151efa,#163737ce 42%,#041d2000 93%),url(/raven.webp) center 46%/cover}
 #raven .tideCard,.inn.raven{background:linear-gradient(127deg,#153f43,#101e2b 82%);border-color:#9ae7d378}
-#lessons .herald .portraitArt{background-image:url(/herald.webp);background-position:50% 25%}
-#lessons .warlock .portraitArt{background-image:url(/warlock.webp);background-position:50% 25%}
+#lessons .herald .portraitArt{object-position:50% 25%}
+#lessons .warlock .portraitArt{object-position:50% 25%}
 .travelGrid .wyvernBanner{min-height:92px;font-size:19px}
 .dawnBanner.wyvernBanner{min-height:144px;background:linear-gradient(90deg,#2c1010fa,#481a1bc2 43%,#20110b04 91%),url(/wyvern.webp) center 47%/cover}
 #wyvern .tideCard,.inn.wyvern{background:linear-gradient(127deg,#58261f,#2c1c23 82%);border-color:#f6bf7ca0}
-#lessons .dragoon .portraitArt{background-image:url(/dragoon.webp);background-position:50% 25%}
-#lessons .kestrel .portraitArt{background-image:url(/kestrel.webp);background-position:50% 27%}
+#lessons .dragoon .portraitArt{object-position:50% 25%}
+#lessons .kestrel .portraitArt{object-position:50% 27%}
 .dawnBanner.reefBanner{min-height:144px;background:linear-gradient(90deg,#08172cfa,#163f5abc 44%,#09283908 94%),url(/reef.webp) center 46%/cover;color:#c9fff9;border-color:#76dfdfbf;text-shadow:0 2px 6px #001c3d}
 #reef .tideCard,.inn.reef{background:linear-gradient(127deg,#173e54,#1d213e 82%);border-color:#90ffe4a0}
-#lessons .deepknight .portraitArt{background-image:url(/deepknight.webp);background-position:50% 25%}
-#lessons .priestess .portraitArt{background-image:url(/priestess.webp);background-position:50% 27%}
+#lessons .deepknight .portraitArt{object-position:50% 25%}
+#lessons .priestess .portraitArt{object-position:50% 27%}
 .planStep{padding:10px 0;border-top:1px solid #bca27342;font-size:14px;line-height:1.55}
 .planStep summary{min-height:44px;cursor:pointer;align-content:center;color:#e5c486}
 .planStep summary strong{float:right;color:#a2e9db}
@@ -760,24 +760,24 @@ body:not(.mobile) #thumbChoice{display:none}
 .planStep .payoff{display:block;color:#a2d0e7}
 .dawnBanner.solaraBanner{min-height:144px;background:linear-gradient(90deg,#181731f9,#422342af 42%,#673d2808 93%),url(/solara.webp) center 46%/cover;color:#fff4d8;border-color:#ffc878ad;text-shadow:0 2px 6px #160918}
 #solara .tideCard,.inn.solara{background:linear-gradient(124deg,#2c4c67,#36243a 80%);border-color:#f5c883ad}
-#lessons .templar .portraitArt{background-image:url(/templar.webp);background-position:50% 26%}
-#lessons .navigator .portraitArt{background-image:url(/navigator.webp);background-position:50% 27%}
+#lessons .templar .portraitArt{object-position:50% 26%}
+#lessons .navigator .portraitArt{object-position:50% 27%}
 .dawnBanner.mistBanner{min-height:144px;background:linear-gradient(90deg,#062527fd,#063038bd 42%,#12544208 91%),url(/mist.webp) center 52%/cover;color:#ffefbe;border-color:#94f9cb7d;text-shadow:0 2px 6px #082a28}
 #mist .tideCard,.inn.mist{background:linear-gradient(124deg,#12554c,#0f2432 80%);border-color:#77efd693}
-#lessons .tracker .portraitArt{background-image:url(/tracker.webp);background-position:50% 26%}
-#lessons .enchantress .portraitArt{background-image:url(/enchantress.webp);background-position:50% 27%}
+#lessons .tracker .portraitArt{object-position:50% 26%}
+#lessons .enchantress .portraitArt{object-position:50% 27%}
 .dawnBanner.vesperBanner{min-height:144px;background:linear-gradient(90deg,#301228fb,#502239d7 34%,#7247660a 85%),url(/viarra.webp) center 44%/cover;color:#ffedce;border-color:#ffc56faa;text-shadow:0 2px 6px #300929}
 #vesper .tideCard,.inn.vesper{background:linear-gradient(124deg,#633043,#27142c 80%);border-color:#ffce8993}
-#lessons .guardsman .portraitArt{background-image:url(/guardsman.webp);background-position:50% 27%}
-#lessons .cartomancer .portraitArt{background-image:url(/cartomancer.webp);background-position:50% 27%}
+#lessons .guardsman .portraitArt{object-position:50% 27%}
+#lessons .cartomancer .portraitArt{object-position:50% 27%}
 .dawnBanner.fjordBanner{min-height:144px;background:linear-gradient(90deg,#0b2034fa,#0c283fce 34%,#10283911 84%),url(/fjord.webp) center 46%/cover;color:#ffefc3;border-color:#94fff6aa;text-shadow:0 2px 6px #03092b}
 #fjord .tideCard,.inn.fjord,.chapter.nextReward{background:linear-gradient(124deg,#1d4459,#0d2032 80%);border-color:#77efd693}
-#lessons .berserker .portraitArt{background-image:url(/berserker.webp);background-position:50% 27%}
-#lessons .skald .portraitArt{background-image:url(/skald.webp);background-position:50% 27%}
+#lessons .berserker .portraitArt{object-position:50% 27%}
+#lessons .skald .portraitArt{object-position:50% 27%}
 .dawnBanner.gardenBanner{min-height:144px;background:linear-gradient(90deg,#181932fc,#232240cb 36%,#2d173414 88%),url(/garden.webp) center 44%/cover;color:#ffefc3;border-color:#bde6eaaa;text-shadow:0 2px 6px #191229}
 #garden .tideCard,.inn.garden{background:linear-gradient(125deg,#473059,#122639 82%);border-color:#b3e8fa97}
-#lessons .windguard .portraitArt{background-image:url(/windguard.webp);background-position:50% 27%}
-#lessons .weaver .portraitArt{background-image:url(/weaver.webp);background-position:50% 27%}
+#lessons .windguard .portraitArt{object-position:50% 27%}
+#lessons .weaver .portraitArt{object-position:50% 27%}
 #lessons .item{content-visibility:auto;contain-intrinsic-size:auto 354px}
 #classSearch{display:block;width:100%;padding:12px;background:#0d1624;color:#fff4d7;border:1px solid #73604d;border-radius:4px;font:16px manrope,sans-serif}
 .classTabs button{flex:1 1 0;min-height:44px;font-size:14px;padding:7px 4px;line-height:1.18}
@@ -788,29 +788,29 @@ body:not(.mobile) #thumbChoice{display:none}
 #tryStyle,#tryForge{margin-bottom:14px;min-height:46px}
 .dawnBanner.furnaceBanner{min-height:144px;background:linear-gradient(90deg,#26162afc,#3c1b29ce 36%,#28051410 88%),url(/furnace.webp) center 42%/cover;color:#ffefc3;border-color:#ffc17fc9;text-shadow:0 2px 6px #240a12}
 #furnace .tideCard,.inn.furnace{background:linear-gradient(125deg,#582b2a,#23182f 82%);border-color:#ffbe829c}
-#lessons .ashen .portraitArt{background-image:url(/ashen.webp);background-position:50% 27%}
-#lessons .pyre .portraitArt{background-image:url(/pyre.webp);background-position:50% 27%}
+#lessons .ashen .portraitArt{object-position:50% 27%}
+#lessons .pyre .portraitArt{object-position:50% 27%}
 #attack.coreSignal,#special.coreSignal{outline:3px solid #fff6ae;outline-offset:2px;box-shadow:0 0 20px 4px #ff9a37,inset 0 0 17px #e6730f}
 .dawnBanner.lotusBanner{min-height:144px;background:linear-gradient(90deg,#0d2534fa,#09303dc7 37%,#11222812 89%),url(/lotus.webp) center 44%/cover;color:#ffefc3;border-color:#ffd59cbd;text-shadow:0 2px 6px #081425}
 #lotus .tideCard,.inn.lotus{background:linear-gradient(120deg,#10484b,#102135 82%);border-color:#97ebd09c}
-#lessons .brush .portraitArt{background-image:url(/brush.webp);background-position:49% 27%}
-#lessons .bell .portraitArt{background-image:url(/bell.webp);background-position:49% 27%}
+#lessons .brush .portraitArt{object-position:49% 27%}
+#lessons .bell .portraitArt{object-position:49% 27%}
 .travelGrid .furnaceBanner{grid-column:1/-1;min-height:84px;font-size:19px}
 .travelGrid .lotusBanner,.travelGrid .amberBanner{min-height:76px;font-size:19px}
 .dawnBanner.amberBanner{min-height:144px;background:linear-gradient(90deg,#292019f5,#472e14c4 38%,#66402014 87%),url(/amber.webp) center 38%/cover;color:#fff4b1;border-color:#ffc978bd;text-shadow:0 2px 6px #160e04}
 #amber .tideCard,.inn.amber{background:linear-gradient(125deg,#45351f,#132c2c 85%);border-color:#e4b56590}
-#lessons .druid .portraitArt{background-image:url(/druid.webp);background-position:49% 31%}
-#lessons .huntress .portraitArt{background-image:url(/huntress.webp);background-position:49% 27%}
+#lessons .druid .portraitArt{object-position:49% 31%}
+#lessons .huntress .portraitArt{object-position:49% 27%}
 #hotbar #cast.golden{box-shadow:0 0 0 2px #fff3ae,0 0 19px #ffae29,inset 0 0 10px #ffbc38;border-color:#ffc468}
 #leap.signal{background:#ffde78;color:#173829;border-color:white;box-shadow:0 0 17px #ffca43,0 0 0 4px #fff3ae}
 .travelGrid .skyBanner,.travelGrid .crimsonBanner{grid-column:auto;min-height:76px;font-size:19px}
 @media(max-width:680px){
- .dawnBanner.hanamiBanner{min-height:112px;font-size:clamp(18px,5.6vw,23px)}
+ .dawnBanner.abbeyBanner{min-height:112px;font-size:clamp(18px,5.6vw,23px)}
  .travelGrid .lotusBanner,.travelGrid .amberBanner,.travelGrid .skyBanner,.travelGrid .crimsonBanner{min-height:71px;font-size:17px}
 }
 #skywhale .tideCard,.inn.sky{background:linear-gradient(125deg,#194870,#172640 85%);border-color:#9cdaeb88}
-#lessons .aegis .portraitArt{background-image:url(/aegis.webp);background-position:49% 31%}
-#lessons .parasol .portraitArt{background-image:url(/parasol.webp);background-position:49% 27%}
+#lessons .aegis .portraitArt{object-position:49% 31%}
+#lessons .parasol .portraitArt{object-position:49% 27%}
 @media(max-width:680px){.dawnBanner.skyBanner{min-height:112px;font-size:clamp(18px,5.6vw,23px)}}
 .routeLoot .lootRow{border-top:1px solid #efcd992b;padding:12px 0;color:#cee1e5;font-size:14px}
 .routeLoot .lootRow small{font-size:13px;letter-spacing:.03em;color:#e0c18c}
