@@ -179,7 +179,7 @@ export class Geo{
     for(let i=0,t=0;i<p.length;i+=9,t++){
       const x=Math.floor((p[i]+p[i+3]+p[i+6])/stride)
       const z=Math.floor((p[i+2]+p[i+5]+p[i+8])/stride)
-      const key=i>=section?10000+x*128+z:x< -7||x>4||Math.abs(z)>3?20000+Math.sign(x)*128+Math.sign(z):x*128+z
+      const key=i>=section?10000+x*128+z:name==='Аурелия'?x*128+z:x< -7||x>4||Math.abs(z)>3?20000+Math.sign(x)*128+Math.sign(z):x*128+z
       const tile=tiles.get(key)
       if(tile){next[tile.end]=t;tile.end=t;tile.count++}
       else tiles.set(key,{count:1,first:t,end:t})

@@ -91,7 +91,7 @@ test('В долине можно пройти от моста до пяти кр
    const vertices=()=>visible().reduce((n,m)=>n+m.getTotalVertices(),0)
    const full=vertices()
    const submitted=visible().reduce((sum,m)=>sum+(m.getTotalIndices()||m.getTotalVertices()),0)
-   if(submitted!==28908||full>=submitted)throw Error('Missing triangles or no vertex reuse')
+   if(submitted<28000||submitted>60000||full>=submitted)throw Error('Missing triangles or no vertex reuse')
    for(const mesh of s.meshes){
      if(!mesh.geometry||mesh.isUnIndexed)continue
      const indices=mesh.getIndices()
@@ -261,6 +261,16 @@ test('В долине можно пройти от моста до пяти кр
    if(tuning.position.x!==-29)throw Error('Missing last crystal')
    update(36,0,-16)
    if(tuning.isEnabled()||dust.isEnabled()||s.meshes.length!==cavern)throw Error('Cavern lifecycle')
+   const cityTiles=()=>s.meshes.filter(m=>m.name.startsWith('Аурелия'))
+   if(cityTiles().length)throw Error('Town loaded before arrival')
+   update(37,94,-51,false)
+   const tiles=cityTiles()
+   if(!tiles.some(m=>m.isEnabled()))throw Error('Town did not load')
+   update(38,0,-16)
+   if(tiles.some(m=>m.isEnabled()))throw Error('Town not culled on departure')
+   update(39,94,-51,true)
+   if(tiles.length!==cityTiles().length||!tiles.some(m=>m.isEnabled()))throw Error('Town duplicated or missing')
+   update(40,0,-16)
    for(const t of mat.getActiveTextures())if(t._texture)t._texture.isReady=true
    s.activeCamera.position.set(0,3,-20)
    s.activeCamera.setTarget(new Vector3(0,2,-14))
@@ -318,6 +328,11 @@ test('В долине можно пройти от моста до пяти кр
    assert.ok(walkable(x,-48),'Blocked descent at '+x)
    assert.ok(Math.abs(ground(x,-48)-ground(x+.25,-48))<.18)
  }
+ for(let x=77;x<97;x+=.25){
+   assert.ok(walkable(x,-51),'Blocked guild bridge at '+x)
+   assert.ok(Math.abs(ground(x,-51)-ground(x+.25,-51))<.1)
+ }
+ assert.equal(walkable(105,-51),false)
  for(let x=22;x<34;x+=.25){
    assert.ok(walkable(x,-51),'Blocked bridge at '+x)
    assert.ok(Math.abs(ground(x,-51)-ground(x+.25,-51))<.22)

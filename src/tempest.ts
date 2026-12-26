@@ -218,7 +218,8 @@ export function tempestScene(s:Scene,mat:ShaderMaterial,low:boolean){
  })
  wheel(g,6.53,true)
  const disk=g.make('Двигатель бури',s,mat)
- disk.position.set(81.25,26.8,-51)
+ // Leave the new walkway and the follow camera clear of the rotor.
+ disk.position.set(81.25,33.15,-51)
  airship(g)
  const barge=g.make('Флагман',s,mat)
  const fleet=[barge,barge.clone('Клипер',null,true),barge.clone('Каравелла',null,true)]
@@ -232,7 +233,7 @@ export function tempestScene(s:Scene,mat:ShaderMaterial,low:boolean){
  const props=[disk,petals,...wheels],mooring=[[64,26.7,-61],[46,21.1,-34],[74,31,-35]]
  let last=-1,ox=0,oz=0
  return (t:number,x:number,z:number,economy:boolean,tide?:{active:number,count:number,used:boolean})=>{
-   const near=z< -34&&x>13
+   const near=z< -34&&x>13&&x<91
    if(t>=last||abs(x-ox)+abs(z-oz)>4){
      for(const m of tiles){
        const {center:b,radius}=m.getBoundingInfo().boundingSphere

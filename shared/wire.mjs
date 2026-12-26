@@ -122,8 +122,8 @@ export function unpack(frame,last){
    const data=atob(frame.mobs.pop())
    for(let j=0;j<data.length;j+=3)frame.mobs.push(data.charCodeAt(j)<<16|data.charCodeAt(j+1)<<8|data.charCodeAt(j+2))
  }
- if(Array.isArray(frame.others?.[0]))frame.others=frame.others.map(([id,x,z,a,j,v,c,n,age,shelter,hp,max,lv,weapon,armor,path,duel='',group='',sale,plumes,look,fox,crown,glow])=>
-   ({id,x,z,a,j,v,c,n,age,shelter,hp,max,lv,weapon,armor,path,duel,group,sale:sale??undefined,plumes:plumes||undefined,...(glow?{glow}:{}),...(crown?{crown:true}:{}),...(look?{look}:{}),...(fox?{fox}:{})}))
+ if(Array.isArray(frame.others?.[0]))frame.others=frame.others.map(([id,x,z,a,j,v,c,n,age,shelter,hp,max,lv,weapon,armor,path,duel='',group='',sale,plumes,look,fox,crown,glow,livery])=>
+   ({id,x,z,a,j,v,c,n,age,shelter,hp,max,lv,weapon,armor,path,duel,group,sale:sale??undefined,plumes:plumes||undefined,...(glow?{glow}:{}),...(livery?{livery:true}:{}),...(crown?{crown:true}:{}),...(look?{look}:{}),...(fox?{fox}:{})}))
  frame.cd??={attack:0,special:0,heal:0}
  return expand({...defaults,events:[],others:[],chat:[],moon:{actors:[],phase:0,ends:0,mode:0,ready:0},...frame},last)
 }
@@ -201,6 +201,7 @@ export function depths(frame,ack,revision){
    for(let k=1;k<=5;k++)r[k]=Math.round(r[k]*1000)/1000
    if(frame.others[j].crown)r[22]=1
    if(frame.others[j].glow)r[23]=frame.others[j].glow
+   if(frame.others[j].livery)r[24]=1
  })
  return out
 }

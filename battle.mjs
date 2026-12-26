@@ -1,3 +1,4 @@
+import {cityAction} from './aurora.mjs'
 import {tideAction} from './tide.mjs'
 import {mod,perfectWindow,extraSet,strikesNeeded,complete,foxColor,hasFox,resolveHit,tideHit} from './shared/tide.mjs'
 import {moonKind,campId} from './shared/dawn.mjs'
@@ -492,6 +493,7 @@ function command(w,a,cmd,pass,craft,forgePass,goldFox,wardrobe,storm,pearl,plans
  if(t==='simulateProduct')return ''
  if(t==='respawn')return respawn(w,a,i,emit)
  if(!alive(a))return 'Дождитесь возрождения'
+ if(['caravan','courier','livery','stall'].includes(t))return cityAction(w,a,t,i,emit,reward,clearFocus)
  if(['chapter','contract','deliver','sail','temper','device','withdraw'].includes(t))return tideAction(w,a,t,i,emit,reward,clearFocus,pass,craft)
  if(['dawnTake','dawnFinish','dawnTravel','dial','plumes'].includes(t))return dawnAction(w,a,t,i,emit,reward,clearFocus)
  if(t==='pvpAttack'||t==='pvpSpecial'||t==='pvpCast')return fieldAttack(w,a,t,i,emit,hit)
@@ -746,9 +748,9 @@ export function simulate(w,id,p,profile,now,transfer=false,pass=false,craft=fals
      message=command(w,a,p.cmd,pass,craft,forgePass,goldFox,wardrobe,storm,pearl,plans,helm,prism)||''
      a.recent.push([p.cmd.nonce,message]);a.recent=a.recent.slice(-16)
    }
-   if(['home','moon','respawn','dawnTravel','sail'].includes(p.cmd.type))correct=true
+   if(['home','moon','respawn','dawnTravel','caravan','sail'].includes(p.cmd.type))correct=true
  }
- const others=Object.values(w.players).filter(q=>q!==a).map(q=>({...pose(q),id:q.id,age:now-q.seen,shelter:q.shelter||0,hp:q.hp,max:cap(q.profile),lv:level(q.profile.xp),weapon:q.profile.weapon,...(gleam(q.profile)?{glow:gleam(q.profile)}:{}),armor:q.profile.armor,duel:q.duel,group:q.group||'',sale:q.sale,path:q.profile.path,...(foxColor(q.profile)?{fox:foxColor(q.profile)}:{}),...(q.profile.look?{look:q.profile.look}:{}),...(q.profile.crown?{crown:true}:{}),plumes:q.profile.stormWings?2:q.profile.dawn.plumes||undefined}))
+ const others=Object.values(w.players).filter(q=>q!==a).map(q=>({...pose(q),id:q.id,age:now-q.seen,shelter:q.shelter||0,hp:q.hp,max:cap(q.profile),lv:level(q.profile.xp),weapon:q.profile.weapon,...(q.profile.livery?{livery:true}:{}),...(gleam(q.profile)?{glow:gleam(q.profile)}:{}),armor:q.profile.armor,duel:q.duel,group:q.group||'',sale:q.sale,path:q.profile.path,...(foxColor(q.profile)?{fox:foxColor(q.profile)}:{}),...(q.profile.look?{look:q.profile.look}:{}),...(q.profile.crown?{crown:true}:{}),plumes:q.profile.stormWings?2:q.profile.dawn.plumes||undefined}))
  const pools=Object.values(w.players).filter(q=>q.light&&(q===a||allied(q,a))&&close(q.light,a)<22).map(q=>q.light)
  return {id,now,...(pools.length?{pools}:{}),...(a.echoEnd>now&&a.echoes&&a.hp&&a.profile.path===22?{echoes:a.echoes,echoEnd:a.echoEnd}:{}),...(a.bulwark>now&&a.blocks&&a.profile.path===20&&a.hp&&!a.duel?{bulwark:a.bulwark,blocks:a.blocks}:{}),...(a.haste>now&&a.profile.path===19&&a.hp&&!a.duel?{haste:a.haste}:{}),...(a.spirit?{summon:a.spirit.left}:{}),...(a.roses&&a.roseEnd>now&&a.profile.path===16?{roses:a.roses,roseEnd:a.roseEnd}:{}),...(a.shells&&a.shellEnd>now&&a.profile.path===15?{shells:a.shells,shellEnd:a.shellEnd}:{}),...(a.chain&&a.chainEnd>now?{chain:a.chain,chainEnd:a.chainEnd}:{}),...(a.counter>now?{counter:a.counter}:{}),anchor:a.revive||0,hostile:a.hostile||0,shelter:a.shelter||0,attacker:a.hostile>now?a.attacker||'':'',grave:a.grave||null,moon:moonFrame(w,a),group:a.group||'',ask:a.ask||'',sale:a.sale,guard:a.guard,slow:a.slow,burn:a.burn,mana:Math.floor(a.mana),
   chat:w.chat.filter(line=>!line.group||line.group===a.group).slice(-16),x:a.x,z:a.z,hp:a.hp,cd:a.cd,dead:a.dead,profile:a.profile,duel:a.duel,invite:a.invite,limit:a.limit,expires:a.expires,

@@ -1,3 +1,5 @@
+import {cityScene,cityBounds} from './aurora'
+import {fir,broadleaf} from './trees'
 import {prismBounds,prismScene} from './prism'
 import {valBounds,valScene} from './valgard'
 import {clockBounds,clockScene} from './clockwork'
@@ -137,7 +139,7 @@ function cliffs(g:Geo){
    if(w>.53)block(x,z,w*1.08)
  }
 }
-function woods(g:Geo){
+function woods(g:Geo,low:boolean){
  function pine(x:number,z:number,h:number,bg=false){
    if(abs(x-7)<3.3&&z< -28)return
    let y=earth(x,z)-.44
@@ -145,37 +147,11 @@ function woods(g:Geo){
    if(!bg)block(x,z,h*.045+.28)
    g.tube(x,y,z,h*.04,h*.016,h*.8,0x794435,5)
    let c=pick([0x1d6050,0x236859,0x2a7660,0x205d4b,0x336d54])
-   for(let j=0;j<4;j++){
-    const t=j/4,w=h*(.239-.158*t)
-    let a=g.ring(x,y+h*(.25+t*.68),z,w,w,7,j,.17)
-    for(let p of a)p[1]+=r(-.055,.031)*h
-    let b=g.ring(x,y+h*(.6+t*.61),z,w*.06,w*.06,7,j)
-    g.join(a,b,tone(c,.57+j*.117),tone(c,1.45),.09)
-   }
+   fir(g,x,y,z,h,c,bg||low)
  }
  function maple(x:number,z:number,h:number,choice:number){
-   const palette=[[0x552f26,0x99512a,0xe29d3c],[0x584529,0x99712e,0xd3a44b],[0x2f7150,0x83a635,0xbed64d],[0xab4356,0xf57d6a,0xffbf89]][choice]
-   const y=earth(x,z)-.39
-   g.rod([x,y,z],[x+.25,y+h*.7,z],h*.057,h*.022,0x59322b,8)
    block(x,z,.38+h*.047)
-   g.mode=11
-   for(let i=0;i<7;i++){
-     let a=tau*i/7,bx=x+h*.253*sin(a),bz=z+h*.253*cos(a),by=y+h*r(.56,.82)
-     let bend=vec(x+(bx-x)*.66,by-h*.19,z+(bz-z)*.64)
-     g.rod([x+.12,y+h*r(.22,.45),z],bend,.16,.098,0x653630)
-     g.rod(bend,[bx,by,bz],.098,.042,0x553435)
-     for(let k=0;k<2;k++){
-       let w=h*r(.142,.239)
-       g.ball(bx+r(-.62,.62),by+k*.46,bz+r(-.53,.53),w,w*.7,w*.93,palette[0],7,4,.22,palette[k+1])
-     }
-   }
-   for(let i=0;i<6;i++)g.ball(x+r(-1.25,1.25),y+h*r(.82,.98),z+r(-1.25,1.25),h*.238,h*.161,h*.203,palette[1],7,4,.24,palette[2])
-   for(let i=0;i<310;i++){
-     let a=r(0,tau),w=r(.32,.43)*h
-     let xx=x+sin(a)*w,zz=z+cos(a)*w,yy=y+h*r(.62,.85)
-     g.tri([xx,yy,zz],[xx+.26,yy-.07,zz+.14],[xx+.25,yy-.25,zz+.1],pick(palette))
-   }
-   g.mode=0
+   broadleaf(g,x,earth(x,z)-.39,z,h,[0xc87a29,0xd19332,0x709445,0xca6855][choice],low)
  }
  for(let i=0;i<146;i++){
    let a=tau*i/146,d=r(26,38),x=sin(a)*d,z=cos(a)*d
@@ -188,30 +164,35 @@ function woods(g:Geo){
 }
 function meadow(g:Geo,low:boolean){
  g.mode=3
- for(let i=0;i<(low?6700:11800);i++){
+ for(let i=0;i<(low?5600:11800);i++){
    let x=r(-24,24),z=r(-28,26)
    if(i<2200){x=r(-7,7);z=r(-21,-6)}
    if(x< -17&&z>13||abs(x-path(z))<r(1.55,2.5)||z<right(x)+1.2&&z>left(x)-1.2||z<-8&&abs(z+19+2.35*sin(x*.4))<1.1||abs(z-15-.67*sin(x*.6))<1.07)continue
    let y=earth(x,z)-.076
    let c=pick([0xa3bc3c,0x99c448,0x609e3b,0xc0c535,0x9db53d])
-   let h=r(.153,.465)
-   for(let j=-1;j<2;j++){
-    let xx=x+j*.089,zz=z+.043*j
-    g.tri([xx-.065,y,zz-.034],[xx+.071,y,zz+.035],[xx+j*.125,y+h*r(.7,1.03),zz+.06],0x447631,0x628731,c)
+   const h=r(.17,.43)*(.88+.21*sin(x*.74-z))
+   for(let j=0;j<(low?3:5);j++){
+     const a=i*2.39+j*1.91,s=sin(a),v=cos(a),w=.021+.007*v
+     const xx=x+s*.094,zz=z+v*.094
+     const tip=vec(xx+s*h*.36+.057,y+h*(.8+.21*cos(i+j)),zz+v*h*.28)
+     g.tri([xx-v*w,y,zz+s*w],[xx+v*w,y,zz-s*w],tip,0x304827,0x607632,c)
+     if(j===0&&i%13===0)g.tri(tip,[tip[0]+.018,tip[1],tip[2]],[tip[0]+.046,tip[1]+.125,tip[2]+.02],0xb0a050,0xc0ad57,0xffdb94)
    }
    if(sin(x*1.8+z*.8)+cos(z*2.7-x*1.26)>.87&&r()<.65){
      let f=pick([0xffdb30,0xfffee4,0xff7048,0xc896ff,0xffffff])
      let a=vec(x,y,z),b=vec(x+.08,y+h+.09,z)
      g.tri(a,[x+.032,y,z],b,0x4c9228)
      const [px,py,pz]=b
-     g.tri([px-.079,py+.058,pz-.04],[px,py-.05,pz],[px+.08,py+.048,pz+.03],f,0xeb9f40,f)
-     g.tri([px-.04,py+.06,pz+.076],[px,py-.05,pz],[px+.047,py+.07,pz-.075],f,0xeb9f40,f)
+     for(let j=0;j<(low?3:5);j++){
+       const a=j*(low?2.094:1.257)+i,u=sin(a)*.06,v=cos(a)*.06
+       g.tri([px+u-v*.54,py+.04,pz+v+u*.54],b,[px+u+v*.54,py+.032,pz+v-u*.54],f,0xec9228,f)
+     }
    }
  }
  for(let i=0;i<290;i++){
    let x=r(-27,27),z=r(-27,29),w=r(.34,1.28)
    if(x< -17&&z>12||abs(x)<5||earth(x,z)<.38||abs(z-15)<2.1||abs(z+19)<3)continue
-   g.ball(x,earth(x,z)-.14,z,w,w*.81,w*.86,0x276933,6,3,.29,pick([0x81b541,0x8aaa23,0xaac53d]))
+   g.ball(x,earth(x,z)-.14,z,w,w*.81,w*.86,0x276933,low?5:6,low?2:3,.29,pick([0x81b541,0x8aaa23,0xaac53d]))
  }
  g.mode=0
 }
@@ -236,9 +217,9 @@ function water(g:Geo){
 }
 export function world(scene:Scene,smallShadows=false){
  const g=new Geo(260000)
- terrain(g,smallShadows);cliffs(g);const {wheel,millY}=buildings(g);woods(g);expanse(g)
+ terrain(g,smallShadows);cliffs(g);const {wheel,millY}=buildings(g);woods(g,smallShadows);expanse(g)
  const start=g.pos.length
- dawnScenery(g);coastBounds();astralBounds();oasisBounds();snowBounds();groveBounds();tempestBounds();abyssBounds();clockBounds();valBounds();prismBounds()
+ dawnScenery(g);coastBounds();astralBounds();oasisBounds();snowBounds();groveBounds();tempestBounds();abyssBounds();clockBounds();valBounds();prismBounds();cityBounds()
  const mat=painter(scene,bake(g,scene,smallShadows?1024:1536))
  const all=g.tiles('Долина',scene,mat,13,start)
  const tiles=all.filter(m=>!m.name.includes('rim'))
@@ -271,6 +252,7 @@ export function world(scene:Scene,smallShadows=false){
  meadowAir.setBoundingInfo(new BoundingInfo(new Vector3(-21,-3,-26),new Vector3(21,19,43)))
  meadowAir.freezeWorldMatrix()
  let moon:ReturnType<typeof temple>|undefined,dawn:ReturnType<typeof animateDawn>|undefined
+ let aurora:ReturnType<typeof cityScene>|undefined
  let prism:ReturnType<typeof prismScene>|undefined
  let val:ReturnType<typeof valScene>|undefined
  let city:ReturnType<typeof clockScene>|undefined
@@ -283,6 +265,8 @@ export function world(scene:Scene,smallShadows=false){
  let coast:ReturnType<typeof tideScene>|undefined
  let last=0,lastX=0,lastZ=0
  return {mat,update(t:number,x=0,z=0,economy=false,progress?:{step:number,active:boolean,count:number,mask:number},tide?:{active:number,count:number,used:boolean},flag?:{x:number,z:number}){
+   if(!aurora&&z< -29&&x>68)aurora=cityScene(scene,mat,smallShadows||economy)
+   aurora?.(t,x,z,economy)
    if(!prism&&z< -64&&(z< -70&&x< -21||abs(x+48)<5))prism=prismScene(scene,mat,smallShadows||economy)
    prism?.(t,x,z,economy,tide)
    if(!val&&z>45&&x< -60&&(x< -63||abs(z-63)<4))val=valScene(scene,mat,smallShadows||economy)
@@ -293,7 +277,7 @@ export function world(scene:Scene,smallShadows=false){
    city?.(t,x,z,economy,tide)
    if(!abyss&&z> -80&&z< -34&&x< -12&&(x< -22||abs(z+48)<8))abyss=abyssScene(scene,mat,smallShadows||economy)
    abyss?.(t,x,z,economy,tide)
-   if(!tempest&&z< -34&&x>13&&(x>22||abs(z+51)<8))tempest=tempestScene(scene,mat,smallShadows||economy)
+   if(!tempest&&z< -34&&x<91&&x>13&&(x>22||abs(z+51)<8))tempest=tempestScene(scene,mat,smallShadows||economy)
    tempest?.(t,x,z,economy,tide)
    if(!grove&&x< -12&&x> -76&&z>30)grove=groveScene(scene,mat,smallShadows||economy)
    grove?.(t,x,z,economy,tide)
@@ -305,10 +289,10 @@ export function world(scene:Scene,smallShadows=false){
    stars?.(t,x,z,economy,tide)
    if(!dawn&&x>12&&z> -30)dawn=animateDawn(scene,mat)
    dawn?.(t,x,z,progress)
-   if(!moon&&x>24&&z<6&&z> -35)moon=temple(scene,mat)
-   moon?.(t,z<5&&z> -35?x:0)
+   if(!moon&&x<80&&x>24&&z<6&&z> -35)moon=temple(scene,mat)
+   moon?.(t,x<80&&z<5&&z> -35?x:0)
    if(t>=last||abs(lastX-x)+abs(lastZ-z)>7){
-    const indoors=z< -70||x< -31&&z< -34||(x>69||x< -69)&&z>46
+    const indoors=x>=85&&z< -29||z< -70||x< -31&&z< -34||(x>69||x< -69)&&z>46
     for(const rim of skyline)if(rim.isEnabled()===indoors)rim.setEnabled(!indoors)
     for(const tile of tiles){
       const b=tile.getBoundingInfo().boundingSphere

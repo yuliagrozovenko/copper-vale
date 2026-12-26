@@ -5,11 +5,13 @@ import {trackDawn,objective,trophyButton} from './dawn'
 import {riftPanel,extraPane,messenger,mission} from './expedition'
 import {clockRecipes,cogCost,forgeLevels,isBoss,standDelay,skills,shrines,allied,onMoon,trials,threat,jobs,classes,rarity,tier,foes,items,moves,level,cap,power,rare,forgeCost,progress,thresholds,tasks,chapters} from '../shared/rules.mjs'
 import type {MobState} from './actors'
+import {commission,inAurora,merchantAt,citizens} from '../shared/aurora.mjs'
 export type Profile={
+ guild?:number,livery?:boolean,
  prism?:boolean,restUntil?:number,cogs:number,sets?:Record<number,{path:number,weapon:number,armor:number,ring:number}>,crown?:boolean,stormWings?:boolean,look:number,fox?:number,tide:{medals?:number,stories?:Record<number,{active:number}>,paused?:{active:number},beacon?:number,active:number,done:number,count:number,used:boolean,mods:Record<number,number>},dawn:{step:number,active:boolean,count:number,mask:number,plumes:boolean},rune:number,runes:number[],moonDust:number,path:number,ranks:number[],loot:Record<number,number>,story:number,count:number,accepted:boolean,xp:number,coins:number,ore:number,potions:number,weapon:number,armor:number,ring:number,bag:number[],forge:Record<number,number>,gems:number[],quest:number,stats:Record<string,number>
 }
 type Sale={i:number,at:number}
-export type Packet={glow?:number,crown?:boolean,fox?:number,look?:number,plumes?:boolean|2,shelter:number,path:number,group:string,sale?:Sale,x:number,z:number,a:number,j:number,v:number,c:number,n:number,id:string,age:number,weapon:number,armor:number,hp:number,max:number,lv:number,duel:string}
+export type Packet={livery?:boolean,glow?:number,crown?:boolean,fox?:number,look?:number,plumes?:boolean|2,shelter:number,path:number,group:string,sale?:Sale,x:number,z:number,a:number,j:number,v:number,c:number,n:number,id:string,age:number,weapon:number,armor:number,hp:number,max:number,lv:number,duel:string}
 export type BattleEvent={perfect?:boolean,shell?:boolean,charged?:boolean,fox?:boolean,index:number,pvp?:boolean,path:number,item:number,num:number,t:number,type:string,source:string,target:string,weapon:number,points:number,special:boolean,coins:number,xp:number,up:number,potions:number,ore:number,winner:string,x:number,z:number,radius:number}
 export type Snapshot={echoes?:number,echoEnd?:number,pools?:{x:number,z:number,end:number,next:number}[],bulwark?:number,blocks?:number,haste?:number,roses?:number,roseEnd?:number,summon?:number,shells?:number,shellEnd?:number,chain?:number,chainEnd?:number,counter?:number,sandbox?:{breakStatus?:"off"|"party"|"combat"|"cooldown"|"intro"|"ready",finished?:number,nextAd?:number,prism?:boolean,helm?:boolean,plans?:boolean,pearl?:boolean,storm?:boolean,wardrobe?:boolean,gold?:boolean,forge?:boolean,craft?:boolean,noAds:boolean,pass:boolean},intermission?:boolean,anchor:number,revision?:string,attacker:string,hostile:number,shelter:number,grave?:{who:string,n:number|null,kind:number,shrine:number,at:number},moon:{report?:{time:number,rows:{id:string,points:number,n:number}[]},mode:number,ends:number,ready:number,phase:number,actors:MobState[]},mana:number,guard:number,burn:number,slow:number,member:boolean,portrait:number,ask:string,group:string,sale?:Sale,chat:{at:number,text:string,n:number,by:string,group:string}[],id:string,now:number,ordinal:number,x:number,z:number,hp:number,profile:Profile,cd:Record<string,number>,duel:string,limit:number,invite:string,expires:number,dead:number,correct:boolean,message:string,others:Packet[],mobs:MobState[],events:BattleEvent[]}
 export type Cmd={type:string,arg:number|string,nonce:string}
@@ -114,7 +116,7 @@ export function gameUI(send:(t:string,arg:string|number)=>void,open:(id:string)=
    if(btn.dataset.cmd){
      let {cmd,arg='0'}=btn.dataset
      send(cmd,['invite','accept','trade','party','join'].includes(cmd)?arg:Number(arg))
-     if(['accept','take','turnin','home','moon','dawnTravel','dawnFinish','deliver','sail','contract'].includes(cmd))panel.close()
+     if(['accept','take','turnin','home','moon','dawnTravel','dawnFinish','deliver','caravan','courier','sail','contract'].includes(cmd))panel.close()
    }
  })
  panel.addEventListener('close',()=>{pane='';el.textContent=''})
@@ -127,7 +129,7 @@ export function gameUI(send:(t:string,arg:string|number)=>void,open:(id:string)=
    key=signature
    extraPane(pane,f,nick)
    if(pane==='rift')riftPanel(f,nick)
-   if(pane==='bag'){$('inventory').innerHTML=collection(p,false,f.hp);$('plumes').innerHTML=crownButton(f)+stormButton(f)+wardrobe(f)+trophyButton(p)+foxButton(f)}
+   if(pane==='bag'){$('inventory').innerHTML=collection(p,false,f.hp);$('plumes').innerHTML=(p.guild===5?'<div class="actions">'+action('livery',0,p.livery?'Снять герб Аурелии':'Надеть герб Аурелии')+'</div>':'')+crownButton(f)+stormButton(f)+wardrobe(f)+trophyButton(p)+foxButton(f)}
    if(pane==='forge'){
      const glow=f.sandbox?.prism||complete(p,59)
      $('store').innerHTML='<div class="inn glow"><p><b>Сияние Веспера</b><br>'+(glow?'Аметистовый ореол для любого оружия. Сила остаётся прежней.':'Сдайте последнее задание Эйре, чтобы изменить цвет сияния оружия.')+'</p>'+
@@ -158,7 +160,7 @@ export function gameUI(send:(t:string,arg:string|number)=>void,open:(id:string)=
    $('cast').classList.toggle('counter',ready)
    $('cast').classList.toggle('empty',f.mana<30)
    $('cast').style.setProperty?.('--class','#'+classes[f.profile.path].color.toString(16))
-   const p=f.profile,q=tasks[p.quest],done=progress(p,q),sig=JSON.stringify([f.revision||p,f.hp,n,f.invite,f.duel,f.dead,dawn,index])
+   const p=f.profile,q=tasks[p.quest],done=progress(p,q),sig=JSON.stringify([f.revision||p,f.hp,n,f.invite,f.duel,f.dead,dawn,index,inAurora(f.x,f.z)])
    if(stamp!==sig){
      stamp=sig
      $('heroName').textContent=names[n];$('level').textContent=String(level(p.xp))
@@ -237,6 +239,13 @@ export function gameUI(send:(t:string,arg:string|number)=>void,open:(id:string)=
        $('bossBar').style.width=boss.hp/max*100+'%'
      }
      $('boss').classList.toggle('warning',!!boss.wind)
+   }
+   if(inAurora(f.x,f.z)){
+     const job=commission(p),target=job&&citizens[job.id-37]
+     $('storyTag').textContent='АУРЕЛИЯ　·　ГИЛЬДИЯ'
+     $('questTitle').textContent=job?job.text:'Торговая площадь'
+     $('objective').textContent=job?target.name+' · '+Math.round(Math.hypot(target.x-f.x,target.z-f.z))+' м':'Лавки и торги игроков'
+     $('tracker').classList.toggle('ready',!!job&&merchantAt(f,job.id))
    }
    if(panel.open){
      if(el.textContent==='Ожидаем ответ сервера…')el.textContent=''
@@ -318,7 +327,7 @@ export function gameUI(send:(t:string,arg:string|number)=>void,open:(id:string)=
  return {update,timers,show(id:string){
    pane=id;el.textContent='';$('back').hidden=id==='menu'
    if(data&&id==='chat')messages(data,true)
-   if(!data&&['bag','forge','journal','friends','rift','tide','stars','oasis','dragon','grove','tempest','abyss','clock','lion','prism','support'].includes(id))el.textContent='Ожидаем ответ сервера…'
+   if(!data&&['bag','forge','journal','friends','rift','tide','stars','oasis','dragon','grove','tempest','abyss','clock','lion','prism','aurora','support'].includes(id))el.textContent='Ожидаем ответ сервера…'
    refresh(true)
  }}
 }

@@ -16,14 +16,14 @@ import {insignia,robe,palette,portrait,cuirass,mantle,pauldron,gauntlet,greave} 
 
 export const capes=[0x165864,0x851d37,0x2d51a1,0x662f84,0x24513d,0x9d491d]
 const models=new WeakMap<Scene,Map<string,Mesh>>()
-export function hero(s:Scene,mat:ShaderMaterial,shade:number,wp=0,armor=7,plumes:boolean|2=false,role=-1,look=0,fox=0,crown=false,glow=0){
- const g=new Geo(),p=palette(shade,capes[shade%6],armor)
+export function hero(s:Scene,mat:ShaderMaterial,shade:number,wp=0,armor=7,plumes:boolean|2=false,role=-1,look=0,fox=0,crown=false,glow=0,livery=false){
+ const g=new Geo(),p=palette(shade,capes[shade%6],livery?-1:armor)
  const root=new TransformNode('Следопыт',s),body=new TransformNode('Тело',s)
  body.parent=root
  let cache=models.get(s)
  if(!cache){cache=new Map();models.set(s,cache)}
  function piece(group:TransformNode,name:string,x:number,y:number,z:number,build:()=>void){
-   const key=shade+'/'+armor+'/'+name
+   const key=shade+'/'+Number(livery)+'/'+armor+'/'+name
    const ref=cache!.get(key)
    let m:Mesh
    if(ref&&!ref.isDisposed()){
@@ -36,7 +36,7 @@ export function hero(s:Scene,mat:ShaderMaterial,shade:number,wp=0,armor=7,plumes
    m.position.set(x,y,z)
    return m
  }
- const key='Страж/'+[shade,armor,role,Number(plumes),look].join('/')
+ const key='Страж/'+[shade,armor,Number(livery),role,Number(plumes),look].join('/')
  const template=cache.get(key)
  const shared=template&&!template.isDisposed()?template:null
  const joints:TransformNode[]=[]
@@ -62,7 +62,7 @@ export function hero(s:Scene,mat:ShaderMaterial,shade:number,wp=0,armor=7,plumes
    arms.push({arm,fore,side})
  }
  joint(body,'Доспех'+role,0,0,0,()=>{cuirass(g,p);robe(g,p,role)})
- const head=joint(body,role<0?'Венец':'Венец'+role,0,.593,.018,()=>{portrait(g,p,role<0?look:role>=34?[8,7,6][role-34]:role>=31?[8,9,6][role-31]:role>=28?[7,5,6][role-28]:role>=25?[6,5,4][role-25]:role>=22?[5,1,2][role-22]:role>=19?[4,1,3][role-19]:role>=16?[3,1,2][role-16]:role>=13?[2,1,0][role-13]:role%3);insignia(g,p,role)})
+ const head=joint(body,role<0?'Венец':'Венец'+role,0,.593,.018,()=>{portrait(g,p,role<0?look:role>=37?[1,0,2,8,7,5,4,0,2][role-37]:role>=34?[8,7,6][role-34]:role>=31?[8,9,6][role-31]:role>=28?[7,5,6][role-28]:role>=25?[6,5,4][role-25]:role>=22?[5,1,2][role-22]:role>=19?[4,1,3][role-19]:role>=16?[3,1,2][role-16]:role>=13?[2,1,0][role-13]:role%3);insignia(g,p,role)})
  const cloak=joint(body,'Плащ',0,0,0,()=>mantle(g,p))
  const train=joint(cloak,'Подол',0,0,0,()=>{})
  const wings=plumes?[-1,1].map(d=>joint(body,'Крыло рассвета'+d,.139*d,.425,-.272,()=>{
@@ -108,12 +108,12 @@ export function hero(s:Scene,mat:ShaderMaterial,shade:number,wp=0,armor=7,plumes
    g.mode=0
  }):null
  const pet=fox?companion(s,mat,root,fox):null
- const held=weapon(s,mat,wp)
- const kind=items[wp].kind,bow=kind==='warbow'||kind==='crossbow'||kind==='bow',staff=kind==='orrery'||kind==='lance'||kind==='cannon'||kind==='harp'||kind==='scythe'||kind==='staff'||kind==='trident',dagger=kind==='crescent'||kind==='dagger'||kind==='sabre'
+ const held=role>=37?new TransformNode('Ладонь',s):weapon(s,mat,wp)
+ const kind=role>=37?'civilian':items[wp].kind,bow=kind==='warbow'||kind==='crossbow'||kind==='bow',staff=kind==='orrery'||kind==='lance'||kind==='cannon'||kind==='harp'||kind==='scythe'||kind==='staff'||kind==='trident',dagger=kind==='crescent'||kind==='dagger'||kind==='sabre'
  held.parent=arms[1].fore;held.position.set(.007,-.297,.055)
- const shield=kind==='bastard'?piece(arms[0].fore,'Львиный щит',-.058,-.225,.217,()=>escutcheon(g)):null
+ const shield=role<37&&kind==='bastard'?piece(arms[0].fore,'Львиный щит',-.058,-.225,.217,()=>escutcheon(g)):null
  const ball=kind==='flail'?piece(held,'Цепь '+wp,0,.739,0,()=>weight(g,items[wp].color)):null
- const offhand=dagger?weapon(s,mat,wp):null
+ const offhand=role<37&&dagger?weapon(s,mat,wp):null
  if(offhand){offhand.parent=arms[0].fore;offhand.position.set(-.007,-.297,.055)}
  const aura=glow?piece(held,'Сияние'+wp+'-'+glow,0,0,0,()=>{
    const color=glow===9?0xdc67ff:glow>=6?0xff5421:glow>=3?0xffce65:0x55fffc
@@ -138,7 +138,7 @@ export function hero(s:Scene,mat:ShaderMaterial,shade:number,wp=0,armor=7,plumes
      g.rod([d*.229,1.4,0],[d*.35,.87,.17],.131,.082,p.base,5)
      g.rod([d*.224,1.4,0],[d*.415,1.611,0],.133,.008,p.gold,5)
    }
-   g.rod([.35,.85,.155],[.91,1.6,.47],.066,.002,items[wp].color,5)
+   if(role<37)g.rod([.35,.85,.155],[.91,1.6,.47],.066,.002,items[wp].color,5)
  })
  far.setEnabled(false)
  const shadowNode=new TransformNode('Тень',s)
@@ -172,7 +172,7 @@ export function hero(s:Scene,mat:ShaderMaterial,shade:number,wp=0,armor=7,plumes
      body.position.y=.961+.009*sin(t*2.7)+amount*.046*abs(cos(phase))-.053*air-strike*.095-.431*kneel-.319*collapse
      body.rotation.x=.142*amount+.08*air+strike*(bow?-.043:.155)-recoil*.57+.38*kneel+1.12*collapse
      body.rotation.y=cos(phase)*amount*.087+wind*(bow?.68:1.04*sideSwing)+(charge&&!bow&&!staff?2*PI*f:0)
-     body.rotation.z=sin(recoil*29)*recoil*.57+.12*kneel
+     body.rotation.z=.029*sin(phase)*amount+.011*sin(1.43*t)*(1-amount)+sin(recoil*29)*recoil*.57+.12*kneel
      if(halo){halo.rotation.y=.54*t;halo.position.y=.48+.032*sin(2.4*t)}
      head.rotation.y=.074*sin(t*1.94)+.024*amount*sin(phase-.54)-.135*wind+.89*collapse
      head.rotation.x=.032*sin(t*2)-.075*amount+.23*kneel-.37*collapse
@@ -185,9 +185,9 @@ export function hero(s:Scene,mat:ShaderMaterial,shade:number,wp=0,armor=7,plumes
      train.rotation.set(.138*amount+.061*sin(2*phase-1.42)*amount+.023*sin(t*2.3),.085*amount*cos(phase-.58)+.19*wind,.042*sin(t*2.3))
      cloak.position.z=-.048*amount-.06*air;cloak.rotation.z=.065*sin(phase)*amount-.2*wind
      for(const {side,arm,fore} of arms){
-       arm.rotation.x=side*amount*sin(phase)*.7-.035-.15*air
+       arm.rotation.x=side*amount*sin(phase-.091)*.665-.035+.025*cos(t*1.76)*side*(1-amount)-.15*air
        arm.rotation.z=side*(.167+.58*air+.06*amount+.22*kneel)
-       fore.rotation.x=-.245-.44*amount-.17*air
+       fore.rotation.x=-.212-amount*(.537+.199*side*sin(phase-.28))-.17*air
        if(side>0){
          arm.rotation.x-=strike*(bow?1.29:staff?.95:1.46)+.41*wind
          arm.rotation.z+=.08+.39*strike+.26*wind

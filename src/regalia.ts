@@ -1,8 +1,10 @@
+import {sculpt,plate,spaulder} from './atelier'
 import {crest} from './lions'
 import {Geo,abs,cos,sin,blend,tone,vec,type P} from './geo'
 
 const brass=0xc28d49,light=0xffdb94,night=0x14182b,leather=0x41232b
 export function palette(shade:number,cape:number,armor:number){
+ if(armor===-1)return {cape:0x143769,cloth:0x0d1523,base:0x425369,gold:0xc38a39,trim:0xf1d893,jewel:0xbf231b,hair:[0xc3b798,0x692132,0xe0b476,0x37314c,0x593321,0xab5534][shade],tier:13}
  if(armor===80)return {cape:blend(0x5810a4,cape,.113),cloth:0x110e2a,base:0x41528d,gold:0xefac52,trim:0xffefcf,jewel:0x55fff3,hair:0xe6dbfa,tier:12}
  if(armor===74)return {cape:blend(0x9e001e,cape,.083),cloth:0x171529,base:0x899bae,gold:0xd99637,trim:0xffe6a2,jewel:0xed280e,hair:0x39172b,tier:11}
  if(armor===66)return {cape:blend(0xab0a14,cape,.16),cloth:0x151227,base:0x284458,gold:0xe69725,trim:0xffe5b3,jewel:0x73faff,hair:0x3f1c12,tier:10}
@@ -13,10 +15,10 @@ export function palette(shade:number,cape:number,armor:number){
  if(armor===36)return {cape:blend(0xbe3724,cape,.23),cloth:0x142539,base:0x137076,gold:0xe49132,trim:0xffe6a3,jewel:0x5cffff,hair:0x291937,tier:5}
  if(armor===30)return {cape:blend(0x53207c,cape,.32),cloth:0x201534,base:0x705ca5,gold:0xefad72,trim:0xffefd7,jewel:0xffadfb,hair:0xe6e1ff,tier:4}
  if(armor===24)return {cape,cloth:0x102039,base:0x185762,gold:0xe79852,trim:0xffe6a3,jewel:0x69fcff,hair:0xf9e3ce,tier:3}
- const base=[0x44475b,0x849fbb,0x4c446a][armor-7]
- return {cape,cloth:blend(cape,night,.57),base,gold:armor===8?0xd4dce6:brass,trim:armor===8?0xc2ecff:light,
+ const base=[0x768393,0x849fbb,0x4c446a][armor-7]
+ return {cape:blend(cape,night,.35),cloth:blend(cape,night,.65),base,gold:armor===8?0xd4dce6:brass,trim:armor===8?0xc2ecff:light,
    jewel:[0x60ffe8,0xff6587,0x62c5ff,0xd18aff,0x97ffbb,0xffa631][shade],
-   hair:[0xd1d4ea,0x692132,0xe0b476,0x37314c,0x593321,0xab5534][shade],tier:armor-7}
+   hair:[0xc8bfa9,0x692132,0xe0b476,0x37314c,0x593321,0xab5534][shade],tier:armor-7}
 }
 type Colors=ReturnType<typeof palette>
 function inlay(g:Geo,center:P,w:number,h:number,c:number){
@@ -60,51 +62,7 @@ export function portrait(g:Geo,p:Colors,look:number){
  }
  const hair=look===8?0x271d21:look===7?0x682418:look===6?0xd4c7ff:look===5?0xf9ead9:look===4?0xb7dcf6:look===3?0x1e1e3a:look===1?0x462331:look===2?0xa63626:p.hair,root=tone(hair,.42),tip=tone(hair,1.12)
  const face=look===5?0x8e452d:look===1?0xb46a48:look===2?0xe29264:0xe6a681
- const head:[number,number,number,number,number][]=[
-   [.008,.024,.044,.061,0xb27659],[.032,.068,.078,.032,0xd79578],
-   [.075,.096,.104,.012,face],[.125,.111,.117,.006,0xf6b997],
-   [.155,.11,.116,.002,0xd19980],[.19,.114,.122,0,0xf5c4a4],
-   [.233,.105,.114,-.004,face],[.269,.071,.084,-.014,face],
-   [.288,.015,.025,-.014,face]]
- if(look)for(const layer of head)layer[4]=blend(layer[4],face,look===5?.95:look===1?.59:.31)
- g.mode=18
- let prev:P[]=[]
- for(let i=0;i<head.length;i++){
-   const [y,rx,rz,z,c]=head[i]
-   const ring=g.ring(0,y,z,rx,rz,28)
-   if(i)g.join(prev,ring,head[i-1][4],c)
-   prev=ring
- }
- g.mode=14
- for(const d of [-1,1]){
-   const pt=(x:number,y:number,z:number)=>vec(x*d,y,z)
-   // A shadow under the brow, two lashes and a warm lower lip.
-   g.tri(pt(.024,.158,.121),pt(.084,.159,.087),pt(.049,.146,.119),0xd79175,0xad7060,0x855051)
-   // Nose, lip line, tapered ears, upper and lower eyelids.
-   g.tri(pt(0,.15,.122),pt(.016,.095,.12),pt(0,.099,.146),face,0xd99574,0xffccad)
-   g.tri(pt(0,.099,.146),pt(.016,.095,.12),pt(0,.09,.122),0xa55c51)
-   g.tri(pt(0,.069,.123),pt(.029,.069,.114),pt(0,.076,.122),0x782d36,0xb05350,0xd16f70)
-   g.tri(pt(0,.067,.123),pt(.027,.069,.115),pt(0,.057,.118),0xd87773,0xab5652,0xf99e89)
-   g.tri(pt(.095,.157,0),pt(look===1?.151:.236,.216,-.091),pt(.106,.068,-.025),face,0xf1ba8a,0xac644c)
-   g.tri(pt(.096,.135,.015),pt(look===1?.144:.211,.195,-.074),pt(.114,.101,-.019),0x954438,0xcf8161,face)
-   g.mode=16
-   const left=pt(.017,.136,.122),outer=pt(.083,.15,.091)
-   g.quad(left,pt(.049,.151,.117),outer,pt(.047,.128,.116),0xfff1de)
-   g.ball(.048*d,.14,.118,.011,.011,.004,0x151526,8,4)
-   g.mode=17;g.ball(.048*d,.137,.123,.007,.007,.004,p.jewel,6,3)
-   g.ball(.044*d,.144,.126,.003,.003,.002,0xffffff,4,2)
-   g.mode=16
-   g.rod(left,pt(.049,.151,.121),.0025,.005,0x231522,5)
-   g.rod(pt(.049,.151,.121),pt(.094,.16,.089),.005,.0001,night,5)
-   for(let i=0;i<3;i++)g.rod(pt(.064+.006*i,.153,.113-.005*i),pt(.083+.005*i,.165,.099-.005*i),.0025,.0001,night,4)
-   g.rod(pt(.041,.13,.119),pt(.079,.145,.096),.001,.002,0x753440,4)
-   g.mode=14
-   g.rod(pt(.019,.166,.122),pt(.07,.178,.105),.002,.005,0x442335,4)
-   g.rod(pt(.07,.178,.105),pt(.098,.166,.073),.005,.001,0x442335,4)
-   g.mode=12
-   g.rod(pt(.123,.107,-.01),pt(.13,.002,.006),.008,.005,p.trim)
-   inlay(g,pt(.13,-.004,.008),.014,.033,p.jewel)
- }
+ sculpt(g,face,p,look,hair)
  // Ridged locks swept from a central part. Cross sections follow the head.
  g.mode=15
  function lock(path:P[],width:number,c:number){
@@ -259,7 +217,7 @@ export function portrait(g:Geo,p:Colors,look:number){
  for(let d of [-1,1]){
    for(let i=0;i<8;i++){
      const z=.087-i*.028,u=sin(i*.46)
-     lock([[.009*d,.313,z*.51-.03],[d*(.102+i*.002),.279,z],[d*(.127+.022*u),.154,z-.02],[d*(.112+.03*u),.024,z-.083],[d*(.167+.013*u),-.101-i*.026,z-.157]],.038,tone(hair,.63+i*.063))
+     lock([[.009*d,.313,z*.51-.03],[d*(.077+i*.003),.292-.023*abs(u),z],[d*(.119+.016*u),.187,z-.02],[d*(.109+.021*u),.024,z-.083],[d*(.167+.013*u),-.101-i*.026,z-.157]],.029,tone(hair,.63+i*.063))
    }
    for(let j=0;j<4;j++){
      const t=j/3
@@ -270,19 +228,19 @@ export function portrait(g:Geo,p:Colors,look:number){
      const q=i*.004
      lock([[.017*d,.294,.035],[d*(.082+q),.232,.101],[d*(.109+q),.137,.103],[d*(.091+q),.054,.129],[d*(.119+q),-.073-q*4,.197]],.008,tone(hair,.66+.12*i))
    }
-   g.mode=12
-   g.rod([0,.187,.134],[.103*d,.225,.112],.012,.015,p.gold)
-   g.rod([.103*d,.225,.112],[.144*d,.221,.01],.015,.009,p.gold)
-   for(let i=0;i<3;i++){
-     const a=vec(d*(.064+.026*i),.213,.128-i*.029)
-     const b=vec(d*(.153+.046*i),.335-i*.023,.062-i*.067)
-     const c=vec(d*(.098+.019*i),.253,.101-i*.015)
-     g.tri(a,c,b,p.gold,p.trim,0xf9f4df);g.rod(a,b,.006,.001,p.trim,4)
+   for(let i=0;i<18;i++){
+     const a=i/17,r=.011*sin(2.42*i)
+     lock([[-.016,.303,.043],[d*(.023+a*.056),.307-.036*a,.085-.034*a],
+       [d*(.044+.069*a),.236+r,.131-.063*a],[d*(.086+.043*a),.193+r,.107-.071*a],
+       [d*(.107+.025*a),.118-.169*a+r,.068-.1*a]],.009,tone(hair,.66+.41*abs(sin(i*3.78))))
    }
+   g.mode=12
+   g.rod([0,.194,.134],[.103*d,.225,.112],.005,.006,p.gold)
+   g.rod([.103*d,.225,.112],[.144*d,.221,.01],.006,.005,p.gold)
    g.mode=15
  }
  }
- inlay(g,[0,.212,.142],.022,.043,p.jewel)
+ inlay(g,[0,.201,.142],.013,.019,p.jewel)
  g.mode=0
 }
 export function cuirass(g:Geo,p:Colors){
@@ -297,6 +255,7 @@ export function cuirass(g:Geo,p:Colors){
    if(prev.length)g.join(prev,ring,tone(base,.63),base)
    prev=ring
  }
+ if(tier<3||tier===13)return plate(g,p)
  for(let d of [-1,1]){
    const a=(x:number,y:number,z:number)=>vec(d*x,y,z)
    for(let j=0;j<4;j++){
@@ -348,6 +307,7 @@ export function pauldron(g:Geo,d:number,p:Colors){
    g.tube(0,y,0,w,w+.013,.067,tone(base,.7+j*.13),10,1.08)
    g.tube(0,y,0,w+.006,w+.011,.014,gold,10,1.08)
  }
+ if(tier<3||tier===13)return spaulder(g,d,p)
  g.ball(.023*d,.018,0,.15,.112,.159,base,12,5,0,tone(base,1.28))
  if(tier===12){
    for(let j=0;j<7;j++){
@@ -483,7 +443,7 @@ export function greave(g:Geo,d:number,p:Colors){
 // A split mantle with seams and a feathered sun motif. Shader mode 13 adds
 // a vertical wind gradient, so the collar stays fixed while the hem ripples.
 export function mantle(g:Geo,p:Colors){
- const cloth=(a:number,t:number,offset=0):P=>[a*(.177+.136*t),.523-1.177*t+.199*abs(a)**2*t-.07*abs(a)*t,-.21-.177*t-.004*cos(4*3.14159*a)+a*a*.016-offset]
+ const cloth=(a:number,t:number,offset=0):P=>[a*(.177+.136*t),.523-1.177*t+.199*abs(a)**2*t-.07*abs(a)*t,-.21-.177*t-(.012+t*.011)*cos(3.14159*(4*a+.14*t))+a*a*.016-offset]
  g.mode=13
  for(let i=0;i<24;i++){
    const a=i/12-1,b=(i+1)/12-1
@@ -493,6 +453,17 @@ export function mantle(g:Geo,p:Colors){
  }
  for(const d of [-1,1]){
    const pt=(x:number,y:number)=>cloth(x*d,y,.024)
+   if(p.tier<3||p.tier===13){
+     for(let i=0;i<24;i++){
+       const a=i*3.14159/24,b=a+3.14159/24
+       const edge=(t:number,r:number)=>pt(r*sin(t),.377-.212*r*cos(t))
+       g.quad(edge(a,.39),edge(b,.39),edge(b,.355),edge(a,.355),p.gold,p.trim)
+       if(i%3===0)g.tri(edge(a,.24),edge(a+.25,.24),edge(a+.125,i%6?.49:.65),p.gold,p.trim,p.gold)
+     }
+     g.tri(pt(0,.282),pt(.139,.377),pt(0,.477),p.gold,p.trim,p.gold)
+     g.tri(pt(0,.331),pt(.078,.377),pt(0,.418),p.trim,p.jewel,p.gold)
+     continue
+   }
    for(let i=0;i<7;i++){
      const u=i*.045
      g.tri(pt(.037+u,.317+u*.36),pt(.094+u,.35+u*.51),pt(.54+u,.219+u*.91),p.gold,p.trim,0xfff8d5)
@@ -563,6 +534,7 @@ export function mantle(g:Geo,p:Colors){
 
 // Distinguishing silhouettes for the courier, gardener and astronomer.
 export function insignia(g:Geo,p:Colors,role:number){
+ if(role>=37)return
  if(p.tier===12){
    for(const d of [-1,1]){
      g.mode=12

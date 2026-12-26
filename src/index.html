@@ -1,7 +1,7 @@
 <!doctype html><html lang="ru"><head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
-<title>Долина медных вод · Аметистовый разлом</title>
-<meta name="description" content="Сетевая ролевая игра на 24 класса. Пройдите десять маршрутов с друзьями, исследуйте Грибные террасы и сразитесь с драконом Веспером.">
+<title>Долина медных вод · Аурелия</title>
+<meta name="description" content="Сетевая ролевая игра на 24 класса. С друзьями пройдите десять маршрутов, посетите торговую площадь Аурелии и заслужите герб гильдии.">
 <meta name="theme-color" content="#122938">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23125961' d='M16 0 31 16 16 32 1 16Z'/%3E%3Cpath fill='%23ffda84' d='M16 4 22 17 16 27 10 17Z'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="/ui.css"></head>
@@ -83,7 +83,7 @@
 <header><button class="badge" data-panel="bag" aria-label="Герой"><svg class="seal"><use href="#seal"/></svg><strong id="level">1</strong></button>
 <div class="vitals"><div class="row"><h1 id="heroName">Следопыт</h1><div id="status"><i></i><span id="online">Вход…</span></div></div>
 <div class="health"><b id="hp"></b><span id="life">105 / 105</span></div><div class="mana"><b id="mp"></b></div><div class="experience" title="Опыт"><b id="xp"></b></div></div></header>
-<div id="compass"><div id="ruler"></div><div id="needle"></div><strong id="region">Южный луг</strong></div>
+<div id="compass"><div id="ruler"></div><div id="needle"></div><strong id="region">Южный луг</strong><small id="worldTime"></small></div>
 <nav>
 <button class="round" data-panel="chat" id="chatBtn" title="Чат (Enter)" aria-label="Чат"><svg><use href="#i-chat"/></svg><i id="unread" hidden></i></button>
 <button class="round" data-panel="bag" title="Рюкзак (I)" aria-label="Рюкзак"><svg><use href="#i-bag"/></svg></button>
@@ -122,9 +122,10 @@
 <dialog id="adTest" aria-labelledby="breakHeading"><small class="caps">ТЕСТ РЕКЛАМНОЙ ПАУЗЫ</small><h2 id="breakHeading">Награда получена</h2><p>Задание сохранено. Рекламная сеть отключена.</p><button class="primary" id="adClose" autofocus>Вернуться в игру</button><div class="breakBar" aria-hidden="true"></div></dialog>
 <dialog id="panel">
 <button id="exit" aria-label="Закрыть"><svg><use href="#close"/></svg></button>
-<section id="menu" hidden><small class="caps">АМЕТИСТОВЫЙ РАЗЛОМ　/　1.6</small><h2>Долина медных вод</h2>
-<button data-panel="prism" class="dawnBanner prismBanner"><svg><use href="#i-orrery"/></svg><span>Аметистовый разлом<small>Грибные террасы · с 1 уровня</small></span></button>
+<section id="menu" hidden><small class="caps">АУРЕЛИЯ　/　1.7</small><h2>Долина медных вод</h2>
+<button data-panel="aurora" class="dawnBanner auroraBanner"><svg><use href="#i-market"/></svg><span>Аурелия<small>Торговая площадь · с 1 уровня</small></span></button>
 <div class="travelGrid">
+<button data-panel="prism" class="dawnBanner prismBanner"><svg><use href="#i-orrery"/></svg><span>Аметистовый разлом<small>Грибные террасы</small></span></button>
 <button data-panel="lion" class="dawnBanner lionBanner"><svg><use href="#i-bastard"/></svg><span>Львиный престол<small>Вальгард</small></span></button>
 <button data-panel="clock" class="dawnBanner clockBanner"><svg><use href="#i-hourglass"/></svg><span>Сердце времени<small>Медный квартал</small></span></button>
 <button data-panel="abyss" class="dawnBanner abyssBanner"><svg><use href="#i-grimoire"/></svg><span>Зов глубин<small>Лазурный грот</small></span></button>
@@ -152,6 +153,7 @@
 <button data-panel="account"><svg><use href="#i-user"/></svg>Аккаунт</button>
 </div>
 <button class="primary" id="continue">Продолжить</button><p class="fine">Меню не останавливает бой. Для игры на разных устройствах откройте «Аккаунт».</p></section>
+<section id="aurora" hidden><small class="caps">ТОРГОВАЯ ПЛОЩАДЬ　/　6</small><h2>Аурелия</h2><div id="cityRoute"></div></section>
 <section id="prism" hidden><h2>Аметистовый разлом</h2><div id="prismRoute"></div><details><summary>Как победить Веспера</summary><p>Во время замаха разбейте три грани. Удары всей группы складываются. Если времени мало, бегите в бирюзовый круг у лап дракона. После взрыва отойдите на восемь метров, затем двигайтесь, пока не упадут обе кометы.</p><p>Разбитый панцирь даёт 2,8 секунды на атаку с бонусом 35%. Гравировка «Резонанс» позволяет разбить все три грани одним заряженным приёмом.</p></details></section>
 <section id="lion" hidden><h2>Львиный престол</h2><div id="lionRoute"></div><details><summary>Как победить Альдрена</summary><p>При первом замахе бегите к золотому знамени в бирюзовом круге. Знамя появляется то слева, то справа от короля. После вспышки отойдите от него на восемь метров. Двигайтесь, пока не пройдут оба выпада. Если не успеваете отойти, используйте блок.</p><p>За последнее задание Ильва отдаст меч и облик «Белый лев». Шлем можно выбрать в меню «Внешность».</p></details></section>
 <section id="clock" hidden><h2>Сердце времени</h2><div id="clockRoute"></div><details><summary>Как победить Архонта маятника</summary><p>Бегите внутрь бирюзового кольца. Сразу после вспышки отбегите от Архонта на семь метров. Когда появится малая метка, двигайтесь до второй вспышки.</p><p>«Кандалы» Цепного стража ослабляют удары Архонта на 5 секунд. «Заём времени» Хрономанта ускоряет обычные атаки на 4 секунды.</p><p>Сдайте финальное задание Эвре. С уровня 20 в кузнице можно собрать «Пески вечности» и «Осколок солнца» из шестерёнок.</p></details></section>
@@ -178,7 +180,7 @@
 <p class="fine">Сообщения видны 3 минуты. Нажмите на имя, чтобы скрыть автора до перезагрузки. Не сообщайте личные данные.</p></section>
 <section id="bag" hidden><h2>Рюкзак</h2><button class="primary" id="inspect">Осмотреть героя в 3D</button><div class="actions"><button data-tab="school">Классы и умения</button><button data-tab="account">Аккаунт</button></div><div class="actions" id="plumes"></div><div id="inventory"></div></section>
 <section id="forge" hidden><h2>Кузница</h2><div id="store"></div></section>
-<section id="journal" hidden><h2>Задания</h2><div class="actions"><button data-tab="prism">Аметистовый разлом</button><button data-tab="lion">Львиный престол</button><button data-tab="clock">Сердце времени</button><button data-tab="abyss">Зов глубин</button><button data-tab="tempest">Крылья бури</button><button data-tab="grove">Сердце рощи</button><button data-tab="dragon">Клятва дракона</button><button data-tab="oasis">Пески сапфира</button><button data-tab="stars">Звёздный предел</button><button data-tab="tide">Задания побережья</button></div><div id="dawnJournal"></div><div id="campaign"></div><h3>Испытания долины</h3><div id="quests"></div></section>
+<section id="journal" hidden><h2>Задания</h2><div class="actions"><button data-tab="aurora">Аурелия</button><button data-tab="prism">Аметистовый разлом</button><button data-tab="lion">Львиный престол</button><button data-tab="clock">Сердце времени</button><button data-tab="abyss">Зов глубин</button><button data-tab="tempest">Крылья бури</button><button data-tab="grove">Сердце рощи</button><button data-tab="dragon">Клятва дракона</button><button data-tab="oasis">Пески сапфира</button><button data-tab="stars">Звёздный предел</button><button data-tab="tide">Задания побережья</button></div><div id="dawnJournal"></div><div id="campaign"></div><h3>Испытания долины</h3><div id="quests"></div></section>
 <section id="friends" hidden><h2>Отряд и дуэли</h2>
 <p>Отправьте другу ссылку. Открыв её, он появится в этом же мире у моста.</p>
 <input readonly id="link" aria-label="Ссылка на мир">
@@ -188,10 +190,12 @@
 <section id="atlas" hidden><h2>Карта долины</h2>
 <div class="actions"><button id="mapZoom" aria-controls="mapView" aria-pressed="false">Приблизить героя</button><span id="mapPlace"></span></div>
 <canvas id="mapView" width="1460" height="1220"></canvas>
-<div class="actions"><button data-tab="prism">Аметистовый разлом</button><button data-tab="lion">Львиный престол</button><button data-tab="clock">Сердце времени</button><button data-tab="abyss">Зов глубин</button><button data-tab="tempest">Крылья бури</button><button data-tab="grove">Сердце рощи</button><button data-tab="dragon">Клятва дракона</button><button data-tab="oasis">Пески сапфира</button><button data-tab="stars">Звёздный предел</button><button data-tab="tide">Побережье</button><button data-tab="dawn">Сады рассвета</button><button data-tab="rift">Лунный разлом</button></div><p id="mapHelp">Золотая метка — вы, голубые — другие игроки. Фиолетовые метки обозначают кристаллы, красные — врагов, бирюзовые — собеседников. Звезда отмечает цель задания. В Вальгард можно пройти по западному мосту из Янтарной чащи. Из снежной деревни на восток ведёт мост в Медный квартал. В Сады грозы ведёт мост на востоке оазиса. В Янтарную чащу ведёт северный мост из гавани. К снежной деревне ведёт мост на севере за Обсерваторией. К оазису ведёт тропа на юге луга. Из Ровены идите на север по мосту к садам.</p>
+<div class="actions"><button data-tab="aurora">Аурелия</button><button data-tab="prism">Аметистовый разлом</button><button data-tab="lion">Львиный престол</button><button data-tab="clock">Сердце времени</button><button data-tab="abyss">Зов глубин</button><button data-tab="tempest">Крылья бури</button><button data-tab="grove">Сердце рощи</button><button data-tab="dragon">Клятва дракона</button><button data-tab="oasis">Пески сапфира</button><button data-tab="stars">Звёздный предел</button><button data-tab="tide">Побережье</button><button data-tab="dawn">Сады рассвета</button><button data-tab="rift">Лунный разлом</button></div><p id="mapHelp">Золотая метка — вы, голубые — другие игроки. Фиолетовые метки обозначают кристаллы, красные — врагов, бирюзовые — собеседников. Звезда отмечает цель задания. В Вальгард можно пройти по западному мосту из Янтарной чащи. Из снежной деревни на восток ведёт мост в Медный квартал. В Сады грозы ведёт мост на востоке оазиса. В Янтарную чащу ведёт северный мост из гавани. К снежной деревне ведёт мост на севере за Обсерваторией. К оазису ведёт тропа на юге луга. Из Ровены идите на север по мосту к садам.</p>
 </section>
 <section id="options" hidden><h2>Настройки</h2>
-<div class="field">Освещение<select id="lighting"><option value="auto">Время мира · 16 мин</option><option value="day">День</option><option value="night">Ночь</option></select></div>
+<div class="field">Освещение<select id="lighting"><option value="auto">Время мира · 16 мин</option><option value="dawn">Рассвет</option><option value="day">День</option><option value="sunset">Закат</option><option value="night">Ночь</option></select></div>
+<div class="field">Погода<select id="weather"><option value="auto">По миру</option><option value="clear">Ясно</option><option value="rain">Дождь / снег</option><option value="mist">Туман</option></select></div>
+<p class="fine">Сейчас <strong id="weatherTime"></strong>. Настройки света и погоды видны только вам.</p>
 <div class="field">Детализация<select id="quality"><option value="auto">Авто</option><option value="low">Экономная</option><option value="high">Высокая</option></select></div>
 <label class="field">Музыка<input type="range" min="0" max="100" id="music" value="32"></label>
 <label class="field">Эффекты<input type="range" min="0" max="100" id="effects" value="65"></label>

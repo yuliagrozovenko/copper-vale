@@ -1,0 +1,62 @@
+import {Geo,vec,cos,sin,tone,tau,blend,type P} from './geo'
+
+// Use a separate deterministic seed so a quality change does not move trunks.
+export function broadleaf(g:Geo,x:number,y:number,z:number,h:number,color:number,low=false){
+ let seed=(x*98231+z*132541)|0
+ const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
+ const bark=0x5d4434
+ const pt=(a:number,r:number,k:number)=>vec(x+cos(a)*r*h,y+k*h,z+sin(a)*r*h)
+ g.mode=0
+ const lean=pt(1,.044,.39)
+ g.rod([x,y-.35,z],lean,h*.05,h*.026,bark,8)
+ const canopy=(p:P,a:number,r:number)=>{
+   const [u,v,w]=p
+   g.mode=11
+   for(let j=0;j<(low?2:3);j++){
+     const t=a+j*(low?2.99:2.15),s=r*((low?.64:.53)+.22*rand())
+     g.ball(u+.46*r*cos(t),v+.26*j*r,w+.46*r*sin(t),s,s*.73,s,tone(color,.49),low?5:6,low?3:4,.27,tone(color,1.14+.26*rand()))
+   }
+   for(let i=0;i<(low?18:82);i++){
+     const t=rand()*tau,d=r*(.54+.71*rand()),k=(rand()-.44)*r
+     const root=vec(u+cos(t)*d,v+k,w+sin(t)*d)
+     const end=vec(root[0]+.39*cos(t),root[1]-.11+.24*rand(),root[2]+.39*sin(t))
+     const c=tone(color,.58+.74*rand()+k/r*.29)
+     g.tri(root,[root[0]-.135*sin(t),root[1]+.164,root[2]+.135*cos(t)],end,tone(c,.57),c,blend(c,0xffcf6b,.186))
+     if(!low)g.tri(root,end,[end[0]+.128*sin(t),end[1]-.136,end[2]-.128*cos(t)],tone(c,.72),c,tone(c,.82))
+   }
+ }
+ for(let i=0;i<(low?7:9);i++){
+   const a=i*2.399+rand()*.32,layer=low?i*4/3:i
+   const middle=pt(a,.14,.49+.034*layer),tip=pt(a,.336-.012*layer,.54+.041*layer+.055*rand())
+   g.mode=0
+   g.rod(pt(a,.136,.003),[x,y+h*.153,z],.018,h*.038,bark,5)
+   g.rod(lean,middle,h*.024,h*.014,bark,6)
+   g.rod(middle,tip,h*.015,h*.004,bark,5)
+   if(!low)for(const side of [-1,1]){
+     const twig=pt(a+side*.4,.26,.55+i*.04)
+     g.rod(middle,twig,.054,.005,bark,5)
+   }
+   canopy(tip,a,h*(.107+.059*rand()))
+ }
+ canopy(pt(1,.061,.942),0,h*.184)
+ g.mode=0
+}
+export function fir(g:Geo,x:number,y:number,z:number,h:number,c:number,remote:boolean){
+ const boughs=remote?20:55
+ for(let i=0;i<boughs;i++){
+   const q=i/boughs,a=2.4*i,r=h*(.221-.19*q)*(.9+.12*sin(43*i)),b=y+h*(.294+.744*q)
+   const tip=vec(x+r*cos(a),b-.033*h,z+r*sin(a))
+   g.mode=0
+   if(!remote)g.rod([x,b,z],tip,.027,.003,0x56372b,4)
+   g.mode=11
+   for(let j=0;j<(remote?2:5);j++){
+     const d=(j+.2)/(remote?2:5),w=.135*(1.-d)*h+.043
+     const at=(u:number,v:number,t:number)=>vec(x+(r*d+t)*cos(a)-u*sin(a),b+v-.038*d*h,z+(r*d+t)*sin(a)+u*cos(a))
+     for(const side of [-1,1]){
+       const hue=tone(c,.83+.27*sin(i*31.7)+.39*q)
+       g.tri(at(0,.37*w,0),at(w*.68*side,-.51*w,w*.68),at(0,0,.92*w),tone(c,.44),hue,tone(hue,1.24))
+     }
+   }
+ }
+ g.mode=0
+}

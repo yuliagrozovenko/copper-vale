@@ -202,7 +202,7 @@ export function clockScene(s:Scene,mat:ShaderMaterial,low:boolean){
    g.mode=12;g.tube(x,y+1.21,z,.452,.493,.244,gold,9)
    g.mode=4;g.ball(x,y+2.03,z,.431,.461,.431,glow,8,5)
  }
- mat.setTexture('clockDepth',bake(g,s,low?512:768,74,-109,-73))
+ const depth=bake(g,s,low?512:768,74,-109,-73)
  const tiles=g.tiles('Город часов',s,mat,11,0)
  const hands=[5.62,3.59].map((r,i)=>{
    g.mode=12;g.rod([0,-1.426,0],[0,r,0],.142,.032,gold,7)
@@ -231,6 +231,7 @@ export function clockScene(s:Scene,mat:ShaderMaterial,low:boolean){
  let last=-1,ox=0,oz=0
  return (t:number,x:number,z:number,economy:boolean,tide?:{active:number,count:number,used:boolean})=>{
    const near=z>45&&x>55
+   if(near)mat.setTexture('clockDepth',depth)
    if(t>=last||abs(ox-x)+abs(oz-z)>4){
      for(const m of tiles){
        const {center:b,radius}=m.getBoundingInfo().boundingSphere

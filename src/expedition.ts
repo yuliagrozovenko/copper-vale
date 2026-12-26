@@ -1,3 +1,4 @@
+import {commission,inAurora,merchantAt,shops} from '../shared/aurora.mjs'
 import {support,tidePanel} from './voyage'
 import {dawnPanel} from './dawn'
 import {trials,runes,onMoon,classes,items,stock,level,prices,supply,jobs,npcs,jobNPC,regionAt,rarity,tier} from '../shared/rules.mjs'
@@ -41,9 +42,31 @@ function stockRows(f:Snapshot,sell=false){
  const p=f.profile
  return stock.map((name,i)=>supply(p,i)?'<div class="history"><div>'+name+' × '+supply(p,i)+'<small>'+(i>=2?' · '+rarity[tier(i+12)]:'')+'</small></div><div class="actions">'+btn(sell?'sell':'offer',i,sell?'Продать за '+Math.floor(prices[i]*.7):f.sale?.i===i?'На торгах':'Выставить за '+prices[i],!sell&&f.sale?.i===i)+'</div></div>':'').join('')
 }
+function cityPanel(f:Snapshot,id=-1){
+ const p=f.profile,job=commission(p),stage=p.guild||0
+ const here=inAurora(f.x,f.z),target=job&&npcs[job.id],active=job&&merchantAt(f,job.id)
+ const travel=here?'':btn('caravan',0,'В Аурелию · бесплатно')
+ const goal=job?'<small>ПОРУЧЕНИЕ ГИЛЬДИИ　·　'+(stage+1)+' / 5</small><h3>'+job.text+'</h3>'+
+   '<p>'+target.name+' · '+target.role+(here?' · '+km(target.x,target.z,f.x,f.z):' у городских ворот')+'</p>'+
+   '<p class="fine">320 опыта · 85 монет · 3 руды · герб Аурелии</p>':
+   '<small>ПОРУЧЕНИЕ ВЫПОЛНЕНО</small><h3>Герб Аурелии</h3><p>Парадный доспех сохраняет силу вашей брони.</p>'
+ const act=job?(active&&(id<0||id===job.id)?btn('courier',stage,job.action):''):btn('livery',0,p.livery?'Снять герб':'Надеть герб')
+ const sale=shops.findIndex(o=>o.id===id)
+ const trade=sale<0?'':btn('stall',sale,shops[sale].name+' · '+shops[sale].price+' мон.',p.coins<shops[sale].price)
+ const route=here?'Звезда на карте и стрелка у задания укажут путь.':'Караван довезёт вас до ворот. Пешком можно пройти с Небесной верфи по восточному мосту.'
+ return '<div class="tideCard guildCard">'+goal+'<div class="actions">'+travel+act+trade+(id===38?tab('forge','Кузница'):'')+'</div></div>'+
+   (id<0?'<p>'+route+'</p>':'')+
+   '<h3>Торговая площадь · '+p.coins+' мон.</h3><div class="actions">'+tab('market','Торги игроков')+(id<0?tab('atlas','Карта'):tab('aurora','Все лавки'))+'</div>'+
+   (id<0?shops.map((item,k)=>{
+     const q=npcs[item.id],near=merchantAt(f,item.id)
+     return '<div class="row"><span>'+q.name+' · '+q.role+'<br><small>'+item.name+(item.meal?' · здоровье и мана':item.ore?' × 3':'')+' · '+item.price+' мон.</small></span>'+
+       (near?'<div class="actions">'+btn('stall',k,'Купить',p.coins<item.price)+'</div>':here?km(q.x,q.z,f.x,f.z):'')+'</div>'
+   }).join(''):'')
+}
 export function extraPane(id:string,f:Snapshot,name:(n:number,id:string)=>string){
  const p=f.profile
  const k=nearest(f.x,f.z),npc=npcs[k]
+ if(id==='aurora')$('cityRoute').innerHTML=cityPanel(f)
  if(id==='prism')$('prismRoute').innerHTML=tidePanel(f,-1,54)
  if(id==='lion')$('lionRoute').innerHTML=tidePanel(f,-1,48)
  if(id==='clock')$('clockRoute').innerHTML=tidePanel(f,-1,42)
@@ -59,10 +82,10 @@ export function extraPane(id:string,f:Snapshot,name:(n:number,id:string)=>string
  if(id==='journal')$('dawnJournal').innerHTML=dawnPanel(f,true)
  if(id==='school')$('lessons').innerHTML=school(p)
  if(id==='journal')$('campaign').innerHTML=story(f,-1)
- if(id==='dialogue')$('conversation').innerHTML=npc?'<small>'+npc.role.toUpperCase()+'</small><h2>'+npc.name+'</h2><p>«'+npc.line+'»</p>'+(k>=7?tidePanel(f,k):k>=4?dawnPanel(f,true):story(f,k))+(k===1?'<h3>Лавка Лиоры</h3><div class="actions">'+tab('forge','Купить снаряжение')+'</div>'+stockRows(f,true):''):'<p>Подойдите к собеседнику ближе.</p>'
+ if(id==='dialogue')$('conversation').innerHTML=npc?'<small>'+npc.role.toUpperCase()+'</small><h2>'+npc.name+'</h2><p>«'+npc.line+'»</p>'+(k>=37?cityPanel(f,k):k>=7?tidePanel(f,k):k>=4?dawnPanel(f,true):story(f,k))+(k===1?'<h3>Лавка Лиоры</h3><div class="actions">'+tab('forge','Купить снаряжение')+'</div>'+stockRows(f,true):''):'<p>Подойдите к собеседнику ближе.</p>'
  if(id==='market'){
    const sale=f.others.filter(q=>q.sale)
-   $('offers').innerHTML='<p class="fine">У вас '+p.coins+' монет. В сделке участвует одна единица товара. Товар и оплата передаются сразу.</p><h3>Предложения игроков</h3>'+
+   $('offers').innerHTML='<div class="actions">'+tab('aurora','Торговая площадь')+'</div><p class="fine">У вас '+p.coins+' монет. В сделке участвует одна единица товара. Товар и оплата передаются сразу.</p><h3>Предложения игроков</h3>'+
    (sale.map(q=>{const s=q.sale!
      return '<div class="history"><div>'+stock[s.i]+'<br><small>'+name(q.n,q.id)+'</small></div><div class="actions">'+btn('trade',q.id+':'+s.at,'Купить за '+prices[s.i],p.coins<prices[s.i])+'</div></div>'}).join('')||'<p class="fine">Сейчас предложений нет.</p>')+
    '<h3>Мой прилавок</h3><p class="fine">Можно продавать руду, зелья и дубликаты найденного снаряжения. Одновременно доступен один лот до выхода из мира.</p>'+
