@@ -110,6 +110,9 @@ export async function play(req,db,now=Date.now(),sandbox=null){
    if(demo&&(cmd?.type==='simulateProduct'||p.wire>=18&&cmd?.type==='simulateRefund')&&!p.leave){
      account={...account,processed:new Set(account.processed)}
      simulateProduct(account,cmd,profile??current?.profile)
+     // The shop owns this command. Keep cmd for revision retries, but do not
+     // dispatch the same request as a second action in the game simulation.
+     p.cmd=null
    }
    const direct=p.wire===36&&!demo
    const step=direct?advanceFrame:simulate
