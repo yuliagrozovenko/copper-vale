@@ -538,7 +538,31 @@ devices.push(
  {quest:117,x:-7,z:110,name:'Тенор',action:'Поднять средний колокол'},
  {quest:117,x:4,z:108,name:'Дискант',action:'Завершить песнь'}
 )
-const areas=[inHarbour,inStars,inOasis,inSnow,inGrove,inTempest,inAbyss,inClock,inLion,inPrism,inPhoenix,inSelene,inPort,inCrimson,inSky,inAmber,inLotus,inForge,inGarden,inFjord]
+export const inVesper=(x,z)=>x>=102&&x<=126&&z>=10&&z<=41||x>96&&x<102&&Math.abs(z-15)<2.35
+temperings.push({name:'Туз червей',cost:10,tip:'Заряженный приём восстанавливает 14% здоровья при запасе ниже половины или 25 маны'})
+contracts.push(
+ {name:'Золотые семена',npc:72,kind:132,need:2,xp:825,coins:238,item:142,
+  story:'Два скарабея растащили семена ночных лилий. Поймай обоих по сторонам аллеи.'},
+ {name:'Живая вода',npc:72,kind:133,need:2,xp:1520,coins:303,item:143,
+  story:'Фламинго не дают подойти к роднику. Отгони двух птиц, набери воду на западе и полей лилии на востоке.'},
+ {name:'Ход коня',npc:73,kind:134,need:1,xp:2570,coins:572,item:144,
+  story:'Выбей ключ из седла скакуна. Отбеги от копыт, а на втором замахе вернись под самую грудь.'},
+ {name:'Звёздный расклад',npc:73,kind:135,need:2,xp:3980,coins:803,item:145,
+  story:'Одолей две ожившие карты и переверни арканы на постаментах в порядке от ночи ко дню. Луна, звезда, солнце.'},
+ {name:'Рокировка',npc:74,kind:136,need:2,xp:5870,coins:1120,item:146,
+  story:'Сбей обе чёрные ладьи по краям доски. Двигайся после первого удара. Каменная ладья целится заново.'},
+ {name:'Крылья заката',npc:74,kind:137,need:1,xp:12500,coins:2130,item:147,
+  story:'Освободи грифона Аурекса. Встань на светлую клетку и после первой вспышки перейди на соседнюю по прямой. Два верных хода ослабят его на шесть секунд.'}
+)
+stops.push({x:114,z:11},{x:106.5,z:22},{x:122,z:28})
+devices.push(
+ {quest:121,x:105,z:16,name:'Родник',action:'Набрать воды'},
+ {quest:121,x:123,z:16,name:'Ночные лилии',action:'Полить лилии'},
+ {quest:123,x:108,z:26,name:'Луна',action:'Перевернуть луну'},
+ {quest:123,x:114,z:27,name:'Звезда',action:'Открыть звезду'},
+ {quest:123,x:120,z:26,name:'Солнце',action:'Открыть солнце'}
+)
+const areas=[inHarbour,inStars,inOasis,inSnow,inGrove,inTempest,inAbyss,inClock,inLion,inPrism,inPhoenix,inSelene,inPort,inCrimson,inSky,inAmber,inLotus,inForge,inGarden,inFjord,inVesper]
 export function trackedJob({profile:p,x,z}){
  if(current(p))return p.tide.active
  for(let j=0;j<areas.length;j++)if(areas[j](x,z)){

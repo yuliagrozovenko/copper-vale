@@ -144,7 +144,7 @@ export class Geo{
     this.join(l,u,c,c2)
     if(n>=6&&h&&bottom&&top&&ratio){
       const slope=(bottom-top)/h
-      this.curve(start,(a,b,d)=>[(a-x),slope*(bottom-slope*(b-y)),(d-z)/(ratio*ratio)])
+      this.curve(start,x,y,z,1,-slope*slope,1/(ratio*ratio),slope*bottom)
     }
     if(caps)for(let i=1;i<n-1;i++){
       if(top)this.tri(u[0],u[i+1],u[i],c2)
@@ -185,15 +185,17 @@ export class Geo{
     if(!caps)return
     for(let i=1;i<n-1;i++){if(rb)this.tri(up[0],up[i+1],up[i],c);if(ra)this.tri(low[0],low[i],low[i+1],c)}
   }
-  private curve(start:number,axis:(a:number,b:number,d:number)=>P){
+  // A diagonal gradient covers both ellipsoids and tapered shafts. Keep
+  // the hot loop scalar instead of allocating a normal tuple per vertex.
+  private curve(start:number,cx:number,cy:number,cz:number,sx:number,sy:number,sz:number,bias=0){
     const p=this.points,n=this.normals
     for(let i=start*3;i<this.count*3;i++){
       const j=3*i,k=4*i
-      const [x,y,z]=axis(p[j],p[j+1],p[j+2]),m=127/(sqrt(x*x+y*y+z*z)||1)
+      const x=(p[j]-cx)*sx,y=(p[j+1]-cy)*sy+bias,z=(p[j+2]-cz)*sz,m=127/(sqrt(x*x+y*y+z*z)||1)
       n[k]=Math.round(x*m);n[k+1]=Math.round(y*m);n[k+2]=Math.round(z*m)
     }
   }
-  ball(x:number,y:number,z:number,sx:number,sy:number,sz:number,c:number,n=8,m=5,jitter=0,c2=c,upperOnly=false){
+  ball(x:number,y:number,z:number,sx:number,sy:number,sz:number,c:number,n=8,m=5,jitter=0,c2=c,upperOnly=false,soft=false){
     const start=this.count
     let prev:P[]=[]
     for(let k=0;k<=m;k++){
@@ -204,25 +206,28 @@ export class Geo{
       const ring=this.ring(x,y+sin(a)*sy,z,sx*radius,sz*radius,n,k%2*PI/n,jitter)
       if(jitter)for(let p of ring)p[1]+=r(-1,1)*jitter*sy*cos(a)
       const t=blend(c,c2,(k-.5)/m),f=jitter*.44
-      const gradient=!jitter&&n>=6&&c!==c2&&k>0
+      const gradient=(soft||!jitter&&n>=6)&&c!==c2&&k>0
       const low=gradient?blend(c,c2,(k-1)/m):t,high=gradient?blend(c,c2,k/m):t
       if(k)for(let i=0;i<n;i++){
         const j=(i+1)%n, next=k%2?i:j, last=k%2?j:i
         if(k>1){
-          const shade=f?tone(t,r(1-f,1+f)):low
+          if(soft&&f)r()
+          const shade=f&&!soft?tone(t,r(1-f,1+f)):low
           this.tri(prev[j],prev[i],ring[next],shade,shade,gradient?high:shade)
         }
         if(k<m){
-          const shade=f?tone(t,r(1-f,1+f)):high
+          if(soft&&f)r()
+          const shade=f&&!soft?tone(t,r(1-f,1+f)):high
           if(!upperOnly||k>1)this.tri(prev[last],ring[i],ring[j],gradient?low:shade,shade,shade)
         }
       }
       prev=ring
     }
     // Analytic ellipsoid normals remove ridges on skin and polished metal.
-    // Jittered rocks, foliage and low-sided gems retain their cut faces.
-    if(!jitter&&n>=6&&sx&&sy&&sz){
-      this.curve(start,(a,b,d)=>[(a-x)/(sx*sx),(b-y)/(sy*sy),(d-z)/(sz*sz)])
+    // For distant rocks and shrubs, share vertices along rough rings.
+    // Still draw the per-face random samples to preserve seeded scenery.
+    if((soft||!jitter&&n>=6)&&sx&&sy&&sz){
+      this.curve(start,x,y,z,1/(sx*sx),1/(sy*sy),1/(sz*sz))
     }
   }
   tiles(name:string,s:Scene,mat:ShaderMaterial,size=13,section=Infinity){

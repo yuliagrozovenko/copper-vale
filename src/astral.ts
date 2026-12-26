@@ -101,7 +101,7 @@ export function astralScene(s:Scene,mat:ShaderMaterial){
  for(const d of [-1,1]){
    g.box(53.5,5.27,32+d*2.21,3,.23,.15,brass)
    for(let i=0;i<6;i++)spire(g,86+d*(4.9+i*2.8),43+i%2,0,16+4*cos(i*2),1.83)
-   if(d===1)for(let i=0;i<5;i++)spire(g,98,10+6*i,0,19+3*cos(i*2),1.7)
+   if(d===1)for(let i=0;i<5;i++)if(i!==1)spire(g,98,10+6*i,0,19+3*cos(i*2),1.7)
    for(const z of [10.6,41.5]){
      g.box(64,5.26,z,19,.35,.32,brass);g.box(87,7.77,z,21,.35,.32,brass)
    }
@@ -145,7 +145,7 @@ export function astralScene(s:Scene,mat:ShaderMaterial){
  const guide=g.make('Звёздный обелиск',s,mat)
  let last=-1,ox=0,oz=0
  return (t:number,x:number,z:number,low:boolean,tide?:{active:number,count:number,used:boolean})=>{
-   const near=x>32&&z>0&&z<60
+   const near=x>32&&x<105&&z>0&&z<60
    if(t>last||Math.abs(x-ox)+Math.abs(z-oz)>4){
      for(const m of chunks){
        const {center:b,radius}=m.getBoundingInfo().boundingSphere

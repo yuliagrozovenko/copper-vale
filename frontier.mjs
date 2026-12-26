@@ -45,6 +45,11 @@ export function fieldAttack(w,a,t,id,emit,hit){
    if(p.path===36)b.mana=Math.max(0,b.mana-10)
    if(p.path===38)rate*=1+.8*Math.max(0,1-a.hp/cap(p))
    if(p.path===42&&a.hp*2<cap(p))rate*=1.25
+   if(p.path===44)a.guard=now+2000
+   if(p.path===45){
+     if(a.hp*2<cap(p))restore(w,a,.12,emit)
+     else rate*=1.2
+   }
    if(p.path===43)a.slow=0
    if(p.path===40&&b.guard>now)rate*=1.25
    if(p.path===41)a.guard=now+2000

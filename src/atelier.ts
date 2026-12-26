@@ -43,6 +43,12 @@ export function sculpt(g:Geo,skin:number,p:Colors,look:number,hair:number){
    g.tri(pt(0,.066,.127),lip,m,lips);g.tri(m,lip,c,lips,lips,skin)
    g.quad(pt(0,.066,.127),c,pt(.014,.059,.122),pt(0,.058,.123),tone(lips,1.11),blend(lips,skin,.61))
    g.rod(pt(0,.066,.127),c,.0016,.0007,0x5d292b,4)
+   if(p.tier===24){
+     g.mode=12
+     g.tri(pt(.058,.113,.105),pt(.085,.124,.081),pt(.061,.098,.101),p.gold,p.trim,p.jewel)
+     g.rod(pt(.083,.121,.083),pt(.081,.091,.077),.0013,.0004,p.gold,5,false)
+     g.mode=14
+   }
    if(p.tier===23){
      // Inlaid cheek markings follow the z profile instead of floating above the face.
      g.mode=12

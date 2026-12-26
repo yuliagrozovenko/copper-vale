@@ -3,7 +3,7 @@ import {aggroRange} from './rules.mjs'
 // Permanent products. No SDK, real prices or payment credentials in this build.
 export const products=[
  {id:'no_ads',name:'Без рекламы',detail:'Отключает рекламные паузы после заданий.'},
- {id:'tide_pass',name:'Весь маршрут',detail:'Открывает выбор всех 120 заданий двадцати маршрутов. Рекомендуемый уровень, сложность и награды сохраняются.'},
+ {id:'tide_pass',name:'Весь маршрут',detail:'Открывает выбор всех 126 заданий на 21 маршруте. Рекомендуемый уровень, сложность и награды сохраняются.'},
  {id:'smith_pass',name:'Мастер гравировки',detail:'Позволяет менять узор на своём оружии без расхода руды. Сила узоров та же, что и при оплате рудой.'},
  {id:'forge_pass',name:'Абонемент кузницы',detail:'Закалка оружия без расхода руды. Цена в монетах и требования к уровню для +4…+8 сохраняются.'},
  {id:'fox_gold',name:'Золотой лисёнок',detail:'Открывает окрас спутника после первого задания Юны. Бесплатно за победу над Рэйном и сдачу задания «Клятва дракона». Цвет не влияет на лечение.'},
@@ -21,12 +21,13 @@ export const products=[
  {id:'koi_dance',name:'Танец карпов',detail:'Вокруг оружия плывут золотые рыбки. Завершите «Песнь лотоса», чтобы получить этот же облик бесплатно. Урон сохраняется.'},
  {id:'sun_splinters',name:'Осколки солнца',detail:'Огненные кристаллы вокруг оружия. Сдайте Тореку «Горнило титана», чтобы получить облик бесплатно. Урон сохраняется.'},
  {id:'royal_plume',name:'Перо Арвена',detail:'Вокруг оружия плывут павлиньи перья. Тот же облик даёт Ори за задание «Сад тысячи глаз». На силу героя не влияет.'},
- {id:'northern_lights',name:'Полярное сияние',detail:'Ленты бирюзового и лилового света вокруг оружия. Сдайте Инге «Рога зимы», чтобы получить их бесплатно. Урон не меняется.'}
+ {id:'northern_lights',name:'Полярное сияние',detail:'Ленты бирюзового и лилового света вокруг оружия. Сдайте Инге «Рога зимы», чтобы получить их бесплатно. Урон не меняется.'},
+ {id:'royal_dusk',name:'Королевский флёр',detail:'Хрустальные лилии в лучах заката. Сдайте Элизе «Крылья заката», чтобы получить эффект за игру. Сила оружия сохраняется.'}
 ]
 // The UI and the local store use the same free unlocks. A refunded
 // shortcut never consumes a quest completion or disables its reward.
-export const weaponGlows={prism_glow:9,ember_flame:10,lunar_bloom:11,night_swarm:12,sky_flock:13,leaf_fall:14,koi_dance:15,sun_splinters:16,royal_plume:17,northern_lights:18}
-export const cosmeticQuests={fox_gold:23,storm_wings:35,pearl_crown:41,lion_helm:53,prism_glow:59,ember_flame:65,lunar_bloom:71,night_swarm:83,sky_flock:89,leaf_fall:95,koi_dance:101,sun_splinters:107,royal_plume:113,northern_lights:119}
+export const weaponGlows={prism_glow:9,ember_flame:10,lunar_bloom:11,night_swarm:12,sky_flock:13,leaf_fall:14,koi_dance:15,sun_splinters:16,royal_plume:17,northern_lights:18,royal_dusk:19}
+export const cosmeticQuests={fox_gold:23,storm_wings:35,pearl_crown:41,lion_helm:53,prism_glow:59,ember_flame:65,lunar_bloom:71,night_swarm:83,sky_flock:89,leaf_fall:95,koi_dance:101,sun_splinters:107,royal_plume:113,northern_lights:119,royal_dusk:125}
 export function earnedProducts(profile){
  const result=new Set()
  if(!profile?.tide)return result
