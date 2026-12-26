@@ -32,7 +32,7 @@ test('60 заданий остаются независимыми, сияние 
  const saved=upgrade(JSON.parse(JSON.stringify(p)))
  assert.equal(saved.tide.medals,4095)
  assert.equal(saved.tide.done,2**48-1)
- assert.equal(contracts.length,78)
+ assert.equal(contracts.length,84)
  assert.ok(contracts.every((_,i)=>complete(saved,i)===(i<60)))
  assert.equal(gleam(saved),9)
 })
@@ -161,7 +161,7 @@ test('Версия 1.5 получает только знакомые предм
  const decoded=unpack(JSON.parse(JSON.stringify(depths(frame,null,'rev'))))
  assert.equal(decoded.others[0].glow,9)
  assert.equal(decoded.others[0].weapon,77)
- assert.equal(decoded.mobs.length,158)
+ assert.equal(decoded.mobs.length,168)
  assert.equal(decoded.profile.sets[0].weapon,76)
 })
 test('Сияние Веспера меняет только облик. Сброс тестовой покупки возвращает базовый облик',async()=>{

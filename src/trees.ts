@@ -21,8 +21,11 @@ export function broadleaf(g:Geo,x:number,y:number,z:number,h:number,color:number
      const root=vec(u+cos(t)*d,v+k,w+sin(t)*d)
      const end=vec(root[0]+.39*cos(t),root[1]-.11+.24*rand(),root[2]+.39*sin(t))
      const c=tone(color,.58+.74*rand()+k/r*.29)
-     g.tri(root,[root[0]-.135*sin(t),root[1]+.164,root[2]+.135*cos(t)],end,tone(c,.57),c,blend(c,0xffcf6b,.186))
-     if(!low)g.tri(root,end,[end[0]+.128*sin(t),end[1]-.136,end[2]-.128*cos(t)],tone(c,.72),c,tone(c,.82))
+     // Keep the folded leaves on the silhouette. Use one wider blade
+     // for leaves buried in the crown instead of two overlapping faces.
+     const folded=!low&&d>r,width=folded||low?.135:.218
+     g.tri(root,[root[0]-width*sin(t),root[1]+width*1.21,root[2]+width*cos(t)],end,tone(c,.57),c,blend(c,0xffcf6b,.186))
+     if(folded)g.tri(root,end,[end[0]+.128*sin(t),end[1]-.136,end[2]-.128*cos(t)],tone(c,.72),c,tone(c,.82))
    }
  }
  for(let i=0;i<(low?7:9);i++){
@@ -49,7 +52,7 @@ export function fir(g:Geo,x:number,y:number,z:number,h:number,c:number,remote:bo
    const q=i/boughs,a=2.4*i,r=h*(.221-.19*q)*(.9+.12*sin(43*i)),b=y+h*(.294+.744*q)
    const tip=vec(x+r*cos(a),b-.033*h,z+r*sin(a))
    g.mode=0
-   if(!remote)g.rod([x,b,z],tip,.027,.003,0x56372b,4,false)
+   if(!remote&&q<.74)g.rod([x,b,z],tip,.027,.003,0x56372b,4,false)
    g.mode=11
    const steps=remote?2:q>.72?3:5
    for(let j=0;j<steps;j++){

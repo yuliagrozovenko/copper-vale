@@ -7,7 +7,7 @@ import {hero} from './hero'
 
 const H=19.3,brick=0xb08b69,stone=0xb5aba2,ivory=0xf2daae,wood=0x5f3928,oak=0x8c5834,coal=0x292027,
  verdigris=0x246463,brass=0xc58a42,trim=0xffda8c,slate=0x364859,night=0x11212c,water=0x61bbce
-const sides=[-1,1],trees=[[93,-42],[93,-60],[104,-63],[104,-39],[116,-60],[116,-42]]
+const sides=[-1,1],trees=[[93,-42],[93,-60],[101,-63],[104,-39],[116,-60],[116,-42]]
 const kiosks=[[100,-59,0],[110,-59,1],[110,-43,2],[100,-43,3]]
 const facade=[0xdec89e,0xb76242,0xd4a379,0x93aeb4,0xdabc9e,0xc79973]
 
@@ -16,7 +16,7 @@ export function cityBounds(){
  for(const [x,z] of kiosks)block(x,z,2.52,1.53,H+3.46)
  for(const d of sides){
    for(const x of [99,111])block(x,-51+d*4.1,.42)
-   for(let i=0;i<6;i++)block(90.5+i*6.28,-51+d*17.64,3.15,3.43,H+12)
+   for(let i=0;i<6;i++)if(d>0||i!==2&&i!==3)block(90.5+i*6.28,-51+d*17.64,3.15,3.43,H+12)
    for(const z of [-60,-42])block(d<0?88.1:123.9,z,2.44,4.2,H+19)
    block(90,-51+d*4.6,1.64)
    block(120,-51+d*5.7,1.59)
@@ -259,7 +259,7 @@ export function cityScene(s:Scene,mat:ShaderMaterial,low:boolean){
  }
  for(const d of sides){
    spire(g,90,-51+d*4.6,9.6,1.53)
-   for(let i=0;i<6;i++)house(g,90.5+i*6.28,-51+d*17.64,d<0?0:PI,3,i+(d<0?0:1))
+   for(let i=0;i<6;i++)if(d>0||i!==2&&i!==3)house(g,90.5+i*6.28,-51+d*17.64,d<0?0:PI,3,i+(d<0?0:1))
    for(const z of [-60,-42])house(g,d<0?88.1:123.9,z,d<0?PI/2:-PI/2,4,z===-42?4:5)
    for(const x of [99,111])lamp(g,x,-51+d*4.1)
    if(d===1)for(let j=0;j<2;j++){
@@ -301,7 +301,7 @@ export function cityScene(s:Scene,mat:ShaderMaterial,low:boolean){
      const px=a+w*sin(u),pz=b+h*cos(u)
      const show=near&&(!reduced||i%2===0)&&(px-x)**2+(pz-z)**2<(reduced?13:19)**2
      if(!show){walkers[i]?.visible(false);continue}
-     const actor=walkers[i]??=hero(s,mat,i+1,0,7,false,51+i)
+     const actor=walkers[i]??=hero(s,mat,i+1,0,7,false,54+i)
      actor.visible(true)
      actor.pose(px,pz,Math.atan2(w*cos(u),-h*sin(u)),0,1.27,t,dt,(px-x)**2+(pz-z)**2>101)
    }

@@ -1,3 +1,4 @@
+import {cathedralAttack,endVerse,accord} from './crimson.mjs'
 import {portAttack,flash} from './stormport.mjs'
 import {merit} from './shared/tide.mjs'
 import {eclipse,breakEclipse} from './selene.mjs'
@@ -254,21 +255,22 @@ function advance(w,now){
    if(m.wind){
      if(now<m.wind)continue
      m.next=now+kind.delay
+     if(m.kind===95)endVerse(w,m,players,emit)
      if(m.kind===77&&m.facets)rekindle(w,m,emit)
      if(m.kind===80||m.kind===83)breakEclipse(w,m,players,emit)
      emit(w,'slam',m.id,q.id,{x:m.ax,z:m.az,radius:m.radius})
      // A lethal first hit can clear focus and the wind-up. Keep this impact
      // immutable so the rest of the party is tested against the same ring.
-     const impact={ax:m.ax,az:m.az,radius:m.radius,inner:m.inner,wind:m.wind}
+     const impact={kind:m.kind,ax:m.ax,az:m.az,radius:m.radius,inner:m.inner,wind:m.wind}
      for(let target of players){
        if(!alive(target)||target.duel||target.shelter>now||(m.kind<4&&!(target.id in m.hits)))continue
        if(threat(impact,target.x,target.z)){
          if(hit(w,m,target,kind.hit,true,impact.wind))continue
          if(!alive(target))continue
-         if(m.kind===9||m.kind===20||m.kind===27||m.kind===32||m.kind===33||m.kind===37||m.kind===42||m.kind===45||m.kind===48||m.kind===51||m.kind===54||m.kind===57||m.kind===60||m.kind===66||m.kind===68||m.kind===72||m.kind===74||m.kind===78||m.kind===80||m.kind===84||m.kind===86)target.slow=now+1650
-         if(m.kind===10||m.kind===13||m.kind===19||m.kind===25||m.kind===29||m.kind===31||m.kind===39||m.kind===43||m.kind===49||m.kind===55||m.kind===61||m.kind===67||m.kind===73||m.kind===79||m.kind===85)target.mana=max(0,target.mana-18)
+         if(m.kind===9||m.kind===20||m.kind===27||m.kind===32||m.kind===33||m.kind===37||m.kind===42||m.kind===45||m.kind===48||m.kind===51||m.kind===54||m.kind===57||m.kind===60||m.kind===66||m.kind===68||m.kind===72||m.kind===74||m.kind===78||m.kind===80||m.kind===84||m.kind===86||m.kind===90||m.kind===92)target.slow=now+1650
+         if(m.kind===10||m.kind===13||m.kind===19||m.kind===25||m.kind===29||m.kind===31||m.kind===39||m.kind===43||m.kind===49||m.kind===55||m.kind===61||m.kind===67||m.kind===73||m.kind===79||m.kind===85||m.kind===91)target.mana=max(0,target.mana-18)
          if(m.kind===5)target.slow=now+2500
-         if(m.kind===6||m.kind===15||m.kind===21||m.kind===63||m.kind===69||m.kind===75||m.kind===81||m.kind===87){target.burn=now+3450;target.burnCamp=index}
+         if(m.kind===6||m.kind===15||m.kind===21||m.kind===63||m.kind===69||m.kind===75||m.kind===81||m.kind===87||m.kind===93){target.burn=now+3450;target.burnCamp=index}
        }
      }
      m.wind=0;m.inner=0;if(m.facets)m.facets=0
@@ -276,7 +278,7 @@ function advance(w,now){
      if(m.kind===59&&m.cycle===1)m.next=now
      // A second strike has its own telegraph. It locks onto the target
      // after the first impact, so stepping out once is not always enough.
-     if(m.focus&&(m.kind===34||m.kind===40||m.kind===46||m.kind===52||m.kind===58||m.kind===64||m.kind===70||m.kind===76||m.kind===82||m.kind===88||(m.kind===53||m.kind===59||m.kind===65||m.kind===71||m.kind===77)&&m.cycle===0||(m.kind===35||m.kind===47)&&m.cycle===2)&&!m.echo){
+     if(m.focus&&(m.kind===34||m.kind===40||m.kind===46||m.kind===52||m.kind===58||m.kind===64||m.kind===70||m.kind===76||m.kind===82||m.kind===88||m.kind===94||(m.kind===53||m.kind===59||m.kind===65||m.kind===71||m.kind===77)&&m.cycle===0||(m.kind===35||m.kind===47)&&m.cycle===2)&&!m.echo){
        m.echo=true;m.wind=now+(m.fury?990:1180)
        m.ax=q.x;m.az=q.z;m.radius=2.76
      }else if(m.echo)m.echo=false
@@ -287,7 +289,8 @@ function advance(w,now){
    }else if(distance>kind.range){
      const f=min(.7,dt*(m.kind===4?3.9:m.kind===3?2.45:2.14)/distance)
      const nx=m.x+(q.x-m.x)*f,nz=m.z+(q.z-m.z)*f
-     if(m.kind>=84){m.x=min(-88,max(-126,nx));m.z=min(-31,max(-71,nz))}
+     if(m.kind>=90){m.x=min(125,max(85,nx));m.z=min(-84,max(-124,nz))}
+     else if(m.kind>=84){m.x=min(-88,max(-126,nx));m.z=min(-31,max(-71,nz))}
      else if(m.kind>=78){m.x=min(18,max(-18,nx));m.z=min(-84,max(-124,nz))}
      else if(m.kind>=72){m.x=min(70,max(22,nx));m.z=min(-80,max(-124,nz))}
      else if(m.kind>=66){m.x=min(-24,max(-72,nx));m.z=min(-80,max(-124,nz))}
@@ -305,6 +308,7 @@ function advance(w,now){
        m.x+=(0-m.x)*min(1,dt*1.7)
      }else{m.x=nx;m.z=nz}
    }else if(now>=m.next){
+     if(m.kind>=90){cathedralAttack(m,q,now);continue}
      if(m.kind>=84){portAttack(m,q,now);continue}
      if(m.kind>=78){eclipse(m,q,now);continue}
      if(m.kind>=72){windUp(m,q,now);continue}
@@ -435,7 +439,7 @@ function equip(a,i){
  p[slot]=i
  a.hp=min(a.hp,cap(p))
 }
-function command(w,a,cmd,pass,craft,forgePass,goldFox,wardrobe,storm,pearl,plans,helm,prism,ember,lunar){
+function command(w,a,cmd,pass,craft,forgePass,goldFox,wardrobe,storm,pearl,plans,helm,prism,ember,lunar,crimson){
  const p=a.profile,now=w.clock,t=cmd.type,i=cmd.arg
  if(t==='saveSet'||t==='wearSet'){
    if(!Number.isInteger(i)||i<0||i>2)return 'Неизвестный комплект'
@@ -496,25 +500,32 @@ function command(w,a,cmd,pass,craft,forgePass,goldFox,wardrobe,storm,pearl,plans
    a.hp=cap(p);a.mana=100;p.restUntil=now+60000
    return 'Адель восстановила здоровье и ману'
  }
+ if(t==='crimson'){
+   if(!alive(a)||a.duel||a.hostile>now||now-a.battle<5300)return 'Сначала завершите бой'
+   if(!crimson&&!complete(p,83))return 'Сдайте задание «Последний танец» Виоле'
+   p.crimson=!p.crimson
+   if(p.crimson)p.lunar=p.ember=p.prism=false
+   return p.crimson?'Рой ночи включён':'Возвращён цвет закалки'
+ }
  if(t==='lunar'){
    if(!alive(a)||a.duel||a.hostile>now||now-a.battle<5300)return 'Сначала завершите бой'
    if(!lunar&&!complete(p,71))return 'Сдайте задание «Сады Селены» Элире'
    p.lunar=!p.lunar
-   if(p.lunar)p.ember=p.prism=false
+   if(p.lunar)p.crimson=p.ember=p.prism=false
    return p.lunar?'Лунный сад включён':'Возвращён цвет закалки'
  }
  if(t==='ember'){
    if(!alive(a)||a.duel||a.hostile>now||now-a.battle<5300)return 'Сначала завершите бой'
    if(!ember&&!complete(p,65))return 'Сдайте задание «Храм феникса» Айле'
    p.ember=!p.ember
-   if(p.ember)p.lunar=p.prism=false
+   if(p.ember)p.crimson=p.lunar=p.prism=false
    return p.ember?'Пламя Каэна включено':'Возвращён цвет закалки'
  }
  if(t==='prism'){
    if(!alive(a)||a.duel||a.hostile>now||now-a.battle<5300)return 'Сначала завершите бой'
    if(!prism&&!complete(p,59))return 'Сдайте задание «Аметистовый разлом» Эйре'
    p.prism=!p.prism
-   if(p.prism)p.lunar=p.ember=false
+   if(p.prism)p.crimson=p.lunar=p.ember=false
    return p.prism?'Сияние Веспера включено':'Возвращён цвет закалки'
  }
  if(t==='look'){
@@ -639,6 +650,15 @@ function command(w,a,cmd,pass,craft,forgePass,goldFox,wardrobe,storm,pearl,plans
      }
    }
    if(p.path===27&&a.duel)restore(w,a,.1,emit)
+   if(p.path===30&&near.length){
+     const feast=!a.duel&&target.hp*2<foes[target.kind].hp
+     restore(w,a,a.duel?.1:feast?.24:.12,emit)
+     if(feast)emit(w,'feast',a.id,target.id)
+   }
+   if(p.path===31&&near.length){
+     if(a.duel)target.slow=now+3000
+     else accord(w,a,emit)
+   }
    if(p.path===28&&near.length){
      if(a.duel)target.slow=now+2000
      else if(close(a,target)<=5){fire=1.55;a.cd.attack=now;emit(w,'powder',a.id,target.id)}
@@ -648,7 +668,7 @@ function command(w,a,cmd,pass,craft,forgePass,goldFox,wardrobe,storm,pearl,plans
    if(counter)a.counter=0
    for(const b of near){
      if(p.path===6&&b.profile)b.guard=0
-     if(p.path===2&&!b.profile&&!moonKind(b.kind)&&b.kind!==11&&b.kind!==17&&b.kind!==23&&b.kind!==29&&b.kind!==35&&b.kind!==41&&b.kind!==47&&b.kind!==53&&b.kind!==59&&b.kind!==65&&b.kind!==68&&b.kind!==71&&b.kind!==74&&b.kind!==77&&b.kind!==80&&b.kind!==83&&b.kind!==86&&b.kind!==89){b.frozen=now+3000;b.wind=0}
+     if(p.path===2&&!b.profile&&!moonKind(b.kind)&&b.kind!==11&&b.kind!==17&&b.kind!==23&&b.kind!==29&&b.kind!==35&&b.kind!==41&&b.kind!==47&&b.kind!==53&&b.kind!==59&&b.kind!==65&&b.kind!==68&&b.kind!==71&&b.kind!==74&&b.kind!==77&&b.kind!==80&&b.kind!==83&&b.kind!==86&&b.kind!==89&&b.kind!==92&&b.kind!==95){b.frozen=now+3000;b.wind=0}
      if(p.path===18){
        if(b.profile)b.slow=now+2400
        else b.bound=now+5000
@@ -680,7 +700,7 @@ function command(w,a,cmd,pass,craft,forgePass,goldFox,wardrobe,storm,pearl,plans
    const special=t==='special',weapon=items[p.weapon],mv=moves[weapon.kind]
    const b=a.duel?w.players[a.duel]:field.find(q=>q.id===i)
    if(!b||b.id!==i||!attackable(b))return 'Выберите живую цель'
-   const reach=special&&['sword','axe','dagger','trident','scythe','sabre','katana','hammer','lance','rapier','flail','bastard','crescent','glaive','labrys'].includes(weapon.kind)?mv.radius:mv.range
+   const reach=special&&['sword','axe','dagger','claws','trident','scythe','sabre','katana','hammer','lance','rapier','flail','bastard','crescent','glaive','labrys'].includes(weapon.kind)?mv.radius:mv.range
    if(close(a,b)>reach+.5)return 'Подойдите ближе'
    const quick=!special&&!a.duel&&p.path===19&&a.haste>now
    a.cd.attack=now+(quick?round(.55*mv.delay):mv.delay)
@@ -695,6 +715,7 @@ function command(w,a,cmd,pass,craft,forgePass,goldFox,wardrobe,storm,pearl,plans
      a.chain=min(required,(a.chainEnd>now?a.chain:0)+1);a.chainEnd=now+5500
    }
    if(charged){
+     if(mod(p)===15){a.mana=min(100,a.mana+15);if(a.cd.cast>now)a.cd.cast=max(now,a.cd.cast-2000)}
      if(mod(p)===14)a.cd.special=max(now,a.cd.special-2000)
      if(mod(p)===10&&a.cd.heal>now)a.cd.heal=max(now,a.cd.heal-5000)
      if(mod(p)===8){restore(w,a,.06,emit);a.mana=min(100,a.mana+12)}
@@ -712,7 +733,7 @@ function command(w,a,cmd,pass,craft,forgePass,goldFox,wardrobe,storm,pearl,plans
      a.roses--;restore(w,a,.08,emit)
    }
    emit(w,'swing',a.id,b.id,{special,weapon:p.weapon,...(shell?{shell:true}:{}),...(charged?{charged:true}:{})})
-   const targets=(special&&mv.radius&&!a.duel)?field.filter(q=>attackable(q)&&close(q,weapon.kind==='staff'||weapon.kind==='disc'||weapon.kind==='orb'||weapon.kind==='crossbow'||weapon.kind==='fan'||weapon.kind==='harp'||weapon.kind==='cannon'||weapon.kind==='grimoire'||weapon.kind==='hourglass'||weapon.kind==='warbow'||weapon.kind==='orrery'||weapon.kind==='lantern'||weapon.kind==='mirror'||weapon.kind==='pistol'||weapon.kind==='harpoon'?b:a)<=mv.radius+.5):[b]
+   const targets=(special&&mv.radius&&!a.duel)?field.filter(q=>attackable(q)&&close(q,weapon.kind==='staff'||weapon.kind==='disc'||weapon.kind==='orb'||weapon.kind==='crossbow'||weapon.kind==='fan'||weapon.kind==='harp'||weapon.kind==='cannon'||weapon.kind==='grimoire'||weapon.kind==='hourglass'||weapon.kind==='warbow'||weapon.kind==='orrery'||weapon.kind==='lantern'||weapon.kind==='mirror'||weapon.kind==='pistol'||weapon.kind==='harpoon'||weapon.kind==='violin'?b:a)<=mv.radius+.5):[b]
    const strike=power(p)*(charged?1.35:echo?1.65:shell?1.6:1)*(special?mv.rate*resolveHit(a,cap):1)
    if(special)tideHit(a,cap,emit,w)
    for(const enemy of targets){
@@ -776,7 +797,7 @@ function command(w,a,cmd,pass,craft,forgePass,goldFox,wardrobe,storm,pearl,plans
  }
  return 'Недоступное действие'
 }
-export function simulate(w,id,p,profile,now,transfer=false,pass=false,craft=false,forgePass=false,goldFox=false,wardrobe=false,storm=false,pearl=false,plans=false,helm=false,prism=false,ember=false,lunar=false){
+export function simulate(w,id,p,profile,now,transfer=false,pass=false,craft=false,forgePass=false,goldFox=false,wardrobe=false,storm=false,pearl=false,plans=false,helm=false,prism=false,ember=false,lunar=false,crimson=false){
  now=max(now,w.clock)
  advance(w,now)
  let a=w.players[id]
@@ -796,6 +817,7 @@ export function simulate(w,id,p,profile,now,transfer=false,pass=false,craft=fals
     if(!Object.values(w.players).some(q=>q!==a&&hypot(q.x-d,q.z+16)<1.15)){a.x=d;break}
    }
  }
+ if(a.profile.crimson&&!crimson&&!complete(a.profile,83))a.profile.crimson=false
  if(a.profile.lunar&&!lunar&&!complete(a.profile,71))a.profile.lunar=false
  if(a.profile.ember&&!ember&&!complete(a.profile,65))a.profile.ember=false
  if(a.profile.prism&&!prism&&!complete(a.profile,59))a.profile.prism=false
@@ -806,7 +828,7 @@ export function simulate(w,id,p,profile,now,transfer=false,pass=false,craft=fals
  let correct=false
  const travel=hypot(a.x-p.x,a.z-p.z)
  const budget=(a.slack??1.65)+min(4,(now-a.seen)/1000)*(a.slow>now?4.6:7.8)
- const synced=(Number.isInteger(p.wire)&&p.wire>=5&&p.wire<=19)?(!a.session||p.session===a.session)&&(p.anchor||0)===(a.revive||0):(!(now-a.revive<1100)||travel<=2.4)
+ const synced=(Number.isInteger(p.wire)&&p.wire>=5&&p.wire<=20)?(!a.session||p.session===a.session)&&(p.anchor||0)===(a.revive||0):(!(now-a.revive<1100)||travel<=2.4)
  if(!entering&&alive(a)&&synced&&travel<=budget){
    a.slack=min(1.65,budget-travel)
    Object.assign(a,pose(p))
@@ -825,7 +847,7 @@ export function simulate(w,id,p,profile,now,transfer=false,pass=false,craft=fals
    if(old)message=old[1]
    else{
      const earned=['sail','contract','deliver','device','withdraw','temper','forge','assemble'].includes(p.cmd.type)?merit(a.profile):{}
-     message=command(w,a,p.cmd,pass||earned.pass,craft||earned.craft,forgePass||earned.forge,goldFox,wardrobe,storm,pearl,plans||earned.forge,helm,prism,ember,lunar)||''
+     message=command(w,a,p.cmd,pass||earned.pass,craft||earned.craft,forgePass||earned.forge,goldFox,wardrobe,storm,pearl,plans||earned.forge,helm,prism,ember,lunar,crimson)||''
      a.recent.push([p.cmd.nonce,message]);a.recent=a.recent.slice(-16)
    }
    if(['home','moon','respawn','dawnTravel','caravan','sail'].includes(p.cmd.type))correct=true

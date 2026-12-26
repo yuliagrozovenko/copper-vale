@@ -370,7 +370,31 @@ devices.push(
  {quest:75,x:-110,z:-54.5,name:'Солнце',action:'Поднять солнце'},
  {quest:75,x:-110,z:-60,name:'Волна',action:'Поднять волну'}
 )
-const areas=[inHarbour,inStars,inOasis,inSnow,inGrove,inTempest,inAbyss,inClock,inLion,inPrism,inPhoenix,inSelene,inPort]
+export const inCrimson=(x,z)=>x>=85&&x<=125&&z>=-124&&z<=-84||z< -71&&z> -84&&Math.abs(x-105)<2.35
+temperings.push({name:'Перезвон',cost:10,tip:'Заряженный приём возвращает 15 маны и сокращает ожидание умения класса на 2 с'})
+contracts.push(
+ {name:'Бал без теней',npc:51,kind:90,need:2,xp:610,coins:177,item:100,
+  story:'Верни гостям их тени. Одна прячется у западного крыла, вторая у восточного. Берегись взмаха крыльев.'},
+ {name:'Два лица',npc:51,kind:91,need:2,xp:1100,coins:240,item:101,
+  story:'Сбей две маски, верни золотую на левый постамент, а серебряную на правый. Если промедлишь в красном круге, потеряешь ману.'},
+ {name:'Пробуждение камня',npc:52,kind:92,need:1,xp:1810,coins:410,item:102,
+  story:'Гаргулья грозит обрушить арку. Отступи перед ударом лап, а когда она раскинет крылья, беги под них, к светлому центру.'},
+ {name:'Три колокола',npc:52,kind:93,need:2,xp:2910,coins:560,item:103,
+  story:'Поймай огни блуждающих свечей. Зажги ими звонницу в старом порядке. Сначала бас, затем звон, последним тихое эхо.'},
+ {name:'Хор молчания',npc:53,kind:94,need:2,xp:4200,coins:830,item:104,
+  story:'Два кантора поют для графини. Выходи из метки дважды. Когда умолкнут оба голоса, я отдам тебе доспех багряной розы.'},
+ {name:'Последний танец',npc:53,kind:95,need:1,xp:7430,coins:1410,item:105,
+  story:'Когда Изольда запоёт реквием, зайди в золотую полосу. Дождись последней ноты там. Свет вернёт 20 маны и откроет графиню для удара всей группы. Потом отойди от неё.'}
+)
+stops.push({x:105,z:-85},{x:92,z:-96},{x:118,z:-104})
+devices.push(
+ {quest:79,x:93,z:-93,name:'Золотое лицо',action:'Вернуть золотую'},
+ {quest:79,x:117,z:-93,name:'Серебряное лицо',action:'Вернуть серебряную'},
+ {quest:81,x:98,z:-105,name:'Бас',action:'Низкий удар'},
+ {quest:81,x:105,z:-105,name:'Звон',action:'Высокий удар'},
+ {quest:81,x:112,z:-105,name:'Эхо',action:'Тихий удар'}
+)
+const areas=[inHarbour,inStars,inOasis,inSnow,inGrove,inTempest,inAbyss,inClock,inLion,inPrism,inPhoenix,inSelene,inPort,inCrimson]
 export function trackedJob({profile:p,x,z}){
  if(current(p))return p.tide.active
  for(let j=0;j<areas.length;j++)if(areas[j](x,z)){

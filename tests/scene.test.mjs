@@ -111,10 +111,14 @@ test('В долине можно пройти от моста до пяти кр
    const testTile=sample.tiles('sample',s,mat)[0]
    const {minimum,maximum}=testTile.getBoundingInfo().boundingBox
    if(!testTile.getVertexBuffer('position').normalized||maximum.y!==2||minimum.x!==-2||Math.abs(meters(testTile)[4]-2)>.0001)throw Error('Clipping bounds in wrong units')
+   // Cross product of the sample edges is (-4,16,-6). A negative Z
+   // component needs the folded half of the two-byte normal encoding.
+   const oct=testTile.getVerticesData('normal')
+   if(oct.length!==6||Math.abs(oct[0]+10/26)>.005||Math.abs(oct[1]-22/26)>.005)throw Error('Incorrect folded normal')
    testTile.dispose()
    for(const key of ['normal','color']){
      const channel=crown.getVertexBuffer(key)
-     if(!channel.normalized||channel.byteStride!==4)throw Error('Unpacked hero channel '+key)
+     if(!channel.normalized||channel.byteStride!==(key==='normal'?2:4))throw Error('Unpacked hero channel '+key)
    }
    if(crown.geometry!==first.figure.geometry||first.figure.metadata.palette===crown.metadata.palette)throw Error('Unshared head geometry')
    if(visible().some(m=>!m.subMeshes[0]?.verticesCount||!m.isUnIndexed&&!m.subMeshes[0].indexCount))throw Error('Invalid cloned geometry')
@@ -127,11 +131,12 @@ test('В долине можно пройти от моста до пяти кр
    if(crown.parent.rotation.x>.1)throw Error('Failed to stand up')
    clone.dispose()
    if(first.root.getChildMeshes().some(m=>m.isDisposed()||!m.geometry))throw Error('Lost original model')
-   for(let i=0;i<100;i++){
-    if((i>=7&&i<=11)||i===19||i===24||i===30||i===36||i===42||i===48||i===54||i===60||i===66||i===74||i===80||i===86||i===92||i===98)continue
-    const model=hero(s,mat,3,i,i>=94?98:i>=88?92:i>=82?86:i>=76?80:i>=70?74:i>=62?66:i>=56?60:i>=50?54:i>=44?48:i>=38?42:i>=32?36:i>=26?30:9,i===55?2:false,-1,i%10,i>=38?1+i%2:0,i>=56,i>=88?11:i>=82?10:i>=76?9:0)
+   for(let i=0;i<106;i++){
+    if((i>=7&&i<=11)||i===19||i===24||i===30||i===36||i===42||i===48||i===54||i===60||i===66||i===74||i===80||i===86||i===92||i===98||i===104)continue
+    const model=hero(s,mat,3,i,i>=100?104:i>=94?98:i>=88?92:i>=82?86:i>=76?80:i>=70?74:i>=62?66:i>=56?60:i>=50?54:i>=44?48:i>=38?42:i>=32?36:i>=26?30:9,i===55?2:false,-1,i%10,i>=38?1+i%2:0,i>=56,i>=100?12:i>=88?11:i>=82?10:i>=76?9:0)
     model.swing(true)
     model.pose(0,-16,0,0,0,1,.14)
+    if(i===100||i===101)fx.magic(foes[167].loc,i-70)
     if(i===94||i===95)fx.magic(foes[157].loc,i-66)
     if(i===88||i===89)fx.magic(foes[147].loc,i-62)
     if(i===82||i===83)fx.magic(foes[137].loc,i-58)
@@ -155,7 +160,7 @@ test('В долине можно пройти от моста до пяти кр
     model.dispose()
    }
    if(outsidePool()!==count)throw Error('Equipment leaked meshes')
-   for(let path=0;path<30;path++)fx.magic(foes[147].loc,path)
+   for(let path=0;path<32;path++)fx.magic(foes[147].loc,path)
    if(!s.getMeshByName('Раскол солнца')||!s.getMeshByName('Блуждающий огонь'))throw Error('Missing ability mesh')
    for(let i=0;i<15;i++)fx.magic(foes[127].loc,22)
    const echoes=s.meshes.filter(m=>m.name==='Эхо клинков')
@@ -200,7 +205,7 @@ test('В долине можно пройти от моста до пяти кр
    if(!lotus.isEnabled()||lotus.position.x!==24)throw Error('Missing ice bell')
    update(14,60,72,true,undefined,{active:21,count:2,used:false,beacon:1})
    if(lotus.position.x!==60)throw Error('Wrong bell')
-   const tile=s.meshes.find(m=>m.getVertexBuffer('normal')?.byteStride===4)
+   const tile=s.meshes.find(m=>m.getVertexBuffer('normal')?.byteStride===2)
    if(!tile||!tile.getVertexBuffer('normal').normalized||!tile.getVertexBuffer('color').normalized)throw Error('Unpacked terrain')
    update(15,0,-16)
    if(lotus.isEnabled()||s.meshes.length!==north)throw Error('Winter scene lifecycle')
@@ -301,6 +306,14 @@ test('В долине можно пройти от моста до пяти кр
    if(lamp.position.z!==-36)throw Error('Missing green buoy')
    update(49,0,-16)
    if(lamp.isEnabled()||flagship.isEnabled()||s.meshes.length!==port)throw Error('Port lifecycle')
+   if(s.getMeshByName('Розы собора'))throw Error('Early cathedral load')
+   update(50,105,-85,false,undefined,{active:79,count:2,used:false,beacon:0})
+   const roses=s.getMeshByName('Розы собора'),bells=s.getMeshByName('Звонница'),squares=s.meshes.length
+   if(!roses?.isEnabled()||!bells?.isEnabled()||bells.position.x!==93)throw Error('Golden mask')
+   update(51,105,-91,true,undefined,{active:79,count:2,used:false,beacon:1})
+   if(bells.position.x!==117)throw Error('Silver mask')
+   update(52,0,-16)
+   if(bells.isEnabled()||roses.isEnabled()||s.meshes.length!==squares)throw Error('Cathedral lifecycle')
    for(const t of mat.getActiveTextures())if(t._texture)t._texture.isReady=true
    s.activeCamera.position.set(0,3,-20)
    s.activeCamera.setTarget(new Vector3(0,2,-14))
@@ -366,6 +379,10 @@ test('В долине можно пройти от моста до пяти кр
  for(let x=77;x<97;x+=.25){
    assert.ok(walkable(x,-51),'Blocked guild bridge at '+x)
    assert.ok(Math.abs(ground(x,-51)-ground(x+.25,-51))<.1)
+ }
+ for(let z=-65;z>=-85;z-=.25){
+   assert.ok(walkable(105,z),'Closed cathedral passage at '+z)
+   assert.ok(Math.abs(ground(105,z)-ground(105,z+.25))<.2,'Plaza slope at '+z)
  }
  assert.equal(walkable(105,-51),false)
  for(let z=-70;z>=-84;z-=.25){

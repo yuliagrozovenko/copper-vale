@@ -1,9 +1,9 @@
-import {merit} from './tide.mjs'
+import {merit,complete,extraSet} from './tide.mjs'
 import {aggroRange} from './rules.mjs'
 // Permanent products. No SDK, real prices or payment credentials in this build.
 export const products=[
  {id:'no_ads',name:'Без рекламы',detail:'Отключает рекламные паузы после заданий.'},
- {id:'tide_pass',name:'Весь маршрут',detail:'Открывает выбор всех 78 заданий тринадцати маршрутов. Рекомендуемый уровень, сложность и награды сохраняются.'},
+ {id:'tide_pass',name:'Весь маршрут',detail:'Открывает выбор всех 84 заданий четырнадцати маршрутов. Рекомендуемый уровень, сложность и награды сохраняются.'},
  {id:'smith_pass',name:'Мастер гравировки',detail:'Позволяет менять узор на своём оружии без расхода руды. Сила узоров та же, что и при оплате рудой.'},
  {id:'forge_pass',name:'Абонемент кузницы',detail:'Закалка оружия без расхода руды. Цена в монетах и требования к уровню для +4…+8 сохраняются.'},
  {id:'fox_gold',name:'Золотой лисёнок',detail:'Открывает окрас спутника после первого задания Юны. Бесплатно за победу над Рэйном и сдачу задания «Клятва дракона». Цвет не влияет на лечение.'},
@@ -14,11 +14,27 @@ export const products=[
  {id:'lion_helm',name:'Белый лев',detail:'Церемониальный шлем с белой гривой. Открывается и за сдачу задания «Львиный престол». Облик можно выбрать в меню «Внешность». Боевых бонусов нет.'},
  {id:'prism_glow',name:'Сияние Веспера',detail:'Аметистовый след для любого оружия. Бесплатно за сдачу «Аметистового разлома». Цвет включается в кузнице и не меняет силу оружия.'},
  {id:'ember_flame',name:'Пламя Каэна',detail:'Золотые перья и искры на любом оружии. Бесплатно за сдачу «Храма феникса». Меняет только внешний вид.'},
- {id:'lunar_bloom',name:'Лунный сад',detail:'Хрустальные лепестки на оружии. За завершение «Садов Селены» Элира открывает тот же эффект бесплатно. Сила оружия сохраняется.'}
+ {id:'lunar_bloom',name:'Лунный сад',detail:'Хрустальные лепестки на оружии. За завершение «Садов Селены» Элира открывает тот же эффект бесплатно. Сила оружия сохраняется.'},
+ {id:'night_swarm',name:'Рой ночи',detail:'Алые летучие мыши вокруг оружия. Бесплатно за сдачу Виоле задания «Последний танец». Только внешний вид.'}
 ]
+// The UI and the local store use the same free unlocks. A refunded
+// shortcut never consumes a quest completion or disables its reward.
+const cosmetics={fox_gold:23,storm_wings:35,pearl_crown:41,lion_helm:53,prism_glow:59,ember_flame:65,lunar_bloom:71,night_swarm:83}
+export function earnedProducts(profile){
+ const result=new Set()
+ if(!profile?.tide)return result
+ const free=merit(profile)
+ if(free.noAds)result.add('no_ads')
+ if(free.pass)result.add('tide_pass')
+ if(free.craft)result.add('smith_pass')
+ if(free.forge){result.add('forge_pass');result.add('clock_plans')}
+ if(extraSet(profile))result.add('armory_slot')
+ for(const [id,index] of Object.entries(cosmetics))if(complete(profile,index))result.add(id)
+ return result
+}
 // The local simulator records the test command once, including reset.
 // Nothing received from the browser here could authorize a real purchase.
-export function simulateProduct(account,cmd){
+export function simulateProduct(account,cmd,profile){
  const refund=cmd?.type==='simulateRefund'
  if((!refund&&cmd?.type!=='simulateProduct')||!Number.isInteger(cmd.arg))return
  const product=products[cmd.arg]
@@ -27,7 +43,7 @@ export function simulateProduct(account,cmd){
  if(processed.has(cmd.nonce))return
  processed.add(cmd.nonce)
  if(product){
-   if(!!account[product.id]!==refund)return
+   if(!!account[product.id]!==refund||!refund&&earnedProducts(profile).has(product.id))return
    account[product.id]=!refund
  }else for(const q of products)account[q.id]=false
  account.history=[{index:cmd.arg,refund},...(account.history||[])].slice(0,6)

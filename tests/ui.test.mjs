@@ -42,6 +42,10 @@ test('Панель героя обрабатывает сетевой снимо
  assert.match(get('prismRoute').innerHTML,/К Ниме/)
  assert.match(get('prismRoute').innerHTML,/Шёлковый занавес/)
  assert.match(get('prismRoute').innerHTML,/Эйра/)
+ ui.show('crimson')
+ assert.match(get('crimsonRoute').innerHTML,/К Эстер/)
+ assert.match(get('crimsonRoute').innerHTML,/Последний танец/)
+ assert.match(get('crimsonRoute').innerHTML,/Вампир и Скрипачка/)
  ui.show('port')
  assert.match(get('portRoute').innerHTML,/К Иве/)
  assert.match(get('portRoute').innerHTML,/Семь ветров/)
@@ -72,8 +76,10 @@ test('Панель героя обрабатывает сетевой снимо
  assert.match(get('provisions').innerHTML,/Абонемент кузницы/)
  assert.match(get('provisions').innerHTML,/Сияние Веспера/)
  assert.match(get('provisions').innerHTML,/при других игроках пауз нет/)
- assert.match(get('provisions').innerHTML,/78 заданий/)
+ assert.match(get('provisions').innerHTML,/84 заданий/)
  ui.show('school')
+ assert.match(get('lessons').innerHTML,/Кровавый пир/)
+ assert.match(get('lessons').innerHTML,/Созвучие струн/)
  assert.match(get('lessons').innerHTML,/Лунный танцор/)
  assert.match(get('lessons').innerHTML,/Страж зари/)
  assert.match(get('lessons').innerHTML,/Проводница/)
@@ -100,6 +106,12 @@ test('Панель героя обрабатывает сетевой снимо
  assert.match(get('bossTitle').textContent,/Граней · 3/)
  ui.update({...cavern,mobs:[{...dragon,wind:0,open:55400,facets:0}]},3)
  assert.match(get('bossTitle').textContent,/Панцирь разбит/)
+ const countess={...f.mobs[167],focus:'hero',wind:53600,radius:22,ax:109,az:-116}
+ const choir={...f,x:105,z:-110,mobs:[countess]}
+ ui.update(choir,3)
+ assert.match(get('bossTitle').textContent,/золотую полосу/)
+ ui.update({...choir,mobs:[{...countess,wind:0,open:55400}]},3)
+ assert.match(get('bossTitle').textContent,/Свет витража/)
  const kraken={...f.mobs[157],focus:'hero',wind:53600,radius:21,ax:-122,az:-51}
  const wave={...f,x:-115,z:-51,mobs:[kraken],cd:{...f.cd,parry:59000}}
  ui.update(wave,3);ui.timers(51000)

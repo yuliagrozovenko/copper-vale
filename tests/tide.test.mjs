@@ -16,7 +16,7 @@ function session(pass=false){
  let tm=200000
  const go=(ms=0,type,arg=0,pos={})=>{
    const a=w.players.h
-   return simulate(w,'h',{...start,wire:19,anchor:a?.revive,x:a?.x??0,z:a?.z??-16,...pos,cmd:type?command(type,arg):undefined},null,tm+=ms,false,pass)
+   return simulate(w,'h',{...start,wire:20,anchor:a?.revive,x:a?.x??0,z:a?.z??-16,...pos,cmd:type?command(type,arg):undefined},null,tm+=ms,false,pass)
  }
  go()
  const a=w.players.h,p=a.profile
@@ -136,11 +136,16 @@ function run(pass,path,start){
    assert.equal(p.tide.medals,63*16777216)
    assert.ok(level(p.xp)>=22)
    go(5400,'equip',99);assert.equal(p.weapon,99)
+ }else if(start===78){
+   assert.equal(p.tide.medals,63*2**30)
+   assert.ok(level(p.xp)>=23)
+   go(5400,'equip',105);assert.equal(p.weapon,105)
+   go(1,'crimson');assert.equal(p.crimson,true)
  }else assert.equal(p.tide.done,63*2**start)
  assert.equal(p.story,0);assert.equal(p.dawn.step,0)
  return steps
 }
-for(const start of [0,6,12,18,24,30,36,42,48,54,60,66,72])for(const [path,hero] of classes.entries())test((start===72?'Порт. ':start===66?'Селена. ':start===60?'Феникс. ':start===54?'Разлом. ':start===48?'Вальгард. ':start===42?'Башня. ':start===36?'Грот. ':start===30?'Верфь. ':start===24?'Роща. ':start===18?'Дракон. ':start===12?'Оазис. ':start?'Предел. ':'Берег. ')+hero.name+' проходит все шесть заданий с пропуском и без него',()=>{
+for(const start of [0,6,12,18,24,30,36,42,48,54,60,66,72,78])for(const [path,hero] of classes.entries())test((start===78?'Собор. ':start===72?'Порт. ':start===66?'Селена. ':start===60?'Феникс. ':start===54?'Разлом. ':start===48?'Вальгард. ':start===42?'Башня. ':start===36?'Грот. ':start===30?'Верфь. ':start===24?'Роща. ':start===18?'Дракон. ':start===12?'Оазис. ':start?'Предел. ':'Берег. ')+hero.name+' проходит все шесть заданий с пропуском и без него',()=>{
  const free=run(false,path,start),withPass=run(true,path,start)
  assert.deepEqual(free.map(q=>q.slice(0,3)),withPass.map(q=>q.slice(0,3)))
 })
@@ -154,7 +159,7 @@ test('Суммарное здоровье целей растёт от зада�
 test('Каждое оружие хранит свою гравировку. Срабатывание одно за приём',()=>{
  const {w,go,p,a}=session()
  go(1,'path',5)
- assert.equal(p.weapon,21);assert.equal(p.ranks.length,30)
+ assert.equal(p.weapon,21);assert.equal(p.ranks.length,32)
  const base=power(p)
  assert.match(go(1,'temper',0).message,/руды/)
  p.ore=12
@@ -184,7 +189,7 @@ test('Тестовый магазин восстанавливает права 
  assert.match((await post('sail',5,null)).message,/предыдущее/)
  await post('simulateProduct',1);await post('simulateProduct',0)
  assert.deepEqual(last.sandbox,{pass:true,noAds:true})
- assert.equal(last.mobs.length,158);assert.equal(last.moon.phase,0)
+ assert.equal(last.mobs.length,168);assert.equal(last.moon.phase,0)
  assert.equal((await post('sail',5)).x,stops[2].x)
  await post('leave')
  assert.equal((await post(null)).sandbox.pass,true)

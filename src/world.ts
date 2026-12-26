@@ -1,3 +1,4 @@
+import {cathedral,cathedralBounds} from './cathedral'
 import {portScene,portBounds} from './stormport'
 import {seleneScene,seleneBounds} from './selene'
 import {phoenixScene,phoenixBounds} from './phoenix'
@@ -182,7 +183,7 @@ function meadow(g:Geo,low:boolean){
    const h=r(.17,.43)*(.88+.21*sin(x*.74-z))
    // Keep flower density and the deterministic positions. Use smaller
    // tufts away from the river path.
-   const blades=abs(x)>10?(low?2:3):(low?3:5)
+   const blades=abs(x)>10?(low?2:3):abs(x)>5?(low?2:4):(low?3:5)
    for(let j=0;j<blades;j++){
      const a=i*2.39+j*1.91,s=sin(a),v=cos(a),w=.021+.007*v
      const xx=x+s*.094,zz=z+v*.094
@@ -230,7 +231,7 @@ function water(g:Geo){
 export function world(scene:Scene,smallShadows=false){
  const g=new Geo(260000)
  terrain(g,smallShadows);cliffs(g);const {wheel,millY}=buildings(g);woods(g,smallShadows);expanse(g)
- dawnBounds();coastBounds();astralBounds();oasisBounds();snowBounds();groveBounds();tempestBounds();abyssBounds();clockBounds();valBounds();prismBounds();cityBounds();phoenixBounds();seleneBounds();portBounds()
+ dawnBounds();coastBounds();astralBounds();oasisBounds();snowBounds();groveBounds();tempestBounds();abyssBounds();clockBounds();valBounds();prismBounds();cityBounds();phoenixBounds();seleneBounds();portBounds();cathedralBounds()
  const valleyDepth={}
  const shadows=(layer:Geo)=>bake(layer,scene,smallShadows?1024:1536,144,12,-6,valleyDepth)
  const mat=painter(scene,shadows(g))
@@ -275,6 +276,7 @@ export function world(scene:Scene,smallShadows=false){
  meadowAir.freezeWorldMatrix()
  let moon:ReturnType<typeof temple>|undefined,dawn:ReturnType<typeof animateDawn>|undefined
  let aurora:ReturnType<typeof cityScene>|undefined
+ let choir:ReturnType<typeof cathedral>|undefined
  let port:ReturnType<typeof portScene>|undefined
  let selene:ReturnType<typeof seleneScene>|undefined
  let phoenix:ReturnType<typeof phoenixScene>|undefined
@@ -298,6 +300,8 @@ export function world(scene:Scene,smallShadows=false){
    phoenix?.(t,x,z,economy,tide)
    if(!aurora&&z> -74&&z< -29&&x>68)aurora=cityScene(scene,mat,smallShadows||economy)
    aurora?.(t,x,z,economy)
+   if(!choir&&z< -64&&x>78)choir=cathedral(scene,mat,smallShadows||economy)
+   choir?.(t,x,z,economy,tide)
    if(!prism&&z< -64&&(z< -70&&x< -21||abs(x+48)<5))prism=prismScene(scene,mat,smallShadows||economy)
    prism?.(t,x,z,economy,tide)
    if(!val&&z>45&&x< -60&&(x< -63||abs(z-63)<4))val=valScene(scene,mat,smallShadows||economy)

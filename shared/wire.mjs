@@ -290,3 +290,16 @@ export function beforePort(f){
   grave:f.grave?.kind>=84||f.grave?.shrine>=30?{...f.grave,kind:3,shrine:0}:f.grave,
   events:f.events.filter(e=>!(e.weapon>=94||e.item>=94||e.path>=28||['device','contractWin','sail'].includes(e.type)&&e.index>=72))}
 }
+
+// Protocol 19 has 158 camps. Keep old tabs playable during the deployment.
+export function beforeCrimson(f){
+ const hero=h=>({...h,glow:h.glow===12?0:h.glow,weapon:h.weapon>=100?0:h.weapon,armor:h.armor===104?9:h.armor,path:h.path>=30?0:h.path})
+ const p=f.profile,t=p.tide
+ const mods=Object.fromEntries(Object.entries(t.mods).filter(([id,k])=>Number(id)<100&&k<15))
+ const sets=p.sets&&Object.fromEntries(Object.entries(p.sets).filter(([,q])=>q.weapon<100&&q.path<30&&q.armor<100))
+ const stories=Object.fromEntries(Object.entries(t.stories||{}).filter(([key])=>Number(key)<78))
+ return {...f,mobs:f.mobs.slice(0,158),others:f.others.map(hero),
+  profile:{...hero(p),sets,bag:p.bag.filter(i=>i<100),tide:{...t,mods,stories,active:t.active>=78?-1:t.active,paused:t.paused?.active>=78?undefined:t.paused}},
+  grave:f.grave?.kind>=90||f.grave?.shrine>=32?{...f.grave,kind:3,shrine:0}:f.grave,
+  events:f.events.filter(e=>!(e.weapon>=100||e.item>=100||e.path>=30||['device','contractWin','sail'].includes(e.type)&&e.index>=78))}
+}

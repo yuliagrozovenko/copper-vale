@@ -3,7 +3,8 @@ import type {Scene} from '@babylonjs/core/scene'
 import type {RawTexture} from '@babylonjs/core/Materials/Textures/rawTexture'
 const vertexSource=`
 precision highp float;
-attribute vec3 position,normal;
+attribute vec3 position;
+attribute vec2 normal;
 attribute vec4 color;
 uniform mat4 world,worldViewProjection;
 uniform mat4 jointPose[14];
@@ -60,7 +61,7 @@ void main(){
     mode=7.;
  }else if(mode>21.5){
     float j=mode-22.;
-    if(a.x< -75.&&a.z>47.){
+    if((a.x< -75.&&a.z>47.)||(a.x>80.&&a.z< -80.)){
       a.x+=1.17*sin(time*.833+j+a.z*.7);
       a.y+=3.91-mod(1.16*time+j*.83+a.x*.356,7.82);
       a.z+=1.71*cos(time*.7+j);
@@ -86,7 +87,9 @@ void main(){
  if(mode==11.) a.x+=(.102+.216*climate.x)*sin(time*1.63+a.x*.76+a.z*.61)*smoothstep(2.,11.,a.y);
  if(mode==6.) a.z+=.044*sin(time*3.+a.x*2.)+.057*cos(time*2.7+a.y*1.13);
 
- vec3 local=normal;
+ vec3 local=vec3(normal,1.-dot(abs(normal),vec2(1.)));
+ local.xy-=sign(local.xy)*max(-local.z,0.);
+ local=normalize(local);
  if(mode==18.){
     local=normalize(vec3(a.x*1.23,(a.y-.152)*.72,a.z));
     mode=14.;
@@ -159,6 +162,7 @@ void main(){
     float u=dot(dir,focus)/max(.001,dot(focus,focus));
     if(u<.96&&length(dir-u*focus)<1.17+.65*u)discard;
  }
+ float choir=step(78.,avatar.x)*smoothstep(70.,84.,-avatar.z);
  float town=smoothstep(78.,88.,avatar.x)*smoothstep(28.,33.,-avatar.z);
  // The noon vector matches the direction of the static depth maps.
  vec3 sun=normalize(vec3(-.73+.99*solar.x,.27+.85*abs(solar.y),-.43+.88*solar.z));
@@ -210,8 +214,22 @@ void main(){
  mist=mix(mist,mix(vec3(.984,.745,.58),vec3(.117,.149,.257),night),phoenix);
  mist=mix(mist,vec3(.946,.483,.259),dusk*(.32+.41*glow));
  mist=mix(mist,vec3(.613,.711,.743)*(1.-.69*night),min(1.,air));
+ mist=mix(mist,mix(vec3(.919,.469,.358),vec3(.236,.103,.257),night),choir);
  if(mode>8.5&&mode<9.5){
     float h=max(.01,ray.y);
+    if(choir>.99){
+      vec2 uv=ray.xz/(h+.15)*1.48+vec2(time*.013+.45,.86);
+      float cloud=.61*noise(uv)+.28*noise(uv*2.7)+.11*noise(uv*6.9);
+      vec3 high=mix(vec3(.174,.132,.344),vec3(.028,.021,.111),night);
+      vec3 sky=mix(mist,high,smoothstep(-.13,.48,h));
+      float distMoon=length(ray-normalize(vec3(.463,.406,-1.)));
+      sky+=vec3(.92,.17,.086)*exp(-4.3*distMoon);
+      sky+=night*vec3(.85,.71,.88)*smoothstep(.995,1.,hash(floor(ray.xz/(h+.4)*243.)));
+      vec3 disk=mix(vec3(1.,.51,.18),vec3(1.,.94,.671),smoothstep(.05,.151,distMoon));
+      sky=mix(sky,disk*(.94+.08*noise(ray.xy*81.)),1.-smoothstep(.15,.153,distMoon));
+      sky=mix(sky,high+vec3(.32,.092,.063)*(.9+.69*cloud),smoothstep(.49,.81,cloud)*.85);
+      gl_FragColor=vec4(sky,1.);return;
+    }
     vec3 sky=mix(vec3(1.,.835,.633),vec3(.11,.31,.52),smoothstep(-.06,.53,h));
     vec2 uv=ray.xz/(h+.09)*1.7+vec2(time*.013+.45,.86);
     float clouds=noise(uv)*.54+noise(uv*2.7)*.29+noise(uv*5.)*.13+noise(uv*9.)*.04;
@@ -390,7 +408,12 @@ void main(){
    vec2 d=vec2(.00067,0.);
    sh=.25*(oasisShadow(uv-d)+oasisShadow(uv+d)+oasisShadow(uv-d.yx)+oasisShadow(uv+d.yx));
  }else if(abyss<.98&&storm<.98&&(mode<4.||mode>7.5&&mode<9.5||mode==11.)&&p.x<60.&&dist<66.&&mode!=4.&&mode!=7.&&mode!=10.)sh=dist<24.?shadow(n):shade((p.xz+vec2(.73,.43)*p.y+vec2(12.,-6.))/144.+.5,.17);
- bool street=p.x>=77.91&&p.z< -30.&&p.z> -77.;
+ bool street=p.x>=77.91&&p.z< -30.&&p.z> -74.;
+ if(choir>.0&&p.x>78.&&p.z<=-74.&&mode!=4.){
+   vec2 uv=(p.xz+vec2(.73,.43)*p.y+vec2(-127.,91.))/74.+.5;
+   vec2 depth=texture2D(clockDepth,uv).rg;
+   sh=smoothstep(.115,.36,(depth.x*256.+depth.y)*64./257.-10.-p.y);
+ }
  if(port>.0&&p.x< -78.&&mode!=4.){
    vec2 uv=(p.xz+vec2(.73,.43)*p.y+vec2(101.,47.))/74.+.5;
    vec2 depth=texture2D(clockDepth,uv).rg;
@@ -452,6 +475,33 @@ void main(){
     col=base*(.85+.22*lit)+vec3(.38,.47,.6)*rim+vec3(1.,.77,.35)*pow(max(dot(reflect(ray,n),sun),0.),14.);
  }else if(mode>6.5&&mode<7.5){
     col=base;
+ }else if(mode>20.5&&p.x>78.&&p.z< -71.){
+    vec2 uv=p.xz-vec2(105.,-116.);
+    float r=length(uv),a=atan(uv.y,uv.x);
+    vec2 stone=vec2(uv.x*1.14,uv.y*1.94);
+    stone.x+=.5*mod(floor(stone.y),2.);
+    vec2 edge=abs(fract(stone)-.5);
+    float seam=smoothstep(.438,.489,max(edge.x,edge.y));
+    float sweep=.68+.24*noise(floor(stone))+.09*noise(p.zx*24.);
+    vec3 inlay=vec3(.97,.51,.24);
+    float medallion=abs(r-(4.91+1.84*cos(a*8.)));
+    vec3 tile=mix(vec3(.319,.226,.306),vec3(.177,.159,.246),step(1.,mod(floor(stone.x)+floor(stone.y),2.)));
+    if(r>9.&&abs(uv.x)<2.57){
+      tile=vec3(.54,.075,.132);
+      float hem=abs(abs(uv.x)-2.34);
+      tile+=inlay*(1.-smoothstep(.04,.087,min(hem,abs(hem-.139*sin(p.z*6.)))));
+    }
+    if(r<9.)tile+=inlay*(1.-smoothstep(.062,.127,min(medallion,min(abs(r-7.86),abs(r-8.32)))));
+    float shine=pow(max(0.,dot(reflect(ray,n),normalize(vec3(.46,.29,-1.)))),12.);
+    col=(tile*sweep+vec3(.97,.41,.25)*shine*.59)*(1.-seam*.51)*(1.-.39*sh);
+    if(hazard.z>0.&&distance(p.xz,hazard.xy)<hazard.z){
+      float dx=abs(p.x-hazard.x);
+      bool lane=hazard.z==22.;
+      bool safe=lane?dx<=2.1:distance(p.xz,hazard.xy)<hazard.w;
+      vec3 glow=safe?(lane?vec3(1.,.71,.19):vec3(.09,1.,.84)):vec3(1.,.036,.068);
+      col=mix(col,glow,.56+.108*sin(time*6.+p.z*2.));
+      if(lane)col+=vec3(1.,.88,.41)*exp(-8.*abs(dx-2.1));
+    }
  }else if(street&&mode>18.5){
     vec2 uv=mode>19.5?p.xz:vec2(dot(p.xz,vec2(.86,.95)),p.y);
     vec2 grid=uv*(mode>19.5?vec2(1.59,2.52):vec2(3.83,6.1));
@@ -1014,6 +1064,14 @@ void main(){
      float lamp=abs(abs(p.x-46.)-3.33);
      col+=vec3(1.,.364,.086)*night*exp(-lamp*1.13)*(.67+.33*sin(p.z*1.64))*.63;
    }
+ }
+ if(choir>.0){
+   float glow=abs(abs(p.x-105.)-6.6);
+   vec2 lamp=vec2(glow,mod(p.z+91.,8.)-4.);
+   col+=vec3(.96,.338,.11)*max(0.,1.-dot(lamp,lamp)*.138)*.61*choir;
+   col+=vec3(1.,.31,.24)*rim*.16*choir;
+   if(mode==4.)col*=1.+.45*night;
+   fog*=1.-.54*choir;
  }
  if(street){
    vec2 lamp=vec2(abs(abs(p.x-105.)-6.),abs(abs(p.z+51.)-4.1));

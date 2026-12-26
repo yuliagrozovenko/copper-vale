@@ -128,7 +128,7 @@ test('Формат 10 восстанавливает мир после проп�
  go('a',401);m.hp-=171;m.heal=w.clock
  const later=unpack(packed(compact(go('a',400),'v1','v1',true,true)),first)
  assert.equal(later.profile,first.profile)
- assert.equal(later.mobs.length,158)
+ assert.equal(later.mobs.length,168)
  assert.equal(later.mobs[67].hp,foes[35].hp-171)
  for(const i of [0,1,2,3])assert.ok(Math.abs(later.mobs[i].x-w.mobs[i].x)<.006)
 })
@@ -147,7 +147,7 @@ test('Продукт fox_gold доступен только в локально�
    const actor=Object.values(state.players)[0]
    actor.profile.tide.done=(1<<18)|(earned?1<<23:0)
    db.prepare('UPDATE realms SET state=? WHERE room=?').bind(JSON.stringify(state),'snowfall').run()
-   assert.equal((await post(4,shop)).sandbox.gold,true)
+   assert.equal((await post(4,shop)).sandbox.gold,!earned)
    assert.equal((await post(2,shop,'fox')).profile.fox,2)
    const reset=await post(-1,shop)
    assert.equal(reset.sandbox.gold,false)

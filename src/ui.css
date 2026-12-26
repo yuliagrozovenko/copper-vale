@@ -174,7 +174,7 @@ dialog h2{margin-bottom:15px}
 .item .gain{color:#82ffe3}.item .loss{color:#ffa291}
 .item>div{min-width:0}.item h3{overflow-wrap:anywhere}
 #lessons .item .actions{align-self:end}
-#lessons .item .actions button,.items .actions button,#abyss .actions button,#clock .actions button,#lion .actions button,#aurora .actions button,#port .actions button,#selene .actions button,#phoenix .actions button,#prism .actions button{min-height:44px;font-size:15px}
+#lessons .item .actions button,.items .actions button,#abyss .actions button,#clock .actions button,#lion .actions button,#aurora .actions button,#crimson .actions button,#port .actions button,#selene .actions button,#phoenix .actions button,#prism .actions button{min-height:44px;font-size:15px}
 #lessons .ability{grid-column:1/-1;align-self:start;font-size:14px}
 #lessons .portraitArt{grid-column:1/-1;grid-row:1;height:132px;border-radius:4px;background-position:50% 34%;background-size:cover}
 .keeper .portraitArt{background-image:url(/keeper.webp)}
@@ -560,7 +560,8 @@ body.viewing>:not(#view,#skyline,#showcase,#note),body:has(#death:not([hidden]))
 .tideMods summary{cursor:pointer;color:#a6ebdf;padding:14px 0;font-size:16px}
 #panel:has(#tide:not([hidden])){width:min(576px,96vw)}
 #panel .tideCard p,#provisions p,.tideMods p{font-size:16px;line-height:1.48}
-#adTest{width:min(400px,92vw);text-align:center;overflow:hidden;padding:38px 24px 24px;background:linear-gradient(#121729ab,#14132bf7 57%),url(/prism.webp) center/cover;color:#fff4d8;border:1px solid #d5ace1}
+.shopEarned{display:block;color:#a6f1c8;margin:6px 0}
+#adTest{width:min(400px,92vw);text-align:center;overflow:hidden;padding:38px 24px 24px;background:linear-gradient(#261029a6,#24152bf7 57%),url(/crimson.webp) center/cover;color:#fff4d8;border:1px solid #d5ace1}
 #adTest .caps{color:#c3f5ff}
 #adTest h2{margin:12px auto;font:700 34px/1.1 alegreya}
 #adTest .primary{min-height:48px;width:100%;margin-top:8px}
@@ -625,7 +626,7 @@ body.viewing>:not(#view,#skyline,#showcase,#note),body:has(#death:not([hidden]))
 .dawnBanner.groveBanner{min-height:118px;background:linear-gradient(90deg,#081c20fa,#102631c9 42%,#03201a0a 85%),url(/grove.webp) center 62%/cover;color:#c5ffe5;border-color:#76dfbc94}
 .groveBanner small{color:#d8fff2}
 .travelGrid .dragonBanner{min-height:76px;font-size:19px}
-#panel:has(#aurora:not([hidden])),#panel:has(#port:not([hidden])),#panel:has(#selene:not([hidden])),#panel:has(#phoenix:not([hidden])),#panel:has(#prism:not([hidden])),#panel:has(#lion:not([hidden])),#panel:has(#clock:not([hidden])),#panel:has(#abyss:not([hidden])),#panel:has(#tempest:not([hidden])),#panel:has(#grove:not([hidden])){width:min(576px,96vw)}
+#panel:has(#aurora:not([hidden])),#panel:has(#crimson:not([hidden])),#panel:has(#port:not([hidden])),#panel:has(#selene:not([hidden])),#panel:has(#phoenix:not([hidden])),#panel:has(#prism:not([hidden])),#panel:has(#lion:not([hidden])),#panel:has(#clock:not([hidden])),#panel:has(#abyss:not([hidden])),#panel:has(#tempest:not([hidden])),#panel:has(#grove:not([hidden])){width:min(576px,96vw)}
 #grove .tideCard,.foxCard.wardrobe{border:1px solid #65dfbf6e;background:linear-gradient(137deg,#144739,#182333 76%)}
 #grove .tideCard strong,#grove .tideCard>small{color:#acffdf}
 #grove .tideCard button:first-child{background:linear-gradient(#deffea,#74dab2);border-color:#9dfde0;color:#153832}
@@ -687,13 +688,13 @@ body.viewing>:not(#view,#skyline,#showcase,#note),body:has(#death:not([hidden]))
 #lessons .valor .portraitArt{background-image:url(/valor.webp);background-position:50% 30%}
 #lessons .oracle .portraitArt{background-image:url(/oracle.webp);background-position:50% 30%}
 @media(max-width:680px){.dawnBanner.seleneBanner{min-height:104px;font-size:22px}}
-.shopPlan summary,#port summary,#selene summary,#phoenix summary{padding:12px 0;color:#ffdb97;cursor:pointer;line-height:1.35}
+.shopPlan summary,#crimson summary,#port summary,#selene summary,#phoenix summary{padding:12px 0;color:#ffdb97;cursor:pointer;line-height:1.35}
 .shopPlan b{color:#ffdc93}
 @media(max-width:680px){.dawnBanner.phoenixBanner{min-height:71px;font-size:17px}}
 #eclipseGuide:not([hidden]){display:inline-flex;align-items:center;gap:8px;min-height:24px;padding:1px 10px;margin-top:3px;color:#b9fffa;background:#0d213aea;border:1px solid #67e9e585;border-radius:20px;font:600 14px/1.2 system-ui;font-variant-numeric:tabular-nums}
 #eclipseArrow{color:#69ffe7;font-size:19px;line-height:1;transform-origin:center}
 .dawnBanner.portBanner{min-height:120px;background:linear-gradient(90deg,#0a192af5,#143b46d9 35%,#0728331a 88%),url(/stormport.webp) center 46%/cover;color:#ffda8b;border-color:#ffc571a1}
-.travelGrid .seleneBanner{min-height:76px;font-size:19px;grid-column:1/-1}
+.travelGrid .seleneBanner,.travelGrid .portBanner{min-height:76px;font-size:19px}
 #port .tideCard{background:linear-gradient(125deg,#174957,#102434 83%);border-color:#7ad5d190}
 #lessons .corsair .portraitArt{background-image:url(/corsair.webp);background-position:50% 30%}
 #lessons .hunter .portraitArt{background-image:url(/hunter.webp);background-position:50% 30%}
@@ -707,9 +708,15 @@ body.viewing>:not(#view,#skyline,#showcase,#note),body:has(#death:not([hidden]))
 @media(max-width:680px){
  .merits{grid-template-columns:repeat(2,minmax(0,1fr))}
  .dawnBanner.portBanner{min-height:104px;font-size:21px}
- .travelGrid .seleneBanner{min-height:71px;font-size:17px}
+ .travelGrid .seleneBanner,.travelGrid .portBanner{min-height:71px;font-size:17px}
 }
 @media(max-height:500px) and (orientation:landscape){
  .mobile #parry[data-move=beacon]{font-size:13px;gap:0;min-height:44px}
  .mobile #parry[data-move=beacon] svg{display:none}
 }
+
+.dawnBanner.crimsonBanner{min-height:136px;background:linear-gradient(90deg,#280e26fa,#471630bb 36%,#491b3011 83%),url(/crimson.webp) center 31%/cover;color:#ffddaa;border-color:#ffc690ad}
+#crimson .tideCard,.inn.crimson{background:linear-gradient(123deg,#58213c,#24172c 82%);border-color:#e9a47f99}
+#lessons .vampire .portraitArt{background-image:url(/vampire.webp);background-position:50% 30%}
+#lessons .violin .portraitArt{background-image:url(/violin.webp);background-position:50% 30%}
+@media(max-width:680px){.dawnBanner.crimsonBanner{min-height:108px;font-size:22px}}

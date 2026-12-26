@@ -247,7 +247,7 @@ export class Geo{
         scale=0;break
       }
     }
-    const stride=scale?14:20
+    const stride=scale?12:18
     if(count>=96&&count<=65535){
       const ids=new Uint16Array(count)
       const n=new Uint32Array(normals.buffer,normals.byteOffset,count)
@@ -287,7 +287,6 @@ export class Geo{
     // and detach temporary ranges before the builder reuses its memory.
     if(positions.buffer===this.points.buffer||positions.byteLength!==positions.buffer.byteLength){
       if(!scale)positions=positions.slice()
-      normals=normals.slice()
       colors=colors.slice()
     }
     if(scale){
@@ -313,7 +312,22 @@ export class Geo{
       v.applyToMesh(mesh)
     }
     const opts={normalized:true,stride:4,useBytes:true}
-    mesh.setVerticesBuffer(new VertexBuffer(s.getEngine(),normals,'normal',{...opts,size:3,type:VertexBuffer.BYTE}))
+    // Fold the unit sphere onto a square after smoothing and indexing.
+    // Two signed bytes preserve the back hemisphere and need no padding.
+    const faces=new Uint32Array(normals.buffer,normals.byteOffset,normals.length>>2)
+    const oct=new Int8Array(faces.length*2)
+    // Flat faces, especially the meadow, reuse the previous direction.
+    let octX=0,octY=0
+    for(let i=0;i<faces.length;i++){
+      if(!i||faces[i]!==faces[i-1]){
+        const j=4*i,x=normals[j],y=normals[j+1],z=normals[j+2]
+        const k=127/(abs(x)+abs(y)+abs(z)||1)
+        octX=Math.round(z<0?(127-abs(y)*k)*(x<0?-1:1):x*k)
+        octY=Math.round(z<0?(127-abs(x)*k)*(y<0?-1:1):y*k)
+      }
+      oct[i*2]=octX;oct[i*2+1]=octY
+    }
+    mesh.setVerticesBuffer(new VertexBuffer(s.getEngine(),oct,'normal',{normalized:true,stride:2,useBytes:true,size:2,type:VertexBuffer.BYTE}))
     mesh.setVerticesBuffer(new VertexBuffer(s.getEngine(),colors,'color',{...opts,size:4,type:VertexBuffer.UNSIGNED_BYTE}))
     mesh.isUnIndexed=!v.indices;mesh.material=mat;mesh.isPickable=false
     return mesh

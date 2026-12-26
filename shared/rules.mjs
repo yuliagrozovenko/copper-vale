@@ -1,5 +1,5 @@
 import {inAurora,citizens} from './aurora.mjs'
-import {inPort,inSelene,inPhoenix,inPrism,inLion,inClock,inAbyss,inTempest,inGrove,inSnow,inOasis,inStars,inHarbour,onCauseway,tideProfile,spark} from './tide.mjs'
+import {inCrimson,inPort,inSelene,inPhoenix,inPrism,inLion,inClock,inAbyss,inTempest,inGrove,inSnow,inOasis,inStars,inHarbour,onCauseway,tideProfile,spark} from './tide.mjs'
 // Display data and pure calculations are shared by the client and the Worker.
 export const items=[
  {kind:'sword',name:'Клинок дозора',power:16,price:0,level:1,color:0x9bdffc},
@@ -39,7 +39,7 @@ export const tasks=[
  {name:'Охотничий контракт',text:'Одолейте пятерых врагов',tip:'Повторяемое задание. После получения награды можно выполнить его снова.',stat:'hunt',need:5,xp:130,gold:60,item:-1,chapter:4}
 ]
 export const chapters=['','Южный луг','Медный мост','Врата замка','Свободная охота']
-export const thresholds=[0,80,190,340,540,800,1120,1530,2050,2700,3520,4450,5550,6800,8280,9900,11700,13700,15900,18300,21000,24000,27300,30900,34800,39000,43500,48300,53400,58800,64500,70500,76800,83400,90300,97500,105000,112800,120900,129300,138000,147000,156300,165900,175800,186000,196500,207300,218400,229800,241500,253500,265800,278400,291300,304500,318000,331800,345900,360300,375000,390000,405300,420900,436800,453000,469500,486300,503400,520800,538500,556500,574800,593400,612300]
+export const thresholds=[0,80,190,340,540,800,1120,1530,2050,2700,3520,4450,5550,6800,8280,9900,11700,13700,15900,18300,21000,24000,27300,30900,34800,39000,43500,48300,53400,58800,64500,70500,76800,83400,90300,97500,105000,112800,120900,129300,138000,147000,156300,165900,175800,186000,196500,207300,218400,229800,241500,253500,265800,278400,291300,304500,318000,331800,345900,360300,375000,390000,405300,420900,436800,453000,469500,486300,503400,520800,538500,556500,574800,593400,612300,631500,651000,670800,690900,711300]
 export const level=xp=>{let i=1;while(i<thresholds.length&&xp>=thresholds[i])i++;return i}
 export const cap=p=>105+(level(p.xp)-1)*13+(items[p.armor].hp||0)+blessing(p,1)
 export const power=p=>spark(p,items[p.weapon].power+3*(level(p.xp)-1)+(items[p.ring]?.power||0)+4*(p.forge[p.weapon]||0)+blessing(p,0))
@@ -89,8 +89,8 @@ export const jobs=[
 ]
 export const activeJob=p=>jobs[p.story]
 export const jobNPC=p=>{const task=activeJob(p);return task?(p.accepted&&p.count>=task.need?task.end:task.npc):-1}
-export const regionAt=(x,z)=>inPort(x,z)?(x> -88?'Ветровой мост':x> -108?'Порт Буревестника':'Маяк Семи Ветров'):inSelene(x,z)?(z> -84?'Лунная галерея':z> -104?'Сады Селены':'Обсерватория Нимеи'):inPhoenix(x,z)?(z> -80?'Мост журавлей':z> -101?'Кленовые острова':'Храм феникса'):inAurora(x,z)?(x<87?'Мост гильдии':x>117?'Ратуша Аурелии':Math.abs(z+51)>11?'Улицы Аурелии':'Торговая площадь'):inPrism(x,z)?(z> -80?'Спуск светляков':z> -101?'Грибные террасы':'Чертог призм'):inLion(x,z)?(x> -76?'Мост герцогов':x> -100?'Вальгард':'Львиный двор'):inClock(x,z)?(x<76?'Мост маятника':x<98?'Медный квартал':'Башня двенадцати'):inAbyss(x,z)?(x> -34?'Спуск к приливу':x> -55?'Лазурный грот':'Зал Левиафана'):inTempest(x,z)?(x<34?'Мост ветров':x<54?'Сады грозы':'Небесная верфь'):inGrove(x,z)?(z<50?'Мост мотыльков':z<66?'Янтарная чаща':'Затопленный собор'):inSnow(x,z)?(z<50?'Мост облаков':z<66?'Деревня первых снегов':'Храм алого неба'):inOasis(x,z)?(z> -40?'Караванный путь':z> -55?'Оазис шафрана':'Дворец миражей'):inStars(x,z)?(x<75?'Роща созвездий':'Храм затмения'):inHarbour(x,z)?(x< -54?'Кузница прилива':'Бирюзовая гавань'):onCauseway(x,z)?'Соляной тракт':x>=31&&z>=-8?(z<12?"Мост фонарей":z<25?"Сады рассвета":"Обсерватория ветров"):x< -54?'Склеп праха':x< -23?'Чёрный бор':x>52?'Лунный разлом':x>24?'Ровена':z< -5.8?'Южный луг':z<12?'Медный мост':z<21?'Северный берег':'Врата замка'
-export const inside=(x,z)=>inPort(x,z)||inSelene(x,z)||inPhoenix(x,z)||inAurora(x,z)||inPrism(x,z)||inLion(x,z)||inClock(x,z)||inAbyss(x,z)||inTempest(x,z)||inGrove(x,z)||inSnow(x,z)||inOasis(x,z)||inStars(x,z)||inHarbour(x,z)||onCauseway(x,z)||(Math.abs(x-42)<=2.31&&z>=-9&&z<=13)||(x>=31&&x<=52&&z>=12&&z<=41)||x*x/750+(z+1)**2/1010<=1.003||
+export const regionAt=(x,z)=>inCrimson(x,z)?(z> -84?'Мост покаяния':z> -104?'Площадь масок':'Алый собор'):inPort(x,z)?(x> -88?'Ветровой мост':x> -108?'Порт Буревестника':'Маяк Семи Ветров'):inSelene(x,z)?(z> -84?'Лунная галерея':z> -104?'Сады Селены':'Обсерватория Нимеи'):inPhoenix(x,z)?(z> -80?'Мост журавлей':z> -101?'Кленовые острова':'Храм феникса'):inAurora(x,z)?(x<87?'Мост гильдии':x>117?'Ратуша Аурелии':Math.abs(z+51)>11?'Улицы Аурелии':'Торговая площадь'):inPrism(x,z)?(z> -80?'Спуск светляков':z> -101?'Грибные террасы':'Чертог призм'):inLion(x,z)?(x> -76?'Мост герцогов':x> -100?'Вальгард':'Львиный двор'):inClock(x,z)?(x<76?'Мост маятника':x<98?'Медный квартал':'Башня двенадцати'):inAbyss(x,z)?(x> -34?'Спуск к приливу':x> -55?'Лазурный грот':'Зал Левиафана'):inTempest(x,z)?(x<34?'Мост ветров':x<54?'Сады грозы':'Небесная верфь'):inGrove(x,z)?(z<50?'Мост мотыльков':z<66?'Янтарная чаща':'Затопленный собор'):inSnow(x,z)?(z<50?'Мост облаков':z<66?'Деревня первых снегов':'Храм алого неба'):inOasis(x,z)?(z> -40?'Караванный путь':z> -55?'Оазис шафрана':'Дворец миражей'):inStars(x,z)?(x<75?'Роща созвездий':'Храм затмения'):inHarbour(x,z)?(x< -54?'Кузница прилива':'Бирюзовая гавань'):onCauseway(x,z)?'Соляной тракт':x>=31&&z>=-8?(z<12?"Мост фонарей":z<25?"Сады рассвета":"Обсерватория ветров"):x< -54?'Склеп праха':x< -23?'Чёрный бор':x>52?'Лунный разлом':x>24?'Ровена':z< -5.8?'Южный луг':z<12?'Медный мост':z<21?'Северный берег':'Врата замка'
+export const inside=(x,z)=>inCrimson(x,z)||inPort(x,z)||inSelene(x,z)||inPhoenix(x,z)||inAurora(x,z)||inPrism(x,z)||inLion(x,z)||inClock(x,z)||inAbyss(x,z)||inTempest(x,z)||inGrove(x,z)||inSnow(x,z)||inOasis(x,z)||inStars(x,z)||inHarbour(x,z)||onCauseway(x,z)||(Math.abs(x-42)<=2.31&&z>=-9&&z<=13)||(x>=31&&x<=52&&z>=12&&z<=41)||x*x/750+(z+1)**2/1010<=1.003||
  onMoon(x,z)||(x>52&&x<=60&&Math.abs(z+19)<=2.15)||
  (x>=-55&&x<=52&&z>=-30&&z<=-8)||
  (x>=-77&&x< -55&&z>=-26&&z<=-12&&(x<=-59||Math.abs(z+19)<=2.4))
@@ -133,7 +133,12 @@ export const runes=[
  {name:'Родник',value:1.5,stat:'маны в секунду',icon:'staff'}
 ]
 export const blessing=(p,i)=>p.rune===i?runes[i].value*(p.runes?.[i]||0):0
+// The lane is centred on the displayed aim point. Both the server and
+// the touch HUD use the same boundary, including the edge of the disc.
+export const requiem=m=>m.kind===95&&m.radius===22
+export const inLight=(m,x,z)=>Math.abs(x-m.ax)<=2.1&&Math.hypot(m.ax-x,m.az-z)<m.radius
 export const threat=(m,x,z)=>{
+ if(requiem(m)&&inLight(m,x,z))return false
  const d=Math.hypot(m.ax-x,m.az-z)
  return !!m.wind&&d<m.radius&&d>=(m.inner||0)
 }
@@ -152,7 +157,7 @@ export const shrines=[
  {name:'Северный берег',x:0,z:13.6}
 ]
 export const nearestShrine=(x,z)=>shrines.reduce((i,q,k)=>
- (k<7||k<9&&inStars(x,z)||k>=9&&k<11&&inOasis(x,z)||k>=11&&k<13&&inSnow(x,z)||k>=13&&k<15&&inGrove(x,z)||k>=15&&k<17&&inTempest(x,z)||k>=17&&k<19&&inAbyss(x,z)||k>=19&&k<21&&inClock(x,z)||k>=21&&k<23&&inLion(x,z)||k>=23&&k<25&&inPrism(x,z)||k===25&&inAurora(x,z)||k>=26&&k<=27&&inPhoenix(x,z)||k>=28&&k<=29&&inSelene(x,z)||k>=30&&k<=31&&inPort(x,z))&&Math.hypot(q.x-x,q.z-z)<Math.hypot(shrines[i].x-x,shrines[i].z-z)?k:i,0)
+ (k<7||k<9&&inStars(x,z)||k>=9&&k<11&&inOasis(x,z)||k>=11&&k<13&&inSnow(x,z)||k>=13&&k<15&&inGrove(x,z)||k>=15&&k<17&&inTempest(x,z)||k>=17&&k<19&&inAbyss(x,z)||k>=19&&k<21&&inClock(x,z)||k>=21&&k<23&&inLion(x,z)||k>=23&&k<25&&inPrism(x,z)||k===25&&inAurora(x,z)||k>=26&&k<=27&&inPhoenix(x,z)||k>=28&&k<=29&&inSelene(x,z)||k>=30&&k<=31&&inPort(x,z)||k>=32&&k<=33&&inCrimson(x,z))&&Math.hypot(q.x-x,q.z-z)<Math.hypot(shrines[i].x-x,shrines[i].z-z)?k:i,0)
 export const allied=(a,b)=>!!a.group&&a.group===b.group
 export const pvpLock=7000
 export const grace=8000
@@ -311,9 +316,9 @@ camps.push([30,36,58],[30,46,58],[31,51,54],[31,59,57],[32,46,62],[33,27,64],[33
 shrines.push({name:'Деревня первых снегов',x:42,z:52},{name:'Храм алого неба',x:38,z:67})
 // Large arena bosses share the same aggro radius across chapters.
 // Keep the ad gate consistent with the server's target acquisition.
-export const arenaBoss=k=>k>=17&&k<=89&&(k-17)%6===0
+export const arenaBoss=k=>k>=17&&k<=95&&(k-17)%6===0
 export const aggroRange=k=>k<4?0:k>=12?(arenaBoss(k)?5:3.55):k===6?10:k===11?7.2:k===10?4.7:k===9?3.5:6.25
-export const isBoss=k=>k===3||k===6||k===11||k>=14&&k<=89&&k%3===2
+export const isBoss=k=>k===3||k===6||k===11||k>=14&&k<=95&&k%3===2
 
 // Heart of the Grove. Append-only IDs keep previously acquired gear valid.
 items.push(
@@ -520,7 +525,7 @@ camps.push([66,-41,-89],[66,-55,-89],[67,-34,-86],[67,-63,-86],[68,-48,-97],[69,
 shrines.push({name:'Дерево светляков',x:-48,z:-82},{name:'Алтарь призм',x:-32,z:-104})
 npcs.push(...citizens)
 shrines.push({name:'Ворота Аурелии',x:91.8,z:-51})
-export const gleam=p=>p.lunar?11:p.ember?10:p.prism?9:p.forge[p.weapon]||0
+export const gleam=p=>p.crimson?12:p.lunar?11:p.ember?10:p.prism?9:p.forge[p.weapon]||0
 
 items.push(
  {kind:'glaive',name:'Клинок клёна',power:26,level:1,price:0,color:0xffae56},
@@ -620,3 +625,36 @@ foes.push(
 monsterSkill.push('Ливень','Удар панциря','Клешня','Соляной ожог','Двойной залп','Чёрный прилив')
 camps.push([84,-95,-44],[84,-95,-58],[85,-92,-36],[85,-92,-66],[86,-103,-51],[87,-107,-35],[87,-106,-67],[88,-115,-40],[88,-116,-63],[89,-122,-51])
 shrines.push({name:'Порт Буревестника',x:-89,z:-51},{name:'Маяк Семи Ветров',x:-110,z:-63})
+
+items.push(
+ {kind:'claws',name:'Когти ночи',power:27,level:1,price:0,color:0xff5469},
+ {kind:'violin',name:'Скрипка менестреля',power:24,level:1,price:0,color:0xffc15f},
+ {kind:'claws',name:'Два шипа',power:84,level:6,price:0,color:0xf64062},
+ {kind:'violin',name:'Голос осени',power:136,level:11,price:0,color:0xffb665},
+ {kind:'armor',name:'Доспех багряной розы',hp:336,def:30,level:15,price:0,color:0xcd2854},
+ {kind:'violin',name:'Последний ноктюрн',power:184,level:23,price:0,color:0xffc54e}
+)
+Object.assign(moves,{
+ claws:{name:'Рваный след',range:3.34,delay:604,radius:5.25,rate:2.72,tip:'Двойной взмах режет врагов в 5,25 м от героя'},
+ violin:{name:'Крещендо',range:15,delay:863,radius:5.78,rate:3.16,tip:'Звуковая волна бьёт врагов в 5,78 м от цели'}
+})
+classes.push(
+ {name:'Вампир',weapon:100,skill:'Кровавый пир',tip:'Возвращает 12% здоровья. Если у монстра осталось меньше половины здоровья, лечение удваивается. В PvP лечение 10%',range:6,rate:2.86,cd:9950,color:0xff4566},
+ {name:'Скрипачка',weapon:101,skill:'Созвучие струн',tip:'Возвращает 18 маны союзникам в 12 м, включая себя, и ускоряет восстановление приёма на 2 с. В PvP замедляет врага на 3 с',range:16,rate:2.71,cd:10200,color:0xffca63}
+)
+npcs.push(
+ {x:106.8,z:-86.3,name:'Эстер',role:'Масочница',color:1,wp:101,line:'Перед балом графиня украла у гостей тени. Лови их, пока они не перелетели через мост.'},
+ {x:91.2,z:-97.8,name:'Сильван',role:'Рыцарь хора',color:3,wp:102,line:'Раньше гаргульи охраняли собор. Теперь по первому звону колокола они бросаются на нас.'},
+ {x:120.1,z:-105.1,name:'Виола',role:'Капельмейстер',color:5,wp:103,line:'Я помню финал реквиема. Встань там, где ляжет золотой свет витражей. С последним звуком графиня потеряет защиту.'}
+)
+foes.push(
+ {name:'Летучая тень',level:2,hp:146,hit:17,range:5,delay:1770,xp:390,coins:87},
+ {name:'Живая маска',level:6,hp:438,hit:34,range:6,delay:1860,xp:542,coins:127},
+ {name:'Гаргулья хора',level:12,hp:1740,hit:63,range:13,delay:1910,xp:1420,coins:322},
+ {name:'Дух свечи',level:16,hp:1210,hit:66,range:8,delay:1690,xp:733,coins:187},
+ {name:'Чёрный кантор',level:21,hp:2040,hit:87,range:10,delay:1900,xp:1220,coins:287},
+ {name:'Графиня Изольда',level:34,hp:9430,hit:129,range:18,delay:1910,xp:4050,coins:940}
+)
+monsterSkill.push('Взмах','Кража маны','Обвал','Огонь свечи','Двойная нота','Реквием')
+camps.push([90,98,-90],[90,112,-90],[91,91,-89],[91,119,-89],[92,105,-99],[93,92,-105],[93,118,-99],[94,92,-113],[94,98,-119],[95,105,-116])
+shrines.push({name:'Площадь масок',x:105,z:-85},{name:'Алый собор',x:118,z:-104})
