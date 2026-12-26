@@ -54,9 +54,10 @@ test('Защита союзников и дуэлянтов, радиус и л�
  assert.equal(hp-b.hp,Math.round(hp*.36))
 })
 test('Классовая атака расходует ману, даёт эффект класса и не задевает третьего игрока',()=>{
- for(let path=0;path<4;path++){
+ for(const path of [0,1,2,3,26,27]){
    const {w,a,b,go}=setup(),hp=b.hp
    go('c');a.profile.path=path;a.mana=15
+   if(path===27)a.hp=40
    assert.match(go('a',0,'pvpCast','b').message,/маны/)
    a.mana=100
    go('a',0,'pvpCast','b')
@@ -64,6 +65,8 @@ test('Классовая атака расходует ману, даёт эфф
    assert.equal(w.players.c.hp,hp)
    assert.ok(b.hp<hp)
    if(path===0)assert.ok(a.guard>w.clock)
+   if(path===26)assert.equal(a.guard,w.clock+2000)
+   if(path===27)assert.equal(a.hp,40+Math.round(.1*cap(a.profile)))
    if(path===2)assert.ok(b.slow>w.clock)
    assert.match(go('a',700,'pvpCast','b').message,/восстанавливается/)
  }

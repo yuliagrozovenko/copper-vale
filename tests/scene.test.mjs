@@ -127,11 +127,12 @@ test('В долине можно пройти от моста до пяти кр
    if(crown.parent.rotation.x>.1)throw Error('Failed to stand up')
    clone.dispose()
    if(first.root.getChildMeshes().some(m=>m.isDisposed()||!m.geometry))throw Error('Lost original model')
-   for(let i=0;i<88;i++){
-    if((i>=7&&i<=11)||i===19||i===24||i===30||i===36||i===42||i===48||i===54||i===60||i===66||i===74||i===80||i===86)continue
-    const model=hero(s,mat,3,i,i>=82?86:i>=76?80:i>=70?74:i>=62?66:i>=56?60:i>=50?54:i>=44?48:i>=38?42:i>=32?36:i>=26?30:9,i===55?2:false,-1,i%10,i>=38?1+i%2:0,i>=56,i>=82?10:i>=76?9:0)
+   for(let i=0;i<94;i++){
+    if((i>=7&&i<=11)||i===19||i===24||i===30||i===36||i===42||i===48||i===54||i===60||i===66||i===74||i===80||i===86||i===92)continue
+    const model=hero(s,mat,3,i,i>=88?92:i>=82?86:i>=76?80:i>=70?74:i>=62?66:i>=56?60:i>=50?54:i>=44?48:i>=38?42:i>=32?36:i>=26?30:9,i===55?2:false,-1,i%10,i>=38?1+i%2:0,i>=56,i>=88?11:i>=82?10:i>=76?9:0)
     model.swing(true)
     model.pose(0,-16,0,0,0,1,.14)
+    if(i===88||i===89)fx.magic(foes[147].loc,i-62)
     if(i===82||i===83)fx.magic(foes[137].loc,i-58)
     if(i===76||i===77){
       if(!!model.offhand!==(i===76))throw Error('Incorrect armament')
@@ -153,7 +154,7 @@ test('В долине можно пройти от моста до пяти кр
     model.dispose()
    }
    if(outsidePool()!==count)throw Error('Equipment leaked meshes')
-   for(let path=0;path<26;path++)fx.magic(foes[137].loc,path)
+   for(let path=0;path<28;path++)fx.magic(foes[147].loc,path)
    if(!s.getMeshByName('Раскол солнца')||!s.getMeshByName('Блуждающий огонь'))throw Error('Missing ability mesh')
    for(let i=0;i<15;i++)fx.magic(foes[127].loc,22)
    const echoes=s.meshes.filter(m=>m.name==='Эхо клинков')
@@ -283,6 +284,14 @@ test('В долине можно пройти от моста до пяти кр
    if(plume18.position.x!==30)throw Error('Second bell')
    update(43,0,-16)
    if(plume18.isEnabled()||fall.isEnabled()||s.meshes.length!==pagoda)throw Error('Temple lifecycle')
+   if(s.getMeshByName('Лепестки Селены'))throw Error('Early garden load')
+   update(44,0,-85,false,undefined,{active:67,count:2,used:false,beacon:0})
+   const petals=s.getMeshByName('Лепестки Селены'),starPin=s.getMeshByName('Звезда Охотника'),garden=s.meshes.length
+   if(!petals.isEnabled()||!starPin.isEnabled()||starPin.position.x!==-12)throw Error('Sunset lily')
+   update(45,0,-92,true,undefined,{active:67,count:2,used:false,beacon:1})
+   if(starPin.position.x!==12)throw Error('Sunrise lily')
+   update(46,0,-16)
+   if(starPin.isEnabled()||petals.isEnabled()||s.meshes.length!==garden)throw Error('Garden lifecycle')
    for(const t of mat.getActiveTextures())if(t._texture)t._texture.isReady=true
    s.activeCamera.position.set(0,3,-20)
    s.activeCamera.setTarget(new Vector3(0,2,-14))
@@ -346,6 +355,10 @@ test('В долине можно пройти от моста до пяти кр
    assert.ok(Math.abs(ground(x,-51)-ground(x+.25,-51))<.1)
  }
  assert.equal(walkable(105,-51),false)
+ for(let z=-70;z>=-84;z-=.25){
+   assert.ok(walkable(0,z),'Closed palace passage at '+z)
+   assert.ok(Math.abs(ground(0,z)-ground(0,z+.25))<.2,'Gallery slope at '+z)
+ }
  for(let x=22;x<34;x+=.25){
    assert.ok(walkable(x,-51),'Blocked bridge at '+x)
    assert.ok(Math.abs(ground(x,-51)-ground(x+.25,-51))<.22)

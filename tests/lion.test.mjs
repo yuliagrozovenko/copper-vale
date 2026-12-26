@@ -25,7 +25,7 @@ test('Все 54 отметки независимы, повторный зачё
  assert.equal(level(291300),55)
  assert.equal(nearestShrine(-78,63),21)
  assert.equal(nearestShrine(-118,64),22)
- assert.equal(contracts.length,66)
+ assert.equal(contracts.length,72)
  assert.equal(trackedJob(go('a',1,'sail',48)),48)
  assert.match(go('a',1,'look',9).message,/Ильве/)
  for(let i=53;i>=48;i--){
@@ -167,7 +167,7 @@ test('Версия 1.4 получает прежние 108 лагерей и п�
  const decoded=unpack(JSON.parse(JSON.stringify(depths(frame,null,'rev'))))
  assert.equal(decoded.others[0].look,8)
  assert.equal(decoded.others[0].weapon,71)
- assert.equal(decoded.mobs.length,138)
+ assert.equal(decoded.mobs.length,148)
  assert.equal(decoded.profile.sets[0].weapon,70)
 })
 test('Белый лев меняет только облик. Сброс тестовой покупки возвращает базовый облик',async()=>{

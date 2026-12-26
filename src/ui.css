@@ -174,7 +174,7 @@ dialog h2{margin-bottom:15px}
 .item .gain{color:#82ffe3}.item .loss{color:#ffa291}
 .item>div{min-width:0}.item h3{overflow-wrap:anywhere}
 #lessons .item .actions{align-self:end}
-#lessons .item .actions button,.items .actions button,#abyss .actions button,#clock .actions button,#lion .actions button,#aurora .actions button,#phoenix .actions button,#prism .actions button{min-height:44px;font-size:15px}
+#lessons .item .actions button,.items .actions button,#abyss .actions button,#clock .actions button,#lion .actions button,#aurora .actions button,#selene .actions button,#phoenix .actions button,#prism .actions button{min-height:44px;font-size:15px}
 #lessons .ability{grid-column:1/-1;align-self:start;font-size:14px}
 #lessons .portraitArt{grid-column:1/-1;grid-row:1;height:132px;border-radius:4px;background-position:50% 34%;background-size:cover}
 .keeper .portraitArt{background-image:url(/keeper.webp)}
@@ -625,7 +625,7 @@ body.viewing>:not(#view,#skyline,#showcase,#note),body:has(#death:not([hidden]))
 .dawnBanner.groveBanner{min-height:118px;background:linear-gradient(90deg,#081c20fa,#102631c9 42%,#03201a0a 85%),url(/grove.webp) center 62%/cover;color:#c5ffe5;border-color:#76dfbc94}
 .groveBanner small{color:#d8fff2}
 .travelGrid .dragonBanner{min-height:76px;font-size:19px}
-#panel:has(#aurora:not([hidden])),#panel:has(#phoenix:not([hidden])),#panel:has(#prism:not([hidden])),#panel:has(#lion:not([hidden])),#panel:has(#clock:not([hidden])),#panel:has(#abyss:not([hidden])),#panel:has(#tempest:not([hidden])),#panel:has(#grove:not([hidden])){width:min(576px,96vw)}
+#panel:has(#aurora:not([hidden])),#panel:has(#selene:not([hidden])),#panel:has(#phoenix:not([hidden])),#panel:has(#prism:not([hidden])),#panel:has(#lion:not([hidden])),#panel:has(#clock:not([hidden])),#panel:has(#abyss:not([hidden])),#panel:has(#tempest:not([hidden])),#panel:has(#grove:not([hidden])){width:min(576px,96vw)}
 #grove .tideCard,.foxCard.wardrobe{border:1px solid #65dfbf6e;background:linear-gradient(137deg,#144739,#182333 76%)}
 #grove .tideCard strong,#grove .tideCard>small{color:#acffdf}
 #grove .tideCard button:first-child{background:linear-gradient(#deffea,#74dab2);border-color:#9dfde0;color:#153832}
@@ -678,11 +678,17 @@ body.viewing>:not(#view,#skyline,#showcase,#note),body:has(#death:not([hidden]))
  .dawnBanner.auroraBanner{min-height:96px;font-size:22px}
  .travelGrid .groveBanner{min-height:71px;font-size:17px}
 }
-.dawnBanner.phoenixBanner{min-height:120px;background:linear-gradient(90deg,#241322fa,#4c1919da 35%,#612c0f0a 85%),url(/phoenix.webp) center 52%/cover;color:#ffdf91;border-color:#ffc677bd}
+.dawnBanner.phoenixBanner{min-height:76px;font-size:19px;background:linear-gradient(90deg,#241322fa,#4c1919da 35%,#612c0f0a 85%),url(/phoenix.webp) center 52%/cover;color:#ffdf91;border-color:#ffc677bd}
 #phoenix .tideCard,.inn.flame{background:linear-gradient(130deg,#61291e,#241624 86%);border-color:#ffb673b0}
 #lessons .sentinel .portraitArt{background-image:url(/sentinel.webp);background-position:50% 32%}
 #lessons .guide .portraitArt{background-image:url(/guide.webp);background-position:50% 31%}
-.travelGrid .moonBanner{grid-column:1/-1}
-.shopPlan summary,#phoenix summary{padding:12px 0;color:#ffdb97;cursor:pointer;line-height:1.35}
+.dawnBanner.seleneBanner{min-height:120px;background:linear-gradient(90deg,#111936f7,#2e2043cc 39%,#19468c00 84%),url(/selene.webp) center 46%/cover;color:#c5fffa;border-color:#96ebfa99}
+#selene .tideCard,.inn.lunar{background:linear-gradient(130deg,#283457,#142630 84%);border-color:#90e8f384}
+#lessons .valor .portraitArt{background-image:url(/valor.webp);background-position:50% 30%}
+#lessons .oracle .portraitArt{background-image:url(/oracle.webp);background-position:50% 30%}
+@media(max-width:680px){.dawnBanner.seleneBanner{min-height:104px;font-size:22px}}
+.shopPlan summary,#selene summary,#phoenix summary{padding:12px 0;color:#ffdb97;cursor:pointer;line-height:1.35}
 .shopPlan b{color:#ffdc93}
-@media(max-width:680px){.dawnBanner.phoenixBanner{min-height:96px;font-size:22px}}
+@media(max-width:680px){.dawnBanner.phoenixBanner{min-height:71px;font-size:17px}}
+#eclipseGuide:not([hidden]){display:inline-flex;align-items:center;gap:8px;min-height:24px;padding:1px 10px;margin-top:3px;color:#b9fffa;background:#0d213aea;border:1px solid #67e9e585;border-radius:20px;font:600 14px/1.2 system-ui;font-variant-numeric:tabular-nums}
+#eclipseArrow{color:#69ffe7;font-size:19px;line-height:1;transform-origin:center}

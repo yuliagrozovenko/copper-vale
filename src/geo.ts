@@ -150,7 +150,7 @@ export class Geo{
     const b=a.map(p=>add(p,[0,h,0]))
     this.join(a,b,c);this.quad(b[3],b[2],b[1],b[0],c);this.quad(a[0],a[1],a[2],a[3],c)
   }
-  rod(a:P,b:P,ra:number,rb:number,c:number,n=6){
+  rod(a:P,b:P,ra:number,rb:number,c:number,n=6,caps=true){
     let dir=unit(sub(b,a)),u=unit(cross(dir,abs(dir[2])<.9?[0,0,1]:[0,1,0])),v=cross(u,dir)
     const low:P[]=[],up:P[]=[],angles=circle(n)
     for(let i=0;i<n;i++){
@@ -158,6 +158,7 @@ export class Geo{
       low.push([a[0]+x*ra,a[1]+y*ra,a[2]+z*ra]);up.push([b[0]+x*rb,b[1]+y*rb,b[2]+z*rb])
     }
     this.join(low,up,c)
+    if(!caps)return
     for(let i=1;i<n-1;i++){if(rb)this.tri(up[0],up[i+1],up[i],c);if(ra)this.tri(low[0],low[i],low[i+1],c)}
   }
   private curve(start:number,axis:(a:number,b:number,d:number)=>P){
@@ -335,10 +336,11 @@ export function bake(geo:Geo,s:Scene,n=1536,span=144,dx=12,dz=-6){
   const area=a*e-b*d;if(abs(area)<.001)continue
   const left=Math.max(0,Math.ceil(x+Math.min(0,a,d))),right=Math.floor(Math.min(n-1,x+Math.max(0,a,d)))
   if(left>right)continue
-  const bottom=Math.min(n-1,y+Math.max(0,b,e))
+  const top=Math.max(0,Math.ceil(y+Math.min(0,b,e))),bottom=Math.min(n-1,y+Math.max(0,b,e))
+  if(top>bottom)continue
   const fStep=e/area,tStep=-b/area,x0=left-x
   const start=p[i+1],dh1=p[i+4]-start,dh2=p[i+7]-start
-  for(let j=Math.max(0,Math.ceil(y+Math.min(0,b,e)));j<=bottom;j++){
+  for(let j=top;j<=bottom;j++){
    let f=(x0*e-(j-y)*d)/area,t=((j-y)*a-x0*b)/area
    const row=j*n
    for(let k=left;k<=right;k++,f+=fStep,t+=tStep){

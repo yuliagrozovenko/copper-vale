@@ -1,3 +1,4 @@
+import {seleneScene,seleneBounds} from './selene'
 import {phoenixScene,phoenixBounds} from './phoenix'
 import {cityScene,cityBounds} from './aurora'
 import {fir,broadleaf} from './trees'
@@ -178,7 +179,10 @@ function meadow(g:Geo,low:boolean){
    let y=earth(x,z)-.076
    let c=pick([0xa3bc3c,0x99c448,0x609e3b,0xc0c535,0x9db53d])
    const h=r(.17,.43)*(.88+.21*sin(x*.74-z))
-   for(let j=0;j<(low?3:5);j++){
+   // Keep flower density and the deterministic positions. Use smaller
+   // tufts away from the river path.
+   const blades=abs(x)>10?(low?2:3):(low?3:5)
+   for(let j=0;j<blades;j++){
      const a=i*2.39+j*1.91,s=sin(a),v=cos(a),w=.021+.007*v
      const xx=x+s*.094,zz=z+v*.094
      const tip=vec(xx+s*h*.36+.057,y+h*(.8+.21*cos(i+j)),zz+v*h*.28)
@@ -226,13 +230,22 @@ export function world(scene:Scene,smallShadows=false){
  const g=new Geo(260000)
  terrain(g,smallShadows);cliffs(g);const {wheel,millY}=buildings(g);woods(g,smallShadows);expanse(g)
  const start=g.pos.length
- dawnScenery(g);coastBounds();astralBounds();oasisBounds();snowBounds();groveBounds();tempestBounds();abyssBounds();clockBounds();valBounds();prismBounds();cityBounds();phoenixBounds()
+ dawnScenery(g);coastBounds();astralBounds();oasisBounds();snowBounds();groveBounds();tempestBounds();abyssBounds();clockBounds();valBounds();prismBounds();cityBounds();phoenixBounds();seleneBounds()
  const mat=painter(scene,bake(g,scene,smallShadows?1024:1536))
  const all=g.tiles('Долина',scene,mat,13,start)
- const tiles=all.filter(m=>!m.name.includes('rim'))
+ // Horizontal distance to the actual footprint avoids counting the height
+ // of a tree or spire as extra view distance. Cache immutable bounds.
+ function patch(m:typeof all[number]){
+   const {minimum,maximum}=m.getBoundingInfo().boundingBox
+   return {m,garden:m.name.includes('garden'),near(x:number,z:number,r:number){
+     const u=max(0,minimum.x-x,x-maximum.x),v=max(0,minimum.z-z,z-maximum.z)
+     return u*u+v*v<=r*r
+   }}
+ }
+ const tiles=all.filter(m=>!m.name.includes('rim')).map(patch)
  const skyline=all.filter(m=>m.name.includes('rim'))
  meadow(g,smallShadows)
- const grass=g.tiles('Луг',scene,mat,10)
+ const grass=g.tiles('Луг',scene,mat,10).map(patch)
  water(g)
  g.make('Луг и вода',scene,mat).freezeWorldMatrix()
  g.mode=9;g.ball(0,0,0,200,200,200,0xffffff,16,10)
@@ -260,6 +273,7 @@ export function world(scene:Scene,smallShadows=false){
  meadowAir.freezeWorldMatrix()
  let moon:ReturnType<typeof temple>|undefined,dawn:ReturnType<typeof animateDawn>|undefined
  let aurora:ReturnType<typeof cityScene>|undefined
+ let selene:ReturnType<typeof seleneScene>|undefined
  let phoenix:ReturnType<typeof phoenixScene>|undefined
  let prism:ReturnType<typeof prismScene>|undefined
  let val:ReturnType<typeof valScene>|undefined
@@ -273,6 +287,8 @@ export function world(scene:Scene,smallShadows=false){
  let coast:ReturnType<typeof tideScene>|undefined
  let last=0,lastX=0,lastZ=0
  return {mat,update(t:number,x=0,z=0,economy=false,progress?:{step:number,active:boolean,count:number,mask:number},tide?:{active:number,count:number,used:boolean},flag?:{x:number,z:number}){
+   if(!selene&&z< -65&&abs(x)<19&&(z<=-80||abs(x)<7))selene=seleneScene(scene,mat,smallShadows||economy)
+   selene?.(t,x,z,economy,tide)
    if(!phoenix&&z< -62&&x>18&&x<74&&(z<= -74||abs(x-46)<7))phoenix=phoenixScene(scene,mat,smallShadows||economy)
    phoenix?.(t,x,z,economy,tide)
    if(!aurora&&z> -74&&z< -29&&x>68)aurora=cityScene(scene,mat,smallShadows||economy)
@@ -293,7 +309,7 @@ export function world(scene:Scene,smallShadows=false){
    grove?.(t,x,z,economy,tide)
    if(!snow&&z>31&&abs(x-42)<29)snow=snowScene(scene,mat,smallShadows||economy)
    snow?.(t,x,z,economy,tide)
-   if(!oasis&&z> -75&&z< -25&&abs(x)<27)oasis=oasisScene(scene,mat,smallShadows||economy)
+   if(!oasis&&z> -87&&z< -25&&abs(x)<27)oasis=oasisScene(scene,mat,smallShadows||economy)
    oasis?.(t,x,z,economy,tide)
    if(!stars&&x>35&&z>5&&z<48)stars=astralScene(scene,mat)
    stars?.(t,x,z,economy,tide)
@@ -304,18 +320,15 @@ export function world(scene:Scene,smallShadows=false){
    if(t>=last||abs(lastX-x)+abs(lastZ-z)>7){
     const indoors=x>=85&&z< -29||z< -70||x< -31&&z< -34||(x>69||x< -69)&&z>46
     for(const rim of skyline)if(rim.isEnabled()===indoors)rim.setEnabled(!indoors)
+    const low=economy||smallShadows
     for(const tile of tiles){
-      const b=tile.getBoundingInfo().boundingSphere
-      const garden=tile.name.includes('garden')
-      const d=(garden?(economy?20:28):(economy?25:36))+b.radius
-      const visible=!indoors&&(!garden||x>15||z>10)&&(b.center.x-x)**2+(b.center.z-z)**2<d*d
-      if(tile.isEnabled()!==visible)tile.setEnabled(visible)
+      const {m,garden}=tile
+      const visible=!indoors&&(!garden||x>15||z>10)&&tile.near(x,z,garden?(low?21:28):(low?27:36))
+      if(m.isEnabled()!==visible)m.setEnabled(visible)
     }
-    for(let patch of grass){
-      const b=patch.getBoundingInfo().boundingSphere
-      const d=(economy||smallShadows?8:13)+b.radius
-      const visible=(b.center.x-x)**2+(b.center.z-z)**2<d*d
-      if(patch.isEnabled()!==visible)patch.setEnabled(visible)
+    for(const grassTile of grass){
+      const {m}=grassTile,visible=!indoors&&grassTile.near(x,z,low?8:13)
+      if(m.isEnabled()!==visible)m.setEnabled(visible)
     }
     last=t+.27;lastX=x;lastZ=z
    }

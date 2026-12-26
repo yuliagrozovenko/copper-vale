@@ -315,7 +315,31 @@ devices.push(
  {quest:63,x:51,z:-101,name:'Лист',action:'Наполнить чашу листа'},
  {quest:63,x:65,z:-106,name:'Солнце',action:'Наполнить чашу солнца'}
 )
-const areas=[inHarbour,inStars,inOasis,inSnow,inGrove,inTempest,inAbyss,inClock,inLion,inPrism,inPhoenix]
+export const inSelene=(x,z)=>Math.abs(x)<=18&&z<=-84&&z>=-124||Math.abs(x)<2.45&&z< -70&&z> -84
+temperings.push({name:'Перелив',cost:9,tip:'Точный блок сокращает ожидание классового умения на 4 с'})
+contracts.push(
+ {name:'Угасшие лилии',npc:45,kind:78,need:2,xp:480,coins:150,item:88,
+  story:'Собери серебряную пыльцу с двух зеркальных мотыльков. Ищи их по обе стороны аллеи. Они выдают себя отблесками крыльев.'},
+ {name:'Вода помнит',npc:45,kind:79,need:2,xp:930,coins:216,item:89,
+  story:'Освободи двух цапель. Их перья откроют русло ручья. Прикоснись к лилии на западе, затем к лилии на востоке.'},
+ {name:'След на воде',npc:46,kind:80,need:1,xp:1540,coins:357,item:90,
+  story:'За оленем в саду тянется лунный след. Ищи безопасный светлый круг у него сбоку. После затмения уходи из круга, пока не сомкнулись корни.'},
+ {name:'Нить Охотника',npc:46,kind:81,need:2,xp:2690,coins:486,item:91,
+  story:'Медузы унесли обрывки нити. Победи обеих. Натяни нить от рукояти лука через тетиву к наконечнику на трёх звёздных постаментах.'},
+ {name:'Последняя стража',npc:47,kind:82,need:2,xp:3610,coins:745,item:92,
+  story:'Жрицы удерживают Нимею на земле. Разбей их чары у дальних колоннад. Берегись второго удара, он придётся туда, куда ты отступишь.'},
+ {name:'Сады Селены',npc:47,kind:83,need:1,xp:6620,coins:1260,item:93,
+  story:'Встань в лунный круг слева или справа от Нимеи, когда наступит затмение. Если хотя бы один из вас удержится в свете, скат на три секунды откроется для удара. После вспышки беги из круга!'}
+)
+stops.push({x:0,z:-85},{x:-12,z:-97},{x:12,z:-106})
+devices.push(
+ {quest:67,x:-12,z:-94,name:'Лилия заката',action:'Разбудить лилию заката'},
+ {quest:67,x:12,z:-94,name:'Лилия рассвета',action:'Разбудить лилию рассвета'},
+ {quest:69,x:-8,z:-104,name:'Рукоять',action:'Закрепить рукоять'},
+ {quest:69,x:0,z:-106,name:'Тетива',action:'Натянуть тетиву'},
+ {quest:69,x:8,z:-104,name:'Наконечник',action:'Зажечь стрелу'}
+)
+const areas=[inHarbour,inStars,inOasis,inSnow,inGrove,inTempest,inAbyss,inClock,inLion,inPrism,inPhoenix,inSelene]
 export function trackedJob({profile:p,x,z}){
  if(current(p))return p.tide.active
  for(let j=0;j<areas.length;j++)if(areas[j](x,z)){

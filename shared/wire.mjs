@@ -264,3 +264,16 @@ export function beforePhoenix(f){
   grave:f.grave?.kind>=72||f.grave?.shrine>=26?{...f.grave,kind:3,shrine:0}:f.grave,
   events:f.events.filter(e=>!(e.weapon>=82||e.item>=82||e.path>=24||['device','contractWin','sail'].includes(e.type)&&e.index>=60))}
 }
+
+// Protocol 17 has 138 camps. Keep old tabs playable during the deployment.
+export function beforeSelene(f){
+ const hero=h=>({...h,glow:h.glow===11?0:h.glow,weapon:h.weapon>=88?0:h.weapon,armor:h.armor===92?9:h.armor,path:h.path>=26?0:h.path})
+ const p=f.profile,t=p.tide
+ const mods=Object.fromEntries(Object.entries(t.mods).filter(([id,k])=>Number(id)<88&&k<13))
+ const sets=p.sets&&Object.fromEntries(Object.entries(p.sets).filter(([,q])=>q.weapon<88&&q.path<26&&q.armor<88))
+ const stories=Object.fromEntries(Object.entries(t.stories||{}).filter(([key])=>Number(key)<66))
+ return {...f,mobs:f.mobs.slice(0,138),others:f.others.map(hero),
+  profile:{...hero(p),sets,bag:p.bag.filter(i=>i<88),tide:{...t,mods,stories,active:t.active>=66?-1:t.active,paused:t.paused?.active>=66?undefined:t.paused}},
+  grave:f.grave?.kind>=78||f.grave?.shrine>=28?{...f.grave,kind:3,shrine:0}:f.grave,
+  events:f.events.filter(e=>!(e.weapon>=88||e.item>=88||e.path>=26||['device','contractWin','sail'].includes(e.type)&&e.index>=66))}
+}

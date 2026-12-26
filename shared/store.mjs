@@ -2,7 +2,7 @@ import {aggroRange} from './rules.mjs'
 // Permanent products. No SDK, real prices or payment credentials in this build.
 export const products=[
  {id:'no_ads',name:'Без рекламы',detail:'Отключает рекламные паузы после заданий.'},
- {id:'tide_pass',name:'Весь маршрут',detail:'Открывает выбор всех 66 заданий одиннадцати маршрутов. Рекомендуемый уровень, сложность и награды сохраняются.'},
+ {id:'tide_pass',name:'Весь маршрут',detail:'Открывает выбор всех 72 заданий двенадцати маршрутов. Рекомендуемый уровень, сложность и награды сохраняются.'},
  {id:'smith_pass',name:'Мастер гравировки',detail:'Позволяет менять узор на своём оружии без расхода руды. Сила узоров та же, что и при оплате рудой.'},
  {id:'forge_pass',name:'Абонемент кузницы',detail:'Закалка оружия без расхода руды. Цена в монетах и требования к уровню для +4…+8 сохраняются.'},
  {id:'fox_gold',name:'Золотой лисёнок',detail:'Открывает окрас спутника после первого задания Юны. Бесплатно за победу над Рэйном и сдачу задания «Клятва дракона». Цвет не влияет на лечение.'},
@@ -12,19 +12,24 @@ export const products=[
  {id:'clock_plans',name:'Точная сборка',detail:'На одно оружие тратится 6 шестерёнок вместо 12. Уровень 20 и задание «Сердце времени» обязательны. Характеристики совпадают.'},
  {id:'lion_helm',name:'Белый лев',detail:'Церемониальный шлем с белой гривой. Открывается и за сдачу задания «Львиный престол». Облик можно выбрать в меню «Внешность». Боевых бонусов нет.'},
  {id:'prism_glow',name:'Сияние Веспера',detail:'Аметистовый след для любого оружия. Бесплатно за сдачу «Аметистового разлома». Цвет включается в кузнице и не меняет силу оружия.'},
- {id:'ember_flame',name:'Пламя Каэна',detail:'Золотые перья и искры на любом оружии. Бесплатно за сдачу «Храма феникса». Меняет только внешний вид.'}
+ {id:'ember_flame',name:'Пламя Каэна',detail:'Золотые перья и искры на любом оружии. Бесплатно за сдачу «Храма феникса». Меняет только внешний вид.'},
+ {id:'lunar_bloom',name:'Лунный сад',detail:'Хрустальные лепестки на оружии. За завершение «Садов Селены» Элира открывает тот же эффект бесплатно. Сила оружия сохраняется.'}
 ]
 // The local simulator records the test command once, including reset.
 // Nothing received from the browser here could authorize a real purchase.
 export function simulateProduct(account,cmd){
- if(cmd?.type!=='simulateProduct'||!Number.isInteger(cmd.arg))return
+ const refund=cmd?.type==='simulateRefund'
+ if((!refund&&cmd?.type!=='simulateProduct')||!Number.isInteger(cmd.arg))return
  const product=products[cmd.arg]
- if(!product&&cmd.arg!==-1)return
+ if(!product&&(refund||cmd.arg!==-1))return
  const processed=account.processed??=new Set()
  if(processed.has(cmd.nonce))return
  processed.add(cmd.nonce)
- if(product)account[product.id]=true
- else for(const q of products)account[q.id]=false
+ if(product){
+   if(!!account[product.id]!==refund)return
+   account[product.id]=!refund
+ }else for(const q of products)account[q.id]=false
+ account.history=[{index:cmd.arg,refund},...(account.history||[])].slice(0,6)
 }
 export const adInterval=10*60*1000
 // The client re-checks this for the whole pause because the world keeps ticking.

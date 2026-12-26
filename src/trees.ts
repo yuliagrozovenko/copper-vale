@@ -8,7 +8,7 @@ export function broadleaf(g:Geo,x:number,y:number,z:number,h:number,color:number
  const pt=(a:number,r:number,k:number)=>vec(x+cos(a)*r*h,y+k*h,z+sin(a)*r*h)
  g.mode=0
  const lean=pt(1,.044,.39)
- g.rod([x,y-.35,z],lean,h*.05,h*.026,bark,8)
+ g.rod([x,y-.35,z],lean,h*.05,h*.026,bark,8,false)
  const canopy=(p:P,a:number,r:number)=>{
    const [u,v,w]=p
    g.mode=11
@@ -29,12 +29,12 @@ export function broadleaf(g:Geo,x:number,y:number,z:number,h:number,color:number
    const a=i*2.399+rand()*.32,layer=low?i*4/3:i
    const middle=pt(a,.14,.49+.034*layer),tip=pt(a,.336-.012*layer,.54+.041*layer+.055*rand())
    g.mode=0
-   g.rod(pt(a,.136,.003),[x,y+h*.153,z],.018,h*.038,bark,5)
-   g.rod(lean,middle,h*.024,h*.014,bark,6)
-   g.rod(middle,tip,h*.015,h*.004,bark,5)
+   g.rod(pt(a,.136,.003),[x,y+h*.153,z],.018,h*.038,bark,5,false)
+   g.rod(lean,middle,h*.024,h*.014,bark,6,false)
+   g.rod(middle,tip,h*.015,h*.004,bark,5,false)
    if(!low)for(const side of [-1,1]){
      const twig=pt(a+side*.4,.26,.55+i*.04)
-     g.rod(middle,twig,.054,.005,bark,5)
+     g.rod(middle,twig,.054,.005,bark,5,false)
    }
    canopy(tip,a,h*(.107+.059*rand()))
  }
@@ -42,15 +42,18 @@ export function broadleaf(g:Geo,x:number,y:number,z:number,h:number,color:number
  g.mode=0
 }
 export function fir(g:Geo,x:number,y:number,z:number,h:number,c:number,remote:boolean){
- const boughs=remote?20:55
+ // Branch ends are embedded in the trunk and needles. Sample the tapered
+ // tips more sparsely and keep the base silhouette on distant trees.
+ const boughs=remote?18:48
  for(let i=0;i<boughs;i++){
    const q=i/boughs,a=2.4*i,r=h*(.221-.19*q)*(.9+.12*sin(43*i)),b=y+h*(.294+.744*q)
    const tip=vec(x+r*cos(a),b-.033*h,z+r*sin(a))
    g.mode=0
-   if(!remote)g.rod([x,b,z],tip,.027,.003,0x56372b,4)
+   if(!remote)g.rod([x,b,z],tip,.027,.003,0x56372b,4,false)
    g.mode=11
-   for(let j=0;j<(remote?2:5);j++){
-     const d=(j+.2)/(remote?2:5),w=.135*(1.-d)*h+.043
+   const steps=remote?2:q>.72?3:5
+   for(let j=0;j<steps;j++){
+     const d=(j+.2)/steps,w=.135*(1.-d)*h+.043
      const at=(u:number,v:number,t:number)=>vec(x+(r*d+t)*cos(a)-u*sin(a),b+v-.038*d*h,z+(r*d+t)*sin(a)+u*cos(a))
      for(const side of [-1,1]){
        const hue=tone(c,.83+.27*sin(i*31.7)+.39*q)

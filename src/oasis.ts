@@ -22,7 +22,7 @@ export function oasisScene(s:Scene,mat:ShaderMaterial,lowDetail=false){
  // carries the sand, tessellated ceramic and combat warnings.
  g.mode=21
  for(let x=-22;x<22;x+=1)for(let z=-81;z< -30;z++){
-   if(z>=-40&&(x<4||x>=10))continue
+   if(z>=-40&&(x<4||x>=10)||z< -70&&x>=-3&&x<3)continue
    const pt=(a:number,b:number)=>vec(a,ground(a,b)+.012,b)
    g.quad(pt(x,z),pt(x+1,z),pt(x+1,z+1),pt(x,z+1),cream)
  }
@@ -122,13 +122,17 @@ export function oasisScene(s:Scene,mat:ShaderMaterial,lowDetail=false){
      g.box(x,17,-73,1.87,8.05,1,cream)
    }
  }
- g.box(0,16.7,-76,12.4,11.2,9.4,cream)
- g.box(0,16,-71.16,9,10.1,.42,lapis)
+ for(const d of [-1,1]){
+   g.box(4.57*d,16.7,-76,3.26,11.2,9.4,cream)
+   g.box(3.76*d,16,-71.16,1.55,10.1,.42,lapis)
+ }
+ g.box(0,20.36,-76,6.21,3.9,9.4,cream)
+ g.box(0,19.65,-71.16,6.2,2.9,.42,lapis)
  g.box(0,21.7,-75.5,12.8,.47,10,blue)
  arch(0,11,-70.71,4.66,9.9)
  dome(0,22,-76,6.51,36)
  for(let i=0;i<32;i++){
-   const pt=(a:number,r:number)=>vec(r*cos(a*tau/32),16+r*sin(a*tau/32),-70.75)
+   const pt=(a:number,r:number)=>vec(r*cos(a*tau/32),19.14+.41*r*sin(a*tau/32),-70.75)
    g.mode=12;g.quad(pt(i,2.98),pt(i+1,2.98),pt(i+1,3.29),pt(i,3.29),gold,ivory)
    g.mode=4;g.tri(pt(i-.5,2.87),pt(i+.5,2.87),pt(i,i%2?2.54:1.757),blue,aqua,ivory)
  }
@@ -204,7 +208,7 @@ export function oasisScene(s:Scene,mat:ShaderMaterial,lowDetail=false){
  const guide=g.make('Луч',s,mat)
  let last=-1,ox=0,oz=0
  return (t:number,x:number,z:number,low:boolean,tide?:{active:number,count:number,used:boolean})=>{
-   const near=z< -23&&abs(x)<36
+   const near=z< -23&&z> -92&&abs(x)<36
    if(t>last||abs(x-ox)+abs(z-oz)>4){
      for(const m of chunks){
        const {center:b,radius}=m.getBoundingInfo().boundingSphere

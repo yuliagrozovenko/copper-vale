@@ -26,6 +26,8 @@ void main(){
  }
  creature=step(31.5,tag);
  mode=tag-32.*creature;
+ // Keep the entire sky dome inside the far plane, even at the world edges.
+ if(mode==9.)a+=eye;
  rest=a;
  if(mode==8.&&a.x< -260.){
    vec3 seed=a-vec3(color.rg*.0625,0.);
@@ -160,8 +162,9 @@ void main(){
  vec3 sun=normalize(vec3(-.73+.99*solar.x,.27+.85*abs(solar.y),-.43+.88*solar.z));
  float vale=smoothstep(61.,77.,-avatar.x)*smoothstep(42.,49.,avatar.z);
  float city=smoothstep(61.,76.,avatar.x)*smoothstep(43.,49.,avatar.z);
- float phoenix=(1.-town)*step(1.,avatar.x)*smoothstep(68.,80.,-avatar.z);
- float prism=(1.-town)*(1.-step(1.,avatar.x))*smoothstep(69.,80.,-avatar.z);
+ float selene=(1.-smoothstep(18.1,21.8,abs(avatar.x)))*smoothstep(70.,84.,-avatar.z);
+ float phoenix=(1.-town)*step(20.,avatar.x)*smoothstep(68.,80.,-avatar.z);
+ float prism=(1.-town)*(1.-step(-20.,avatar.x))*smoothstep(69.,80.,-avatar.z);
  float abyss=smoothstep(20.,34.,-avatar.x)*smoothstep(30.,36.,-avatar.z);
  float storm=(1.-phoenix)*(1.-town)*smoothstep(20.,34.,eye.x)*smoothstep(30.,41.,-eye.z);
  float moon=(1.-phoenix)*(1.-town)*(1.-storm)*smoothstep(42.,60.,eye.x)*(1.-smoothstep(-10.,-5.,eye.z));
@@ -173,7 +176,7 @@ void main(){
  float sanctuary=smoothstep(70.,81.,eye.x);
  float coast=(1.-vale)*smoothstep(13.,31.,-eye.x)*smoothstep(0.,11.,eye.z)*(1.-grove);
  float forge=coast*smoothstep(50.,62.,-eye.x);
- float sands=(1.-phoenix)*(1.-abyss)*(1.-storm)*smoothstep(29.,41.,-eye.z)*(1.-smoothstep(24.,38.,abs(eye.x)));
+ float sands=(1.-selene)*(1.-phoenix)*(1.-abyss)*(1.-storm)*smoothstep(29.,41.,-eye.z)*(1.-smoothstep(24.,38.,abs(eye.x)));
  float woods=(1.-vale)*(1.-abyss)*smoothstep(18.,39.,-eye.x)*(1.-coast)*(1.-grove);
  float tomb=(1.-vale)*(1.-abyss)*smoothstep(52.,61.,-eye.x)*(1.-coast)*(1.-grove);
  float outdoors=(1.-abyss)*(1.-tomb)*(1.-moon);
@@ -199,6 +202,7 @@ void main(){
  mist=mix(mist,mix(vec3(.714,.423,.433),vec3(.183,.136,.3),night),city);
  mist=mix(mist,mix(vec3(.942,.801,.675),vec3(.132,.14,.245),night),vale);
  mist=mix(mist,vec3(.978,.858,.723)*(1.-vec3(.836,.793,.664)*night),town);
+ mist=mix(mist,mix(vec3(.839,.702,.958),vec3(.153,.196,.411),night),selene);
  mist=mix(mist,mix(vec3(.984,.745,.58),vec3(.117,.149,.257),night),phoenix);
  mist=mix(mist,vec3(.946,.483,.259),dusk*(.32+.41*glow));
  mist=mix(mist,vec3(.613,.711,.743)*(1.-.69*night),min(1.,air));
@@ -336,6 +340,16 @@ void main(){
       sky=mix(sky,mix(vec3(.28,.337,.394),vec3(.811,.867,.903),clouds+.136*layer)*(1.-.79*night),min(1.,1.43*air));
       sky=mix(sky,mist,(1.-smoothstep(.0,.16+air*.27,h))*.79*outdoors);
     }
+    if(selene>.001){
+      float a=atan(ray.x,ray.z+.00001);
+      float aurora=sin(9.*a+sin(h*5.+time*.13)+2.32*sin(a*5.+time*.19));
+      float ribbon=exp(-19.*abs(h-.391-.147*aurora))*(.721+.219*sin(a*231.+time));
+      vec3 horizon=mix(vec3(1.,.817,.873),vec3(.15,.16,.434),night);
+      vec3 high=mix(horizon,mix(vec3(.196,.487,.726),vec3(.01,.02,.128),night),smoothstep(.0,.68,h));
+      high+=vec3(.137,.831,.883)*ribbon*(.22+.66*night);
+      high+=vec3(.27,.16,.33)*clouds+smoothstep(.997,1.,hash(floor(ray.xz/(max(.0,h)+.41)*258.)));
+      sky=mix(sky,high,selene);
+    }
     gl_FragColor=vec4(mix(sky,mist,tomb),1.);return;
  }
  vec3 n=normalize(N+vec3(.00001));
@@ -348,6 +362,11 @@ void main(){
    sh=.25*(oasisShadow(uv-d)+oasisShadow(uv+d)+oasisShadow(uv-d.yx)+oasisShadow(uv+d.yx));
  }else if(abyss<.98&&storm<.98&&(mode<4.||mode>7.5&&mode<9.5||mode==11.)&&p.x<60.&&dist<66.&&mode!=4.&&mode!=7.&&mode!=10.)sh=dist<24.?shadow(n):shade((p.xz+vec2(.73,.43)*p.y+vec2(12.,-6.))/144.+.5,.17);
  bool street=p.x>=77.91&&p.z< -30.&&p.z> -77.;
+ if(selene>.0&&p.z< -79.&&abs(p.x)<19.&&mode!=4.){
+   vec2 uv=(p.xz+vec2(.73,.43)*p.y+vec2(-13.,94.))/65.+.5;
+   vec2 depth=texture2D(clockDepth,uv).rg;
+   sh=smoothstep(.15,.43,(depth.x*256.+depth.y)*64./257.-10.-p.y);
+ }
  if(phoenix>.0&&p.x>21.&&p.z< -79.&&mode!=4.){
    vec2 uv=(p.xz+vec2(.73,.43)*p.y+vec2(-57.,110.))/74.+.5;
    vec2 depth=texture2D(clockDepth,uv).rg;
@@ -408,6 +427,37 @@ void main(){
       float rim=abs(fract((rr-1.)*.763)-.5);
       col*=mix(vec3(.56,.64,.79),vec3(1.),step(.083,rim));
       if(abs(rr-6.49)<.099||abs(rr-3.69)<.085)col=vec3(.815,.532,.236);
+    }
+ }else if(mode>20.5&&(p.z< -84.&&abs(p.x)<18.01||p.z< -70.&&abs(p.x)<2.78)){
+    vec2 uv=p.xz-vec2(0.,-120.);
+    float r=length(uv),a=atan(uv.x,uv.y+.00001);
+    float grain=noise(p.xz*1.41)+.29*noise(p.xz*11.);
+    vec2 q=vec2(p.x+p.z,p.z-p.x)*.71;
+    float seam=max(abs(fract(q.x)-.5),abs(fract(q.y)-.5));
+    float edge=abs(abs(p.x)-2.36);
+    float marble=.5+.5*sin(p.z*3.+grain*9.);
+    vec3 tiles=mix(vec3(.422,.527,.646),vec3(.91,.859,.932),.46*hash(floor(q))+.17*marble+.31*grain);
+    tiles*=1.-.41*smoothstep(.471,.50,seam);
+    vec3 groundColor=tiles;
+    if(r<10.){
+      float rose=min(abs(r-6.2-2.33*sin(8.*a)),abs(r-6.2+2.33*sin(8.*a)));
+      edge=min(rose,min(abs(r-9.69),min(abs(r-3.06),abs(r-2.85))));
+      groundColor*=.48+.34*abs(cos(a*8.));
+    }else if(abs(p.x)>2.35&&abs(p.x)<4.3){
+      float ripple=noise(p.xz*vec2(3.,1.62)+vec2(0.,time*.66));
+      float wave=sin(p.z*21.+ripple*8.+time*2.4);
+      groundColor=mix(vec3(.029,.22,.35),vec3(.269,.929,.863),ripple);
+      groundColor+=vec3(.6,.9,1.)*pow(max(0.,wave),14.)*.47;
+      edge=min(edge,abs(abs(p.x)-4.25));
+    }else if(abs(p.x)>=4.3){
+      groundColor=mix(vec3(.073,.182,.264),vec3(.198,.612,.58),grain);
+      groundColor+=vec3(.896,.163,.489)*smoothstep(.97,1.183,grain);
+    }
+    groundColor=mix(groundColor,vec3(1.,.768,.33),1.-smoothstep(.029,.068,edge));
+    col=groundColor*(.66+.48*lit)*(1.-.45*sh)+vec3(.17,.61,.64)*night*exp(-9.*edge);
+    if(hazard.z>0.){
+      float d=distance(hazard.xy,p.xz);
+      if(d<hazard.z)col=mix(col,d<hazard.w?vec3(.024,1.,.66):vec3(1.,.014,.092),.66+.091*sin(d*7.-time*9.));
     }
  }else if(mode>20.5&&p.z< -79.&&p.x>18.){
     vec2 uv=p.xz-vec2(46.,-117.);
@@ -867,6 +917,11 @@ void main(){
         col=mix(col,mist*(.79+.1*ripples),pool*(.095+rim*.641));
       }
     }
+ }
+ if(selene>.001){
+   fog+=selene*(1.-exp(-.017*max(0.,dist-16.)))*(1.-fog);
+   if(mode==4.)col*=1.+.47*night;
+   col+=vec3(.054,.196,.22)*night*exp(-.94*abs(abs(p.x)-3.36));
  }
  if(phoenix>.001){
    fog+=phoenix*(1.-exp(-.019*max(0.,dist-14.)))*(1.-fog);
