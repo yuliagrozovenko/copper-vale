@@ -1,3 +1,4 @@
+import {phoenixScene,phoenixBounds} from './phoenix'
 import {cityScene,cityBounds} from './aurora'
 import {fir,broadleaf} from './trees'
 import {prismBounds,prismScene} from './prism'
@@ -23,6 +24,9 @@ import {painter} from './paint'
 const rock=0x8e8380
 function terrain(g:Geo,low:boolean){
  g.mode=8
+ // At most 176 rows of 147 points, two triangles per cell.
+ const corners=new Uint16Array(176*147*6)
+ let cursor=0,points=0
  function point(i:number,j:number){
   const x=(i+r(-.32,.32))*.57,z=(j+r(-.32,.32))*.57,y=earth(x,z)
   const bank=max(left(x)-z,z-right(x))
@@ -43,7 +47,7 @@ function terrain(g:Geo,low:boolean){
   }
   if(y<.1)col=0xb3a47e
   if(x< -54)col=0x464451
-  return {p:vec(x,y,z),c:tone(col,r(.964,1.035))}
+  return {p:vec(x,y,z),c:tone(col,r(.964,1.035)),id:points++}
  }
  let prev:ReturnType<typeof point>[]=[]
  for(let i=-146;i<=107;i+=i<-48||i>48?2:1){
@@ -60,12 +64,15 @@ function terrain(g:Geo,low:boolean){
     const a=point(i,j),idx=cur.length
     if(idx>0&&idx<prev.length&&!(i< -52&&j>13)){
       const b=prev[idx],c=prev[idx-1],d=cur[idx-1]
+      corners[cursor++]=c.id;corners[cursor++]=b.id;corners[cursor++]=a.id
+      corners[cursor++]=a.id;corners[cursor++]=d.id;corners[cursor++]=c.id
       g.tri(c.p,b.p,a.p,c.c,b.c,a.c);g.tri(a.p,d.p,c.p,a.c,d.c,c.c)
     }
     cur.push(a)
   }
   if(!skip)prev=cur
  }
+ g.smoothGrid(corners.subarray(0,cursor),points)
  g.mode=0
  for(let j=0;j<620;j++){
    let z=r(-32,27),x=path(z)+pick([-1,1])*r(.06,1.93)
@@ -219,7 +226,7 @@ export function world(scene:Scene,smallShadows=false){
  const g=new Geo(260000)
  terrain(g,smallShadows);cliffs(g);const {wheel,millY}=buildings(g);woods(g,smallShadows);expanse(g)
  const start=g.pos.length
- dawnScenery(g);coastBounds();astralBounds();oasisBounds();snowBounds();groveBounds();tempestBounds();abyssBounds();clockBounds();valBounds();prismBounds();cityBounds()
+ dawnScenery(g);coastBounds();astralBounds();oasisBounds();snowBounds();groveBounds();tempestBounds();abyssBounds();clockBounds();valBounds();prismBounds();cityBounds();phoenixBounds()
  const mat=painter(scene,bake(g,scene,smallShadows?1024:1536))
  const all=g.tiles('Долина',scene,mat,13,start)
  const tiles=all.filter(m=>!m.name.includes('rim'))
@@ -253,6 +260,7 @@ export function world(scene:Scene,smallShadows=false){
  meadowAir.freezeWorldMatrix()
  let moon:ReturnType<typeof temple>|undefined,dawn:ReturnType<typeof animateDawn>|undefined
  let aurora:ReturnType<typeof cityScene>|undefined
+ let phoenix:ReturnType<typeof phoenixScene>|undefined
  let prism:ReturnType<typeof prismScene>|undefined
  let val:ReturnType<typeof valScene>|undefined
  let city:ReturnType<typeof clockScene>|undefined
@@ -265,7 +273,9 @@ export function world(scene:Scene,smallShadows=false){
  let coast:ReturnType<typeof tideScene>|undefined
  let last=0,lastX=0,lastZ=0
  return {mat,update(t:number,x=0,z=0,economy=false,progress?:{step:number,active:boolean,count:number,mask:number},tide?:{active:number,count:number,used:boolean},flag?:{x:number,z:number}){
-   if(!aurora&&z< -29&&x>68)aurora=cityScene(scene,mat,smallShadows||economy)
+   if(!phoenix&&z< -62&&x>18&&x<74&&(z<= -74||abs(x-46)<7))phoenix=phoenixScene(scene,mat,smallShadows||economy)
+   phoenix?.(t,x,z,economy,tide)
+   if(!aurora&&z> -74&&z< -29&&x>68)aurora=cityScene(scene,mat,smallShadows||economy)
    aurora?.(t,x,z,economy)
    if(!prism&&z< -64&&(z< -70&&x< -21||abs(x+48)<5))prism=prismScene(scene,mat,smallShadows||economy)
    prism?.(t,x,z,economy,tide)
@@ -277,7 +287,7 @@ export function world(scene:Scene,smallShadows=false){
    city?.(t,x,z,economy,tide)
    if(!abyss&&z> -80&&z< -34&&x< -12&&(x< -22||abs(z+48)<8))abyss=abyssScene(scene,mat,smallShadows||economy)
    abyss?.(t,x,z,economy,tide)
-   if(!tempest&&z< -34&&x<91&&x>13&&(x>22||abs(z+51)<8))tempest=tempestScene(scene,mat,smallShadows||economy)
+   if(!tempest&&z> -80&&z< -34&&x<91&&x>13&&(x>22||abs(z+51)<8))tempest=tempestScene(scene,mat,smallShadows||economy)
    tempest?.(t,x,z,economy,tide)
    if(!grove&&x< -12&&x> -76&&z>30)grove=groveScene(scene,mat,smallShadows||economy)
    grove?.(t,x,z,economy,tide)
@@ -303,7 +313,7 @@ export function world(scene:Scene,smallShadows=false){
     }
     for(let patch of grass){
       const b=patch.getBoundingInfo().boundingSphere
-      const d=(economy?8:15)+b.radius
+      const d=(economy||smallShadows?8:13)+b.radius
       const visible=(b.center.x-x)**2+(b.center.z-z)**2<d*d
       if(patch.isEnabled()!==visible)patch.setEnabled(visible)
     }

@@ -286,7 +286,7 @@ export function cityScene(s:Scene,mat:ShaderMaterial,low:boolean){
  let time=0,last=0,ox=0,oz=0
  return (t:number,x:number,z:number,economy:boolean)=>{
    const dt=Math.min(.09,Math.max(0,t-time));time=t
-   const near=z< -29&&x>68
+   const near=z> -74&&z< -29&&x>68
    const reduced=low||economy
    if(near)mat.setTexture('clockDepth',depth)
    if(t>last||abs(x-ox)+abs(z-oz)>3.2){
@@ -301,7 +301,7 @@ export function cityScene(s:Scene,mat:ShaderMaterial,low:boolean){
      const px=a+w*sin(u),pz=b+h*cos(u)
      const show=near&&(!reduced||i%2===0)&&(px-x)**2+(pz-z)**2<(reduced?13:19)**2
      if(!show){walkers[i]?.visible(false);continue}
-     const actor=walkers[i]??=hero(s,mat,i+1,0,7,false,42+i)
+     const actor=walkers[i]??=hero(s,mat,i+1,0,7,false,45+i)
      actor.visible(true)
      actor.pose(px,pz,Math.atan2(w*cos(u),-h*sin(u)),0,1.27,t,dt,(px-x)**2+(pz-z)**2>101)
    }

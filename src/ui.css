@@ -174,7 +174,7 @@ dialog h2{margin-bottom:15px}
 .item .gain{color:#82ffe3}.item .loss{color:#ffa291}
 .item>div{min-width:0}.item h3{overflow-wrap:anywhere}
 #lessons .item .actions{align-self:end}
-#lessons .item .actions button,.items .actions button,#abyss .actions button,#clock .actions button,#lion .actions button,#aurora .actions button,#prism .actions button{min-height:44px;font-size:15px}
+#lessons .item .actions button,.items .actions button,#abyss .actions button,#clock .actions button,#lion .actions button,#aurora .actions button,#phoenix .actions button,#prism .actions button{min-height:44px;font-size:15px}
 #lessons .ability{grid-column:1/-1;align-self:start;font-size:14px}
 #lessons .portraitArt{grid-column:1/-1;grid-row:1;height:132px;border-radius:4px;background-position:50% 34%;background-size:cover}
 .keeper .portraitArt{background-image:url(/keeper.webp)}
@@ -625,7 +625,7 @@ body.viewing>:not(#view,#skyline,#showcase,#note),body:has(#death:not([hidden]))
 .dawnBanner.groveBanner{min-height:118px;background:linear-gradient(90deg,#081c20fa,#102631c9 42%,#03201a0a 85%),url(/grove.webp) center 62%/cover;color:#c5ffe5;border-color:#76dfbc94}
 .groveBanner small{color:#d8fff2}
 .travelGrid .dragonBanner{min-height:76px;font-size:19px}
-#panel:has(#aurora:not([hidden])),#panel:has(#prism:not([hidden])),#panel:has(#lion:not([hidden])),#panel:has(#clock:not([hidden])),#panel:has(#abyss:not([hidden])),#panel:has(#tempest:not([hidden])),#panel:has(#grove:not([hidden])){width:min(576px,96vw)}
+#panel:has(#aurora:not([hidden])),#panel:has(#phoenix:not([hidden])),#panel:has(#prism:not([hidden])),#panel:has(#lion:not([hidden])),#panel:has(#clock:not([hidden])),#panel:has(#abyss:not([hidden])),#panel:has(#tempest:not([hidden])),#panel:has(#grove:not([hidden])){width:min(576px,96vw)}
 #grove .tideCard,.foxCard.wardrobe{border:1px solid #65dfbf6e;background:linear-gradient(137deg,#144739,#182333 76%)}
 #grove .tideCard strong,#grove .tideCard>small{color:#acffdf}
 #grove .tideCard button:first-child{background:linear-gradient(#deffea,#74dab2);border-color:#9dfde0;color:#153832}
@@ -668,13 +668,21 @@ body.viewing>:not(#view,#skyline,#showcase,#note),body:has(#death:not([hidden]))
 #clock .tideCard{background:linear-gradient(130deg,#593327,#1a1b32 85%);border-color:#ffb573a6}
 .foundry svg{width:80%;height:80%}
 .foundry summary{color:#ffd697}
-.travelGrid .prismBanner,.travelGrid .lionBanner,.travelGrid .clockBanner,.travelGrid .abyssBanner,.travelGrid .stormBanner{min-height:76px;font-size:19px}
+.travelGrid .auroraBanner,.travelGrid .prismBanner,.travelGrid .lionBanner,.travelGrid .clockBanner,.travelGrid .abyssBanner,.travelGrid .stormBanner{min-height:76px;font-size:19px}
 #abyss .tideCard{background:linear-gradient(130deg,#0b4654,#101933 85%);border-color:#59e2df96}
 #parry.perfect{background:#084758;border-color:#75fff3;color:#b9fffa;box-shadow:0 0 16px #2cf3fda6}
 #shellCount:not(:empty){position:absolute;top:-8px;left:50%;transform:translateX(-50%);padding:2px 6px;background:#10293b;border:1px solid #82fffa;border-radius:10px;font:800 13px/1.1 manrope,sans-serif;color:#bffffd;pointer-events:none}
 @media(max-width:600px){
- .travelGrid .prismBanner,.travelGrid .lionBanner,.travelGrid .clockBanner,.travelGrid .abyssBanner,.travelGrid .stormBanner{min-height:71px;font-size:17px}
+ .travelGrid .auroraBanner,.travelGrid .prismBanner,.travelGrid .lionBanner,.travelGrid .clockBanner,.travelGrid .abyssBanner,.travelGrid .stormBanner{min-height:71px;font-size:17px}
  .foundry .voyageRow{grid-template-columns:30px 1fr}.foundry .voyageRow button{grid-column:1/-1}
  .dawnBanner.auroraBanner{min-height:96px;font-size:22px}
  .travelGrid .groveBanner{min-height:71px;font-size:17px}
 }
+.dawnBanner.phoenixBanner{min-height:120px;background:linear-gradient(90deg,#241322fa,#4c1919da 35%,#612c0f0a 85%),url(/phoenix.webp) center 52%/cover;color:#ffdf91;border-color:#ffc677bd}
+#phoenix .tideCard,.inn.flame{background:linear-gradient(130deg,#61291e,#241624 86%);border-color:#ffb673b0}
+#lessons .sentinel .portraitArt{background-image:url(/sentinel.webp);background-position:50% 32%}
+#lessons .guide .portraitArt{background-image:url(/guide.webp);background-position:50% 31%}
+.travelGrid .moonBanner{grid-column:1/-1}
+.shopPlan summary,#phoenix summary{padding:12px 0;color:#ffdb97;cursor:pointer;line-height:1.35}
+.shopPlan b{color:#ffdc93}
+@media(max-width:680px){.dawnBanner.phoenixBanner{min-height:96px;font-size:22px}}

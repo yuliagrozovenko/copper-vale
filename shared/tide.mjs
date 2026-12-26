@@ -1,3 +1,4 @@
+import {citizens} from './aurora.mjs'
 // Stable indices are shared by the save, wire format, atlas and quest journal.
 export const contracts=[
  {name:'Цепи у причала',npc:7,kind:12,need:2,xp:125,coins:42,item:20,
@@ -287,7 +288,34 @@ devices.push(
  {quest:57,x:-39,z:-101,name:'Напев',action:'Сыграть напев'},
  {quest:57,x:-29,z:-106,name:'Звон',action:'Извлечь высокий звук'}
 )
-const areas=[inHarbour,inStars,inOasis,inSnow,inGrove,inTempest,inAbyss,inClock,inLion,inPrism]
+export const inPhoenix=(x,z)=>x>=22&&x<=70&&z<=-80&&z>=-124||Math.abs(x-46)<2.33&&z< -68&&z> -80
+temperings.push({name:'Жар',cost:9,tip:'Заряженный приём наносит на 30% больше урона монстрам, у которых осталось меньше половины здоровья'})
+contracts.push(
+ {name:'Письма на ветру',npc:42,kind:72,need:2,xp:470,coins:145,item:82,
+  story:'Лисицы унесли свитки с именами пропавших рыбаков. Одна спряталась у западного клёна, другая под восточной аркой. Верни оба письма.'},
+ {name:'Красная нить',npc:42,kind:73,need:2,xp:910,coins:204,item:83,
+  story:'Освободи двух журавлей от пепла. Привяжи ленту к колоколу на востоке, затем на западе. По звону лодки найдут путь домой.'},
+ {name:'Ступай в тишину',npc:43,kind:74,need:1,xp:1520,coins:334,item:84,
+  story:'Кирин бьёт копытом. Когда земля загорится кольцом, встань под рога, в светлый центр. Сразу после удара отступи от него.'},
+ {name:'Три чаши',npc:43,kind:75,need:2,xp:2670,coins:480,item:85,
+  story:'Два огонька выпили воду из священных чаш. Верни её и наполни чаши по порядку. Сначала камень, затем лист и наконец солнце.'},
+ {name:'Последний караул',npc:44,kind:76,need:2,xp:3520,coins:727,item:86,
+  story:'Два самурая всё ещё хранят клятву погибшему князю. Освободи их. Первый удар метит землю, второй настигает тебя на новом месте.'},
+ {name:'Храм феникса',npc:44,kind:77,need:1,xp:6490,coins:1220,item:87,
+  story:'При половине здоровья Каэн укроется в коконе. Успей нанести три удара, иначе он восстановит силы. Внутри кольца есть убежище. За победу я зажгу твоё оружие вечным пламенем.'}
+)
+// Stops are indexed by NPC id minus seven. The five merchants are reached
+// by caravan, but still occupy their original positions in the roster.
+stops.push(...citizens.map(({x,z})=>({x,z})),
+ {x:46,z:-82},{x:31,z:-96},{x:62,z:-104})
+devices.push(
+ {quest:61,x:61,z:-93,name:'Колокол ветра',action:'Завязать ленту ветра'},
+ {quest:61,x:30,z:-92,name:'Колокол волн',action:'Завязать ленту волн'},
+ {quest:63,x:38,z:-102,name:'Камень',action:'Наполнить чашу камня'},
+ {quest:63,x:51,z:-101,name:'Лист',action:'Наполнить чашу листа'},
+ {quest:63,x:65,z:-106,name:'Солнце',action:'Наполнить чашу солнца'}
+)
+const areas=[inHarbour,inStars,inOasis,inSnow,inGrove,inTempest,inAbyss,inClock,inLion,inPrism,inPhoenix]
 export function trackedJob({profile:p,x,z}){
  if(current(p))return p.tide.active
  for(let j=0;j<areas.length;j++)if(areas[j](x,z)){

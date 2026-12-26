@@ -94,6 +94,25 @@ export class Geo{
     }
     this.count++
   }
+  // Only for the continuous terrain sheet. Assign identical lighting to
+  // neighbours before splitting tiles so the indexer can share their corners.
+  smoothGrid(corners:Uint16Array,points:number){
+    const n=this.normals,sums=new Int32Array(points*3)
+    const start=this.count*3-corners.length
+    if(start<0)throw Error('Missing terrain triangle')
+    for(let i=0;i<corners.length;i++){
+      const j=(i+start)*4,k=corners[i]*3
+      sums[k]+=n[j];sums[k+1]+=n[j+1];sums[k+2]+=n[j+2]
+    }
+    for(let k=0;k<sums.length;k+=3){
+      const x=sums[k],y=sums[k+1],z=sums[k+2],m=127/(sqrt(x*x+y*y+z*z)||1)
+      sums[k]=Math.round(x*m);sums[k+1]=Math.round(y*m);sums[k+2]=Math.round(z*m)
+    }
+    for(let i=0;i<corners.length;i++){
+      const j=(i+start)*4,k=corners[i]*3
+      n[j]=sums[k];n[j+1]=sums[k+1];n[j+2]=sums[k+2]
+    }
+  }
   quad(a:P,b:P,d:P,e:P,c:number,top=c){
     this.tri(a,b,d,c,c,top);this.tri(d,e,a,top,top,c)
   }
@@ -157,10 +176,18 @@ export class Geo{
       let ring=this.ring(x,y+sin(a)*sy,z,sx*cos(a),sz*cos(a),n,k%2*PI/n,jitter)
       if(jitter)for(let p of ring)p[1]+=r(-1,1)*jitter*sy*cos(a)
       const t=blend(c,c2,(k-.5)/m),f=jitter*.44
+      const gradient=!jitter&&n>=7&&c!==c2&&k>0
+      const low=gradient?blend(c,c2,(k-1)/m):t,high=gradient?blend(c,c2,k/m):t
       if(k)for(let i=0;i<n;i++){
         const j=(i+1)%n, next=k%2?i:j, last=k%2?j:i
-        if(k>1)this.tri(prev[j],prev[i],ring[next],f?tone(t,r(1-f,1+f)):t)
-        if(k<m)this.tri(prev[last],ring[i],ring[j],f?tone(t,r(1-f,1+f)):t)
+        if(k>1){
+          const shade=f?tone(t,r(1-f,1+f)):low
+          this.tri(prev[j],prev[i],ring[next],shade,shade,gradient?high:shade)
+        }
+        if(k<m){
+          const shade=f?tone(t,r(1-f,1+f)):high
+          this.tri(prev[last],ring[i],ring[j],gradient?low:shade,shade,shade)
+        }
       }
       prev=ring
     }

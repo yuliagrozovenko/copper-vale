@@ -1,7 +1,8 @@
+import {aggroRange} from './rules.mjs'
 // Permanent products. No SDK, real prices or payment credentials in this build.
 export const products=[
  {id:'no_ads',name:'Без рекламы',detail:'Отключает рекламные паузы после заданий.'},
- {id:'tide_pass',name:'Весь маршрут',detail:'Открывает выбор всех 60 заданий десяти маршрутов. Рекомендуемый уровень, сложность и награды сохраняются.'},
+ {id:'tide_pass',name:'Весь маршрут',detail:'Открывает выбор всех 66 заданий одиннадцати маршрутов. Рекомендуемый уровень, сложность и награды сохраняются.'},
  {id:'smith_pass',name:'Мастер гравировки',detail:'Позволяет менять узор на своём оружии без расхода руды. Сила узоров та же, что и при оплате рудой.'},
  {id:'forge_pass',name:'Абонемент кузницы',detail:'Закалка оружия без расхода руды. Цена в монетах и требования к уровню для +4…+8 сохраняются.'},
  {id:'fox_gold',name:'Золотой лисёнок',detail:'Открывает окрас спутника после первого задания Юны. Бесплатно за победу над Рэйном и сдачу задания «Клятва дракона». Цвет не влияет на лечение.'},
@@ -10,7 +11,8 @@ export const products=[
  {id:'pearl_crown',name:'Венец прилива',detail:'Жемчужный ореол над головой. Бесплатно за сдачу задания «Зов глубин». Только внешний вид.'},
  {id:'clock_plans',name:'Точная сборка',detail:'На одно оружие тратится 6 шестерёнок вместо 12. Уровень 20 и задание «Сердце времени» обязательны. Характеристики совпадают.'},
  {id:'lion_helm',name:'Белый лев',detail:'Церемониальный шлем с белой гривой. Открывается и за сдачу задания «Львиный престол». Облик можно выбрать в меню «Внешность». Боевых бонусов нет.'},
- {id:'prism_glow',name:'Сияние Веспера',detail:'Аметистовый след для любого оружия. Бесплатно за сдачу «Аметистового разлома». Цвет включается в кузнице и не меняет силу оружия.'}
+ {id:'prism_glow',name:'Сияние Веспера',detail:'Аметистовый след для любого оружия. Бесплатно за сдачу «Аметистового разлома». Цвет включается в кузнице и не меняет силу оружия.'},
+ {id:'ember_flame',name:'Пламя Каэна',detail:'Золотые перья и искры на любом оружии. Бесплатно за сдачу «Храма феникса». Меняет только внешний вид.'}
 ]
 // The local simulator records the test command once, including reset.
 // Nothing received from the browser here could authorize a real purchase.
@@ -29,7 +31,9 @@ export const adInterval=10*60*1000
 export function safeForBreak(f){
  return f.hp>0&&!f.group&&!f.dead&&!f.duel&&!f.invite&&!f.ask&&!f.others.length&&!f.moon?.phase&&
    !(f.hostile>f.now)&&!(f.burn>f.now)&&
-   !f.mobs.some(m=>m.focus===f.id||m.wind&&Math.hypot(m.ax-f.x,m.az-f.z)<m.radius+2)
+   !f.mobs.some(m=>m.focus===f.id||
+    m.hp>0&&m.kind>=4&&(m.x-f.x)**2+(m.z-f.z)**2<=Math.max(6,aggroRange(m.kind)+1)**2||
+    m.wind&&Math.hypot(m.ax-f.x,m.az-f.z)<m.radius+2)
 }
 // Evaluate once on delivery. The status shown in the sandbox uses the
 // same checks and never schedules a delayed display in a new encounter.

@@ -17,7 +17,7 @@ export function fieldAttack(w,a,t,id,emit,hit){
  const p=a.profile,mv=moves[items[p.weapon].kind],school=classes[p.path]
  const cast=t==='pvpCast',special=t==='pvpSpecial'
  const distance=Math.hypot(a.x-b.x,a.z-b.z)
- const reach=cast?school.range:special&&(mv.range<4||items[p.weapon].kind==='trident'||items[p.weapon].kind==='lance'||items[p.weapon].kind==='flail')?mv.radius:mv.range
+ const reach=cast?school.range:special&&(mv.range<4||items[p.weapon].kind==='trident'||items[p.weapon].kind==='lance'||items[p.weapon].kind==='flail'||items[p.weapon].kind==='glaive')?mv.radius:mv.range
  if(distance>reach+.5)return 'Подойдите ближе'
  if(a.cd.attack>now||special&&a.cd.special>now||cast&&a.cd.cast>now)return 'Умение восстанавливается'
  if(cast&&a.mana<30)return 'Нужно 30 маны'
@@ -42,6 +42,8 @@ export function fieldAttack(w,a,t,id,emit,hit){
    if(p.path===10&&retaliation)rate*=1.5
    if(p.path===11)spring(w,a,emit)
    if(p.path===12)dawnShield(w,a)
+   if(p.path===24)b.slow=now+4000
+   if(p.path===25)a.mana=Math.min(100,a.mana+12)
    if(p.path===22)restore(w,a,.12,emit)
    if(p.path===23){const stolen=Math.min(14,b.mana);b.mana-=stolen;a.mana=Math.min(100,a.mana+stolen)}
    if(p.path===20)a.guard=now+3000

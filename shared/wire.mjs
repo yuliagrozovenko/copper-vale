@@ -251,3 +251,16 @@ export function beforePrism(f){
   grave:f.grave?.kind>=66||f.grave?.shrine>=23?{...f.grave,kind:3,shrine:0}:f.grave,
   events:f.events.filter(e=>!(e.weapon>=76||e.item>=76||e.path>=22||['device','contractWin','sail'].includes(e.type)&&e.index>=54))}
 }
+
+// Protocol 16 has 128 camps. Keep old tabs playable during the deployment.
+export function beforePhoenix(f){
+ const hero=h=>({...h,glow:h.glow===10?0:h.glow,weapon:h.weapon>=82?0:h.weapon,armor:h.armor===86?9:h.armor,path:h.path>=24?0:h.path})
+ const p=f.profile,t=p.tide
+ const mods=Object.fromEntries(Object.entries(t.mods).filter(([id,k])=>Number(id)<82&&k<12))
+ const sets=p.sets&&Object.fromEntries(Object.entries(p.sets).filter(([,q])=>q.weapon<82&&q.path<24&&q.armor<82))
+ const stories=Object.fromEntries(Object.entries(t.stories||{}).filter(([key])=>Number(key)<60))
+ return {...f,mobs:f.mobs.slice(0,128),others:f.others.map(hero),
+  profile:{...hero(p),sets,bag:p.bag.filter(i=>i<82),tide:{...t,mods,stories,active:t.active>=60?-1:t.active,paused:t.paused?.active>=60?undefined:t.paused}},
+  grave:f.grave?.kind>=72||f.grave?.shrine>=26?{...f.grave,kind:3,shrine:0}:f.grave,
+  events:f.events.filter(e=>!(e.weapon>=82||e.item>=82||e.path>=24||['device','contractWin','sail'].includes(e.type)&&e.index>=60))}
+}

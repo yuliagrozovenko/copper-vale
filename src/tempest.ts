@@ -180,12 +180,14 @@ export function tempestScene(s:Scene,mat:ShaderMaterial,low:boolean){
  for(const d of [-1,1]){
    for(let i=0;i<14;i++){
      const x=34.55+i*3.36,z=-52+17.33*d,y=ground(x,z)
+     if(d<0&&abs(x-46)<3.6)continue
      g.tube(x,y-15,z,1.12,2.4,15,slate,8,.52)
      g.tube(x,y-.45,z,2.57,2.46,.46,gold,8,.48)
      if(i%3===0)spire(g,x,y,z,.684,6+3*sin(i*1.34))
    }
    for(let i=0;i<9;i++){
      const x=26+7.82*i,z=-51+d*(d>0&&x>50?17.9:29.58+6.626*cos(i*2.4)),y=17+sin(i*1.51)*6.21
+     if(d<0&&x>20&&x<76)continue
      g.tube(x,0,z,1.13,4.77,y,navy,8,1,0,stone)
      spire(g,x,y,z,1.65,7+2.824*cos(i*1.77))
    }
@@ -233,7 +235,7 @@ export function tempestScene(s:Scene,mat:ShaderMaterial,low:boolean){
  const props=[disk,petals,...wheels],mooring=[[64,26.7,-61],[46,21.1,-34],[74,31,-35]]
  let last=-1,ox=0,oz=0
  return (t:number,x:number,z:number,economy:boolean,tide?:{active:number,count:number,used:boolean})=>{
-   const near=z< -34&&x>13&&x<91
+   const near=z> -80&&z< -34&&x>13&&x<91
    if(t>=last||abs(x-ox)+abs(z-oz)>4){
      for(const m of tiles){
        const {center:b,radius}=m.getBoundingInfo().boundingSphere

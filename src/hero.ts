@@ -62,7 +62,7 @@ export function hero(s:Scene,mat:ShaderMaterial,shade:number,wp=0,armor=7,plumes
    arms.push({arm,fore,side})
  }
  joint(body,'Доспех'+role,0,0,0,()=>{cuirass(g,p);robe(g,p,role)})
- const head=joint(body,role<0?'Венец':'Венец'+role,0,.593,.018,()=>{portrait(g,p,role<0?look:role>=37?[1,0,2,8,7,5,4,0,2][role-37]:role>=34?[8,7,6][role-34]:role>=31?[8,9,6][role-31]:role>=28?[7,5,6][role-28]:role>=25?[6,5,4][role-25]:role>=22?[5,1,2][role-22]:role>=19?[4,1,3][role-19]:role>=16?[3,1,2][role-16]:role>=13?[2,1,0][role-13]:role%3);insignia(g,p,role)})
+ const head=joint(body,role<0?'Венец':'Венец'+role,0,.593,.018,()=>{portrait(g,p,role<0?look:role>=37?[1,0,2,8,7,3,7,8,5,4,0,2][role-37]:role>=34?[8,7,6][role-34]:role>=31?[8,9,6][role-31]:role>=28?[7,5,6][role-28]:role>=25?[6,5,4][role-25]:role>=22?[5,1,2][role-22]:role>=19?[4,1,3][role-19]:role>=16?[3,1,2][role-16]:role>=13?[2,1,0][role-13]:role%3);insignia(g,p,role)})
  const cloak=joint(body,'Плащ',0,0,0,()=>mantle(g,p))
  const train=joint(cloak,'Подол',0,0,0,()=>{})
  const wings=plumes?[-1,1].map(d=>joint(body,'Крыло рассвета'+d,.139*d,.425,-.272,()=>{
@@ -108,17 +108,23 @@ export function hero(s:Scene,mat:ShaderMaterial,shade:number,wp=0,armor=7,plumes
    g.mode=0
  }):null
  const pet=fox?companion(s,mat,root,fox):null
- const held=role>=37?new TransformNode('Ладонь',s):weapon(s,mat,wp)
- const kind=role>=37?'civilian':items[wp].kind,bow=kind==='warbow'||kind==='crossbow'||kind==='bow',staff=kind==='orrery'||kind==='lance'||kind==='cannon'||kind==='harp'||kind==='scythe'||kind==='staff'||kind==='trident',dagger=kind==='crescent'||kind==='dagger'||kind==='sabre'
+ const civilian=role>=37&&(role<42||role>44)
+ const held=civilian?new TransformNode('Ладонь',s):weapon(s,mat,wp)
+ const kind=civilian?'civilian':items[wp].kind,bow=kind==='warbow'||kind==='crossbow'||kind==='bow',staff=kind==='glaive'||kind==='lantern'||kind==='orrery'||kind==='lance'||kind==='cannon'||kind==='harp'||kind==='scythe'||kind==='staff'||kind==='trident',dagger=kind==='crescent'||kind==='dagger'||kind==='sabre'
  held.parent=arms[1].fore;held.position.set(.007,-.297,.055)
  const shield=role<37&&kind==='bastard'?piece(arms[0].fore,'Львиный щит',-.058,-.225,.217,()=>escutcheon(g)):null
  const ball=kind==='flail'?piece(held,'Цепь '+wp,0,.739,0,()=>weight(g,items[wp].color)):null
  const offhand=role<37&&dagger?weapon(s,mat,wp):null
  if(offhand){offhand.parent=arms[0].fore;offhand.position.set(-.007,-.297,.055)}
  const aura=glow?piece(held,'Сияние'+wp+'-'+glow,0,0,0,()=>{
-   const color=glow===9?0xdc67ff:glow>=6?0xff5421:glow>=3?0xffce65:0x55fffc
+   const color=glow===10?0xffab14:glow===9?0xdc67ff:glow>=6?0xff5421:glow>=3?0xffce65:0x55fffc
    const h=staff?1.32:dagger?.82:1.05
    g.mode=4
+   if(glow===10)for(let i=0;i<12;i++){
+     const a=i*.817
+     const knot=(u:number,r:number,y:number)=>[r*cos(a+u),y*h,r*sin(a+u)] as [number,number,number]
+     g.tri(knot(0,.09,i/14),knot(.28,.183,(i+.72)/14),knot(1,.26,(i+2)/14),0xff3814,0xffaf1b,0xfff2af)
+   }
    for(let i=0;i<26;i++){
      const a=i*.345,b=a+.33,y=i*h/26,r=.134+.041*sin(a*2)
      g.rod([r*cos(a),y,r*sin(a)],[r*cos(b),y+.039,r*sin(b)],.003,.009,color,4)
@@ -138,7 +144,7 @@ export function hero(s:Scene,mat:ShaderMaterial,shade:number,wp=0,armor=7,plumes
      g.rod([d*.229,1.4,0],[d*.35,.87,.17],.131,.082,p.base,5)
      g.rod([d*.224,1.4,0],[d*.415,1.611,0],.133,.008,p.gold,5)
    }
-   if(role<37)g.rod([.35,.85,.155],[.91,1.6,.47],.066,.002,items[wp].color,5)
+   if(!civilian)g.rod([.35,.85,.155],[.91,1.6,.47],.066,.002,items[wp].color,5)
  })
  far.setEnabled(false)
  const shadowNode=new TransformNode('Тень',s)
@@ -217,6 +223,21 @@ export function hero(s:Scene,mat:ShaderMaterial,shade:number,wp=0,armor=7,plumes
        aura.rotation.y=t*1.96+strike*3
        aura.scaling.set(1+.57*strike,1+.046*sin(t*3),1+.57*strike)
        if(twin){twin.rotation.y=-aura.rotation.y;twin.scaling.copyFrom(aura.scaling)}
+     }
+     if(kind==='glaive'){
+       const right=arms[1]
+       body.rotation.y+=.48*wind
+       right.arm.rotation.z=.27+.49*strike
+       right.fore.rotation.x-=.33+.6*strike
+       held.rotation.set(.16-right.arm.rotation.x-right.fore.rotation.x+1.34*strike-.573*wind,.167+1.59*wind,-.33+.762*wind)
+       arms[0].arm.rotation.z-=.21*strike
+     }
+     if(kind==='lantern'){
+       const right=arms[1]
+       right.arm.rotation.z=.212+.23*strike
+       right.fore.rotation.x-=.42+.41*strike
+       held.rotation.set(.16-right.arm.rotation.x-right.fore.rotation.x+.88*strike,t*.58,-.332+.16*wind)
+       held.position.y=-.245+.069*sin(t*3)+.29*strike
      }
      if(kind==='orrery'){
        const right=arms[1]
