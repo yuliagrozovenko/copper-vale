@@ -4,6 +4,7 @@ import {forgeHelm,forgeShoulder} from './titan'
 import {lotusHelm,scales} from './seirin'
 import {antlers,leafMantle} from './erdan'
 import {skyMantle,wingCrown} from './zephyr'
+import {reefArmor,reefCrown} from './nereus'
 import {sunArmor,sunCrown} from './raen'
 import {laurels,mantle as mistMantle} from './thorn'
 import {tiara,wingPlate} from './aurex'
@@ -17,6 +18,9 @@ import {Geo,abs,cos,sin,blend,tone,vec,type P} from './geo'
 
 const brass=0xc28d49,light=0xffdb94,night=0x14182b,leather=0x41232b
 export function palette(shade:number,cape:number,armor:number){
+ if(armor===164)return shade%2?
+  {cape:blend(0x753161,cape,.12),cloth:0x151b38,base:0x879ac1,gold:0xe9a75b,trim:0xffe7ca,jewel:0xff9bea,hair:0xd9cce9,tier:27}:
+  {cape:blend(0x0e435a,cape,.14),cloth:0x081c2e,base:0x14445e,gold:0xd7a24f,trim:0xb3fbff,jewel:0x68ffeb,hair:0x39314b,tier:27}
  if(armor===158)return shade%2?
   {cape:blend(0x235b86,cape,.09),cloth:0x151f3e,base:0x899fbc,gold:0xeeb15a,trim:0xfff8d7,jewel:0x62eeff,hair:0x37233a,tier:26}:
   {cape:blend(0x861730,cape,.16),cloth:0x2a1923,base:0x664039,gold:0xf9aa44,trim:0xffdda1,jewel:0xff6845,hair:0x361b19,tier:26}
@@ -348,6 +352,7 @@ export function pauldron(g:Geo,d:number,p:Colors){
    g.tube(0,y,0,w,w+.013,.067,tone(base,.7+j*.13),10,1.08,0,tone(base,.7+j*.13),j===0)
    g.band(0,y,0,w+.006,w+.011,.014,gold,10,1.08)
  }
+ if(tier===27)return reefArmor(g,d,p.jewel)
  if(tier===26)return sunArmor(g,d,p.jewel)
  if(tier===25)return mistMantle(g,d,p.jewel)
  if(tier===24)return wingPlate(g,d,p.jewel)
@@ -507,6 +512,13 @@ export function mantle(g:Geo,p:Colors){
  }
  for(const d of [-1,1]){
    const pt=(x:number,y:number)=>cloth(x*d,y,.024)
+   if(p.tier===27){
+     for(let j=0;j<7;j++){
+       const t=.192+j*.088
+       g.tri(pt(0,t),pt(.414-t*.22,t+.165),pt(.124,t+.13),p.jewel,p.gold,p.trim)
+       g.tri(pt(.024,t+.034),pt(.324-t*.18,t+.148),pt(.101,t+.13),p.base,p.base,p.jewel)
+     }
+   }
    if(p.tier===26){
      for(let j=0;j<9;j++){
        const t=j/9
@@ -703,6 +715,7 @@ export function mantle(g:Geo,p:Colors){
 
 // Distinguishing silhouettes for the courier, gardener and astronomer.
 export function insignia(g:Geo,p:Colors,role:number){
+ if(p.tier===27)return reefCrown(g,p.jewel)
  if(p.tier===26)return sunCrown(g,p.jewel)
  if(p.tier===25)return laurels(g,p.jewel)
  if(p.tier===24)return tiara(g,p.jewel)

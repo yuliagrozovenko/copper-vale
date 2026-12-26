@@ -34,6 +34,8 @@ export function tideAction(w,a,t,i,emit,reward,clearFocus,pass,craft){
    d.beacon=(d.beacon||0)+1
    d.used=!pendingDevice(p)
    emit(w,'device',a.id,a.id,{x:device.x,z:device.z,index:i})
+   if(i===139)return d.used?'Путь освещён':'Зажгите фонарь на востоке'
+   if(i===141)return ['','Сыграйте на коралловой раковине','Сыграйте на янтарной раковине','Слышен хор моряков'][d.beacon]
    if(i===133)return d.used?'Стрелки пошли':'Установите минутную стрелку на востоке'
    if(i===135)return ['','К западной линзе','Настройте центральную линзу','Луч укажет на Раэна'][d.beacon]
    if(i===127)return d.used?'Оба фонаря горят':'Зажгите фонарь у арки на востоке'

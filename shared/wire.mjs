@@ -10,7 +10,8 @@ export function legacyFrame(frame){
 // Include every fought or fallen creature so a respawn is visible immediately.
 export function compact(frame,ack,revision,sparse=false,offsets=false){
  const mobs=[]
- for(const [i,m] of frame.mobs.entries()){
+ for(let i=0;i<frame.mobs.length;i++){
+   const m=frame.mobs[i]
    const marked=m.marks>0&&m.markEnd>frame.now&&m.hp>0
    const engaged=m.focus||m.wind||m.frozen>frame.now||m.fury||marked
    if(sparse&&!engaged&&m.hp===foes[m.kind].hp&&(m.x-frame.x)**2+(m.z-frame.z)**2>34**2)continue
@@ -420,4 +421,17 @@ export function beforeSolara(f){
   profile:{...hero(p),sets,bag:p.bag.filter(i=>i<154),tide:{...t,seals:(t.seals||0)%68719476736,mods,stories,active:t.active>=132?-1:t.active,paused:t.paused?.active>=132?undefined:t.paused}},
   grave:f.grave?.kind>=144||f.grave?.shrine>=50?{...f.grave,kind:3,shrine:0}:f.grave,
   events:f.events.filter(e=>!(e.weapon>=154||e.item>=154||e.path>=48||['device','contractWin','sail'].includes(e.type)&&e.index>=132))}
+}
+
+// Protocol 29 has 258 camps. Keep old tabs playable during the deployment.
+export function beforeReef(f){
+ const hero=h=>({...h,glow:h.glow===22?0:h.glow,weapon:h.weapon>=160?0:h.weapon,armor:h.armor===164?9:h.armor,path:h.path>=50?0:h.path})
+ const p=f.profile,t=p.tide
+ const mods=Object.fromEntries(Object.entries(t.mods).filter(([id,k])=>Number(id)<160&&k<25))
+ const sets=p.sets&&Object.fromEntries(Object.entries(p.sets).filter(([,q])=>q.weapon<160&&q.path<50&&q.armor<160))
+ const stories=Object.fromEntries(Object.entries(t.stories||{}).filter(([key])=>Number(key)<138))
+ return {...f,mobs:f.mobs.slice(0,258),others:f.others.map(hero),
+  profile:{...hero(p),sets,bag:p.bag.filter(i=>i<160),tide:{...t,seals:(t.seals||0)%4398046511104,mods,stories,active:t.active>=138?-1:t.active,paused:t.paused?.active>=138?undefined:t.paused}},
+  grave:f.grave?.kind>=150||f.grave?.shrine>=52?{...f.grave,kind:3,shrine:0}:f.grave,
+  events:f.events.filter(e=>!(e.weapon>=160||e.item>=160||e.path>=50||['device','contractWin','sail'].includes(e.type)&&e.index>=138))}
 }

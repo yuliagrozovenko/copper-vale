@@ -273,11 +273,12 @@ export class Geo{
     // Tiled scenery uses a fixed grid of 1/256 m, rigged figures 1/16384 m.
     // Flags are per mesh. Distant outliers can retain full precision.
     let scale=colors[3]>=96?16384:colors[3]>=64?256:0
-    if(scale===256&&name.startsWith('Купола Солары')){
-      // Keep the entire eastern district on the same millimetre grid
-      // as the capital, even though its world x exceeds 128 metres.
-      for(let j=0;j<positions.length;j+=3)positions[j]-=128
-      mesh.position.x=128
+    if(scale===256&&(name.startsWith('Купола Солары')||name.startsWith('Глубины Нерея'))){
+      // Keep the outer districts on the same millimetre grid
+      // as the capital even beyond ±128 metres.
+      const origin=positions[0]<0?-128:128
+      for(let j=0;j<positions.length;j+=3)positions[j]-=origin
+      mesh.position.x=origin
     }
     if(scale===256){
       for(let i=0;i<positions.length;i++)if(abs(positions[i])>=127.99){

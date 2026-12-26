@@ -610,7 +610,31 @@ devices.push(
  {quest:135,x:147,z:26,name:'Западная линза',action:'Настроить на закат'},
  {quest:135,x:157,z:27,name:'Линза полудня',action:'Соединить лучи'}
 )
-const areas=[inHarbour,inStars,inOasis,inSnow,inGrove,inTempest,inAbyss,inClock,inLion,inPrism,inPhoenix,inSelene,inPort,inCrimson,inSky,inAmber,inLotus,inForge,inGarden,inFjord,inVesper,inMist,inSolara]
+export const inReef=(x,z)=>x>=-174&&x<=-134&&z>=10&&z<=41||x< -126&&x> -134&&Math.abs(z-15)<2.35
+temperings.push({name:'Морская пена',cost:10,tip:'После заряженного приёма за 5 секунд ударьте монстра обычной атакой. Урон увеличится на 30%, вы восстановите 8% здоровья'})
+contracts.push(
+ {name:'Письма в раковинах',npc:81,kind:150,need:2,xp:980,coins:277,item:160,
+  story:'Два отшельника запечатали голоса моряков. Принеси их раковины. Первая тропа уходит на запад, вторая на восток.'},
+ {name:'Маяки под водой',npc:81,kind:151,need:2,xp:1820,coins:396,item:161,
+  story:'Добудь свет медуз. Наполни сначала фонарь у левого причала, потом у правого.'},
+ {name:'Затонувший звон',npc:82,kind:152,need:1,xp:3160,coins:722,item:162,
+  story:'У краба на спине корабельный колокол. Отойди от его клешни, а при втором замахе встань под панцирь.'},
+ {name:'Азбука течений',npc:82,kind:153,need:2,xp:5140,coins:963,item:163,
+  story:'Отгони мурен. Прозвони три раковины в порядке, который помнят матросы. Жемчуг, коралл, янтарь.'},
+ {name:'Хор молчания',npc:83,kind:154,need:2,xp:7170,coins:1310,item:164,
+  story:'Победи двух часовых у стен храма. После первого выпада следи за второй меткой.'},
+ {name:'Песнь глубин',npc:83,kind:155,need:1,xp:16300,coins:2590,item:165,
+  story:'В момент удара стой в бирюзовом кольце. Две успешные волны разбивают панцирь. С другом встаньте на противоположных сторонах кольца, чтобы справиться за одну волну.'}
+)
+stops.push({x:-154,z:11},{x:-163.45,z:22.64},{x:-142,z:28})
+devices.push(
+ {quest:139,x:-166,z:16,name:'Западный фонарь',action:'Зажечь левый фонарь'},
+ {quest:139,x:-142,z:16,name:'Восточный фонарь',action:'Зажечь правый фонарь'},
+ {quest:141,x:-160,z:26,name:'Жемчуг',action:'Сыграть первую ноту'},
+ {quest:141,x:-148,z:26,name:'Коралл',action:'Сыграть вторую ноту'},
+ {quest:141,x:-157,z:27,name:'Янтарь',action:'Завершить мелодию'}
+)
+const areas=[inHarbour,inStars,inOasis,inSnow,inGrove,inTempest,inAbyss,inClock,inLion,inPrism,inPhoenix,inSelene,inPort,inCrimson,inSky,inAmber,inLotus,inForge,inGarden,inFjord,inVesper,inMist,inSolara,inReef]
 export function trackedJob({profile:p,x,z}){
  if(current(p))return p.tide.active
  for(let j=0;j<areas.length;j++)if(areas[j](x,z)){

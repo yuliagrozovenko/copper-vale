@@ -115,7 +115,7 @@ export function mistScene(s:Scene,mat:ShaderMaterial,low:boolean){
    cascade(g,x,42.4,7.56,6.45)
    for(let i=0;i<10;i++){
      const xx=-106+d*(20.9+1.1*cos(i)),z=10+i*3.66
-     if(d>0&&i===1)continue
+     if(i===1||d<0&&i<3)continue
      g.mode=0;g.ball(xx,ground(-106,z),z,1.9,1.98+3*rnd(),2.69,night,8,4,.19,pine,false,true)
    }
    for(const z of [14,22,32]){
@@ -184,7 +184,7 @@ export function mistScene(s:Scene,mat:ShaderMaterial,low:boolean){
  const patches=plants.map(m=>({m,c:m.getBoundingInfo().boundingSphere.centerWorld}))
  let active=true,px=-999,pz=-999,lastLow=low
  return(t:number,x:number,z:number,economy:boolean,tide?:{active:number,count:number,used:boolean})=>{
-   const near=x< -72&&z>4&&z<46
+   const near=x< -72&&x> -142&&z>4&&z<46
    if(near!==active){for(const m of tiles)m.setEnabled(near);swarm.setEnabled(near);active=near;px=-999}
    if(abs(px-x)+abs(pz-z)>1.3||economy!==lastLow){
      px=x;pz=z;lastLow=economy

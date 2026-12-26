@@ -1,3 +1,4 @@
+import {reefScene,reefBounds} from './reef'
 import {solarCity,solarBounds} from './solara'
 import {mistScene,mistBounds} from "./mist"
 import {vesperScene,vesperBounds} from "./viarra"
@@ -205,9 +206,9 @@ function meadow(g:Geo,low:boolean){
    // Keep flower density and the deterministic positions. Use smaller
    // tufts away from the river path.
    const verge=abs(x)>5||z>6||z< -22
-   const blades=abs(x)>10?(low?i%2:1):verge?(low?1:2):(low?2+i%2:3+i%2)
+   const blades=abs(x)>10?(low?i%2:1):verge?(low?1:1+i%2):(low?2:3)
    for(let j=0;j<blades;j++){
-     const a=i*2.39+j*1.91,s=sin(a),v=cos(a),w=(verge?.033:.028)+.007*v
+     const a=i*2.39+j*1.91,s=sin(a),v=cos(a),w=(verge?.037:.031)+.007*v
      const xx=x+s*.094,zz=z+v*.094
      const tip=vec(xx+s*h*.36+.057,y+h*(.8+.21*cos(i+j)),zz+v*h*.28)
      g.tri([xx-v*w,y,zz+s*w],[xx+v*w,y,zz-s*w],tip,0x304827,0x607632,c)
@@ -254,7 +255,7 @@ function water(g:Geo){
 export function world(scene:Scene,smallShadows=false){
  const g=new Geo(smallShadows?139000:236000)
  terrain(g,smallShadows);cliffs(g,smallShadows);const {wheel,millY}=buildings(g);woods(g,smallShadows);expanse(g)
- dawnBounds();coastBounds();astralBounds();oasisBounds();snowBounds();groveBounds();tempestBounds();abyssBounds();clockBounds();valBounds();prismBounds();cityBounds();phoenixBounds();seleneBounds();portBounds();cathedralBounds();heightsBounds();amberBounds();lotusBounds();furnaceBounds();gardenBounds();fjordBounds();vesperBounds();mistBounds();solarBounds()
+ dawnBounds();coastBounds();astralBounds();oasisBounds();snowBounds();groveBounds();tempestBounds();abyssBounds();clockBounds();valBounds();prismBounds();cityBounds();phoenixBounds();seleneBounds();portBounds();cathedralBounds();heightsBounds();amberBounds();lotusBounds();furnaceBounds();gardenBounds();fjordBounds();vesperBounds();mistBounds();solarBounds();reefBounds()
  const valleyDepth={}
  const shadows=(layer:Geo)=>bake(layer,scene,smallShadows?1024:1536,144,12,-6,valleyDepth)
  const mat=painter(scene,shadows(g))
@@ -299,6 +300,7 @@ export function world(scene:Scene,smallShadows=false){
  meadowAir.freezeWorldMatrix()
  let moon:ReturnType<typeof temple>|undefined,dawn:ReturnType<typeof animateDawn>|undefined
  let aurora:ReturnType<typeof cityScene>|undefined
+ let reef:ReturnType<typeof reefScene>|undefined
  let solara:ReturnType<typeof solarCity>|undefined
  let lanterns:ReturnType<typeof mistScene>|undefined
  let palace:ReturnType<typeof vesperScene>|undefined
@@ -322,7 +324,7 @@ export function world(scene:Scene,smallShadows=false){
  let oasis:ReturnType<typeof oasisScene>|undefined
  let stars:ReturnType<typeof astralScene>|undefined
  let coast:ReturnType<typeof tideScene>|undefined
- let last=0,lastX=0,lastZ=0
+ let last=0,lastX=0,lastZ=0,lastEconomy=false
  return {mat,update(t:number,x=0,z=0,economy=false,progress?:{step:number,active:boolean,count:number,mask:number},tide?:{active:number,count:number,used:boolean},flag?:{x:number,z:number}){
    if(!port&&x< -73&&z< -29&&z> -74)port=portScene(scene,mat,smallShadows||economy)
    port?.(t,x,z,economy,tide)
@@ -356,9 +358,11 @@ export function world(scene:Scene,smallShadows=false){
    forgeHall?.(t,x,z,economy,tide)
    if(!grove&&x< -12&&x> -76&&z>30&&z<95)grove=groveScene(scene,mat,smallShadows||economy)
    grove?.(t,x,z,economy,tide)
+   if(!reef&&x< -119&&z>4&&z<46)reef=reefScene(scene,mat,smallShadows||economy)
+   reef?.(t,x,z,tide)
    if(!solara&&x>119&&z>4&&z<46)solara=solarCity(scene,mat,smallShadows||economy)
    solara?.(t,x,z,economy,tide)
-   if(!lanterns&&x< -72&&z>4&&z<46)lanterns=mistScene(scene,mat,smallShadows||economy)
+   if(!lanterns&&x< -72&&x> -142&&z>4&&z<46)lanterns=mistScene(scene,mat,smallShadows||economy)
    if(!palace&&x>=89&&x<142&&z>4&&z<46)palace=vesperScene(scene,mat,smallShadows||economy)
    lanterns?.(t,x,z,economy,tide)
    palace?.(t,x,z,economy,tide)
@@ -382,8 +386,10 @@ export function world(scene:Scene,smallShadows=false){
    dawn?.(t,x,z,progress)
    if(!moon&&x<80&&x>24&&z<6&&z> -35)moon=temple(scene,mat)
    moon?.(t,x<80&&z<5&&z> -35?x:0)
-   if(t>=last||abs(lastX-x)+abs(lastZ-z)>7){
-    const indoors=x>100&&z>6||z>85||x>=85&&z< -29||z< -70||x< -31&&z< -34||(x>69||x< -69)&&z>46
+   // Static patches depend only on the footprint and quality preset.
+   const travel=abs(lastX-x)+abs(lastZ-z)
+   if(!last||lastEconomy!==economy||travel>7||t>=last&&travel>.45){
+    const indoors=(x>100||x< -121)&&z>6||z>85||x>=85&&z< -29||z< -70||x< -31&&z< -34||(x>69||x< -69)&&z>46
     for(const rim of skyline)if(rim.isEnabled()===indoors)rim.setEnabled(!indoors)
     const low=economy||smallShadows
     for(const tile of tiles){
@@ -392,10 +398,10 @@ export function world(scene:Scene,smallShadows=false){
       if(m.isEnabled()!==visible)m.setEnabled(visible)
     }
     for(const grassTile of grass){
-      const {m}=grassTile,visible=!indoors&&grassTile.near(x,z,low?7:11)
+      const {m}=grassTile,visible=!indoors&&grassTile.near(x,z,low?6:9)
       if(m.isEnabled()!==visible)m.setEnabled(visible)
     }
-    last=t+.27;lastX=x;lastZ=z
+    last=t+.27;lastX=x;lastZ=z;lastEconomy=economy
    }
    const center=x*x+z*z<40*40
    if(sails.isEnabled()!==center)sails.setEnabled(center)

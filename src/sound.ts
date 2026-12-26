@@ -53,6 +53,8 @@ export function sound(){
    if(kind==='lance'||kind==='sword'||kind==='axe'||kind==='trident'||kind==='scythe'){play(1,.02,vol,kind==='axe'?.68:1);if(strong)play(7,.21,vol)}
    if(kind==='crescent'){play(1,.02,vol,1.28);play(1,.179,vol,.93);if(strong)play(4,.227,vol,1.43)}
    if(kind==='kukri'){play(1,0,vol*.81,1.13);play(6,.09,vol*.7,1.15);if(strong)play(7,.19,vol,.89)}
+   if(kind==='anchor'){play(7,.035,vol,.61);play(1,.148,vol*.73,strong?.62:.87);if(strong)play(6,.27,vol*.6,.72)}
+   if(kind==='conch'){play(4,0,vol*.78,.69);play(8,.14,vol*.67,1.14);if(strong)play(10,.33,vol*.68,1.34)}
    if(kind==='mace'){play(1,.035,vol,.72);play(7,.138,vol*.65,strong?.59:.84);if(strong)play(10,.27,vol*.4,.66)}
    if(kind==='atlas'){play(8,0,vol*.83,1.19);play(4,.12,vol*.67,1.4);if(strong)play(9,.32,vol*.63,1.2)}
    if(kind==='flute'){play(4,0,vol*.61,1.26);play(8,.111,vol*.45,1.16);if(strong)play(10,.27,vol*.77,1.15)}

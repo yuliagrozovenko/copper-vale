@@ -43,6 +43,13 @@ export function sculpt(g:Geo,skin:number,p:Colors,look:number,hair:number){
    g.tri(pt(0,.066,.127),lip,m,lips);g.tri(m,lip,c,lips,lips,skin)
    g.quad(pt(0,.066,.127),c,pt(.014,.059,.122),pt(0,.058,.123),tone(lips,1.11),blend(lips,skin,.61))
    g.rod(pt(0,.066,.127),c,.0016,.0007,0x5d292b,4)
+   if(p.tier===27){
+     for(let j=0;j<4;j++){
+       const x=.054+j*.009,y=.111-j*.003,z=.114-j*.008
+       g.mode=12;g.tri(pt(x,y,z),pt(x+.009,y+.009,z-.007),pt(x+.007,y-.009,z-.004),p.gold,p.jewel,p.trim)
+     }
+     g.mode=14
+   }
    if(p.tier===25){
      g.mode=12
      for(let j=0;j<3;j++){
@@ -124,6 +131,13 @@ export function plate(g:Geo,p:Colors){
      const a=pt(.042,y,z),b=pt(w,y,.085),c=pt(w+.018,y-.082,.093),e=pt(.052,y-.094,z+.023)
      g.quad(e,c,b,a,base,tone(base,.58));g.rod(e,c,.004,.004,gold,5)
      g.ball(.067*d,y-.068,z+.014,.005,.005,.005,trim,5,3)
+   }
+   if(p.tier===27)for(let j=0;j<5;j++)for(let i=0;i<4;i++){
+     const x=.02+i*.041,y=.29+.033*j+.01*(i%2)
+     const curve=(x:number,y:number)=>pt(x,y,.021+.187*Math.sqrt(Math.max(.01,1-(x/.225)**2))-.37*Math.max(0,y-.406))
+     const a=curve(x-.021,y+.03),b=curve(x+.021,y+.03),c=curve(x,y-.009)
+     g.tri(a,b,c,base,p.trim,p.base)
+     g.rod(a,c,.002,.002,p.gold,4,false);g.rod(c,b,.002,.002,p.gold,4,false)
    }
    for(let i=0;i<5;i++){
      const h=i*.014

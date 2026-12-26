@@ -131,11 +131,12 @@ test('В долине можно пройти от моста до пяти кр
    if(crown.parent.rotation.x>.1)throw Error('Failed to stand up')
    clone.dispose()
    if(first.root.getChildMeshes().some(m=>m.isDisposed()||!m.geometry))throw Error('Lost original model')
-   for(let i=0;i<160;i++){
-    if((i>=7&&i<=11)||i===19||i===24||i===30||i===36||i===42||i===48||i===54||i===60||i===66||i===74||i===80||i===86||i===92||i===98||i===104||i===110||i===116||i===122||i===128||i===134||i===140||i===146||i===152||i===158)continue
-    const model=hero(s,mat,3,i,i>=154?158:i>=148?152:i>=142?146:i>=136?140:i>=130?134:i>=124?128:i>=118?122:i>=112?116:i>=106?110:i>=100?104:i>=94?98:i>=88?92:i>=82?86:i>=76?80:i>=70?74:i>=62?66:i>=56?60:i>=50?54:i>=44?48:i>=38?42:i>=32?36:i>=26?30:9,i===55?2:false,-1,i%10,i>=38?1+i%2:0,i>=56,i>=154?21:i>=148?20:i>=142?19:i>=136?18:i>=130?17:i>=124?16:i>=118?15:i>=112?14:i>=106?13:i>=100?12:i>=88?11:i>=82?10:i>=76?9:0)
+   for(let i=0;i<166;i++){
+    if((i>=7&&i<=11)||i===19||i===24||i===30||i===36||i===42||i===48||i===54||i===60||i===66||i===74||i===80||i===86||i===92||i===98||i===104||i===110||i===116||i===122||i===128||i===134||i===140||i===146||i===152||i===158||i===164)continue
+    const model=hero(s,mat,3,i,i>=160?164:i>=154?158:i>=148?152:i>=142?146:i>=136?140:i>=130?134:i>=124?128:i>=118?122:i>=112?116:i>=106?110:i>=100?104:i>=94?98:i>=88?92:i>=82?86:i>=76?80:i>=70?74:i>=62?66:i>=56?60:i>=50?54:i>=44?48:i>=38?42:i>=32?36:i>=26?30:9,i===55?2:false,-1,i%10,i>=38?1+i%2:0,i>=56,i>=160?22:i>=154?21:i>=148?20:i>=142?19:i>=136?18:i>=130?17:i>=124?16:i>=118?15:i>=112?14:i>=106?13:i>=100?12:i>=88?11:i>=82?10:i>=76?9:0)
     model.swing(true)
     model.pose(0,-16,0,0,0,1,.14)
+    if(i===160||i===161)fx.magic(foes[267].loc,i-110)
     if(i===154||i===155)fx.magic(foes[257].loc,i-106)
     if(i===148||i===149)fx.magic(foes[247].loc,i-102)
     if(i===142||i===143)fx.magic(foes[237].loc,i-98)
@@ -169,7 +170,7 @@ test('В долине можно пройти от моста до пяти кр
     model.dispose()
    }
    if(outsidePool()!==count)throw Error('Equipment leaked meshes')
-   for(let path=0;path<50;path++)fx.magic(foes[147].loc,path)
+   for(let path=0;path<52;path++)fx.magic(foes[147].loc,path)
    if(!s.getMeshByName('Раскол солнца')||!s.getMeshByName('Блуждающий огонь'))throw Error('Missing ability mesh')
    for(let i=0;i<15;i++)fx.magic(foes[127].loc,22)
    const echoes=s.meshes.filter(m=>m.name==='Эхо клинков')
@@ -391,6 +392,15 @@ test('В долине можно пройти от моста до пяти кр
    if(clockHand.position.x!==166)throw Error('Wrong second clock')
    update(79,0,-16)
    if(clockHand.isEnabled()||sandMotes.isEnabled()||s.meshes.length!==cityCount||district.some(m=>m.isEnabled()))throw Error('Solara lifecycle')
+   update(80,-154,11,false,undefined,{active:139,count:2,used:false,beacon:0})
+   const pearl=s.getMeshByName('Жемчужный зов'),shoal=s.getMeshByName('Косяк рыб'),reefCount=s.meshes.length
+   const reef=s.meshes.filter(m=>m.name.startsWith('Глубины Нерея'))
+   if(!reef.length||reef.some(m=>m.getBoundingInfo().boundingBox.maximumWorld.x> -120||m.getVertexBuffer('position').type!==5122))throw Error('Reef vertices')
+   if(!shoal.isEnabled()||!pearl.isEnabled()||pearl.position.x!==-166)throw Error('Missing shoal or pearl')
+   update(81,-166,16,true,undefined,{active:139,count:2,used:false,beacon:1})
+   if(pearl.position.x!==-142)throw Error('Wrong second beacon')
+   update(82,0,-16)
+   if(pearl.isEnabled()||shoal.isEnabled()||s.meshes.length!==reefCount||reef.some(m=>m.isEnabled()))throw Error('Reef lifecycle')
    const swaps=[hero(s,mat,2,149,152,false,-1,6,0,false,20)]
    for(let j=0;j<4;j++){
      const next=hero(s,mat,2,149,152,false,-1,6,0,false,19-j)
@@ -504,6 +514,10 @@ test('В долине можно пройти от моста до пяти кр
    assert.ok(Math.abs(ground(-24,z)-ground(-24,z-.25))<.32)
    assert.ok(walkable(42,z),'Closed garden passage at '+z)
    assert.ok(Math.abs(ground(42,z)-ground(42,z-.25))<.32)
+ }
+ for(let x=-134;x<=-126;x+=.25){
+   for(const z of [13,15,17])assert.ok(walkable(x,z),'Reef bridge closed at '+x+', '+z)
+   assert.ok(Math.abs(ground(x,15)-ground(x-.25,15))<.32)
  }
  for(let x=-87;x<=-78;x+=.25){
    for(const z of [13,15,17])assert.ok(walkable(x,z),'Firefly bridge closed at '+x+', '+z)
