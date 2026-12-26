@@ -164,7 +164,7 @@ export function wyvernScene(scene:Scene,mat:ShaderMaterial,low:boolean){
  return (t:number,x:number,z:number,tide?:{active:number,count:number,used:boolean})=>{
    const near=x>167&&z>4&&z<46
    if(near!==active){for(const m of tiles)m.setEnabled(near);leaves.setEnabled(near);active=near}
-   const q=near&&tide&&tide.active>=144&&pendingDevice({tide})
+   const q=near&&tide&&tide.active>=144&&tide.active<150&&pendingDevice({tide})
    mark.setEnabled(!!q)
    if(q){mark.position.set(q.x,ground(q.x,q.z)+2.55+.19*sin(3*t),q.z);mark.rotation.y=t*1.87}
  }

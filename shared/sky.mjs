@@ -11,7 +11,7 @@ export function weatherAt(ms,lighting='auto',weather='auto',x=0,z=0){
  const angle=(hour-6)*Math.PI/12
  const height=Math.sin(angle)
  const night=1-smooth((height+.27)/.49),amber=1-smooth(Math.abs(height)*2.65)
- const submerged=x<=-130&&z>6&&z<44
+ const submerged=x<=-130&&x>=-178&&z>6&&z<44
  const underground=submerged||(x< -54&&z>=-27&&z< -11)||(x<=-23&&z< -34&&!(x< -80&&z<=-72))||(x>52&&x<82&&z< -6&&z> -32)
  const snow=x>=14&&x<69&&z>=49
  const tick=ms/155000,slot=Math.floor(tick)

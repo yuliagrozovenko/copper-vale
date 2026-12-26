@@ -25,9 +25,9 @@ function header(...values){
  return buf
 }
 
-async function exportHero(filename,path,shade,wp,look){
+async function exportHero(filename,path,shade,wp,look,armor=170){
  const name=classes[path].name
- const create=()=>hero(scene,material,shade,wp,170,false,-1,look)
+ const create=()=>hero(scene,material,shade,wp,armor,false,-1,look)
  const base=create()
  base.pose(0,0,0,0,0,0,0)
  const rig=joints(base),nodes=rig.map(n=>({name:n.name,...pose(n)}))
@@ -157,4 +157,6 @@ async function exportHero(filename,path,shade,wp,look){
 }
 await exportHero('dragoon',52,0,171,1)
 await exportHero('kestrel',53,1,169,6)
+await exportHero('herald',54,0,177,1,176)
+await exportHero('warlock',55,1,175,6,176)
 engine.dispose()

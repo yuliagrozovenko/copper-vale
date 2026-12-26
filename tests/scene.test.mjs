@@ -58,6 +58,17 @@ test('В долине можно пройти от моста до пяти кр
    if(s.getMeshByName('Раскол солнца')||s.getMeshByName('Кандалы'))throw Error('Eager ability meshes')
    const foes=mobs.map(m=>creature(s,mat,m))
    const parts=i=>foes[i].root.getChildMeshes()
+   // A resting hound holds its distant pose, then reacts to a wind-up
+   // immediately. A selected creature also keeps the full animation rate.
+   const hound=foes[278],resting=mobs[278]
+   const pose=(t,m=resting,distant=true)=>{
+     hound.update(m,t,.016,1000,true,distant)
+     return hound.root.position.y
+   }
+   const firstPose=pose(1)
+   if(pose(1.02)!==firstPose)throw Error('Distant pose not reused')
+   if(pose(1.04,{...resting,wind:1400})===firstPose||hound.root.rotation.x===0)throw Error('Missed wind-up')
+   if(pose(1.06)===pose(1.08,resting,false))throw Error('Stale selected pose')
    const twins=parts(68),copy=parts(69)
    if(twins.length!==3||twins.some((m,i)=>m===copy[i]||m.geometry!==copy[i].geometry))throw Error('Missing shared species')
    const circles=s.meshes.filter(m=>m.name==='Зона удара')
@@ -131,11 +142,12 @@ test('В долине можно пройти от моста до пяти кр
    if(crown.parent.rotation.x>.1)throw Error('Failed to stand up')
    clone.dispose()
    if(first.root.getChildMeshes().some(m=>m.isDisposed()||!m.geometry))throw Error('Lost original model')
-   for(let i=0;i<172;i++){
-    if((i>=7&&i<=11)||i===19||i===24||i===30||i===36||i===42||i===48||i===54||i===60||i===66||i===74||i===80||i===86||i===92||i===98||i===104||i===110||i===116||i===122||i===128||i===134||i===140||i===146||i===152||i===158||i===164||i===170)continue
-    const model=hero(s,mat,3,i,i>=166?170:i>=160?164:i>=154?158:i>=148?152:i>=142?146:i>=136?140:i>=130?134:i>=124?128:i>=118?122:i>=112?116:i>=106?110:i>=100?104:i>=94?98:i>=88?92:i>=82?86:i>=76?80:i>=70?74:i>=62?66:i>=56?60:i>=50?54:i>=44?48:i>=38?42:i>=32?36:i>=26?30:9,i===55?2:false,-1,i%10,i>=38?1+i%2:0,i>=56,i>=166?23:i>=160?22:i>=154?21:i>=148?20:i>=142?19:i>=136?18:i>=130?17:i>=124?16:i>=118?15:i>=112?14:i>=106?13:i>=100?12:i>=88?11:i>=82?10:i>=76?9:0)
+   for(let i=0;i<178;i++){
+    if((i>=7&&i<=11)||i===19||i===24||i===30||i===36||i===42||i===48||i===54||i===60||i===66||i===74||i===80||i===86||i===92||i===98||i===104||i===110||i===116||i===122||i===128||i===134||i===140||i===146||i===152||i===158||i===164||i===170||i===176)continue
+    const model=hero(s,mat,3,i,i>=172?176:i>=166?170:i>=160?164:i>=154?158:i>=148?152:i>=142?146:i>=136?140:i>=130?134:i>=124?128:i>=118?122:i>=112?116:i>=106?110:i>=100?104:i>=94?98:i>=88?92:i>=82?86:i>=76?80:i>=70?74:i>=62?66:i>=56?60:i>=50?54:i>=44?48:i>=38?42:i>=32?36:i>=26?30:9,i===55?2:false,-1,i%10,i>=38?1+i%2:0,i>=56,i>=172?24:i>=166?23:i>=160?22:i>=154?21:i>=148?20:i>=142?19:i>=136?18:i>=130?17:i>=124?16:i>=118?15:i>=112?14:i>=106?13:i>=100?12:i>=88?11:i>=82?10:i>=76?9:0)
     model.swing(true)
     model.pose(0,-16,0,0,0,1,.14)
+    if(i===172||i===173)fx.magic(foes[287].loc,i-118)
     if(i===166||i===167)fx.magic(foes[277].loc,i-114)
     if(i===160||i===161)fx.magic(foes[267].loc,i-110)
     if(i===154||i===155)fx.magic(foes[257].loc,i-106)
@@ -171,7 +183,7 @@ test('В долине можно пройти от моста до пяти кр
     model.dispose()
    }
    if(outsidePool()!==count)throw Error('Equipment leaked meshes')
-   for(let path=0;path<54;path++)fx.magic(foes[147].loc,path)
+   for(let path=0;path<56;path++)fx.magic(foes[147].loc,path)
    if(!s.getMeshByName('Раскол солнца')||!s.getMeshByName('Блуждающий огонь'))throw Error('Missing ability mesh')
    for(let i=0;i<15;i++)fx.magic(foes[127].loc,22)
    const echoes=s.meshes.filter(m=>m.name==='Эхо клинков')
@@ -409,6 +421,13 @@ test('В долине можно пройти от моста до пяти кр
    if(signal.position.x!==214)throw Error('Wrong second ballista')
    update(85,0,-16)
    if(signal.isEnabled()||redLeaves.isEnabled()||s.meshes.length!==castleCount)throw Error('Castle lifecycle')
+   update(86,-202,11,false,undefined,{active:151,count:2,used:false,beacon:0})
+   const fire=s.getMeshByName('Огни перевала'),ravens=s.getMeshByName('Вороны над крепостью'),spires=s.meshes.length
+   if(!ravens.isEnabled()||!fire.isEnabled()||fire.position.x!==-214)throw Error('Missing raven beacon')
+   update(87,-214,16,true,undefined,{active:151,count:2,used:false,beacon:1})
+   if(fire.position.x!==-190)throw Error('Wrong second beacon')
+   update(88,0,-16)
+   if(ravens.isEnabled()||fire.isEnabled()||s.meshes.length!==spires)throw Error('Spire lifecycle')
    const swaps=[hero(s,mat,2,149,152,false,-1,6,0,false,20)]
    for(let j=0;j<4;j++){
      const next=hero(s,mat,2,149,152,false,-1,6,0,false,19-j)
@@ -522,6 +541,10 @@ test('В долине можно пройти от моста до пяти кр
    assert.ok(Math.abs(ground(-24,z)-ground(-24,z-.25))<.32)
    assert.ok(walkable(42,z),'Closed garden passage at '+z)
    assert.ok(Math.abs(ground(42,z)-ground(42,z-.25))<.32)
+ }
+ for(let x=-182;x<=-174;x+=.25){
+   for(const z of [13,15,17])assert.ok(walkable(x,z),'Chain bridge closed at '+x+', '+z)
+   assert.ok(Math.abs(ground(x,15)-ground(x+.25,15))<.32)
  }
  for(let x=174;x<=182;x+=.25){
    for(const z of [13,15,17])assert.ok(walkable(x,z),'Falcon bridge closed at '+x+', '+z)

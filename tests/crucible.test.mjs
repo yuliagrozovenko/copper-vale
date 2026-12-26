@@ -35,7 +35,7 @@ test('Версия 2.4 не получает предметы горна, в 2.5
  assert.equal(old.mobs.length,198)
  const decoded=unpack(JSON.parse(JSON.stringify(depths(frame,null,'rev'))))
  assert.equal(decoded.others[0].weapon,125)
- assert.equal(decoded.mobs.length,278)
+ assert.equal(decoded.mobs.length,288)
  assert.equal(decoded.profile.sets[0].weapon,124)
 })
 test('Публичный сервер отклоняет тестовую покупку, в песочнице возврат снимает Осколки солнца',async()=>{
@@ -81,7 +81,7 @@ test('Печати всех трёх страниц независимы. За �
  const marks=[0,5,47,48,80,95,96,101,102,107]
  for(const i of [...marks,107])finishContract(a.profile,i)
  const profile=readRealm(saveRealm(w)).players.a.profile
- for(let i=0;i<150;i++)assert.equal(complete(profile,i),marks.includes(i))
+ for(let i=0;i<156;i++)assert.equal(complete(profile,i),marks.includes(i))
  assert.equal(merit(profile).count,10)
  assert.equal(profile.tide.seals,1+32+64+2048)
 })

@@ -4,6 +4,7 @@ import {forgeHelm,forgeShoulder} from './titan'
 import {lotusHelm,scales} from './seirin'
 import {antlers,leafMantle} from './erdan'
 import {skyMantle,wingCrown} from './zephyr'
+import {coronet,ravenShoulder} from './malric'
 import {falconArmor,falconCrown} from './astragar'
 import {reefArmor,reefCrown} from './nereus'
 import {sunArmor,sunCrown} from './raen'
@@ -19,6 +20,9 @@ import {Geo,abs,cos,sin,blend,tone,vec,type P} from './geo'
 
 const brass=0xc28d49,light=0xffdb94,night=0x14182b,leather=0x41232b
 export function palette(shade:number,cape:number,armor:number){
+ if(armor===176)return shade%2?
+  {cape:blend(0x13403f,cape,.097),cloth:0x102e34,base:0x416578,gold:0xcb9751,trim:0xf8e8ce,jewel:0x70fff8,hair:0xecddc5,tier:29}:
+  {cape:blend(0x6a1534,cape,.07),cloth:0x251733,base:0x273650,gold:0xc49143,trim:0xffe6b6,jewel:0xf8a23a,hair:0x191521,tier:29}
  if(armor===170)return shade%2?
   {cape:blend(0x163754,cape,.107),cloth:0x151b38,base:0x455b7c,gold:0xd9a05f,trim:0xffefdb,jewel:0x8be4ff,hair:0xe9c9ad,tier:28}:
   {cape:blend(0x881922,cape,.11),cloth:0x241624,base:0x292639,gold:0xb5662d,trim:0xffce73,jewel:0xff8c32,hair:0x29121a,tier:28}
@@ -356,6 +360,7 @@ export function pauldron(g:Geo,d:number,p:Colors){
    g.tube(0,y,0,w,w+.013,.067,tone(base,.7+j*.13),10,1.08,0,tone(base,.7+j*.13),j===0)
    g.band(0,y,0,w+.006,w+.011,.014,gold,10,1.08)
  }
+ if(tier===29)return ravenShoulder(g,d,p.jewel)
  if(tier===28)return falconArmor(g,d,p.jewel)
  if(tier===27)return reefArmor(g,d,p.jewel)
  if(tier===26)return sunArmor(g,d,p.jewel)
@@ -517,6 +522,15 @@ export function mantle(g:Geo,p:Colors){
  }
  for(const d of [-1,1]){
    const pt=(x:number,y:number)=>cloth(x*d,y,.024)
+   if(p.tier===29){
+     // Split heraldic wings embroidered on the animated train.
+     for(let j=0;j<9;j++){
+       const t=j/8
+       g.tri(pt(.028,.66-.078*t),pt(.22+.39*t,.85-.57*t),pt(.33+.223*t,.81-.506*t),p.gold,p.trim,p.gold)
+       g.tri(pt(.031,.647-.078*t),pt(.26+.35*t,.842-.57*t),pt(.29+.27*t,.796-.501*t),p.base,p.jewel,p.gold)
+     }
+     g.tri(pt(0,.29),pt(.132,.49),pt(0,.68),p.jewel,p.gold,p.trim)
+   }
    if(p.tier===28){
      for(let j=0;j<6;j++){
        const t=.293+j*.084
@@ -727,6 +741,7 @@ export function mantle(g:Geo,p:Colors){
 
 // Distinguishing silhouettes for the courier, gardener and astronomer.
 export function insignia(g:Geo,p:Colors,role:number){
+ if(p.tier===29)return coronet(g,p.jewel)
  if(p.tier===28)return falconCrown(g,p.jewel)
  if(p.tier===27)return reefCrown(g,p.jewel)
  if(p.tier===26)return sunCrown(g,p.jewel)

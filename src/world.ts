@@ -1,3 +1,4 @@
+import {ravenBounds,ravenScene} from './raven'
 import {wyvernBounds,wyvernScene} from './wyvern'
 import {reefScene,reefBounds} from './reef'
 import {solarCity,solarBounds} from './solara'
@@ -258,9 +259,9 @@ function water(g:Geo){
 export function world(scene:Scene,smallShadows=false){
  const g=new Geo(smallShadows?139000:236000)
  terrain(g,smallShadows);cliffs(g,smallShadows);const {wheel,millY}=buildings(g);woods(g,smallShadows);expanse(g)
- dawnBounds();coastBounds();astralBounds();oasisBounds();snowBounds();groveBounds();tempestBounds();abyssBounds();clockBounds();valBounds();prismBounds();cityBounds();phoenixBounds();seleneBounds();portBounds();cathedralBounds();heightsBounds();amberBounds();lotusBounds();furnaceBounds();gardenBounds();fjordBounds();vesperBounds();mistBounds();solarBounds();reefBounds();wyvernBounds()
+ dawnBounds();coastBounds();astralBounds();oasisBounds();snowBounds();groveBounds();tempestBounds();abyssBounds();clockBounds();valBounds();prismBounds();cityBounds();phoenixBounds();seleneBounds();portBounds();cathedralBounds();heightsBounds();amberBounds();lotusBounds();furnaceBounds();gardenBounds();fjordBounds();vesperBounds();mistBounds();solarBounds();reefBounds();wyvernBounds();ravenBounds()
  const valleyDepth={}
- const shadows=(layer:Geo)=>bake(layer,scene,smallShadows?1024:1536,144,12,-6,valleyDepth)
+ const shadows=(layer:Geo)=>bake(layer,scene,smallShadows?896:1408,144,12,-6,valleyDepth)
  const mat=painter(scene,shadows(g))
  const all=g.tiles('Долина',scene,mat,13)
  // Horizontal distance to the actual footprint avoids counting the height
@@ -303,6 +304,7 @@ export function world(scene:Scene,smallShadows=false){
  meadowAir.freezeWorldMatrix()
  let moon:ReturnType<typeof temple>|undefined,dawn:ReturnType<typeof animateDawn>|undefined
  let aurora:ReturnType<typeof cityScene>|undefined
+ let raven:ReturnType<typeof ravenScene>|undefined
  let wyvern:ReturnType<typeof wyvernScene>|undefined
  let reef:ReturnType<typeof reefScene>|undefined
  let solara:ReturnType<typeof solarCity>|undefined
@@ -362,7 +364,9 @@ export function world(scene:Scene,smallShadows=false){
    forgeHall?.(t,x,z,economy,tide)
    if(!grove&&x< -12&&x> -76&&z>30&&z<95)grove=groveScene(scene,mat,smallShadows||economy)
    grove?.(t,x,z,economy,tide)
-   if(!reef&&x< -119&&z>4&&z<46)reef=reefScene(scene,mat,smallShadows||economy)
+   if(!raven&&x< -167&&z>4&&z<46)raven=ravenScene(scene,mat,smallShadows||economy)
+   raven?.(t,x,z,tide)
+   if(!reef&&x< -119&&x> -190&&z>4&&z<46)reef=reefScene(scene,mat,smallShadows||economy)
    reef?.(t,x,z,tide)
    if(!wyvern&&x>167&&z>4&&z<46)wyvern=wyvernScene(scene,mat,smallShadows||economy)
    wyvern?.(t,x,z,tide)

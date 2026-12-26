@@ -3,7 +3,7 @@
 import {createRealm,simulate,saveRealm} from '../battle.mjs'
 import {performance} from 'node:perf_hooks'
 
-const inputs=[{x:0,z:-16,c:0,a:0,n:0,j:0,v:0,wire:31},{x:1.55,z:-16,c:0,a:0,n:0,j:0,v:0,wire:31}]
+const inputs=[{x:0,z:-16,c:0,a:0,n:0,j:0,v:0,wire:32},{x:1.55,z:-16,c:0,a:0,n:0,j:0,v:0,wire:32}]
 function bench(ticks){
  const w=createRealm()
  const start=performance.now()

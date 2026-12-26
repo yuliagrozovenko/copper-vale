@@ -124,11 +124,11 @@ export function reefScene(scene:Scene,mat:ShaderMaterial,low:boolean){
  for(const [z,r] of gates)gate(g,z,r,low)
  for(const [j,[x,z]] of beds.entries())bed(g,x,z,j,low)
  for(const d of sides){
-   for(let j=0;j<5;j++)if(d<0||j>1)tower(g,-154+d*(22.7+1.52*cos(3*j)),10+j*7.8,2.48,15+4*sin(2.31*j),true)
+   for(let j=0;j<5;j++)if(j>1)tower(g,-154+d*(22.7+1.52*cos(3*j)),10+j*7.8,2.48,15+4*sin(2.31*j),true)
    for(let j=0;j<4;j++)tower(g,-154+d*(5.6+5.73*j),45+3*sin(j),2.56,22-2*j+2.6*cos(j*4),low)
    for(let j=0;j<9;j++){
      const z=j*4+10
-     if(d>0&&j<=2)continue
+     if(j<=3)continue
      const x=-154+d*21.73
      g.mode=0;g.ball(x,3.3,z,2.98,2.67+2.41*sin(j*4),3.49,indigo,8,5,.14,deep,false,true)
    }
@@ -171,7 +171,7 @@ export function reefScene(scene:Scene,mat:ShaderMaterial,low:boolean){
  const shoal=g.make('Косяк рыб',scene,mat)
  let active=true
  return(t:number,x:number,z:number,tide?:{active:number,count:number,used:boolean})=>{
-   const near=x< -119&&z>4&&z<46
+   const near=x< -119&&x> -190&&z>4&&z<46
    if(near!==active){for(const m of tiles)m.setEnabled(near);shoal.setEnabled(near);active=near}
    const q=near&&tide&&tide.active>=138&&tide.active<144&&pendingDevice({tide})
    marker.setEnabled(!!q)

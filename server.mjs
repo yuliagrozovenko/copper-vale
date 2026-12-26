@@ -1,5 +1,5 @@
 import {simulateProduct,recordFinish,breakStatus} from './shared/store.mjs'
-import {beforeWyvern,beforeReef,beforeSolara,beforeMist,beforeVesper,beforeFjord,beforeGarden,beforeCrucible,beforeLotus,beforeAmber,beforeSky,beforeCrimson,beforePort,beforeSelene,beforePhoenix,beforePrism,beforeLion,beforeClock,depths,beforeAbyss,breeze,beforeTempest,compact,quiet,light,packed,beforeGrove,beforeDragon,beforeTide,beforeStars,beforeOasis} from './shared/wire.mjs'
+import {beforeRaven,beforeWyvern,beforeReef,beforeSolara,beforeMist,beforeVesper,beforeFjord,beforeGarden,beforeCrucible,beforeLotus,beforeAmber,beforeSky,beforeCrimson,beforePort,beforeSelene,beforePhoenix,beforePrism,beforeLion,beforeClock,depths,beforeAbyss,breeze,beforeTempest,compact,quiet,light,packed,beforeGrove,beforeDragon,beforeTide,beforeStars,beforeOasis} from './shared/wire.mjs'
 import {inside,camps} from './shared/rules.mjs'
 import {simulate,createRealm,saveRealm,readRealm} from './battle.mjs'
 // Legacy presence endpoint used by pre-RPG clients. It has no access to hero saves.
@@ -51,9 +51,9 @@ export async function play(req,db,now=Date.now(),sandbox=null){
  let p
  try{p=JSON.parse(text)}catch{return send({},400)}
  if(!p||typeof p.room!=='string'||typeof p.key!=='string'||!/^[a-z0-9]{5,12}$/.test(p.room)||!/^[0-9a-f]{32}$/.test(p.key))return send({},400)
- if(Number.isInteger(p.wire)&&p.wire>=12&&p.wire<=31)for(const key of ['a','v','j','c','n'])if(p[key]===undefined)p[key]=0
+ if(Number.isInteger(p.wire)&&p.wire>=12&&p.wire<=32)for(const key of ['a','v','j','c','n'])if(p[key]===undefined)p[key]=0
  const {room,x,z,a,j,v,c,n,cmd}=p
- const modern=Number.isInteger(p.wire)&&p.wire>=7&&p.wire<=31,slim=p.wire===5||p.wire===6||modern
+ const modern=Number.isInteger(p.wire)&&p.wire>=7&&p.wire<=32,slim=p.wire===5||p.wire===6||modern
  if(slim&&(!Number.isSafeInteger(p.seq)||p.seq<1||typeof p.session!=='string'||!/^[a-f0-9]{12}$/.test(p.session)))return send({},400)
  if(!p.leave&&(![x,z,a,j,v,c,n].every(Number.isFinite)||!inside(x,z)||Math.abs(a)>4||j<0||j>2||v<0||v>9||![n,c].every(Number.isInteger)||n<0||n>11||c<0||c>5))return send({},400)
  if(cmd&&(!['string','number'].includes(typeof cmd.arg)||typeof cmd.type!=='string'||typeof cmd.nonce!=='string'||!/^[a-f0-9]{8,32}$/.test(cmd.nonce)))return send({},400)
@@ -71,7 +71,7 @@ export async function play(req,db,now=Date.now(),sandbox=null){
    const w=row?readRealm(row.state):createRealm()
    // During a rolling upgrade, an older worker must not simulate an
    // unfamiliar camp table or overwrite a newer room.
-   if(w.mobs.length>camps.length||p.wire>31)return send({retry:true},503)
+   if(w.mobs.length>camps.length||p.wire>32)return send({retry:true},503)
    const before=new Map(Object.values(w.players).map(q=>[q.id,JSON.stringify(q.profile)]))
    let profile=null,transfer=false
    const current=w.players[id]
@@ -103,7 +103,7 @@ export async function play(req,db,now=Date.now(),sandbox=null){
      account={...account,processed:new Set(account.processed)}
      simulateProduct(account,cmd,profile??current?.profile)
    }
-   const frame=simulate(w,id,p,profile,now,false,demo&&!!(account.tide_pass||account.voyager),demo&&p.wire>=8&&!!account.smith_pass,demo&&p.wire>=9&&!!account.forge_pass,demo&&p.wire>=10&&!!account.fox_gold,demo&&p.wire>=11&&!!account.armory_slot,demo&&p.wire>=12&&!!account.storm_wings,demo&&p.wire>=13&&!!account.pearl_crown,demo&&p.wire>=14&&!!account.clock_plans,demo&&p.wire>=15&&!!account.lion_helm,demo&&p.wire>=16&&!!account.prism_glow,demo&&p.wire>=17&&!!account.ember_flame,demo&&p.wire>=18&&!!account.lunar_bloom,demo&&p.wire>=20&&!!account.night_swarm,demo&&p.wire>=21&&!!account.sky_flock,demo&&p.wire>=22&&!!account.leaf_fall,demo&&p.wire>=23&&!!account.koi_dance,demo&&p.wire>=24&&!!account.sun_splinters,demo&&p.wire>=25&&!!account.royal_plume,demo&&p.wire>=26&&!!account.northern_lights,demo&&p.wire>=27&&!!account.royal_dusk,demo&&p.wire>=28&&!!account.forest_lights,demo&&p.wire>=29&&!!account.solar_rings,demo&&p.wire>=30&&!!account.reef_lights,demo&&p.wire>=31&&!!account.wyvern_plume)
+   const frame=simulate(w,id,p,profile,now,false,demo&&!!(account.tide_pass||account.voyager),demo&&p.wire>=8&&!!account.smith_pass,demo&&p.wire>=9&&!!account.forge_pass,demo&&p.wire>=10&&!!account.fox_gold,demo&&p.wire>=11&&!!account.armory_slot,demo&&p.wire>=12&&!!account.storm_wings,demo&&p.wire>=13&&!!account.pearl_crown,demo&&p.wire>=14&&!!account.clock_plans,demo&&p.wire>=15&&!!account.lion_helm,demo&&p.wire>=16&&!!account.prism_glow,demo&&p.wire>=17&&!!account.ember_flame,demo&&p.wire>=18&&!!account.lunar_bloom,demo&&p.wire>=20&&!!account.night_swarm,demo&&p.wire>=21&&!!account.sky_flock,demo&&p.wire>=22&&!!account.leaf_fall,demo&&p.wire>=23&&!!account.koi_dance,demo&&p.wire>=24&&!!account.sun_splinters,demo&&p.wire>=25&&!!account.royal_plume,demo&&p.wire>=26&&!!account.northern_lights,demo&&p.wire>=27&&!!account.royal_dusk,demo&&p.wire>=28&&!!account.forest_lights,demo&&p.wire>=29&&!!account.solar_rings,demo&&p.wire>=30&&!!account.reef_lights,demo&&p.wire>=31&&!!account.wyvern_plume,demo&&p.wire>=32&&!!account.raven_flock)
    if(!p.leave&&!frame.full){
      const actor=w.players[id]
      if(slim){
@@ -140,10 +140,12 @@ export async function play(req,db,now=Date.now(),sandbox=null){
          if(recordFinish(frame,a,account))frame.intermission=true
        }
        sandbox.set(id,account)
-       frame.sandbox={...(p.wire>=31?{voyager:!!account.voyager,cinder:!!account.wyvern_plume}:{}),...(p.wire>=30?{nacre:!!account.reef_lights}:{}),...(p.wire>=29?{zenith:!!account.solar_rings}:{}),...(p.wire>=28?{mist:!!account.forest_lights}:{}),...(p.wire>=27?{dusk:!!account.royal_dusk}:{}),...(p.wire>=26?{polar:!!account.northern_lights}:{}),...(p.wire>=25?{plume:!!account.royal_plume}:{}),...(p.wire>=24?{sunforge:!!account.sun_splinters}:{}),...(p.wire>=23?{lotus:!!account.koi_dance}:{}),...(p.wire>=22?{amber:!!account.leaf_fall}:{}),...(p.wire>=21?{sky:!!account.sky_flock}:{}),...(p.wire>=20?{crimson:!!account.night_swarm}:{}),...(p.wire>=18?{lunar:!!account.lunar_bloom,history:p.wire>=31?account.history:account.history?.filter(q=>q.index<(p.wire>=30?24:p.wire>=29?23:p.wire>=28?22:p.wire>=27?21:p.wire>=26?20:p.wire>=25?19:p.wire>=24?18:p.wire>=23?17:p.wire>=22?16:p.wire>=21?15:p.wire>=20?14:13))}:{}),...(p.wire>=16?{ember:!!account.ember_flame,prism:!!account.prism_glow,breakStatus:breakStatus(frame,a,account),finished:account.finished,nextAd:account.nextAd}:{}),...(p.wire>=15?{helm:!!account.lion_helm}:{}),...(p.wire>=14?{plans:!!account.clock_plans}:{}),...(p.wire>=13?{pearl:!!account.pearl_crown}:{}),...(p.wire>=12?{storm:!!account.storm_wings}:{}),...(p.wire>=11?{wardrobe:!!account.armory_slot}:{}),...(p.wire>=10?{gold:!!account.fox_gold}:{}),...(p.wire>=9?{forge:!!account.forge_pass}:{}),...(p.wire>=8?{craft:!!account.smith_pass}:{}),pass:!!(account.tide_pass||account.voyager),noAds:!!(account.no_ads||account.voyager)}
+       frame.sandbox={...(p.wire>=32?{raven:!!account.raven_flock}:{}),...(p.wire>=31?{voyager:!!account.voyager,cinder:!!account.wyvern_plume}:{}),...(p.wire>=30?{nacre:!!account.reef_lights}:{}),...(p.wire>=29?{zenith:!!account.solar_rings}:{}),...(p.wire>=28?{mist:!!account.forest_lights}:{}),...(p.wire>=27?{dusk:!!account.royal_dusk}:{}),...(p.wire>=26?{polar:!!account.northern_lights}:{}),...(p.wire>=25?{plume:!!account.royal_plume}:{}),...(p.wire>=24?{sunforge:!!account.sun_splinters}:{}),...(p.wire>=23?{lotus:!!account.koi_dance}:{}),...(p.wire>=22?{amber:!!account.leaf_fall}:{}),...(p.wire>=21?{sky:!!account.sky_flock}:{}),...(p.wire>=20?{crimson:!!account.night_swarm}:{}),...(p.wire>=18?{lunar:!!account.lunar_bloom,history:p.wire>=32?account.history:account.history?.filter(q=>q.index<(p.wire>=31?26:p.wire>=30?24:p.wire>=29?23:p.wire>=28?22:p.wire>=27?21:p.wire>=26?20:p.wire>=25?19:p.wire>=24?18:p.wire>=23?17:p.wire>=22?16:p.wire>=21?15:p.wire>=20?14:13))}:{}),...(p.wire>=16?{ember:!!account.ember_flame,prism:!!account.prism_glow,breakStatus:breakStatus(frame,a,account),finished:account.finished,nextAd:account.nextAd}:{}),...(p.wire>=15?{helm:!!account.lion_helm}:{}),...(p.wire>=14?{plans:!!account.clock_plans}:{}),...(p.wire>=13?{pearl:!!account.pearl_crown}:{}),...(p.wire>=12?{storm:!!account.storm_wings}:{}),...(p.wire>=11?{wardrobe:!!account.armory_slot}:{}),...(p.wire>=10?{gold:!!account.fox_gold}:{}),...(p.wire>=9?{forge:!!account.forge_pass}:{}),...(p.wire>=8?{craft:!!account.smith_pass}:{}),pass:!!(account.tide_pass||account.voyager),noAds:!!(account.no_ads||account.voyager)}
      }
-     if(p.wire===31)return send(depths(frame,p.revision,a.revision))
-     const wingFrame=beforeWyvern(frame)
+     if(p.wire===32)return send(depths(frame,p.revision,a.revision))
+     const ravenFrame=beforeRaven(frame)
+     if(p.wire===31)return send(depths(ravenFrame,p.revision,a.revision))
+     const wingFrame=beforeWyvern(ravenFrame)
      if(p.wire===30)return send(depths(wingFrame,p.revision,a.revision))
      const reefFrame=beforeReef(wingFrame)
      if(p.wire===29)return send(depths(reefFrame,p.revision,a.revision))

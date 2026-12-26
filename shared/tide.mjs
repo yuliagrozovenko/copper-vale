@@ -667,7 +667,31 @@ devices.push(
  {quest:147,x:208,z:26,name:'Ветер',action:'Зажечь чашу ветра'},
  {quest:147,x:199,z:27,name:'Горы',action:'Зажечь чашу гор'}
 )
-const areas=[inHarbour,inStars,inOasis,inSnow,inGrove,inTempest,inAbyss,inClock,inLion,inPrism,inPhoenix,inSelene,inPort,inCrimson,inSky,inAmber,inLotus,inForge,inGarden,inFjord,inVesper,inMist,inSolara,inReef,inWyvern]
+export const inRaven=(x,z)=>x>=-222&&x<=-182&&z>=10&&z<=41||x< -174&&x> -182&&Math.abs(z-15)<2.35
+temperings.push({name:'Клич гарнизона',cost:10,tip:'Заряженный приём сокращает ожидание умения на 4 с. Если умение готово, восстанавливает 22 маны'})
+contracts.push(
+ {name:'Погасшие маяки',npc:87,kind:162,need:2,xp:1230,coins:310,item:172,
+  story:'До рассвета нужно провести беженцев через мост. Сними с цепных псов два ключа, без них мы не откроем маяки.'},
+ {name:'Воронья почта',npc:87,kind:163,need:2,xp:2130,coins:486,item:173,
+  story:'На лапах воронов приказы предателя. Перехвати их и зажги маяки на обоих краях перевала. Начни с западного.'},
+ {name:'Ключ от крепости',npc:88,kind:164,need:1,xp:3620,coins:805,item:174,
+  story:'Разбей привратника. Сначала выйди из круга, затем проскочи к его ногам. Стержень внутри голема запустит таран.'},
+ {name:'Открыть ворота',npc:88,kind:165,need:2,xp:5930,coins:1070,item:175,
+  story:'Усмири двух звонарей. Подними засов лебёдкой, устрой подрыв и ударь тараном. Я проведу людей через пролом.'},
+ {name:'Последняя смена',npc:89,kind:166,need:2,xp:8030,coins:1490,item:176,
+  story:'Гвардейцы забыли, кого охраняют. Освободи их из проклятых лат. Не останавливайся после первого взмаха меча.'},
+ {name:'Осада Чёрного шпиля',npc:89,kind:167,need:1,xp:19600,coins:2860,item:177,
+  story:'Во время залпа удержи левую и правую печати. Вдвоём можно разделиться. Если ты один, займи другую печать при следующем залпе.'}
+)
+stops.push({x:-202,z:11},{x:-211.45,z:22.64},{x:-190,z:28})
+devices.push(
+ {quest:151,x:-214,z:16,name:'Западный маяк',action:'Зажечь западный маяк'},
+ {quest:151,x:-190,z:16,name:'Восточный маяк',action:'Зажечь восточный маяк'},
+ {quest:153,x:-208,z:26,name:'Лебёдка',action:'Поднять засов'},
+ {quest:153,x:-196,z:26,name:'Пороховая бочка',action:'Поджечь фитиль'},
+ {quest:153,x:-202,z:27,name:'Таран',action:'Ударить тараном'}
+)
+const areas=[inHarbour,inStars,inOasis,inSnow,inGrove,inTempest,inAbyss,inClock,inLion,inPrism,inPhoenix,inSelene,inPort,inCrimson,inSky,inAmber,inLotus,inForge,inGarden,inFjord,inVesper,inMist,inSolara,inReef,inWyvern,inRaven]
 export function trackedJob({profile:p,x,z}){
  if(current(p))return p.tide.active
  for(let j=0;j<areas.length;j++)if(areas[j](x,z)){

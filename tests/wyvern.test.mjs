@@ -35,7 +35,7 @@ test('Версия 3.1 не получает предметы долины, в 3
  assert.equal(old.mobs.length,268)
  const decoded=unpack(JSON.parse(JSON.stringify(depths(frame,null,'rev'))))
  assert.equal(decoded.others[0].weapon,167)
- assert.equal(decoded.mobs.length,278)
+ assert.equal(decoded.mobs.length,288)
  assert.equal(decoded.profile.sets[0].weapon,166)
 })
 test('Публичный сервер отклоняет тестовую покупку, в песочнице возврат снимает Огненные перья',async()=>{
@@ -74,7 +74,7 @@ test('Эффект «Огненные перья» выдаётся навсег
  assert.equal(power(hero),strength)
  assert.ok(earnedProducts(hero).has('wyvern_plume'))
  assert.equal(level(2295299),134)
- assert.equal(level(2114400),130)
+ assert.equal(level(2295300),135)
 })
 test('Дыхание меняет сторону и выдаёт одну искру в безопасном секторе в момент удара',()=>{
  for(const dir of [1,-1]){
@@ -165,7 +165,7 @@ test('Счётчик учитывает старшие разряды стран
    finishContract(p,i);finishContract(p,i)
    assert.ok(complete(p,i))
  }
- assert.equal(p.tide.wings,63)
+ assert.equal(p.tide.wings,4095)
  p.tide.wings+=2**47
  assert.equal(merit(p).count,contracts.length)
 })

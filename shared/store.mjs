@@ -3,7 +3,7 @@ import {aggroRange} from './rules.mjs'
 // Permanent products. No SDK, real prices or payment credentials in this build.
 export const products=[
  {id:'no_ads',name:'Без рекламы',detail:'Отключает рекламные паузы после заданий.'},
- {id:'tide_pass',name:'Весь маршрут',detail:'Открывает выбор всех 150 заданий на 25 маршрутах. Рекомендуемый уровень, сложность и награды сохраняются.'},
+ {id:'tide_pass',name:'Весь маршрут',detail:'Открывает выбор всех 156 заданий на 26 маршрутах. Рекомендуемый уровень, сложность и награды сохраняются.'},
  {id:'smith_pass',name:'Мастер гравировки',detail:'Позволяет менять узор на своём оружии без расхода руды. Сила узоров та же, что и при оплате рудой.'},
  {id:'forge_pass',name:'Абонемент кузницы',detail:'Закалка оружия без расхода руды. Цена в монетах и требования к уровню для +4…+8 сохраняются.'},
  {id:'fox_gold',name:'Золотой лисёнок',detail:'Открывает окрас спутника после первого задания Юны. Бесплатно за победу над Рэйном и сдачу задания «Клятва дракона». Цвет не влияет на лечение.'},
@@ -27,12 +27,13 @@ export const products=[
  {id:'solar_rings',name:'Кольца зенита',detail:'Венец из тонких золотых орбит вокруг оружия. Сдайте Лее «Золотой меридиан», чтобы получить этот же эффект за игру. Урон не меняется.'},
  {id:'reef_lights',name:'Свет медуз',detail:'Жемчужные нити и бирюзовые искры вокруг оружия. Сдайте Талии «Песнь глубин», чтобы получить тот же облик за игру. Сила оружия сохраняется.'},
  {id:'wyvern_plume',name:'Огненные перья',detail:'Огненный венец и шлейф искр. Сдайте Кейлу «Клятву виверны» и откройте оформление без покупки. Урон не меняется.'},
- {id:'voyager',name:'Вольный странник',detail:'Выбор любого задания и отключение рекламных пауз. Не выдаёт опыт, броню или урон. Бесплатно после 24 разных заданий.'}
+ {id:'voyager',name:'Вольный странник',detail:'Выбор любого задания и отключение рекламных пауз. Не выдаёт опыт, броню или урон. Бесплатно после 24 разных заданий.'},
+ {id:'raven_flock',name:'Воронья стая',detail:'Тёмные перья с изумрудными искрами. Награда за финал «Осады Чёрного шпиля». Можно получить за игру, урон не меняется.'}
 ]
 // The UI and the local store use the same free unlocks. A refunded
 // shortcut never consumes a quest completion or disables its reward.
-export const weaponGlows={prism_glow:9,ember_flame:10,lunar_bloom:11,night_swarm:12,sky_flock:13,leaf_fall:14,koi_dance:15,sun_splinters:16,royal_plume:17,northern_lights:18,royal_dusk:19,forest_lights:20,solar_rings:21,reef_lights:22,wyvern_plume:23}
-export const cosmeticQuests={fox_gold:23,storm_wings:35,pearl_crown:41,lion_helm:53,prism_glow:59,ember_flame:65,lunar_bloom:71,night_swarm:83,sky_flock:89,leaf_fall:95,koi_dance:101,sun_splinters:107,royal_plume:113,northern_lights:119,royal_dusk:125,forest_lights:131,solar_rings:137,reef_lights:143,wyvern_plume:149}
+export const weaponGlows={prism_glow:9,ember_flame:10,lunar_bloom:11,night_swarm:12,sky_flock:13,leaf_fall:14,koi_dance:15,sun_splinters:16,royal_plume:17,northern_lights:18,royal_dusk:19,forest_lights:20,solar_rings:21,reef_lights:22,wyvern_plume:23,raven_flock:24}
+export const cosmeticQuests={fox_gold:23,storm_wings:35,pearl_crown:41,lion_helm:53,prism_glow:59,ember_flame:65,lunar_bloom:71,night_swarm:83,sky_flock:89,leaf_fall:95,koi_dance:101,sun_splinters:107,royal_plume:113,northern_lights:119,royal_dusk:125,forest_lights:131,solar_rings:137,reef_lights:143,wyvern_plume:149,raven_flock:155}
 export function earnedProducts(profile){
  const result=new Set()
  if(!profile?.tide)return result
