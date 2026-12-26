@@ -124,18 +124,20 @@ test('Архонт без паузы меняет кольцо на удар п�
 })
 test('Все 48 отметок сохраняются. Оба чертежа требуют уровня и победы, скидка не меняет силу',()=>{
  const strength=[]
- for(const plans of [false,true]){
-   const {go,a}=setup(plans),p=a.profile,cost=plans?6:12
-   p.tide.done=2**47-1
+ // A hero who finished 48 different jobs already earned precise assembly.
+ // Check ordinary price and the sandbox purchase on the clock chapter alone.
+ for(const [plans,first,cost] of [[false,0,6],[false,42,12],[true,42,6]]){
+   const {go,a}=setup(plans),p=a.profile
+   p.tide.done=2**47-2**first
    p.cogs=2*cost
    assert.match(go('a',1,'assemble',68).message,/Сердце времени/)
    a.x=npcs[30].x;a.z=npcs[30].z
    go('a',1,'contract',47);p.tide.count=1
    go('a',1,'deliver',47)
    const saved=upgrade(JSON.parse(JSON.stringify(p)))
-   assert.equal(saved.tide.done,2**48-1)
+   assert.equal(saved.tide.done,2**48-2**first)
    assert.ok(extraSet(saved))
-   for(let i=0;i<48;i++)assert.ok(complete(saved,i))
+   for(let i=0;i<48;i++)assert.equal(complete(saved,i),i>=first)
    assert.match(go('a',1,'assemble',68).message,/уровень 20/)
    p.xp=thresholds[19]
    assert.match(go('a',1,'assemble',67).message,/чертежа/)
@@ -154,6 +156,7 @@ test('Все 48 отметок сохраняются. Оба чертежа т�
    strength.push([68,69].map(weapon=>power({...p,weapon})))
  }
  assert.deepEqual(strength[0],strength[1])
+ assert.deepEqual(strength[1],strength[2])
 })
 test('Формат 14 передаёт новый комплект. Старый клиент получает только знакомые вещи и 98 лагерей',()=>{
  const {go}=setup()
