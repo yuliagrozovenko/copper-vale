@@ -1,3 +1,4 @@
+import {northernWeapon,northernCreature} from './north'
 import {gardenWeapon,gardenCreature} from './plume'
 import {forgeWeapon,forgeCreature} from './titan'
 import {riverWeapon,riverCreature} from './seirin'
@@ -42,7 +43,8 @@ export function weapon(s:Scene,mat:ShaderMaterial,index:number){
  }
  const g=new Geo(),it=items[index],kind=it.kind
  const gold=0xffbc48,iron=0x304269,wood=0x723824,gem=it.color
- if(kind==='twinblade'||kind==='shuttle')gardenWeapon(g,kind==='shuttle',gem)
+ if(kind==='horn'||kind==='pick')northernWeapon(g,kind==='horn',gem)
+ else if(kind==='twinblade'||kind==='shuttle')gardenWeapon(g,kind==='shuttle',gem)
  else if(kind==='scepter'||kind==='greatsword')forgeWeapon(g,kind==='scepter',gem)
  else if(kind==='brush'||kind==='bell')riverWeapon(g,kind==='bell',gem)
  else if(kind==='boomerang'||kind==='bough')forestWeapon(g,kind==='boomerang',gem)
@@ -146,7 +148,7 @@ export function creature(s:Scene,mat:ShaderMaterial,m:MobState){
  const g=new Geo(256,true),root=new TransformNode('Противник',s),k=m.kind,boss=k===7||isBoss(k)
  const dark=0x212441,trim=boss?0xb88444:0x718496,glow=boss?0xff6524:k===1?0xffdc5c:0x45fffe
  const limbs:TransformNode[]=[]
- const size=[.87,.82,1.04,1.54,.99,1.09,1.83,1.31,1,.91,.89,1.34,.83,.88,1.49,1.05,1.21,1.82,.81,1.03,1.38,1.17,1.26,1.91,.86,1.01,1.55,1.28,1.13,1.89,1.03,1.1,1.61,1.32,1.17,1.54,1.07,1.22,1.71,1.29,1.31,1.63,1.06,1.14,1.42,1.24,1.31,1.61,1.13,.81,1.44,1.12,1.32,1.56,1.02,1.12,1.59,1.26,1.16,2.14,1.15,1.17,1.69,1.32,1.47,2.85,1.12,1,1.54,1.28,1.58,2.16,.94,.854,1.633,1.226,1.493,2.135,.91,1.14,1.39,1.21,1.44,1.51,1.2,1.13,1.61,1.21,1.21,1.75,1.1,1.16,1.84,.98,1.26,2.52,1.19,1.21,1.91,1.1,1.43,2.19,1.04,1.18,1.47,1.18,1.65,2.35,1.22,1.17,1.65,1.13,1.28,2.23,1.14,1.17,1.39,1.19,1.67,2.68,1.04,.92,1.46,1.12,1.69,2.04][k]
+ const size=[.87,.82,1.04,1.54,.99,1.09,1.83,1.31,1,.91,.89,1.34,.83,.88,1.49,1.05,1.21,1.82,.81,1.03,1.38,1.17,1.26,1.91,.86,1.01,1.55,1.28,1.13,1.89,1.03,1.1,1.61,1.32,1.17,1.54,1.07,1.22,1.71,1.29,1.31,1.63,1.06,1.14,1.42,1.24,1.31,1.61,1.13,.81,1.44,1.12,1.32,1.56,1.02,1.12,1.59,1.26,1.16,2.14,1.15,1.17,1.69,1.32,1.47,2.85,1.12,1,1.54,1.28,1.58,2.16,.94,.854,1.633,1.226,1.493,2.135,.91,1.14,1.39,1.21,1.44,1.51,1.2,1.13,1.61,1.21,1.21,1.75,1.1,1.16,1.84,.98,1.26,2.52,1.19,1.21,1.91,1.1,1.43,2.19,1.04,1.18,1.47,1.18,1.65,2.35,1.22,1.17,1.65,1.13,1.28,2.23,1.14,1.17,1.39,1.19,1.67,2.68,1.04,.92,1.46,1.12,1.69,2.04,1.26,1.03,1.62,1.35,1.57,2.06][k]
  const guardian=k===7?sentinel(g,s,mat):null
  let cache=species.get(mat)
  if(!cache){cache=new Map();species.set(mat,cache)}
@@ -158,7 +160,8 @@ export function creature(s:Scene,mat:ShaderMaterial,m:MobState){
    }
  }else if(guardian){
    for(const wing of guardian.wings){wing.parent=root;limbs.push(wing)}
- }else if(k>=120)gardenCreature(g,k,s,mat,root,limbs)
+ }else if(k>=126)northernCreature(g,k,s,mat,root,limbs)
+ else if(k>=120)gardenCreature(g,k,s,mat,root,limbs)
  else if(k>=114)forgeCreature(g,k,s,mat,root,limbs)
  else if(k>=108)riverCreature(g,k,s,mat,root,limbs)
  else if(k>=102)forestCreature(g,k,s,mat,root,limbs)
@@ -281,7 +284,7 @@ export function creature(s:Scene,mat:ShaderMaterial,m:MobState){
  const shadow=g.make('След',s,mat)
  const loc=new Vector3(m.x,ground(m.x,m.z),m.z)
  let health=m.hp,fall=0,stagger=0,appear=0
- const height=[1.54,2.1,2.52,4.18,1.71,2.73,4.86,5.08,2.65,2.85,3.01,5.65,1.69,2.44,3.54,2.82,3.93,6.12,2.38,2.7,4.63,3.13,3.35,6.65,1.67,2.52,2.95,3.04,3.75,6.66,1.74,2.77,2.81,3.23,3.14,6.88,1.76,2.95,3.35,3.7,3.61,7.63,1.98,2.77,3.69,2.94,4.14,7.87,1.73,3.37,3.65,3.78,4.19,8.48,2.06,3.38,3.36,3.14,4.32,8.49,1.93,3.47,3.82,2.58,4.87,9.41,1.85,3.54,3.68,3.15,4.52,8.94,1.952,3.8,4.14,3.18,4.16,8.33,2.67,3.04,4.79,3.25,4.49,6.08,2.51,2.89,4.22,2.82,3.82,7.53,2.47,3.54,5.51,2.91,4.27,7.72,1.61,2.44,4.61,2.57,2.33,8.05,1.67,2.63,4.52,2.88,2.39,7.89,1.22,2.59,4.76,3.54,3.13,8.48,2.22,3.54,5.1,3.62,3.09,7.44][k]
+ const height=[1.54,2.1,2.52,4.18,1.71,2.73,4.86,5.08,2.65,2.85,3.01,5.65,1.69,2.44,3.54,2.82,3.93,6.12,2.38,2.7,4.63,3.13,3.35,6.65,1.67,2.52,2.95,3.04,3.75,6.66,1.74,2.77,2.81,3.23,3.14,6.88,1.76,2.95,3.35,3.7,3.61,7.63,1.98,2.77,3.69,2.94,4.14,7.87,1.73,3.37,3.65,3.78,4.19,8.48,2.06,3.38,3.36,3.14,4.32,8.49,1.93,3.47,3.82,2.58,4.87,9.41,1.85,3.54,3.68,3.15,4.52,8.94,1.952,3.8,4.14,3.18,4.16,8.33,2.67,3.04,4.79,3.25,4.49,6.08,2.51,2.89,4.22,2.82,3.82,7.53,2.47,3.54,5.51,2.91,4.27,7.72,1.61,2.44,4.61,2.57,2.33,8.05,1.67,2.63,4.52,2.88,2.39,7.89,1.22,2.59,4.76,3.54,3.13,8.48,2.22,3.54,5.1,3.62,3.09,7.44,1.47,3.34,4.87,3.21,2.76,8.29][k]
  return {root,loc,height,dispose(){if(cache.get(k)?.body===torso)cache.delete(k);root.dispose();shadow.dispose()},update(p:MobState,time:number,dt:number,now:number,visible:boolean){
    if(health>0&&p.hp<=0)fall=.54
    if(health>p.hp)stagger=.27
@@ -306,7 +309,18 @@ export function creature(s:Scene,mat:ShaderMaterial,m:MobState){
    }
    if(k===12||k===14){root.position.y+=.046*abs(sin(age*5));torso.rotation.x=.066*sin(age*2)-strike*.24}
    if(k===13||k===15){root.position.y+=1.48+.241*sin(age*2.7)+strike*.31;root.rotation.x=.18*cos(age*2.7)-strike*.23}
-   if(k>=120){
+   if(k>=126){
+     if(k===127||k===129){
+       root.position.y+=(k===127?2.16:1.75)+.24*sin(2.84*age)-.51*strike
+       root.rotation.x=.112*cos(age*3)-.22*strike
+     }else if(k===131||k===130){
+       torso.scaling.y=1+.021*sin(2.5*age)
+       shadow.scaling.set(4.2,1,7)
+     }else{
+       root.rotation.x=.061*sin(4*age)+.172*strike
+       if(k===126)root.position.y+=.107*Math.abs(sin(age*3.1))
+     }
+   }else if(k>=120){
      if(k===121||k===123){
        root.position.y+=(k===121?1.88:2.26)+.25*sin(2.84*age)-.51*strike
        root.rotation.x=.112*cos(age*3)-.22*strike
@@ -425,6 +439,13 @@ export function creature(s:Scene,mat:ShaderMaterial,m:MobState){
      else if(k===26||k===24){
        limb.rotation.x=index===2?.154*sin(age*2)+.94*strike:.27*sin(age*4+d)-.42*strike
        limb.rotation.y=index===2?.194*cos(age*3):d*(.161-.59*strike)
+     }else if(k>=126){
+       const side=index%2?1:-1
+       if(k===131||k===130){
+         if(index===4)limb.rotation.set(.052*sin(2*age)+.62*strike-.286*sin(PI*strike),.103*sin(age*1.72),.046*cos(1.43*age))
+         else limb.rotation.x=side*(index>1?1:-1)*.063*sin(age*3)-.13*strike
+       }else if(k===127||k===129||k===126)limb.rotation.z=side*(.051+.53*sin(age*(k===127?7:3)))
+       else if(index%2===0)limb.rotation.x=-.284+.214*sin(age*2)-1.9*strike
      }else if(k>=120){
        const side=index%2?1:-1
        if(k===125||k===122){
@@ -904,6 +925,23 @@ export function effects(s:Scene,mat:ShaderMaterial){
    }
    return build('Крылатый натиск')
   },
+  splinters(){
+   g.mode=4
+   for(let j=0;j<18;j++){
+     const a=tau*j/18,p=(k:number,r:number,h:number)=>vec(r*cos(a+k),h,r*sin(a+k))
+     g.tri(p(0,.63,0),p(.122,1,.11),p(-.012,1.27,.68+.31*cos(j*3.7)),0xcc2925,0xff9831,0xffface)
+     g.tri(p(0,.17,0),p(.103,.6,0),p(0,1.63,.37),0xffecad,0xff8b48,0xb12817)
+   }
+   return build('Ярость моря')
+  },
+  musicWave(){
+   g.mode=4
+   for(let j=0;j<3;j++){
+     const pt=(i:number,r:number)=>vec(r*cos(i*tau/32),.256*j+.096*sin(i*1.18),r*sin(i*tau/32))
+     for(let i=0;i<32;i++)g.quad(pt(i,.571),pt(i,.644),pt(i+1,.644),pt(i+1,.571),j===1?0x8271ff:0x46ffe9,0xffffff)
+   }
+   return build('Песнь льдов')
+  },
   whirl(){
    g.mode=4
    for(const d of [-1,1])for(let i=0;i<32;i++){
@@ -1088,7 +1126,7 @@ export function effects(s:Scene,mat:ShaderMaterial){
  },delay)}
  return {burst,wave,
   magic(p:Vector3,path:number){
-    const type=(['aegis','rain','ice','cut','surge','zenith','shard','orbit','cyclone','falcon','riposte','spring','dawn','song','charge','blast','rose','spirit','chains','haste','bulwark','packMark','echo','nova','flare','wisps','wings','lotus','powder','undertow','rakes','chords','pinions','bolts','bloom','harvest','calligraphy','carillon','sundering','inferno','whirl','silk'] as const)[path]
+    const type=(['aegis','rain','ice','cut','surge','zenith','shard','orbit','cyclone','falcon','riposte','spring','dawn','song','charge','blast','rose','spirit','chains','haste','bulwark','packMark','echo','nova','flare','wisps','wings','lotus','powder','undertow','rakes','chords','pinions','bolts','bloom','harvest','calligraphy','carillon','sundering','inferno','whirl','silk','splinters','musicWave'] as const)[path]
     fx(type,type==='ice'?1.25:.81,(o,k)=>{
       o.position.copyFrom(p);o.rotation.y=0
       const scale=sin(PI*k)
@@ -1097,6 +1135,8 @@ export function effects(s:Scene,mat:ShaderMaterial){
       if(type==='chains'){o.rotation.y=3*k;o.scaling.set(1+.9*(1-k),scale,1+.9*(1-k))}
       if(type==='bulwark'){o.rotation.y=k*2.3;o.scaling.set(1+.12*k,scale,1+.12*k)}
       if(type==='wings'){o.rotation.y=1.94*k;o.scaling.set(1.34*scale,.82+.42*scale,scale);o.position.y+=.18+k}
+      if(type==='splinters'){o.rotation.y=1.86*k;o.scaling.setAll(1.23*scale)}
+      if(type==='musicWave'){o.rotation.y=-5*k;o.position.y+=.9*k;o.scaling.setAll(2.16*scale)}
       if(type==='whirl'){o.rotation.y=8*k;o.position.y+=.52;o.scaling.setAll(1.53*scale)}
       if(type==='silk'){o.rotation.y=-5*k;o.position.y+=.4*k;o.scaling.setAll(1.18*scale)}
       if(type==='sundering'){o.rotation.y=7*k;o.position.y+=.25;o.scaling.setAll(1.45*scale)}
@@ -1140,7 +1180,19 @@ export function effects(s:Scene,mat:ShaderMaterial){
   swing(src:Vector3,dst:Vector3,wp:number,special:boolean){
     const type=items[wp].kind
     const a=atan2(dst.x-src.x,dst.z-src.z)
-    if(type==='twinblade'){
+    if(type==='pick'){
+     fx('splinters',.51,(o,k)=>{
+       o.position.copyFrom(special?src:dst);o.position.y+=.13
+       const r=(special?3.68:.816)*Math.sqrt(k)
+       o.rotation.set(0,.376*k,0);o.scaling.set(r,(special?2.7:1.09)*sin(PI*k),r)
+     })
+    }else if(type==='horn'){
+     for(let i=0;i<(special?3:1);i++)fx('musicWave',.366+.088*i,(o,k)=>{
+       Vector3.LerpToRef(src,dst,k,o.position);o.position.y+=1
+       o.rotation.set(PI/2,a,0);o.scaling.setAll((special?2.45:.73)*sin(PI*k))
+     })
+     if(special)wave(dst,6,.37)
+    }else if(type==='twinblade'){
      fx('whirl',.46,(o,k)=>{
        o.position.copyFrom(special?src:dst);o.position.y+=.42+k*.52
        o.rotation.set(.043,8*k,.05);o.scaling.set((special?4.7:1.11)*sin(PI*k),1,(special?4.7:1.11)*sin(PI*k))

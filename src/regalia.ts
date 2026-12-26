@@ -1,3 +1,4 @@
+import {antlerHelm,wolfShoulder} from './north'
 import {fanHelm,fanShoulder} from './plume'
 import {forgeHelm,forgeShoulder} from './titan'
 import {lotusHelm,scales} from './seirin'
@@ -13,6 +14,9 @@ import {Geo,abs,cos,sin,blend,tone,vec,type P} from './geo'
 
 const brass=0xc28d49,light=0xffdb94,night=0x14182b,leather=0x41232b
 export function palette(shade:number,cape:number,armor:number){
+ if(armor===140)return shade%2?
+  {cape:blend(0x20669a,cape,.093),cloth:0x151f32,base:0x466787,gold:0xeac88f,trim:0xccebff,jewel:0x62fffc,hair:0xeace9e,tier:23}:
+  {cape:blend(0x8e2224,cape,.077),cloth:0x171d24,base:0x2a4357,gold:0xffae46,trim:0xffe6bc,jewel:0xff8039,hair:0x66371c,tier:23}
  if(armor===134)return shade%2?
   {cape:blend(0x632777,cape,.094),cloth:0x32294e,base:0x86578d,gold:0xe9b264,trim:0xfff0cc,jewel:0xff8adf,hair:0xe9e5e9,tier:22}:
   {cape:blend(0x09636f,cape,.09),cloth:0x192442,base:0x215274,gold:0xf2bc68,trim:0xfff4d0,jewel:0x5effee,hair:0x27193b,tier:22}
@@ -330,6 +334,7 @@ export function pauldron(g:Geo,d:number,p:Colors){
    g.tube(0,y,0,w,w+.013,.067,tone(base,.7+j*.13),10,1.08,0,tone(base,.7+j*.13),j===0)
    g.band(0,y,0,w+.006,w+.011,.014,gold,10,1.08)
  }
+ if(tier===23)return wolfShoulder(g,d,p.jewel)
  if(tier===22)return fanShoulder(g,d,p.jewel)
  if(tier===21)return forgeShoulder(g,d,p.jewel)
  if(tier===20)return scales(g,d,!!p.sun)
@@ -485,6 +490,14 @@ export function mantle(g:Geo,p:Colors){
  }
  for(const d of [-1,1]){
    const pt=(x:number,y:number)=>cloth(x*d,y,.024)
+   if(p.tier===23){
+     for(let j=0;j<4;j++){
+       const y=.16+.126*j
+       g.tri(pt(0,y),pt(.16+.075*j,y+.212),pt(.021,y+.108),p.jewel,p.gold,p.cloth)
+       g.tri(pt(.024,y+.148),pt(.35,y+.057),pt(.15,y+.183),p.base,p.gold,p.trim)
+     }
+     continue
+   }
    if(p.tier===22){
      for(let j=0;j<5;j++){
        const y=.148+.117*j,u=.19+.088*j
@@ -650,6 +663,7 @@ export function mantle(g:Geo,p:Colors){
 
 // Distinguishing silhouettes for the courier, gardener and astronomer.
 export function insignia(g:Geo,p:Colors,role:number){
+ if(p.tier===23)return antlerHelm(g,p.jewel)
  if(p.tier===22)return fanHelm(g,p.jewel)
  if(p.tier===21)return forgeHelm(g,p.jewel===0x34e6ff)
  if(p.tier===20)return lotusHelm(g,!!p.sun)

@@ -368,3 +368,16 @@ export function beforeGarden(f){
   grave:f.grave?.kind>=120||f.grave?.shrine>=42?{...f.grave,kind:3,shrine:0}:f.grave,
   events:f.events.filter(e=>!(e.weapon>=130||e.item>=130||e.path>=40||['device','contractWin','sail'].includes(e.type)&&e.index>=108))}
 }
+
+// Protocol 25 has 218 camps. Keep old tabs playable during the deployment.
+export function beforeFjord(f){
+ const hero=h=>({...h,glow:h.glow===18?0:h.glow,weapon:h.weapon>=136?0:h.weapon,armor:h.armor===140?9:h.armor,path:h.path>=42?0:h.path})
+ const p=f.profile,t=p.tide
+ const mods=Object.fromEntries(Object.entries(t.mods).filter(([id,k])=>Number(id)<136&&k<21))
+ const sets=p.sets&&Object.fromEntries(Object.entries(p.sets).filter(([,q])=>q.weapon<136&&q.path<42&&q.armor<136))
+ const stories=Object.fromEntries(Object.entries(t.stories||{}).filter(([key])=>Number(key)<114))
+ return {...f,mobs:f.mobs.slice(0,218),others:f.others.map(hero),
+  profile:{...hero(p),sets,bag:p.bag.filter(i=>i<136),tide:{...t,seals:(t.seals||0)%262144,mods,stories,active:t.active>=114?-1:t.active,paused:t.paused?.active>=114?undefined:t.paused}},
+  grave:f.grave?.kind>=126||f.grave?.shrine>=44?{...f.grave,kind:3,shrine:0}:f.grave,
+  events:f.events.filter(e=>!(e.weapon>=136||e.item>=136||e.path>=42||['device','contractWin','sail'].includes(e.type)&&e.index>=114))}
+}

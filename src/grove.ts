@@ -135,7 +135,7 @@ export function groveScene(s:Scene,mat:ShaderMaterial,low:boolean){
  const g=new Geo(94000)
  g.mode=21
  for(let x=-63;x<-13;x++)for(let z=50;z<91;z++){
-   if(z>=82&&x>=-59&&x< -53||z>=89&&x<=-37)continue
+   if(z>=82&&(x>=-59&&x< -53||x>=-27&&x< -21)||z>=89&&(x<=-37||x>=-28))continue
    const point=(i:number,j:number)=>vec(i,ground(i,j)+.016,j)
    g.quad(point(x,z),point(x,z+1),point(x+1,z+1),point(x+1,z),viridian)
  }
@@ -182,7 +182,7 @@ export function groveScene(s:Scene,mat:ShaderMaterial,low:boolean){
    }
    for(let i=0;i<5;i++){
      const x=-41+d*(9+i*3.63)
-     if(abs(x+56)<3.5)continue
+     if(abs(x+56)<3.5||abs(x+24)<3.5)continue
      column(g,x,6.1,86.6,13+7*cos(i*1.62),1.09)
    }
    for(let j=0;j<25;j++){

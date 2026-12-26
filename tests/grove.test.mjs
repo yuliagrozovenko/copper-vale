@@ -22,7 +22,7 @@ function setup(){
 test('Пять новых уровней, два босса и два места возрождения в роще',()=>{
  assert.equal(level(90300),35)
  assert.equal(level(90299),34)
- assert.equal(level(9999999),105)
+ assert.equal(level(9999999),110)
  assert.ok(thresholds.every((t,i)=>!i||t>thresholds[i-1]))
  assert.deepEqual(foes.slice(36,42).map((_,i)=>36+i).filter(isBoss),[38,41])
  assert.equal(nearestShrine(-47,58),13)
@@ -148,7 +148,7 @@ test('Формат 11 передаёт новую главу, клиенты 1.0
  assert.equal(old.others[0].look,0);assert.equal(old.others[0].path,0)
  assert.equal(old.mobs.length,68)
  const restored=unpack(packed(compact(frame,null,'v11',true,true)))
- assert.equal(restored.mobs.length,218)
+ assert.equal(restored.mobs.length,228)
  assert.equal(restored.profile.weapon,44)
  assert.equal(restored.others[0].path,13)
  assert.equal(restored.others[0].look,4)

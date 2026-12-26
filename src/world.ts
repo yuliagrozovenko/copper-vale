@@ -1,3 +1,4 @@
+import {fjordScene,fjordBounds} from "./fjord"
 import {gardenScene,gardenBounds} from "./garden"
 import {furnaceScene,furnaceBounds} from "./furnace"
 import {lotusScene,lotusBounds} from "./lotus"
@@ -172,7 +173,7 @@ function woods(g:Geo,low:boolean){
    let y=earth(x,z)-.44
    if(abs(z+19)<2.86&&abs(x)>18||x< -16&&abs(z-17)<3)return
    if(!bg)block(x,z,h*.045+.28)
-   g.tube(x,y,z,h*.04,h*.016,h*.8,0x794435,5)
+   g.band(x,y,z,h*.04,h*.016,h*.8,0x794435,5)
    let c=pick([0x1d6050,0x236859,0x2a7660,0x205d4b,0x336d54])
    fir(g,x,y,z,h,c,bg||low)
  }
@@ -250,7 +251,7 @@ function water(g:Geo){
 export function world(scene:Scene,smallShadows=false){
  const g=new Geo(smallShadows?139000:236000)
  terrain(g,smallShadows);cliffs(g,smallShadows);const {wheel,millY}=buildings(g);woods(g,smallShadows);expanse(g)
- dawnBounds();coastBounds();astralBounds();oasisBounds();snowBounds();groveBounds();tempestBounds();abyssBounds();clockBounds();valBounds();prismBounds();cityBounds();phoenixBounds();seleneBounds();portBounds();cathedralBounds();heightsBounds();amberBounds();lotusBounds();furnaceBounds();gardenBounds()
+ dawnBounds();coastBounds();astralBounds();oasisBounds();snowBounds();groveBounds();tempestBounds();abyssBounds();clockBounds();valBounds();prismBounds();cityBounds();phoenixBounds();seleneBounds();portBounds();cathedralBounds();heightsBounds();amberBounds();lotusBounds();furnaceBounds();gardenBounds();fjordBounds()
  const valleyDepth={}
  const shadows=(layer:Geo)=>bake(layer,scene,smallShadows?1024:1536,144,12,-6,valleyDepth)
  const mat=painter(scene,shadows(g))
@@ -295,6 +296,7 @@ export function world(scene:Scene,smallShadows=false){
  meadowAir.freezeWorldMatrix()
  let moon:ReturnType<typeof temple>|undefined,dawn:ReturnType<typeof animateDawn>|undefined
  let aurora:ReturnType<typeof cityScene>|undefined
+ let fjord:ReturnType<typeof fjordScene>|undefined
  let terrace:ReturnType<typeof gardenScene>|undefined
  let forgeHall:ReturnType<typeof furnaceScene>|undefined
  let gardenCity:ReturnType<typeof lotusScene>|undefined
@@ -348,6 +350,8 @@ export function world(scene:Scene,smallShadows=false){
    forgeHall?.(t,x,z,economy,tide)
    if(!grove&&x< -12&&x> -76&&z>30&&z<95)grove=groveScene(scene,mat,smallShadows||economy)
    grove?.(t,x,z,economy,tide)
+   if(!fjord&&z>76&&abs(x+7)<24)fjord=fjordScene(scene,mat,smallShadows||economy)
+   fjord?.(t,x,z,economy,tide)
    if(!terrace&&z>76&&abs(x-42)<24)terrace=gardenScene(scene,mat,smallShadows||economy)
    terrace?.(t,x,z,economy,tide)
    if(!snow&&z>31&&z<96&&abs(x-42)<29)snow=snowScene(scene,mat,smallShadows||economy)
@@ -367,7 +371,7 @@ export function world(scene:Scene,smallShadows=false){
    if(!moon&&x<80&&x>24&&z<6&&z> -35)moon=temple(scene,mat)
    moon?.(t,x<80&&z<5&&z> -35?x:0)
    if(t>=last||abs(lastX-x)+abs(lastZ-z)>7){
-    const indoors=z>85&&(x< -30||x>18)||x>=85&&z< -29||z< -70||x< -31&&z< -34||(x>69||x< -69)&&z>46
+    const indoors=z>85||x>=85&&z< -29||z< -70||x< -31&&z< -34||(x>69||x< -69)&&z>46
     for(const rim of skyline)if(rim.isEnabled()===indoors)rim.setEnabled(!indoors)
     const low=economy||smallShadows
     for(const tile of tiles){

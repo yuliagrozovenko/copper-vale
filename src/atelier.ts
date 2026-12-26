@@ -43,6 +43,14 @@ export function sculpt(g:Geo,skin:number,p:Colors,look:number,hair:number){
    g.tri(pt(0,.066,.127),lip,m,lips);g.tri(m,lip,c,lips,lips,skin)
    g.quad(pt(0,.066,.127),c,pt(.014,.059,.122),pt(0,.058,.123),tone(lips,1.11),blend(lips,skin,.61))
    g.rod(pt(0,.066,.127),c,.0016,.0007,0x5d292b,4)
+   if(p.tier===23){
+     // Inlaid cheek markings follow the z profile instead of floating above the face.
+     g.mode=12
+     g.tri(pt(.044,.109,.114),pt(.084,.125,.082),pt(.063,.093,.099),p.gold,p.trim,p.base)
+     g.tri(pt(.083,.12,.083),pt(.095,.125,.064),pt(.078,.08,.08),p.gold,p.base,p.jewel)
+     g.mode=17;g.ball(.065*d,.111,.098,.0032,.005,.003,p.jewel,6,3)
+     g.mode=14
+   }
    const ear=look===1||look===8?.138:.178
    g.tri(pt(.095,.157,0),pt(ear,.191,-.072),pt(.1,.081,-.025),skin,skin,tone(skin,.72))
    g.tri(pt(.105,.131,.009),pt(ear-.009,.179,-.063),pt(.11,.104,-.019),dark,skin,skin)
@@ -52,8 +60,8 @@ export function sculpt(g:Geo,skin:number,p:Colors,look:number,hair:number){
    for(let j=0;j<7;j++){
      const a=j/7,b=(j+1)/7
      g.quad(lid(a,false),lid(b,false),lid(b,true),lid(a,true),0xeedcd2,0xbca296)
-     g.rod(lid(a,true),lid(b,true),.0014+.001*a,.0015+.001*b,0x24171a,4)
-     g.rod(lid(a,false),lid(b,false),.0008,.0008,tone(lips,.88),4)
+     g.rod(lid(a,true),lid(b,true),.0014+.001*a,.0015+.001*b,0x24171a,4,false)
+     g.rod(lid(a,false),lid(b,false),.0008,.0008,tone(lips,.88),4,false)
    }
    g.ball(.046*d,.14,.114,.0103,.0105,.0037,0x211c33,10,5)
    g.ball(.046*d,.139,.115,.0088,.0091,.004,iris,10,5)
@@ -78,7 +86,7 @@ export function plate(g:Geo,p:Colors){
  g.mode=12
  for(let i=0;i<4;i++){
    const y=.117+i*.05,w=.166+i*.006
-   g.tube(0,y,.009,w,w-.007,.057,tone(base,.7+i*.09),20,.803,0,base)
+   g.tube(0,y,.009,w,w-.007,.057,tone(base,.7+i*.09),20,.803,0,base,false)
    g.band(0,y,.009,w+.001,w+.001,.007,gold,20,.803)
  }
  let prev:P[]=[]

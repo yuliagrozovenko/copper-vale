@@ -142,7 +142,7 @@ export class Geo{
     const l=this.ring(x,y,z,bottom,bottom*ratio,n,rot),u=this.ring(x,y+h,z,top,top*ratio,n,rot)
     const start=this.count
     this.join(l,u,c,c2)
-    if(n>=7&&h&&bottom&&top&&ratio){
+    if(n>=6&&h&&bottom&&top&&ratio){
       const slope=(bottom-top)/h
       this.curve(start,(a,b,d)=>[(a-x),slope*(bottom-slope*(b-y)),(d-z)/(ratio*ratio)])
     }
@@ -158,13 +158,30 @@ export class Geo{
     this.join(a,b,c);this.quad(b[3],b[2],b[1],b[0],c);this.quad(a[0],a[1],a[2],a[3],c)
   }
   rod(a:P,b:P,ra:number,rb:number,c:number,n=6,caps=true){
-    let dir=unit(sub(b,a)),u=unit(cross(dir,abs(dir[2])<.9?[0,0,1]:[0,1,0])),v=cross(u,dir)
+    const delta=sub(b,a)
+    let dir=unit(delta),u=unit(cross(dir,abs(dir[2])<.9?[0,0,1]:[0,1,0])),v=cross(u,dir)
     const low:P[]=[],up:P[]=[],angles=circle(n)
     for(let i=0;i<n;i++){
       const co=angles[2*i],si=angles[2*i+1],x=u[0]*co+v[0]*si,y=u[1]*co+v[1]*si,z=u[2]*co+v[2]*si
       low.push([a[0]+x*ra,a[1]+y*ra,a[2]+z*ra]);up.push([b[0]+x*rb,b[1]+y*rb,b[2]+z*rb])
     }
+    const start=this.count
     this.join(low,up,c)
+    // Share normals along a round tapered shaft. The six corners per side
+    // are emitted in the order next, current, current, current, next, next.
+    // End caps keep their own normals. A pointed tip may skip triangles.
+    if(n>=5&&this.count-start===2*n){
+      const slope=(ra-rb)/sqrt(delta[0]**2+delta[1]**2+delta[2]**2)
+      const scale=127/sqrt(1+slope*slope),out=this.normals
+      for(let i=0;i<n;i++){
+        const co=angles[2*i],si=angles[2*i+1]
+        const base=(start*12+24*i),prev=i?base-24:base+(n-1)*24
+        for(let j=0;j<3;j++){
+          const value=Math.round(scale*(u[j]*co+v[j]*si+dir[j]*slope))
+          out[base+4+j]=out[base+8+j]=out[base+12+j]=out[prev+j]=out[prev+16+j]=out[prev+20+j]=value
+        }
+      }
+    }
     if(!caps)return
     for(let i=1;i<n-1;i++){if(rb)this.tri(up[0],up[i+1],up[i],c);if(ra)this.tri(low[0],low[i],low[i+1],c)}
   }
@@ -258,7 +275,9 @@ export class Geo{
       }
     }
     const stride=scale?12:18
-    if(count>=96&&count<=65535){
+    // The grass is made of independent, flat-shaded blades. Their corners
+    // are unique, so omit the transient index buffer and hash pass.
+    if(count>=96&&count<=65535&&!name.startsWith('Луг')){
       const ids=new Uint16Array(count)
       const n=new Uint32Array(normals.buffer,normals.byteOffset,count)
       const c=new Uint32Array(colors.buffer,colors.byteOffset,count)

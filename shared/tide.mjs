@@ -514,7 +514,31 @@ devices.push(
  {quest:111,x:42,z:110,name:'Цветок',action:'Наполнить чашу'},
  {quest:111,x:53,z:108,name:'Плод',action:'Полить сад'}
 )
-const areas=[inHarbour,inStars,inOasis,inSnow,inGrove,inTempest,inAbyss,inClock,inLion,inPrism,inPhoenix,inSelene,inPort,inCrimson,inSky,inAmber,inLotus,inForge,inGarden]
+export const inFjord=(x,z)=>x>=-26&&x<=12&&z>=90&&z<=125||z>82&&z<90&&Math.abs(x+24)<2.35
+temperings.push({name:'Ледяной панцирь',cost:10,tip:'Заряженный приём по монстру снимает горение и даёт защиту на 3 с'})
+contracts.push(
+ {name:'Следы на льду',npc:69,kind:126,need:2,xp:780,coins:234,item:136,
+  story:'Тюлени утащили фитили с пристани. Верни оба. Следы расходятся у главной улицы.'},
+ {name:'Два маяка',npc:69,kind:127,need:2,xp:1450,coins:290,item:137,
+  story:'За совиными крыльями мерцают искры. Собери две. Зажги восточный маяк, а от него передай свет западному.'},
+ {name:'Якорь во льду',npc:70,kind:128,need:1,xp:2440,coins:547,item:138,
+  story:'Ярл не даёт нам спустить корабль. Отойди, когда он замахнётся якорем, а затем вернись в середину волны.'},
+ {name:'Песнь затонувших',npc:70,kind:129,need:2,xp:3780,coins:743,item:139,
+  story:'Освободи от скатов две бухты. Пробуди три колокола в порядке от низкого голоса к высокому.'},
+ {name:'Мех полярной ночи',npc:71,kind:130,need:2,xp:5370,coins:1080,item:140,
+  story:'Из двух медвежьих шкур я сошью подбой к панцирю. Отступай дважды, второй удар настигнет тебя на новом месте.'},
+ {name:'Рога зимы',npc:71,kind:131,need:1,xp:10500,coins:1990,item:141,
+  story:'Останови Иргарда. Во время Белой бури уйди в бирюзовую полосу за руной или нажми блок в последнюю секунду. Отражение бури откроет духа для ударов всего отряда.'}
+)
+stops.push({x:-7,z:91},{x:-19,z:103},{x:6,z:109})
+devices.push(
+ {quest:115,x:5,z:100,name:'Восточный маяк',action:'Зажечь фитиль'},
+ {quest:115,x:-19,z:100,name:'Западный маяк',action:'Передать свет'},
+ {quest:117,x:-18,z:108,name:'Бас',action:'Ударить в большой колокол'},
+ {quest:117,x:-7,z:110,name:'Тенор',action:'Поднять средний колокол'},
+ {quest:117,x:4,z:108,name:'Дискант',action:'Завершить песнь'}
+)
+const areas=[inHarbour,inStars,inOasis,inSnow,inGrove,inTempest,inAbyss,inClock,inLion,inPrism,inPhoenix,inSelene,inPort,inCrimson,inSky,inAmber,inLotus,inForge,inGarden,inFjord]
 export function trackedJob({profile:p,x,z}){
  if(current(p))return p.tide.active
  for(let j=0;j<areas.length;j++)if(areas[j](x,z)){
