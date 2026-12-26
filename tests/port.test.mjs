@@ -33,7 +33,7 @@ test('Версия 1.9 не получает предметы порта, а в 
  assert.equal(old.mobs.length,148)
  const decoded=unpack(JSON.parse(JSON.stringify(depths(frame,null,'rev'))))
  assert.equal(decoded.others[0].weapon,95)
- assert.equal(decoded.mobs.length,288)
+ assert.equal(decoded.mobs.length,298)
  assert.equal(decoded.profile.sets[0].weapon,94)
 })
 test('Вспышка маяка действует на всю группу один раз, сохраняется после перезагрузки и истекает',()=>{
@@ -134,7 +134,7 @@ test('Первое прохождение открывает четыре пра
  for(let i=24;i<78;i++)finishContract(p,i)
  const restored=upgrade(JSON.parse(JSON.stringify(p)))
  assert.equal(merit(restored).count,78)
- assert.equal(contracts.length,156)
+ assert.equal(contracts.length,162)
  assert.equal(level(612299),74)
  assert.equal(level(612300),75)
  assert.equal(foes[contracts[77].kind].name,'Кракен Ворн')

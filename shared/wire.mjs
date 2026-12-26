@@ -461,3 +461,16 @@ export function beforeRaven(f){
   grave:f.grave?.kind>=162||f.grave?.shrine>=56?{...f.grave,kind:3,shrine:0}:f.grave,
   events:f.events.filter(e=>!(e.weapon>=172||e.item>=172||e.path>=54||['device','contractWin','sail'].includes(e.type)&&e.index>=150))}
 }
+
+// Protocol 32 has 288 camps. Keep old tabs playable during the deployment.
+export function beforeHanami(f){
+ const hero=h=>({...h,glow:h.glow===25?0:h.glow,weapon:h.weapon>=178?0:h.weapon,armor:h.armor===182?9:h.armor,path:h.path>=56?0:h.path})
+ const p=f.profile,t=p.tide
+ const mods=Object.fromEntries(Object.entries(t.mods).filter(([id,k])=>Number(id)<178&&k<28))
+ const sets=p.sets&&Object.fromEntries(Object.entries(p.sets).filter(([,q])=>q.weapon<178&&q.path<56&&q.armor<178))
+ const stories=Object.fromEntries(Object.entries(t.stories||{}).filter(([key])=>Number(key)<156))
+ return {...f,mobs:f.mobs.slice(0,288),others:f.others.map(hero),
+  profile:{...hero(p),sets,bag:p.bag.filter(i=>i<178),tide:{...t,wings:(t.wings||0)%4096,mods,stories,active:t.active>=156?-1:t.active,paused:t.paused?.active>=156?undefined:t.paused}},
+  grave:f.grave?.kind>=168||f.grave?.shrine>=58?{...f.grave,kind:3,shrine:0}:f.grave,
+  events:f.events.filter(e=>!(e.weapon>=178||e.item>=178||e.path>=56||['device','contractWin','sail'].includes(e.type)&&e.index>=156))}
+}

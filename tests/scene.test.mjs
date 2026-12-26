@@ -142,11 +142,12 @@ test('В долине можно пройти от моста до пяти кр
    if(crown.parent.rotation.x>.1)throw Error('Failed to stand up')
    clone.dispose()
    if(first.root.getChildMeshes().some(m=>m.isDisposed()||!m.geometry))throw Error('Lost original model')
-   for(let i=0;i<178;i++){
-    if((i>=7&&i<=11)||i===19||i===24||i===30||i===36||i===42||i===48||i===54||i===60||i===66||i===74||i===80||i===86||i===92||i===98||i===104||i===110||i===116||i===122||i===128||i===134||i===140||i===146||i===152||i===158||i===164||i===170||i===176)continue
-    const model=hero(s,mat,3,i,i>=172?176:i>=166?170:i>=160?164:i>=154?158:i>=148?152:i>=142?146:i>=136?140:i>=130?134:i>=124?128:i>=118?122:i>=112?116:i>=106?110:i>=100?104:i>=94?98:i>=88?92:i>=82?86:i>=76?80:i>=70?74:i>=62?66:i>=56?60:i>=50?54:i>=44?48:i>=38?42:i>=32?36:i>=26?30:9,i===55?2:false,-1,i%10,i>=38?1+i%2:0,i>=56,i>=172?24:i>=166?23:i>=160?22:i>=154?21:i>=148?20:i>=142?19:i>=136?18:i>=130?17:i>=124?16:i>=118?15:i>=112?14:i>=106?13:i>=100?12:i>=88?11:i>=82?10:i>=76?9:0)
+   for(let i=0;i<184;i++){
+    if((i>=7&&i<=11)||i===19||i===24||i===30||i===36||i===42||i===48||i===54||i===60||i===66||i===74||i===80||i===86||i===92||i===98||i===104||i===110||i===116||i===122||i===128||i===134||i===140||i===146||i===152||i===158||i===164||i===170||i===176||i===182)continue
+    const model=hero(s,mat,3,i,i>=178?182:i>=172?176:i>=166?170:i>=160?164:i>=154?158:i>=148?152:i>=142?146:i>=136?140:i>=130?134:i>=124?128:i>=118?122:i>=112?116:i>=106?110:i>=100?104:i>=94?98:i>=88?92:i>=82?86:i>=76?80:i>=70?74:i>=62?66:i>=56?60:i>=50?54:i>=44?48:i>=38?42:i>=32?36:i>=26?30:9,i===55?2:false,-1,i%10,i>=38?1+i%2:0,i>=56,i>=178?25:i>=172?24:i>=166?23:i>=160?22:i>=154?21:i>=148?20:i>=142?19:i>=136?18:i>=130?17:i>=124?16:i>=118?15:i>=112?14:i>=106?13:i>=100?12:i>=88?11:i>=82?10:i>=76?9:0)
     model.swing(true)
     model.pose(0,-16,0,0,0,1,.14)
+    if(i===178||i===179)fx.magic(foes[297].loc,i-122)
     if(i===172||i===173)fx.magic(foes[287].loc,i-118)
     if(i===166||i===167)fx.magic(foes[277].loc,i-114)
     if(i===160||i===161)fx.magic(foes[267].loc,i-110)
@@ -183,7 +184,7 @@ test('В долине можно пройти от моста до пяти кр
     model.dispose()
    }
    if(outsidePool()!==count)throw Error('Equipment leaked meshes')
-   for(let path=0;path<56;path++)fx.magic(foes[147].loc,path)
+   for(let path=0;path<58;path++)fx.magic(foes[147].loc,path)
    if(!s.getMeshByName('Раскол солнца')||!s.getMeshByName('Блуждающий огонь'))throw Error('Missing ability mesh')
    for(let i=0;i<15;i++)fx.magic(foes[127].loc,22)
    const echoes=s.meshes.filter(m=>m.name==='Эхо клинков')
@@ -428,6 +429,14 @@ test('В долине можно пройти от моста до пяти кр
    if(fire.position.x!==-190)throw Error('Wrong second beacon')
    update(88,0,-16)
    if(ravens.isEnabled()||fire.isEnabled()||s.meshes.length!==spires)throw Error('Spire lifecycle')
+   update(89,250,11,false,undefined,{active:157,count:2,used:false,beacon:0})
+   const drums=s.getMeshByName('Зов барабана'),bloom=s.getMeshByName('Цветение над рощей'),temples=s.meshes.length
+   if(!bloom.isEnabled()||!drums.isEnabled()||drums.position.x!==238)throw Error('Missing wish tree')
+   if(parts(297).filter(m=>m.name==='Хвост Хосико').length!==9)throw Error('Missing tails')
+   update(90,238,16,true,undefined,{active:157,count:2,used:false,beacon:1})
+   if(drums.position.x!==262)throw Error('Wrong second tree')
+   update(91,0,-16)
+   if(bloom.isEnabled()||drums.isEnabled()||s.meshes.length!==temples)throw Error('Temple lifecycle')
    const swaps=[hero(s,mat,2,149,152,false,-1,6,0,false,20)]
    for(let j=0;j<4;j++){
      const next=hero(s,mat,2,149,152,false,-1,6,0,false,19-j)
@@ -544,6 +553,10 @@ test('В долине можно пройти от моста до пяти кр
  }
  for(let x=-182;x<=-174;x+=.25){
    for(const z of [13,15,17])assert.ok(walkable(x,z),'Chain bridge closed at '+x+', '+z)
+   assert.ok(Math.abs(ground(x,15)-ground(x+.25,15))<.32)
+ }
+ for(let x=222;x<=230;x+=.25){
+   for(const z of [13,15,17])assert.ok(walkable(x,z),'Petal bridge closed at '+x+', '+z)
    assert.ok(Math.abs(ground(x,15)-ground(x+.25,15))<.32)
  }
  for(let x=174;x<=182;x+=.25){

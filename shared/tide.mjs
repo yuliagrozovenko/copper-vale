@@ -572,7 +572,7 @@ devices.push(
  {quest:123,x:120,z:26,name:'Солнце',action:'Открыть солнце'}
 )
 export const inMist=(x,z)=>x>=-126&&x<=-86&&z>=10&&z<=41||x> -86&&x< -79&&Math.abs(z-15)<2.35
-temperings.push({name:'Второе дыхание',cost:10,tip:'Заряженный приём сокращает ожидание классового умения на четыре секунды'})
+temperings.push({name:'Голос леса',cost:10,tip:'Заряженный приём сокращает ожидание классового умения на четыре секунды'})
 contracts.push(
  {name:'Погасшая тропа',npc:75,kind:138,need:2,xp:860,coins:247,item:148,
   story:'Два жука растащили фитили. Верни их из мха по обе стороны от тропы.'},
@@ -691,7 +691,31 @@ devices.push(
  {quest:153,x:-196,z:26,name:'Пороховая бочка',action:'Поджечь фитиль'},
  {quest:153,x:-202,z:27,name:'Таран',action:'Ударить тараном'}
 )
-const areas=[inHarbour,inStars,inOasis,inSnow,inGrove,inTempest,inAbyss,inClock,inLion,inPrism,inPhoenix,inSelene,inPort,inCrimson,inSky,inAmber,inLotus,inForge,inGarden,inFjord,inVesper,inMist,inSolara,inReef,inWyvern,inRaven]
+export const inHanami=(x,z)=>x>=230&&x<=270&&z>=10&&z<=41||x>222&&x<230&&Math.abs(z-15)<2.35
+temperings.push({name:'Весенний родник',cost:10,tip:'Заряженный приём восстанавливает 22% здоровья при запасе ниже половины. Иначе даёт 18 маны'})
+contracts.push(
+ {name:'Пепел на ветвях',npc:90,kind:168,need:2,xp:1250,coins:316,item:178,
+  story:'Отгони двух пепельных лисят от корней. Среди углей ты найдёшь лепестки, на которых ещё осталась роса.'},
+ {name:'Забытые имена',npc:90,kind:169,need:2,xp:2180,coins:510,item:179,
+  story:'Мотыльки уносят имена наших предков. Отбери у двух мотыльков свитки и повесь их на деревья желаний. Сначала на западе, затем на востоке.'},
+ {name:'Лицо из камня',npc:91,kind:170,need:1,xp:3750,coins:840,item:180,
+  story:'Освободи маску от камня. При первом ударе отступи, при втором спрячься в центре кольца.'},
+ {name:'Дорога духов',npc:91,kind:171,need:2,xp:6100,coins:1080,item:181,
+  story:'Поймай два блуждающих огня и пробуди храм. Ударь в барабаны в порядке весенней песни. Дождь, ветер, гром.'},
+ {name:'Немой караул',npc:92,kind:172,need:2,xp:8160,coins:1520,item:182,
+  story:'Разбей две проклятые маски. Остерегайся второго клинка, после первого взмаха ронина смени позицию.'},
+ {name:'Девять хвостов',npc:92,kind:173,need:1,xp:19800,coins:2900,item:183,
+  story:'Встань на светлый полумесяц к концу отсчёта. Отрази лунный луч следующим ударом по Хосико. Следующая луна взойдёт с другой стороны.'}
+)
+stops.push({x:250,z:11},{x:240.55,z:22.64},{x:262,z:28})
+devices.push(
+ {quest:157,x:238,z:16,name:'Западное дерево желаний',action:'Повесить первый свиток'},
+ {quest:157,x:262,z:16,name:'Восточное дерево желаний',action:'Повесить второй свиток'},
+ {quest:159,x:244,z:26,name:'Дождь',action:'Барабан дождя'},
+ {quest:159,x:256,z:26,name:'Ветер',action:'Барабан ветра'},
+ {quest:159,x:247,z:27,name:'Гром',action:'Барабан грома'}
+)
+const areas=[inHarbour,inStars,inOasis,inSnow,inGrove,inTempest,inAbyss,inClock,inLion,inPrism,inPhoenix,inSelene,inPort,inCrimson,inSky,inAmber,inLotus,inForge,inGarden,inFjord,inVesper,inMist,inSolara,inReef,inWyvern,inRaven,inHanami]
 export function trackedJob({profile:p,x,z}){
  if(current(p))return p.tide.active
  for(let j=0;j<areas.length;j++)if(areas[j](x,z)){

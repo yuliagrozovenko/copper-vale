@@ -205,9 +205,10 @@ void main(){
  float raven=smoothstep(174.,182.,-avatar.x)*step(7.,avatar.z)*step(avatar.z,45.);
  float reef=smoothstep(126.,134.,-avatar.x)*step(7.,avatar.z)*step(avatar.z,45.)*(1.-raven);
  float thicket=smoothstep(79.,86.,-avatar.x)*step(6.,avatar.z)*step(avatar.z,44.)*(1.-reef)*(1.-raven);
- float wyvern=smoothstep(174.,182.,avatar.x)*step(7.,avatar.z)*step(avatar.z,45.);
- float solara=smoothstep(126.,134.,avatar.x)*step(7.,avatar.z)*step(avatar.z,45.)*(1.-wyvern);
- float palace=smoothstep(96.,102.,avatar.x)*step(7.,avatar.z)*step(avatar.z,45.)*(1.-solara)*(1.-wyvern);
+ float hanami=smoothstep(222.,230.,avatar.x)*step(7.,avatar.z)*step(avatar.z,45.);
+ float wyvern=smoothstep(174.,182.,avatar.x)*step(7.,avatar.z)*step(avatar.z,45.)*(1.-hanami);
+ float solara=smoothstep(126.,134.,avatar.x)*step(7.,avatar.z)*step(avatar.z,45.)*(1.-wyvern)*(1.-hanami);
+ float palace=smoothstep(96.,102.,avatar.x)*step(7.,avatar.z)*step(avatar.z,45.)*(1.-solara)*(1.-wyvern)*(1.-hanami);
  float polar=smoothstep(82.,90.,avatar.z)*step(abs(avatar.x+7.),22.);
  float garden=smoothstep(82.,90.,avatar.z)*step(abs(avatar.x-42.),22.);
  float kiln=smoothstep(82.,90.,avatar.z)*step(-76.,avatar.x)*step(avatar.x,-34.);
@@ -273,7 +274,21 @@ void main(){
  mist=mix(mist,mix(vec3(.995,.622,.421),vec3(.123,.094,.291),night),palace);
  mist=mix(mist,mix(vec3(.527,.887,.835),vec3(.118,.317,.442),night),thicket);
  mist=mix(mist,mix(vec3(.79,.858,.855),vec3(.091,.165,.247),night),raven);
+ mist=mix(mist,mix(vec3(.985,.793,.806),vec3(.236,.161,.37),night),hanami);
  if(mode>8.5&&mode<9.5){
+    if(hanami>.98){
+      float h=max(.01,ray.y);
+      vec2 uv=ray.xz/(h+.159);
+      vec2 q=uv*vec2(1.7,5.6)+vec2(time*.083,0.);
+      float cloud=.61*noise(q)+.29*noise(q*2.7)+.1*noise(q*8.);
+      vec3 sky=mix(mist,mix(vec3(.213,.505,.866),vec3(.04,.023,.137),night),smoothstep(.0,.68,h));
+      float disk=length(ray-normalize(vec3(.335,.435,1.)));
+      sky+=mix(vec3(1.,.693,.36),vec3(.91,.67,.91),night)*(.72*exp(-5.4*disk)+1.-smoothstep(.099,.102,disk));
+      sky=mix(sky,mix(vec3(1.,.943,.886),vec3(.283,.149,.338),night),smoothstep(.481,.798,cloud)*.89);
+      sky+=night*vec3(.72,.531,.93)*exp(-9.*abs(h-.29-.116*sin(8.*ray.x+time*.19)-.095*noise(q*.8)))*noise(q*.84);
+      sky+=night*smoothstep(.991,1.,hash(floor(uv*205.)));
+      gl_FragColor=vec4(sky,1.);return;
+    }
     if(raven>.98){
       float h=max(.01,ray.y);
       vec2 uv=ray.xz/(h+.19);
@@ -675,7 +690,7 @@ void main(){
     col=base*(.85+.22*lit)+vec3(.38,.47,.6)*rim+vec3(1.,.77,.35)*pow(max(dot(reflect(ray,n),sun),0.),14.);
  }else if(mode>6.5&&mode<7.5){
     // Ground decals must not conceal the inner danger disk or the safe band.
-    if((reef>.5||wyvern>.5||raven>.5)&&hazard.z>=36.)discard;
+    if((reef>.5||wyvern>.5||raven>.5||hanami>.5)&&hazard.z>=36.)discard;
     col=base;
  }else if(mode==6.&&p.x< -85.&&p.z>40.&&p.z<45.){
     vec2 uv=vec2(p.x*7.7,p.y*1.4+time*8.6);
@@ -782,6 +797,41 @@ void main(){
       float range=length(p.xz-hazard.xy);
       if(range<hazard.z)col=mix(col,range<hazard.w?vec3(.09,.88,.761):vec3(1.,.067,.151),.72);
     }
+ }else if(mode==21.&&p.x>=229.98&&p.z>1.&&p.z<44.){
+    vec2 uv=p.xz-vec2(250.,37.);
+    float d=length(uv);
+    vec3 tiles=mix(vec3(.163,.19,.265),vec3(.432,.314,.392),noise(p.xz*1.88));
+    vec2 line=abs(fract(p.xz*vec2(.6667,1.))-.5);
+    tiles*=1.-.38*smoothstep(.455,.499,max(line.x,line.y));
+    vec3 turf=mix(vec3(.075,.207,.185),vec3(.34,.441,.241),noise(p.xz*3.89));
+    float path=abs(uv.x);
+    float edge=min(path-3.68,d-9.63);
+    vec3 gold=vec3(1.,.683,.303),rose=vec3(.99,.52,.65);
+    col=mix(tiles,turf,smoothstep(.0,.41,edge));
+    if(edge<.2)col+=gold*(1.-smoothstep(.018,.056,abs(edge+.15)));
+    if(d<9.5){
+      float a=atan(uv.x,uv.y+.001);
+      float petals=3.12+3.4*abs(sin(4.5*a));
+      float band=min(min(abs(d-8.94),abs(d-7.91)),min(abs(d-1.82),abs(d-petals)));
+      col=mix(col,rose*(.95+.13*sin(time*2.)),1.-smoothstep(.03,.113,band));
+      if(d>8.12&&d<8.73)col+=gold*step(.62,cos(54.*a))*.75;
+      col+=rose*(1.-smoothstep(.025,.099,abs(d-7.34)))*(.69+.26*cos(a*18.-time*2.));
+    }else if(climate.z<.5){
+      vec2 tile=p.xz*5.;
+      vec2 petal=fract(tile)-.5;
+      petal.x+=.63*petal.y;
+      float flake=1.-smoothstep(.11,.35,length(petal*vec2(1.6,.88)));
+      col=mix(col,rose,flake*smoothstep(.852,.987,hash(floor(tile))));
+    }
+    float range=length(p.xz-hazard.xy);
+    if(hazard.z>=42.&&range<15.){
+      vec2 moon=uv+vec2(0.,4.);
+      float sd=max(length(moon)-6.,5.-length(moon+vec2(hazard.z==42.?2.7:-2.7,0.)));
+      vec3 glow=vec3(.19,.872,1.)+vec3(.49,.24,.0)*(.5+.5*sin(sd*7.+time*4.));
+      vec3 flame=vec3(.704,.02,.119)+vec3(.24,.114,.061)*(.5+.5*cos(range*4.+time*5.));
+      col=mix(col,mix(glow,flame,smoothstep(-.046,.046,sd)),.84);
+      col+=vec3(.994,.891,.643)*exp(-8.*abs(sd));
+    }else if(hazard.z>0.&&hazard.z<42.&&range<hazard.z)col=mix(col,range<hazard.w?vec3(.157,.941,.831):vec3(1.,.043,.08),.77);
  }else if(mode>20.5&&p.x>174.09&&p.z>1.&&p.z<45.){
     vec2 uv=p.xz-vec2(202.,37.);
     float d=length(uv),sand=noise(uv*3.71),v=noise(uv*.553);
@@ -1642,7 +1692,7 @@ void main(){
       float heat=1./(1.+.014*dot(p.xz-vec2(-67.,41.),p.xz-vec2(-67.,41.)));
       col=mix(col,col*vec3(.99,.74,.77)+vec3(.72,.19,.031)*heat*(.68+rim+.08*sin(time*4.+p.x)),forge);
     }
-    if(raven<.1&&wyvern<.1&&reef<.1&&solara<.1&&thicket<.1&&palace<.1&&hazard.z>0.&&mode>18.5){
+    if(hanami<.1&&raven<.1&&wyvern<.1&&reef<.1&&solara<.1&&thicket<.1&&palace<.1&&hazard.z>0.&&mode>18.5){
       float d=distance(hazard.xy,p.xz);
       if(d<hazard.z)col=mix(col,d<hazard.w?vec3(.02,1.,.79):vec3(1.,.055,.097),.54+.082*sin(d*8.-time*9.));
     }
@@ -1780,6 +1830,27 @@ void main(){
    col+=vec3(1.,.541,.156)*night*nearLamp*nearLamp*.66*(1.-smoothstep(22.,25.,p.y));
    if(mode==4.)col*=.91+.39*night;
    fog*=.73;
+ }
+ if(hanami>.001){
+   bool storm=mode==21.&&hazard.z>0.;
+   if(!storm){
+      vec2 lamps=vec2(abs(p.x-250.)-3.95,abs(p.z-20.35)-3.65);
+      float glow=1./(1.+.38*dot(lamps,lamps)+.38*(21.7-p.y)*(21.7-p.y));
+      if(mode==21.){
+        col*=.94-.36*(1.-smoothstep(.18,1.,abs(lamps.y+1.31*sun.z)));
+        if(climate.z<.5){
+          float wet=.47+.31*noise(p.xz*2.17)+.41*climate.x;
+          col+=vec3(.364,.287,.448)*pow(1.-abs(ray.y),3.)*wet;
+        }
+      }
+      if(mode==11.){
+        col+=vec3(.285,.103,.15)*(.72+rim*.32);
+        if(climate.z<.5&&dist<19.)col*=.91+.28*noise(p.xy*8.14+p.z*4.12);
+      }
+      if(mode!=4.)col+=vec3(.96,.41,.13)*glow*glow*(1.39+.22*sin(time*6.));
+      else col*=1.08+.39*night;
+   }
+   fog=mix(fog,(storm?.12:.87)*(1.-exp(-.029*max(0.,dist-10.))),hanami);
  }
  if(raven>.001){
    bool storm=mode==21.&&hazard.z>0.;

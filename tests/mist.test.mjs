@@ -35,7 +35,7 @@ test('Версия 2.8 не получает предметы леса, в 2.9 �
  assert.equal(old.mobs.length,238)
  const decoded=unpack(JSON.parse(JSON.stringify(depths(frame,null,'rev'))))
  assert.equal(decoded.others[0].weapon,149)
- assert.equal(decoded.mobs.length,288)
+ assert.equal(decoded.mobs.length,298)
  assert.equal(decoded.profile.sets[0].weapon,148)
 })
 test('Публичный сервер отклоняет тестовую покупку, в песочнице возврат снимает Лесные огни',async()=>{
@@ -147,7 +147,7 @@ test('Песнь родника бережёт ману, лечит полног
    assert.equal(Math.floor(b.mana),mp<100?mp+15:mp)
  }
 })
-test('Второе дыхание срабатывает на полностью заряженном ударе',()=>{
+test('Голос леса срабатывает на полностью заряженном ударе',()=>{
  const {go,m,w,a}=setup()
  const p=a.profile
  a.x=m.x;a.z=m.z-2;m.next=w.clock+6000

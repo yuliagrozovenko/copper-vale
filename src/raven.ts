@@ -187,7 +187,7 @@ export function ravenScene(scene:Scene,mat:ShaderMaterial,low:boolean){
    const near=x< -167&&z>4&&z<46
    if(near!==active){for(const m of tiles)m.setEnabled(near);flock.setEnabled(near);active=near}
    if(!near&&!mark.isEnabled())return
-   const q=near&&tide&&tide.active>=150&&pendingDevice({tide})
+   const q=near&&tide&&tide.active>=150&&tide.active<156&&pendingDevice({tide})
    if(mark.isEnabled()!==!!q)mark.setEnabled(!!q)
    if(q){mark.position.set(q.x,ground(q.x,q.z)+2.58+.18*sin(3*t),q.z);mark.rotation.y=t*1.87}
  }

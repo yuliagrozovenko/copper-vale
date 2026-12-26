@@ -90,7 +90,7 @@ export function wyvernScene(scene:Scene,mat:ShaderMaterial,low:boolean){
  const g=new Geo(44000)
  for(let z=8;z<44;z++){
    const y=ground(202,z)+.013,u=ground(202,z+1)+.013
-   g.mode=21;g.quad([182,y,z],[223,y,z],[223,u,z+1],[182,u,z+1],ash)
+   g.mode=21;g.quad([182,y,z],[222,y,z],[222,u,z+1],[182,u,z+1],ash)
  }
  for(let x=174;x<182;x++){
    const y=ground(x,15),u=ground(x+1,15)
@@ -103,7 +103,7 @@ export function wyvernScene(scene:Scene,mat:ShaderMaterial,low:boolean){
  }
  for(const d of sides){
    for(let i=0;i<6;i++){
-     if(d<0&&i<2)continue
+     if(i<2)continue
      const z=8+i*7.41
      spire(g,202+d*(24.85+1.86*cos(i)),z,3.22,24+6.73*cos(i*4.5),true)
    }
@@ -162,7 +162,7 @@ export function wyvernScene(scene:Scene,mat:ShaderMaterial,low:boolean){
  const mark=g.make('Зов сокола',scene,mat)
  let active=true
  return (t:number,x:number,z:number,tide?:{active:number,count:number,used:boolean})=>{
-   const near=x>167&&z>4&&z<46
+   const near=x>167&&x<238&&z>4&&z<46
    if(near!==active){for(const m of tiles)m.setEnabled(near);leaves.setEnabled(near);active=near}
    const q=near&&tide&&tide.active>=144&&tide.active<150&&pendingDevice({tide})
    mark.setEnabled(!!q)

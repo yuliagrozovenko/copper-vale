@@ -53,6 +53,8 @@ export function sound(){
    if(kind==='lance'||kind==='sword'||kind==='axe'||kind==='trident'||kind==='scythe'){play(1,.02,vol,kind==='axe'?.68:1);if(strong)play(7,.21,vol)}
    if(kind==='crescent'){play(1,.02,vol,1.28);play(1,.179,vol,.93);if(strong)play(4,.227,vol,1.43)}
    if(kind==='kukri'){play(1,0,vol*.81,1.13);play(6,.09,vol*.7,1.15);if(strong)play(7,.19,vol,.89)}
+   if(kind==='naginata'){play(1,.01,vol,1.14);play(4,.13,vol*.56,1.25);if(strong)play(7,.27,vol*.67,.9);return}
+   if(kind==='yumi'){play(3,0,vol,.89);play(8,.132,vol*.62,1.34);if(strong)play(9,.265,vol*.73,.89);return}
    if(kind==='flamberge'){play(1,.01,vol,.8);play(7,.16,vol*.71,.71);if(strong)play(6,.255,vol*.56,1.08);return}
    if(kind==='censer'){play(8,0,vol*.81,.82);play(4,.13,vol*.68,1.23);if(strong)play(10,.33,vol*.68,.66);return}
    if(kind==='partisan'){play(7,.027,vol,.78);play(9,.139,vol*.71,strong?.66:.97);if(strong)play(6,.271,vol*.6,.93);return}

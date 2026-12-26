@@ -41,7 +41,7 @@ function circle(n:number){
 }
 // Single-threaded mesh construction. The scratch table holds indices
 // into the current mesh only. Hash collisions never merge unequal vertices.
-const recent=new Uint32Array(16384)
+const recent=new Uint32Array(32768)
 export class Geo{
   // Stage triangles contiguously. Upload indices only for meshes that
   // benefit from sharing vertices with identical shading attributes.
@@ -273,10 +273,10 @@ export class Geo{
     // Tiled scenery uses a fixed grid of 1/256 m, rigged figures 1/16384 m.
     // Flags are per mesh. Distant outliers can retain full precision.
     let scale=colors[3]>=96?16384:colors[3]>=64?256:0
-    if(scale===256&&(name.startsWith('Купола Солары')||name.startsWith('Глубины Нерея')||name.startsWith('Замок Астрагора')||name.startsWith('Шпиль Малрика'))){
+    if(scale===256&&(name.startsWith('Купола Солары')||name.startsWith('Глубины Нерея')||name.startsWith('Замок Астрагора')||name.startsWith('Шпиль Малрика')||name.startsWith('Роща Хосико'))){
       // Keep the outer districts on the same millimetre grid
       // as the capital even beyond ±128 metres.
-      const origin=positions[0]<0?-128:128
+      const origin=name.startsWith('Роща Хосико')?250:positions[0]<0?-128:128
       for(let j=0;j<positions.length;j+=3)positions[j]-=origin
       mesh.position.x=origin
     }
@@ -294,13 +294,13 @@ export class Geo{
       const n=new Uint32Array(normals.buffer,normals.byteOffset,count)
       const c=new Uint32Array(colors.buffer,colors.byteOffset,count)
       const bits=new Uint32Array(positions.buffer,positions.byteOffset,count*3)
-      const mask=count<768?1023:count<8192?8191:16383
+      const mask=count<768?2047:count<8192?16383:32767
       recent.fill(0,0,mask+1)
       let used=0
       for(let i=0;i<count;i++){
         const a=i*3
         const h=Math.imul(bits[a],73)^Math.imul(bits[a+1],127)^bits[a+2]^n[i]^c[i]
-        const slot=Math.imul(h^(h>>>16),0x9e3779b1)>>>18&mask
+        const slot=Math.imul(h^(h>>>16),0x9e3779b1)>>>17&mask
         const j=recent[slot]-1,b=j*3
         if(j>=0&&n[i]===n[j]&&c[i]===c[j]&&positions[a]===positions[b]&&positions[a+1]===positions[b+1]&&positions[a+2]===positions[b+2]){
           ids[i]=ids[j]

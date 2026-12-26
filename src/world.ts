@@ -1,3 +1,4 @@
+import {hanamiBounds,hanamiScene} from './hanami'
 import {ravenBounds,ravenScene} from './raven'
 import {wyvernBounds,wyvernScene} from './wyvern'
 import {reefScene,reefBounds} from './reef'
@@ -73,7 +74,8 @@ function terrain(g:Geo,low:boolean){
     i!==-146&&i!==107&&abs(i)>(low?60:74)&&abs(i)%4>=2
   const cur=[]
   for(let j=-69;j<=77;j++){
-    if(skip||i< -54&&j>13||abs(j)>(low?19:31)&&j%2!==0&&j!==-69&&j!==77){
+    if(skip||i< -54&&j>13||j!==-69&&j!==77&&(
+      abs(j)>(low?19:31)&&j%2!==0||abs(j)>(low?43:53)&&j%4!==0)){
       r();r();r()
       continue
     }
@@ -208,7 +210,7 @@ function meadow(g:Geo,low:boolean){
    // Keep flower density and the deterministic positions. Use smaller
    // tufts away from the river path.
    const verge=abs(x)>5||z>6||z< -22
-   const blades=abs(x)>10?(low?i%2:1):verge?(low?1:1+i%2):(low?2:3)
+   const blades=abs(x)>10?(low?+(i%3===0):+(i%4!==0)):verge?(low?1:1+i%2):(low?2:3)
    for(let j=0;j<blades;j++){
      const a=i*2.39+j*1.91,s=sin(a),v=cos(a),w=(verge?.037:.031)+.007*v
      const xx=x+s*.094,zz=z+v*.094
@@ -231,7 +233,7 @@ function meadow(g:Geo,low:boolean){
  for(let i=0;i<290;i++){
    let x=r(-27,27),z=r(-27,29),w=r(.34,1.28)
    if(x< -17&&z>12||abs(x)<5||earth(x,z)<.38||abs(z-15)<2.1||abs(z+19)<3)continue
-   g.ball(x,earth(x,z)-.14,z,w,w*.81,w*.86,0x276933,low?5:6,low?2:3,.29,pick([0x81b541,0x8aaa23,0xaac53d]),false,true)
+   g.ball(x,earth(x,z)-.14,z,w,w*.81,w*.86,0x276933,low?5:6,low?2:3,.29,pick([0x81b541,0x8aaa23,0xaac53d]),true,true)
  }
  g.mode=0
 }
@@ -259,7 +261,7 @@ function water(g:Geo){
 export function world(scene:Scene,smallShadows=false){
  const g=new Geo(smallShadows?139000:236000)
  terrain(g,smallShadows);cliffs(g,smallShadows);const {wheel,millY}=buildings(g);woods(g,smallShadows);expanse(g)
- dawnBounds();coastBounds();astralBounds();oasisBounds();snowBounds();groveBounds();tempestBounds();abyssBounds();clockBounds();valBounds();prismBounds();cityBounds();phoenixBounds();seleneBounds();portBounds();cathedralBounds();heightsBounds();amberBounds();lotusBounds();furnaceBounds();gardenBounds();fjordBounds();vesperBounds();mistBounds();solarBounds();reefBounds();wyvernBounds();ravenBounds()
+ dawnBounds();coastBounds();astralBounds();oasisBounds();snowBounds();groveBounds();tempestBounds();abyssBounds();clockBounds();valBounds();prismBounds();cityBounds();phoenixBounds();seleneBounds();portBounds();cathedralBounds();heightsBounds();amberBounds();lotusBounds();furnaceBounds();gardenBounds();fjordBounds();vesperBounds();mistBounds();solarBounds();reefBounds();wyvernBounds();ravenBounds();hanamiBounds()
  const valleyDepth={}
  const shadows=(layer:Geo)=>bake(layer,scene,smallShadows?896:1408,144,12,-6,valleyDepth)
  const mat=painter(scene,shadows(g))
@@ -276,7 +278,7 @@ export function world(scene:Scene,smallShadows=false){
  const tiles=all.filter(m=>!m.name.includes('rim')).map(patch)
  const skyline=all.filter(m=>m.name.includes('rim'))
  meadow(g,smallShadows)
- const grass=g.tiles('Луг',scene,mat,10).map(patch)
+ const grass=g.tiles('Луг',scene,mat,smallShadows?10:11).map(patch)
  water(g)
  g.make('Вода и пена',scene,mat).freezeWorldMatrix()
  g.mode=9;g.ball(0,0,0,200,200,200,0xffffff,16,10)
@@ -304,6 +306,7 @@ export function world(scene:Scene,smallShadows=false){
  meadowAir.freezeWorldMatrix()
  let moon:ReturnType<typeof temple>|undefined,dawn:ReturnType<typeof animateDawn>|undefined
  let aurora:ReturnType<typeof cityScene>|undefined
+ let hanami:ReturnType<typeof hanamiScene>|undefined
  let raven:ReturnType<typeof ravenScene>|undefined
  let wyvern:ReturnType<typeof wyvernScene>|undefined
  let reef:ReturnType<typeof reefScene>|undefined
@@ -368,7 +371,9 @@ export function world(scene:Scene,smallShadows=false){
    raven?.(t,x,z,tide)
    if(!reef&&x< -119&&x> -190&&z>4&&z<46)reef=reefScene(scene,mat,smallShadows||economy)
    reef?.(t,x,z,tide)
-   if(!wyvern&&x>167&&z>4&&z<46)wyvern=wyvernScene(scene,mat,smallShadows||economy)
+   if(!hanami&&x>215&&z>4&&z<46)hanami=hanamiScene(scene,mat,smallShadows||economy)
+   hanami?.(t,x,z,tide)
+   if(!wyvern&&x>167&&x<238&&z>4&&z<46)wyvern=wyvernScene(scene,mat,smallShadows||economy)
    wyvern?.(t,x,z,tide)
    if(!solara&&x>119&&x<190&&z>4&&z<46)solara=solarCity(scene,mat,smallShadows||economy)
    solara?.(t,x,z,economy,tide)
