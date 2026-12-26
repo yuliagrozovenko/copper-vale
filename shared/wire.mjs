@@ -394,3 +394,16 @@ export function beforeVesper(f){
   grave:f.grave?.kind>=132||f.grave?.shrine>=46?{...f.grave,kind:3,shrine:0}:f.grave,
   events:f.events.filter(e=>!(e.weapon>=142||e.item>=142||e.path>=44||['device','contractWin','sail'].includes(e.type)&&e.index>=120))}
 }
+
+// Protocol 27 has 238 camps. Keep old tabs playable during the deployment.
+export function beforeMist(f){
+ const hero=h=>({...h,glow:h.glow===20?0:h.glow,weapon:h.weapon>=148?0:h.weapon,armor:h.armor===152?9:h.armor,path:h.path>=46?0:h.path})
+ const p=f.profile,t=p.tide
+ const mods=Object.fromEntries(Object.entries(t.mods).filter(([id,k])=>Number(id)<148&&k<23))
+ const sets=p.sets&&Object.fromEntries(Object.entries(p.sets).filter(([,q])=>q.weapon<148&&q.path<46&&q.armor<148))
+ const stories=Object.fromEntries(Object.entries(t.stories||{}).filter(([key])=>Number(key)<126))
+ return {...f,mobs:f.mobs.slice(0,238),others:f.others.map(hero),
+  profile:{...hero(p),sets,bag:p.bag.filter(i=>i<148),tide:{...t,seals:(t.seals||0)%1073741824,mods,stories,active:t.active>=126?-1:t.active,paused:t.paused?.active>=126?undefined:t.paused}},
+  grave:f.grave?.kind>=138||f.grave?.shrine>=48?{...f.grave,kind:3,shrine:0}:f.grave,
+  events:f.events.filter(e=>!(e.weapon>=148||e.item>=148||e.path>=46||['device','contractWin','sail'].includes(e.type)&&e.index>=126))}
+}

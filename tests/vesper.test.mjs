@@ -35,7 +35,7 @@ test('Версия 2.7 не получает предметы дворца, в 2
  assert.equal(old.mobs.length,228)
  const decoded=unpack(JSON.parse(JSON.stringify(depths(frame,null,'rev'))))
  assert.equal(decoded.others[0].weapon,143)
- assert.equal(decoded.mobs.length,238)
+ assert.equal(decoded.mobs.length,248)
  assert.equal(decoded.profile.sets[0].weapon,142)
 })
 test('Публичный сервер отклоняет тестовую покупку, в песочнице возврат снимает Королевский флёр',async()=>{

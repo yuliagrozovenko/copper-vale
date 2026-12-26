@@ -4,6 +4,7 @@ import {forgeHelm,forgeShoulder} from './titan'
 import {lotusHelm,scales} from './seirin'
 import {antlers,leafMantle} from './erdan'
 import {skyMantle,wingCrown} from './zephyr'
+import {laurels,mantle as mistMantle} from './thorn'
 import {tiara,wingPlate} from './aurex'
 import {circlet,thorn} from './thorns'
 import {epaulette,tricorn} from './privateers'
@@ -15,6 +16,9 @@ import {Geo,abs,cos,sin,blend,tone,vec,type P} from './geo'
 
 const brass=0xc28d49,light=0xffdb94,night=0x14182b,leather=0x41232b
 export function palette(shade:number,cape:number,armor:number){
+ if(armor===152)return shade%2?
+  {cape:blend(0x125862,cape,.063),cloth:0x183449,base:0x83aeb2,gold:0xe7be67,trim:0xfffae7,jewel:0x98faff,hair:0xecc78b,tier:25}:
+  {cape:blend(0x095347,cape,.077),cloth:0x122931,base:0x15564d,gold:0xe3aa55,trim:0xffe6bc,jewel:0x62ffb9,hair:0x45231a,tier:25}
  if(armor===146)return shade%2?
   {cape:blend(0x67185b,cape,.063),cloth:0x39113c,base:0xa4929e,gold:0xffcb76,trim:0xffede6,jewel:0xff6ab4,hair:0xe9b58e,tier:24}:
   {cape:blend(0x9c202a,cape,.077),cloth:0x2d0b26,base:0x472441,gold:0xf9a94c,trim:0xffe6bc,jewel:0xff8437,hair:0x391634,tier:24}
@@ -93,6 +97,8 @@ export function portrait(g:Geo,p:Colors,look:number){
  }
  const hair=look===8?0x271d21:look===7?0x682418:look===6?0xd4c7ff:look===5?0xf9ead9:look===4?0xb7dcf6:look===3?0x1e1e3a:look===1?0x462331:look===2?0xa63626:p.hair,root=tone(hair,.42),tip=tone(hair,1.12)
  const face=look===5?0x8e452d:look===1?0xb46a48:look===2?0xe29264:0xe6a681
+ g.mode=14
+ g.tube(0,-.071,-.011,.078,.062,.157,tone(face,.76),12,.94,0,face,false)
  sculpt(g,face,p,look,hair)
  // Ridged locks swept from a central part. Cross sections follow the head.
  g.mode=15
@@ -338,6 +344,7 @@ export function pauldron(g:Geo,d:number,p:Colors){
    g.tube(0,y,0,w,w+.013,.067,tone(base,.7+j*.13),10,1.08,0,tone(base,.7+j*.13),j===0)
    g.band(0,y,0,w+.006,w+.011,.014,gold,10,1.08)
  }
+ if(tier===25)return mistMantle(g,d,p.jewel)
  if(tier===24)return wingPlate(g,d,p.jewel)
  if(tier===23)return wolfShoulder(g,d,p.jewel)
  if(tier===22)return fanShoulder(g,d,p.jewel)
@@ -495,6 +502,13 @@ export function mantle(g:Geo,p:Colors){
  }
  for(const d of [-1,1]){
    const pt=(x:number,y:number)=>cloth(x*d,y,.024)
+   if(p.tier===25){
+     for(let j=0;j<7;j++){
+       const t=j/7
+       g.tri(pt(.024,.274+.383*t),pt(.561-.28*t,.15+.616*t),pt(.164,.435+.271*t),p.gold,p.trim,p.base)
+       g.tri(pt(.057,.318+.378*t),pt(.501-.28*t,.185+.616*t),pt(.164,.422+.271*t),p.base,p.jewel,p.gold)
+     }
+   }
    if(p.tier===24){
      for(let j=0;j<6;j++){
        const t=j/6
@@ -677,6 +691,7 @@ export function mantle(g:Geo,p:Colors){
 
 // Distinguishing silhouettes for the courier, gardener and astronomer.
 export function insignia(g:Geo,p:Colors,role:number){
+ if(p.tier===25)return laurels(g,p.jewel)
  if(p.tier===24)return tiara(g,p.jewel)
  if(p.tier===23)return antlerHelm(g,p.jewel)
  if(p.tier===22)return fanHelm(g,p.jewel)

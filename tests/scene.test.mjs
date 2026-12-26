@@ -131,11 +131,12 @@ test('В долине можно пройти от моста до пяти кр
    if(crown.parent.rotation.x>.1)throw Error('Failed to stand up')
    clone.dispose()
    if(first.root.getChildMeshes().some(m=>m.isDisposed()||!m.geometry))throw Error('Lost original model')
-   for(let i=0;i<148;i++){
-    if((i>=7&&i<=11)||i===19||i===24||i===30||i===36||i===42||i===48||i===54||i===60||i===66||i===74||i===80||i===86||i===92||i===98||i===104||i===110||i===116||i===122||i===128||i===134||i===140||i===146)continue
-    const model=hero(s,mat,3,i,i>=142?146:i>=136?140:i>=130?134:i>=124?128:i>=118?122:i>=112?116:i>=106?110:i>=100?104:i>=94?98:i>=88?92:i>=82?86:i>=76?80:i>=70?74:i>=62?66:i>=56?60:i>=50?54:i>=44?48:i>=38?42:i>=32?36:i>=26?30:9,i===55?2:false,-1,i%10,i>=38?1+i%2:0,i>=56,i>=142?19:i>=136?18:i>=130?17:i>=124?16:i>=118?15:i>=112?14:i>=106?13:i>=100?12:i>=88?11:i>=82?10:i>=76?9:0)
+   for(let i=0;i<154;i++){
+    if((i>=7&&i<=11)||i===19||i===24||i===30||i===36||i===42||i===48||i===54||i===60||i===66||i===74||i===80||i===86||i===92||i===98||i===104||i===110||i===116||i===122||i===128||i===134||i===140||i===146||i===152)continue
+    const model=hero(s,mat,3,i,i>=148?152:i>=142?146:i>=136?140:i>=130?134:i>=124?128:i>=118?122:i>=112?116:i>=106?110:i>=100?104:i>=94?98:i>=88?92:i>=82?86:i>=76?80:i>=70?74:i>=62?66:i>=56?60:i>=50?54:i>=44?48:i>=38?42:i>=32?36:i>=26?30:9,i===55?2:false,-1,i%10,i>=38?1+i%2:0,i>=56,i>=148?20:i>=142?19:i>=136?18:i>=130?17:i>=124?16:i>=118?15:i>=112?14:i>=106?13:i>=100?12:i>=88?11:i>=82?10:i>=76?9:0)
     model.swing(true)
     model.pose(0,-16,0,0,0,1,.14)
+    if(i===148||i===149)fx.magic(foes[247].loc,i-102)
     if(i===142||i===143)fx.magic(foes[237].loc,i-98)
     if(i===136||i===137)fx.magic(foes[227].loc,i-94)
     if(i===130||i===131)fx.magic(foes[217].loc,i-90)
@@ -167,7 +168,7 @@ test('В долине можно пройти от моста до пяти кр
     model.dispose()
    }
    if(outsidePool()!==count)throw Error('Equipment leaked meshes')
-   for(let path=0;path<46;path++)fx.magic(foes[147].loc,path)
+   for(let path=0;path<48;path++)fx.magic(foes[147].loc,path)
    if(!s.getMeshByName('Раскол солнца')||!s.getMeshByName('Блуждающий огонь'))throw Error('Missing ability mesh')
    for(let i=0;i<15;i++)fx.magic(foes[127].loc,22)
    const echoes=s.meshes.filter(m=>m.name==='Эхо клинков')
@@ -373,6 +374,22 @@ test('В долине можно пройти от моста до пяти кр
    if(sign.position.x!==123)throw Error('Incorrect lily location')
    update(73,0,-16)
    if(sign.isEnabled()||leaves.isEnabled()||s.meshes.length!==palace)throw Error('Viarra lifecycle')
+   update(74,-106,11,false,undefined,{active:127,count:2,used:false,beacon:0})
+   const fireflies=s.getMeshByName('Огни чащи'),sprout=s.getMeshByName('Путеводный цветок'),mistCount=s.meshes.length
+   if(!fireflies.isEnabled()||!sprout.isEnabled()||sprout.position.x!==-118)throw Error('Missing fireflies or marker')
+   update(75,-118,16,true,undefined,{active:127,count:2,used:false,beacon:1})
+   if(sprout.position.x!==-94)throw Error('Wrong second lamp')
+   update(76,0,-16)
+   if(sprout.isEnabled()||fireflies.isEnabled()||s.meshes.length!==mistCount)throw Error('Mist lifecycle')
+   const swaps=[hero(s,mat,2,149,152,false,-1,6,0,false,20)]
+   for(let j=0;j<4;j++){
+     const next=hero(s,mat,2,149,152,false,-1,6,0,false,19-j)
+     if(!next.figure.geometry||next.figure.geometry!==swaps[j].figure.geometry||next.held.geometry!==swaps[j].held.geometry)throw Error('Rebuilt geometry during preview')
+     swaps[j].dispose()
+     next.pose(-106,11,0,0,0,76+j,.1)
+     swaps.push(next)
+   }
+   swaps.at(-1).dispose()
    for(const t of mat.getActiveTextures())if(t._texture)t._texture.isReady=true
    s.activeCamera.position.set(0,3,-20)
    s.activeCamera.setTarget(new Vector3(0,2,-14))
@@ -415,7 +432,7 @@ test('В долине можно пройти от моста до пяти кр
  }
  for(const [x,z] of [...crystals,...npcs.map(q=>[q.x,q.z]),...camps.map(([,x,z])=>[x,z]),[0,27],[0,2],[55,-19],[70,-19],[70,-13.4],[70,-24.6]])assert.ok(queue.some(([a,b])=>Math.hypot(x-a/2,z-b/2)<.65),'Inaccessible '+x+', '+z)
  for(const {x,z} of [...lenses,dawnStart,...dawnLandings,...stops]){
-   assert.ok(walkable(x,z),'Blocked arrival or lens')
+   assert.ok(walkable(x,z),'Blocked arrival or lens '+x+', '+z)
    assert.ok(queue.some(([a,b])=>Math.hypot(x-a/2,z-b/2)<.66))
  }
  for(const {x,z} of [...dials,...devices])assert.ok(queue.some(([a,b])=>Math.hypot(x-a/2,z-b/2)<1.9))
@@ -473,6 +490,13 @@ test('В долине можно пройти от моста до пяти кр
    assert.ok(Math.abs(ground(-24,z)-ground(-24,z-.25))<.32)
    assert.ok(walkable(42,z),'Closed garden passage at '+z)
    assert.ok(Math.abs(ground(42,z)-ground(42,z-.25))<.32)
+ }
+ for(let x=-87;x<=-78;x+=.25){
+   for(const z of [13,15,17])assert.ok(walkable(x,z),'Firefly bridge closed at '+x+', '+z)
+   assert.ok(Math.abs(ground(x,15)-ground(x-.25,15))<.32)
+ }
+ for(let x=-113;x<=-99;x+=.25){
+   assert.ok(walkable(x,37-Math.abs(x+106)*5/7),'Flower path blocked at '+x)
  }
  for(let x=95;x<=103;x+=.25){
    assert.ok(walkable(x,15),'Lily bridge closed at '+x)

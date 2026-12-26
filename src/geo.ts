@@ -170,7 +170,7 @@ export class Geo{
     // Share normals along a round tapered shaft. The six corners per side
     // are emitted in the order next, current, current, current, next, next.
     // End caps keep their own normals. A pointed tip may skip triangles.
-    if(n>=5&&this.count-start===2*n){
+    if((n>=5||n===4&&max(ra,rb)<.08)&&this.count-start===2*n){
       const slope=(ra-rb)/sqrt(delta[0]**2+delta[1]**2+delta[2]**2)
       const scale=127/sqrt(1+slope*slope),out=this.normals
       for(let i=0;i<n;i++){
@@ -206,7 +206,7 @@ export class Geo{
       const ring=this.ring(x,y+sin(a)*sy,z,sx*radius,sz*radius,n,k%2*PI/n,jitter)
       if(jitter)for(let p of ring)p[1]+=r(-1,1)*jitter*sy*cos(a)
       const t=blend(c,c2,(k-.5)/m),f=jitter*.44
-      const gradient=(soft||!jitter&&n>=6)&&c!==c2&&k>0
+      const gradient=(soft||!jitter&&n>=5)&&c!==c2&&k>0
       const low=gradient?blend(c,c2,(k-1)/m):t,high=gradient?blend(c,c2,k/m):t
       if(k)for(let i=0;i<n;i++){
         const j=(i+1)%n, next=k%2?i:j, last=k%2?j:i
@@ -226,7 +226,7 @@ export class Geo{
     // Analytic ellipsoid normals remove ridges on skin and polished metal.
     // For distant rocks and shrubs, share vertices along rough rings.
     // Still draw the per-face random samples to preserve seeded scenery.
-    if((soft||!jitter&&n>=6)&&sx&&sy&&sz){
+    if((soft||!jitter&&n>=5)&&sx&&sy&&sz){
       this.curve(start,x,y,z,1/(sx*sx),1/(sy*sy),1/(sz*sz))
     }
   }

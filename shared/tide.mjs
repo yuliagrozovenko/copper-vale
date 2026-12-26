@@ -562,7 +562,31 @@ devices.push(
  {quest:123,x:114,z:27,name:'Звезда',action:'Открыть звезду'},
  {quest:123,x:120,z:26,name:'Солнце',action:'Открыть солнце'}
 )
-const areas=[inHarbour,inStars,inOasis,inSnow,inGrove,inTempest,inAbyss,inClock,inLion,inPrism,inPhoenix,inSelene,inPort,inCrimson,inSky,inAmber,inLotus,inForge,inGarden,inFjord,inVesper]
+export const inMist=(x,z)=>x>=-126&&x<=-86&&z>=10&&z<=41||x> -86&&x< -79&&Math.abs(z-15)<2.35
+temperings.push({name:'Второе дыхание',cost:10,tip:'Заряженный приём сокращает ожидание классового умения на четыре секунды'})
+contracts.push(
+ {name:'Погасшая тропа',npc:75,kind:138,need:2,xp:860,coins:247,item:148,
+  story:'Два жука растащили фитили. Верни их из мха по обе стороны от тропы.'},
+ {name:'Фонари на ветру',npc:75,kind:139,need:2,xp:1600,coins:346,item:149,
+  story:'Собери пыльцу двух бабочек. Зажги фонарь у водопада на западе, затем второй на востоке.'},
+ {name:'Янтарная смола',npc:76,kind:140,need:1,xp:2690,coins:610,item:150,
+  story:'Разбей оковы медведя. Перед первым ударом беги к нему, перед вторым — от него.'},
+ {name:'Забытые голоса',npc:76,kind:141,need:2,xp:4200,coins:834,item:151,
+  story:'Верни голоса двух огней. Пробуди три камня по порядку. Сначала ветер, затем дождь и наконец гром.'},
+ {name:'Два следа',npc:77,kind:142,need:2,xp:6120,coins:1160,item:152,
+  story:'Отгони двух серебряных волков. Каждый прыгает дважды, меняй направление после первого броска.'},
+ {name:'Пробуждение Тёрна',npc:77,kind:143,need:1,xp:13500,coins:2250,item:153,
+  story:'Забери свет в круге цветка и отнеси к Тёрну до конца замаха. Это прервёт удар и на семь секунд откроет его сердце для всего отряда.'}
+)
+stops.push({x:-106,z:11},{x:-115.45,z:22.64},{x:-94,z:28})
+devices.push(
+ {quest:127,x:-118,z:16,name:'Фонарь у водопада',action:'Зажечь фитиль'},
+ {quest:127,x:-94,z:16,name:'Фонарь у арки',action:'Зажечь второй'},
+ {quest:129,x:-113,z:26,name:'Ветер',action:'Позвать ветер'},
+ {quest:129,x:-106,z:27,name:'Дождь',action:'Позвать дождь'},
+ {quest:129,x:-99,z:26,name:'Гром',action:'Позвать гром'}
+)
+const areas=[inHarbour,inStars,inOasis,inSnow,inGrove,inTempest,inAbyss,inClock,inLion,inPrism,inPhoenix,inSelene,inPort,inCrimson,inSky,inAmber,inLotus,inForge,inGarden,inFjord,inVesper,inMist]
 export function trackedJob({profile:p,x,z}){
  if(current(p))return p.tide.active
  for(let j=0;j<areas.length;j++)if(areas[j](x,z)){

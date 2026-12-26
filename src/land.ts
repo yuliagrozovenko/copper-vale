@@ -64,6 +64,7 @@ export function ground(x:number,z:number){
  if(z< -30&&abs(x-7)<3.15)return mix(earth(x,z),8.6,smooth(30,39,-z))
  if(x>=96&&z>=9&&z<45)return 7.7+1.6*smooth(96,102,x)+1.66*smooth(20,25,z)*smooth(96,102,x)
  if(x>52&&z>9)return 5.2+smooth(73,77,x)*2.5
+ if(x< -79&&z>=2&&z<45)return 4.8+smooth(79,86,-x)*(1.36+1.55*smooth(19,25,z))
  if(x<=-28&&z>=8)return 2.2+smooth(52,56,-x)*2.6
  if(x< -18&&abs(z-17)<2.78)return mix(earth(-18,z),2.2,smooth(18,28,-x))+.35*sin(PI*clamp((-x-18)/10))
  if(abs(x-42)<2.57&&z>=-9&&z<=12)return lanternBridge(z)
@@ -106,7 +107,7 @@ export function blocksCamera(x:number,z:number,y:number){
 export function walkable(x:number,z:number){
  if(!inside(x,z))return false
  if(x>30&&z>=-8&&z<12)return true
- if(z>-5.9&&z<12.1&&abs(x)>2.01&&(abs(x)<2.78||earth(x,z)<.14))return false
+ if(x>=-79&&z>-5.9&&z<12.1&&abs(x)>2.01&&(abs(x)<2.78||earth(x,z)<.14))return false
  return !nearby(x,z).some(o=>o.wall?abs(x-o.x)<o.rx&&abs(z-o.z)<o.rz:((x-o.x)/o.rx)**2+((z-o.z)/o.rz)**2<1)
 }
 export {gems as crystals} from '../shared/rules.mjs'

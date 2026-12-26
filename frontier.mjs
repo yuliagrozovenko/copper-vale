@@ -17,7 +17,7 @@ export function fieldAttack(w,a,t,id,emit,hit){
  const p=a.profile,mv=moves[items[p.weapon].kind],school=classes[p.path]
  const cast=t==='pvpCast',special=t==='pvpSpecial'
  const distance=Math.hypot(a.x-b.x,a.z-b.z)
- const reach=cast?school.range:special&&(mv.range<4||items[p.weapon].kind==='trident'||items[p.weapon].kind==='lance'||items[p.weapon].kind==='flail'||items[p.weapon].kind==='glaive'||items[p.weapon].kind==='labrys')?mv.radius:mv.range
+ const reach=cast?school.range:special&&(mv.range<4||items[p.weapon].kind==='trident'||items[p.weapon].kind==='lance'||items[p.weapon].kind==='flail'||items[p.weapon].kind==='glaive'||items[p.weapon].kind==='kukri'||items[p.weapon].kind==='labrys')?mv.radius:mv.range
  if(distance>reach+.5)return 'Подойдите ближе'
  if(a.cd.attack>now||special&&a.cd.special>now||cast&&a.cd.cast>now)return 'Умение восстанавливается'
  if(cast&&a.mana<30)return 'Нужно 30 маны'
@@ -45,6 +45,8 @@ export function fieldAttack(w,a,t,id,emit,hit){
    if(p.path===36)b.mana=Math.max(0,b.mana-10)
    if(p.path===38)rate*=1+.8*Math.max(0,1-a.hp/cap(p))
    if(p.path===42&&a.hp*2<cap(p))rate*=1.25
+   if(p.path===46&&b.hp<=cap(b.profile)*.35)rate*=1.2
+   if(p.path===47)a.mana=Math.min(100,a.mana+10)
    if(p.path===44)a.guard=now+2000
    if(p.path===45){
      if(a.hp*2<cap(p))restore(w,a,.12,emit)
@@ -93,7 +95,7 @@ export function fieldAttack(w,a,t,id,emit,hit){
 export function fall(w,source,p,emit){
  const player=!!source.profile,now=w.clock
  p.dead=now+respawnDelay;p.v=p.j=p.burn=p.slow=p.guard=p.shelter=0
- delete p.spirit;delete p.light;p.echoes=p.bulwark=p.haste=p.roses=p.shells=p.chain=p.counter=p.hostile=0;p.parry=p.invite=p.ask=p.attacker=''
+ delete p.lightSeed;delete p.spirit;delete p.light;p.echoes=p.bulwark=p.haste=p.roses=p.shells=p.chain=p.counter=p.hostile=0;p.parry=p.invite=p.ask=p.attacker=''
  p.grave={at:now,who:source.id,n:player?source.n:null,kind:player?-1:source.kind,shrine:nearestShrine(p.x,p.z)}
  p.profile.stats.deaths++
  if(player)source.profile.stats.pvp++

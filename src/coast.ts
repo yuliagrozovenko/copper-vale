@@ -7,11 +7,13 @@ import type {ShaderMaterial} from '@babylonjs/core/Materials/shaderMaterial'
 const night=0x1d263d,copper=0xab572e,gold=0xffbe64,steel=0x48546a,jade=0x156c76,silk=0x07788d
 const cyan=0x5efffc,flame=0xff580f,ivory=0xffedd2
 const pylons=[[-31,22],[-31,31],[-49,30],[-49,12],[-36,39],[-46,39],[-55,16],[-55,26],[-57,37],[-77,37],[-77,19],[-77,11]]
+// Leave the west bank open across the full width of the firefly bridge.
+const towerAt=(side:number,i:number)=>side!==-1||(i!==1&&i!==2)
 export function coastBounds(){
  for(const d of devices)block(d.x,d.z,.63)
  for(const [x,z] of pylons)block(x,z,.92)
  for(const x of [-52.6,-53.8])for(const z of [11.4,32.8,37.4])block(x,z,1.14,2.4)
- for(const d of [-1,1])for(let i=0;i<9;i++)block(-67+d*11.88,10+i*3.65,1.63)
+ for(const d of [-1,1])for(let i=0;i<9;i++)if(towerAt(d,i))block(-67+d*11.88,10+i*3.65,1.63)
 }
 function pillar(g:Geo,x:number,z:number,hot:boolean,h=6.9){
  const y=ground(x,z),fire=hot?flame:cyan
@@ -178,6 +180,7 @@ function district(g:Geo){
    g.mode=10;g.tube(x,h-1,z,.776,.71,.29,flame,6,1,i);g.mode=0
  }
  for(const d of [-1,1])for(let i=0;i<9;i++){
+   if(!towerAt(d,i))continue
    const x=-67+d*11.88,z=10+i*3.65
    g.tube(x,0,z,2.24,1.28,10+i%3*2.4,night,7)
    g.mode=10;g.tube(x,10+i%3*2.4,z,1.24,1.52,.81,flame,7);g.mode=0

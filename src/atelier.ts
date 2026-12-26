@@ -4,13 +4,13 @@ import type {palette} from './regalia'
 type Colors=ReturnType<typeof palette>
 const sides=[-1,1]
 export function sculpt(g:Geo,skin:number,p:Colors,look:number,hair:number){
- const jaw=look===1||look===7||look===8?1.09:1
+ const jaw=look===1||look===7||look===8?1.09:.89
  // Anatomical sections from chin to crown. The front is flatter at the
  // temples, with a depression behind the eyelids above the cheekbones.
  const shape=[
   [.011,.027,.039,.066,.79],[.022,.049*jaw,.054,.06,.94],
   [.041,.065*jaw,.079,.034,.95],[.061,.08*jaw,.095,.023,.97],
-  [.081,.092*jaw,.105,.012,1],[.101,.103,.112,.006,1.02],
+  [.081,.094*jaw,.105,.012,1],[.101,.103,.112,.006,1.02],
   [.119,.108,.115,.004,1.04],[.139,.109,.113,.002,.88],
   [.16,.11,.119,.001,1],[.189,.109,.12,0,1.04],
   [.227,.103,.111,-.002,1],[.26,.084,.093,-.012,.98],[.286,.019,.027,-.017,.91]]
@@ -43,6 +43,14 @@ export function sculpt(g:Geo,skin:number,p:Colors,look:number,hair:number){
    g.tri(pt(0,.066,.127),lip,m,lips);g.tri(m,lip,c,lips,lips,skin)
    g.quad(pt(0,.066,.127),c,pt(.014,.059,.122),pt(0,.058,.123),tone(lips,1.11),blend(lips,skin,.61))
    g.rod(pt(0,.066,.127),c,.0016,.0007,0x5d292b,4)
+   if(p.tier===25){
+     g.mode=12
+     for(let j=0;j<3;j++){
+       const pt=vec(d*(.064+.008*j),.11+.004*j,.1-.008*j)
+       g.ball(...pt,.0028,.0038,.002,p.gold,6,3)
+     }
+     g.mode=14
+   }
    if(p.tier===24){
      g.mode=12
      g.tri(pt(.058,.113,.105),pt(.085,.124,.081),pt(.061,.098,.101),p.gold,p.trim,p.jewel)
@@ -76,8 +84,8 @@ export function sculpt(g:Geo,skin:number,p:Colors,look:number,hair:number){
      const a=.56+.109*j
      g.tri(lid(a,true),lid(a+.1,true),pt(.034+.055*a,.157-.007*j/4,.117-.022*a*a),0x25111b)
    }
-   g.ball(.045*d,.141,.117,.0047,.006,.003,0x19161a,8,4)
-   g.mode=17;g.ball(.045*d-.003,.144,.121,.0027,.0025,.001,0xfff8e5,5,3)
+   g.ball(.045*d,.141,.117,.0056,.0065,.003,0x19161a,8,4)
+   g.mode=17;g.ball(.045*d-.003,.144,.121,.003,.0027,.001,0xfff8e5,5,3)
    g.mode=14
    g.rod(pt(.018,.161,.122),pt(.058,.17,.109),.003,.004,brow,6)
    g.rod(pt(.058,.17,.109),pt(.089,.164,.075),.004,.0003,brow,6)
@@ -123,6 +131,16 @@ export function plate(g:Geo,p:Colors){
      g.rod(a,b,.005,.002,gold,5,false);g.rod(b,c,.002,.0003,trim,5,false)
    }
    for(let j=0;j<4;j++)g.ball(.125*d,.154+.045*j,.112+j*.003,.006,.006,.006,trim,6,3)
+   if(p.tier===25){
+     for(let j=0;j<6;j++){
+       const a=.016+j*.018,h=.474-.32*a
+       const x=pt(a,h,.174-.17*a-.94*a*a)
+       const y=pt(a+.038,h+.046,.15-.43*a)
+       const z=pt(a+.012,h-.047,.182-.17*a-a*a)
+       g.tri(x,y,z,p.gold,p.trim,base)
+       g.rod(x,y,.0028,.001,p.trim,5,false)
+     }
+   }
    g.rod(pt(0,.269,.18),pt(.001,.476,.182),.003,.009,gold,6)
  }
  g.ball(0,.4,.196,.042,.049,.016,gold,12,6)
