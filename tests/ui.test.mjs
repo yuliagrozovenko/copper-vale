@@ -19,7 +19,8 @@ test('Панель героя обрабатывает сетевой снимо
  global.document={getElementById:get,createElement:stub}
  t.after(()=>delete global.document)
  const commands=[]
- const ui=gameUI((...args)=>commands.push(args),()=>{})
+ let previews=0
+ const ui=gameUI((...args)=>commands.push(args),()=>{},()=>previews++)
  const w=createRealm(),packet={x:0,z:-16,c:1,n:3,v:0,j:0,a:0}
  const a=simulate(w,'hero',packet,null,50000)
  const b=simulate(w,'ally',{...packet,cmd:{type:'invite',arg:'hero',nonce:'12345678'}},null,50000)
@@ -143,7 +144,17 @@ test('Панель героя обрабатывает сетевой снимо
  assert.match(get('provisions').innerHTML,/Пламя Каэна/)
  assert.match(get('provisions').innerHTML,/Гравировки без руды/)
  assert.match(get('provisions').innerHTML,/0 \/ 30/)
- assert.match(get('provisions').innerHTML,/предварительный просмотр/)
+ const preview=()=>get('panel').click({target:{closest:()=>({dataset:{preview:'pause'}})}})
+ assert.doesNotMatch(get('provisions').innerHTML,/предварительный просмотр|МАКЕТ ПАУЗЫ|data-preview|Без рекламы|simulateRefund|data-pauses/)
+ assert.match(get('provisions').innerHTML,/БЛИЖАЙШАЯ НАГРАДА ЗА ИГРУ<\/small><h3>Четвёртый комплект<\/h3><p>Осталось разных заданий · 9/)
+ assert.match(get('provisions').innerHTML,/Задания с наградами за оформление/)
+ assert.match(get('provisions').innerHTML,/data-tab="reef">За игру · Песнь глубин/)
+ preview()
+ assert.equal(previews,0)
+ const sandbox={pass:false,noAds:false}
+ ui.update({...f,sandbox},3)
+ ui.show('support')
+ assert.match(get('provisions').innerHTML,/БЛИЖАЙШАЯ НАГРАДА ЗА ИГРУ<\/small><h3>Без рекламы/)
  assert.match(get('provisions').innerHTML,/МАКЕТ ПАУЗЫ/)
  assert.match(get('provisions').innerHTML,/30 из 180. Пропуск откроет ещё 150/)
  assert.match(get('provisions').innerHTML,/Расход руды · 2 → 0/)
@@ -165,10 +176,12 @@ test('Панель героя обрабатывает сетевой снимо
  assert.match(get('provisions').innerHTML,/data-tab="mist">За игру · Пробуждение Тёрна/)
  assert.match(get('provisions').innerHTML,/data-preview="pause" disabled/)
  assert.match(get('provisions').innerHTML,/В совместной игре пауз нет/)
- ui.update({...f,others:[],invite:'',ask:'',group:''},3)
+ ui.update({...f,sandbox,others:[],invite:'',ask:'',group:''},3)
  ui.show('support')
  assert.match(get('provisions').innerHTML,/data-preview="pause">/)
- ui.update({...f,others:[],hp:0},3)
+ preview()
+ assert.equal(previews,1)
+ ui.update({...f,sandbox,others:[],hp:0},3)
  ui.show('support')
  assert.match(get('provisions').innerHTML,/вернитесь к жизни/)
  assert.match(get('provisions').innerHTML,/data-tab="vesper">За игру · Крылья заката/)

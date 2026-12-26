@@ -116,7 +116,7 @@ export function gameUI(send:(t:string,arg:string|number)=>void,open:(id:string)=
  panel.addEventListener('click',e=>{
    const btn=(e.target as Element).closest('button')
    if(!btn)return
-   if(btn.dataset.preview==='pause'){previewPause();return}
+   if(btn.dataset.preview==='pause'&&data?.sandbox){previewPause();return}
    if(btn.dataset.pauses&&data?.sandbox){muteBreaks(btn.dataset.pauses==='mute');refresh(true);return}
    if(btn.dataset.tab)open(btn.dataset.tab)
    if(btn.dataset.cmd){
@@ -130,7 +130,7 @@ export function gameUI(send:(t:string,arg:string|number)=>void,open:(id:string)=
    const f=data
    if(!f)return
    const p=f.profile
-   const signature=JSON.stringify([pane==='support'&&!f.sandbox&&safeForBreak(f),f.sandbox,f.moon.phase,f.moon.mode,f.moon.ready>f.now,onMoon(f.x,f.z),f.revision||p,f.hp,f.duel,f.invite,f.sale,f.group,f.ask,f.member,f.others.map(a=>[a.id,a.n,a.duel,a.lv,a.sale,a.group])])
+   const signature=JSON.stringify([pane==='support'&&!!f.sandbox&&safeForBreak(f),f.sandbox,f.moon.phase,f.moon.mode,f.moon.ready>f.now,onMoon(f.x,f.z),f.revision||p,f.hp,f.duel,f.invite,f.sale,f.group,f.ask,f.member,f.others.map(a=>[a.id,a.n,a.duel,a.lv,a.sale,a.group])])
    if(!force&&signature===key)return
    key=signature
    extraPane(pane,f,nick)
