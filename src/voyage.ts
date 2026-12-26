@@ -197,7 +197,7 @@ function pauseInfo(f:Snapshot){
  }[demo.breakStatus]
  return '<div class="chapter"><small>ПРОВЕРКА ПАУЗ · СДАНО '+demo.finished+'</small><p>Пауз за последние сутки · '+(demo.breakCount||0)+' из 3</p><p>'+status+'</p>'+button+'<p class="fine">Пример длится до четырёх секунд. Можно сразу вернуться в игру. Повтор возможен только после сдачи задания, не чаще раза в 10 минут.</p></div>'
 }
-function rewards(p:Profile){
+function rewards(p:Profile,sandbox:boolean){
  const earned=merit(p)
  const steps=[
    [milestones.noAds,'guard','Без рекламы'],
@@ -207,7 +207,7 @@ function rewards(p:Profile){
    [milestones.pass,'harpoon','Выбор всех заданий']
  ] as const
  return '<div class="chapter"><small>НАГРАДЫ ЗА ПЕРВОЕ ПРОХОЖДЕНИЕ</small><h3>Разных заданий сдано · '+earned.count+' из '+contracts.length+'</h3>'+
- '<div class="merits">'+steps.map(([n,icon,title])=>{
+ '<div class="merits">'+steps.filter(([n])=>sandbox||n!==milestones.noAds).map(([n,icon,title])=>{
    const done=earned.count>=n
    return '<div class="'+(done?'earned':'')+'"><svg aria-hidden="true"><use href="#i-'+icon+'"/></svg><b>'+title+'</b>'+
      '<progress aria-label="'+title+'" max="'+n+'" value="'+Math.min(earned.count,n)+'"></progress><small>'+(done?'Открыто за игру':earned.count+' / '+n)+'</small></div>'
@@ -268,11 +268,12 @@ function comparison(p:Profile,id:string):string{
  return ''
 }
 // Only suggest quests which are available to this character without a trial pass.
-function nextReward(p:Profile){
+function nextReward(p:Profile,sandbox:boolean){
  const progress=merit(p)
  if(progress.pass)return ''
  const goal=progress.forge?[milestones.pass,'Выбор любого задания']:progress.craft?[milestones.forge,'Закалка без руды']:
-   progress.noAds&&progress.count<milestones.arsenal?[milestones.arsenal,'Четвёртый комплект']:progress.noAds?[milestones.craft,'Гравировки без руды']:[milestones.noAds,'Без рекламы']
+   sandbox&&!progress.noAds?[milestones.noAds,'Без рекламы']:
+   progress.count<milestones.arsenal?[milestones.arsenal,'Четвёртый комплект']:[milestones.craft,'Гравировки без руды']
  const active=p.tide.active
  let i=active>=0&&!complete(p,active)&&available(p,active)?active:-1
  if(i<0){
@@ -309,7 +310,7 @@ export function support(f:Snapshot){
  }
  const earned='<strong class="shopEarned">Открыто за игру</strong>'
  return '<div class="chapter tideCard"><small>'+(demo?'ЛОКАЛЬНЫЙ ТЕСТ':'БЕСПЛАТНАЯ ВЕРСИЯ')+'</small><h3>'+(demo?'Проверка магазина':'Все задания доступны в игре')+'</h3><p>'+(demo?'Платёжная система отключена. Тестовые права действуют только на этом сервере.':'Сейчас в игре нет рекламы и списаний. За сдачу задания открывается следующее. Всё оружие и гравировки можно получить за игру.')+'</p>'+itinerary(f)+'</div>'+
- nextReward(f.profile)+rewards(f.profile)+pauseInfo(f)+(demo?products.map((q,i)=>{
+ nextReward(f.profile,!!demo)+rewards(f.profile,!!demo)+pauseInfo(f)+(demo?pauseSample(f)+products.map((q,i)=>{
     const owned=demo[productFlags[q.id]]
     if(demo.workshop&&(q.id==='smith_pass'||q.id==='forge_pass'))return '<div class="chapter"><h3>'+q.name+'</h3><strong>Входит в «Оружейную мастерскую»</strong></div>'
     if(q.id==='workshop'&&!owned&&(demo.craft||demo.forge||free.has('smith_pass')))return ''
@@ -318,9 +319,9 @@ export function support(f:Snapshot){
     return '<div class="chapter"><h3>'+q.name+'</h3><p>'+q.detail+'</p>'+(owned?'':compare(q.id))+(free.has(q.id)?earned:earnLink(q.id,count))+(owned?'<strong>Активно</strong><details class="tideMods"><summary>Проверить возврат</summary><p>Отключится только тестовая покупка. Награды за задания сохранятся.</p><div class="actions">'+action('simulateRefund',i,'Подтвердить возврат')+tab('support','Отмена')+'</div></details>':free.has(q.id)?'':'<details class="tideMods"><summary>Проверить покупку</summary><p>Только имитация. Деньги не списываются.</p><div class="actions">'+action('simulateProduct',i,'Подтвердить тест')+tab('support','Отмена')+'</div></details>')+'</div>'
  }).join('')+(demo.history?.length?'<div class="chapter"><h3>Последние операции</h3>'+demo.history.map(e=>'<p>'+(e.index===-1?'Сброс покупок':(e.refund?'Возврат':'Покупка')+' · '+products[e.index].name)+'</p>').join('')+'</div>':'')+
  '<div class="actions">'+action('simulateProduct',-1,'Сбросить тестовые покупки')+'</div><p class="fine">Восстановление при входе автоматическое. Пример паузы возможен при сдаче второго и следующих заданий, не чаще раза в 10 минут. В бою и с другими игроками пауз нет.</p>':
- '<details class="tideMods shopPlan"><summary>Покупки и реклама · предварительный просмотр</summary>'+
- '<p>Здесь нельзя купить предметы. В тестовом режиме рекламная пауза длится до четырёх секунд. Она возможна при сдаче второго и следующих заданий в одиночку, не чаще раза в 10 минут. Во время боя, в группе и рядом с другими игроками пауз нет.</p>'+
- pauseSample(f)+
- products.map(q=>'<div class="shopReward"><p><b>'+q.name+'</b><br>'+q.detail+'</p>'+compare(q.id)+(free.has(q.id)?earned:earnLink(q.id,count))+'</div>').join('')+'</details>'+
+ '<details class="tideMods shopPlan"><summary>Задания с наградами за оформление</summary>'+
+ products.filter(q=>Object.hasOwn(cosmeticQuests,q.id)).map(q=>
+   '<div class="shopReward"><b>'+q.name+'</b>'+(free.has(q.id)?earned:earnLink(q.id,count))+'</div>'
+ ).join('')+'</details>'+
  '<div class="chapter"><h3>Как открыть всё бесплатно</h3><p>С первого уровня доступны 30 маршрутов. Проходите задания по порядку, добывайте руду и улучшайте оружие в кузнице. Закалка +4 доступна с уровня 25, +5 с уровня 35, +6 с уровня 42, +7 с уровня 50 и +8 с уровня 55.</p><p>Шесть заданий одного маршрута открывают третий комплект. За помощь Юне вы получите лисёнка, за завершение «Клятвы дракона» — золотой окрас. Сдайте Илваре последнее задание верфи, чтобы получить крылья грозы. За спасение ныряльщиков Севера даст венец прилива.</p><p>Сдайте Эвре «Сердце времени» и соберите 12 шестерёнок на оружие или 6 с точной сборкой. С уровня 20 оно доступно в часовой мастерской.</p><p>За последнюю миссию Мэй в Храме ветра откроется «Небесная стая». За сдачу «Львиного престола» Ильве откроется шлем «Белый лев». Наденьте его в меню «Внешность». Победите Изольду и сдайте последнее задание Виоле, чтобы включить «Рой ночи» в кузнице. За последнюю миссию Элиры вы получите эффект «Лунный сад». Сдайте Айле задание «Храм феникса», чтобы получить «Пламя Каэна». Эйра откроет в кузнице сияние оружия за победу над Веспером и сдачу задания.</p></div>')
 }
