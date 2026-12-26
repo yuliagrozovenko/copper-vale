@@ -14,7 +14,7 @@ export function buildings(g:Geo){
   h*=1.24;cap*=1.3
   let top=y+h,roof=top+w*.44
   g.tube(x,y,z,w*1.16,w,h,stone,12,1,0,0xffe1b5)
-  for(let f of [.09,.57,.88,.97])trim(x,y+h*f,z,w*(1.205-.16*f),.22,0xae8267,12)
+  for(let f of [.09,.57,.88,.97])g.band(x,y+h*f,z,w*(1.205-.16*f),w*(1.205-.16*f),.22,0xae8267,12)
   g.tube(x,top-.24,z,w,w*1.22,w*.42,0x966d50,12)
   trim(x,top+w*.25,z,w*1.18,.24,plaster,12)
   for(let i=0;i<12;i++){
@@ -29,7 +29,7 @@ export function buildings(g:Geo){
   for(let j=0;j<4;j++){
     const a=roof+j*cap/4,sz=w*(1.32-j*.31)
     g.tube(x,a,z,sz,sz-.315*w,cap*.25+.06,tone(j%2?patina:slate,1.13),12)
-    trim(x,a,z,sz+.02,.11,j==0?gold:0x214656,12)
+    g.band(x,a,z,sz+.02,sz+.02,.11,j==0?gold:0x214656,12)
   }
   for(let i=0;i<6;i++)g.rod([x+sin(i*PI/3)*w*1.3,roof,z+cos(i*PI/3)*w*1.3],[x,roof+cap,z],.05,.027,gold,4)
   finial(x,roof+cap,z,1.3)

@@ -35,7 +35,7 @@ test('Версия 2.2 не получает предметы дубравы, в
  assert.equal(old.mobs.length,178)
  const decoded=unpack(JSON.parse(JSON.stringify(depths(frame,null,'rev'))))
  assert.equal(decoded.others[0].weapon,113)
- assert.equal(decoded.mobs.length,208)
+ assert.equal(decoded.mobs.length,218)
  assert.equal(decoded.profile.sets[0].weapon,112)
 })
 test('Листопад меняет только облик. Возврат тестовой покупки возвращает базовый облик',async()=>{
@@ -159,12 +159,12 @@ test('Жатва задевает врагов по пути и оставляе
  go('a',1,'special',m.id)
  assert.deepEqual(targets.map(t=>t.hp<foes[t.kind].hp),[true,true,false])
 })
-test('Все 108 отметок помещаются в сохранение и открывают весь каталог без покупок',()=>{
+test('Все 114 отметок помещаются в сохранение и открывают весь каталог без покупок',()=>{
  const {w,a}=setup()
- for(let i=0;i<108;i++)finishContract(a.profile,i)
+ for(let i=0;i<114;i++)finishContract(a.profile,i)
  const hero=readRealm(saveRealm(w)).players.a.profile
  assert.equal(hero.tide.done,2**48-1)
  assert.equal(hero.tide.medals,2**48-1)
- assert.equal(hero.tide.seals,4095)
+ assert.equal(hero.tide.seals,262143)
  assert.deepEqual(earnedProducts(hero),new Set(products.map(q=>q.id)))
 })

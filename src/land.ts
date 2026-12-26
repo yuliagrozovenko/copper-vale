@@ -42,6 +42,8 @@ export function ground(x:number,z:number){
  if(abs(x+105)<2.57&&z>84)return 12+1.45*smooth(84,90,z)
  if(x<=-76&&z>45)return 9+smooth(96,103,-x)*3
  if(x< -63&&x> -76&&abs(z-63)<2.57)return 4.65+smooth(62,67,z)*2.65*(1-smooth(63,76,-x))+4.35*smooth(63,76,-x)
+ if(x>=19&&x<=65&&z>=90)return 11.25+1.6*smooth(102,110,z)
+ if(abs(x-42)<3.15&&z>82)return 10.8+.45*smooth(82,90,z)
  if(x>80&&z>=90)return 17.45+1.85*smooth(102,110,z)
  if(x>102.52&&x<107.48&&z>82)return 15+2.45*smooth(82,90,z)
  if(x>=76&&z>45)return 12.35+smooth(92,100,x)*2.65

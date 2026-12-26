@@ -1,7 +1,7 @@
 import {commission,inAurora,merchantAt,shops} from '../shared/aurora.mjs'
 import {support,tidePanel} from './voyage'
 import {dawnPanel} from './dawn'
-import {trials,runes,onMoon,classes,items,stock,level,prices,supply,jobs,npcs,jobNPC,regionAt,rarity,tier} from '../shared/rules.mjs'
+import {trials,runes,onMoon,classes,moves,items,stock,level,prices,supply,jobs,npcs,jobNPC,regionAt,rarity,tier} from '../shared/rules.mjs'
 import type {Snapshot,Profile} from './interface'
 const $=(id:string)=>document.getElementById(id)!
 const btn=(t:string,i:number|string,label:string,disabled=false)=>'<button data-cmd="'+t+'" data-arg="'+i+'" '+(disabled?'disabled':'')+'>'+label+'</button>'
@@ -28,11 +28,19 @@ function story(f:Snapshot,index:number){
  '<p>'+(!p.accepted?'Поручение выдаёт '+n.name:done?'Награду вручит '+n.name:q.text+' · '+p.count+' / '+q.need)+' · '+regionAt(n.x,n.z)+'</p><small>+'+q.xp+' опыта　+'+q.gold+' монет　+2 руды</small>'+
  '<div class="actions">'+(near&&(!p.accepted||done)?btn(done?'turnin':'take',p.story,done?'Сдать задание':'Взять задание'):tab('atlas','Цель на карте'))+'</div></div>'
 }
-export function school(p:Profile){
+export function school(p:Profile,query='',range='any'){
+ const term=query.trim().toLowerCase().replaceAll('ё','е')
+ const found=classes.map((c,i)=>i).filter(i=>{
+   const c=classes[i],weapon=items[c.weapon]
+   if(range!=='any'&&(range==='near')!==(moves[weapon.kind as keyof typeof moves].range<10))return false
+   return !term||[c.name,c.skill,c.tip,weapon.name,moves[weapon.kind as keyof typeof moves].name].join(' ').toLowerCase().replaceAll('ё','е').includes(term)
+ })
+ $('classCount').textContent=found.length?'Найдено классов · '+found.length+' из '+classes.length:'Ничего не найдено. Измените запрос или выберите «Все».'
+
  const prof=classes[p.path],rank=p.ranks[p.path],l=level(p.xp),cost=35*(rank+1)
  return '<div class="chapter"><small>АКТИВНОЕ УМЕНИЕ　·　 C</small><h3>'+prof.skill+'　'+(rank+1)+' / 5</h3><p>'+prof.tip+'.</p><p>Урон ×'+(prof.rate*(1+rank*.17)).toFixed(2)+' · '+prof.range+' м · '+(prof.cd/1000)+' с · 30 маны</p><div class="actions">'+btn('rank',0,rank>=4?'Высший ранг':l<rank+2?'Нужен уровень '+(rank+2):'Усилить　·　'+cost+' монет　·　'+(rank+1)+' руды',rank>=4||l<rank+2||p.coins<cost||p.ore<rank+1)+'</div></div><p class="fine">Против монстров каждые три обычных удара заряжают приём на +35% урона. Между ударами — до 5,5 с. Гравировка «Созвучие» сокращает серию до двух ударов.</p><div class="items">'+
- [...classes.keys()].sort((a,b)=>Math.floor(b/2)-Math.floor(a/2)).map(i=>{
-   const c=classes[i],art=i===38?' ashen':i===39?' pyre':i===36?' brush':i===37?' bell':i===34?' druid':i===35?' huntress':i===32?' aegis':i===33?' parasol':i===30?' vampire':i===31?' violin':i===28?' corsair':i===29?' hunter':i===26?' valor':i===27?' oracle':i===24?' sentinel':i===25?' guide':i===22?' dancer':i===23?' astro':i===20?' knight':i===21?' ranger':i===18?' keeper':i===19?' chrono':i===16?' duelist':i===17?' conjurer':''
+ found.sort((a,b)=>Math.floor(b/2)-Math.floor(a/2)).map(i=>{
+   const c=classes[i],art=i===40?' windguard':i===41?' weaver':i===38?' ashen':i===39?' pyre':i===36?' brush':i===37?' bell':i===34?' druid':i===35?' huntress':i===32?' aegis':i===33?' parasol':i===30?' vampire':i===31?' violin':i===28?' corsair':i===29?' hunter':i===26?' valor':i===27?' oracle':i===24?' sentinel':i===25?' guide':i===22?' dancer':i===23?' astro':i===20?' knight':i===21?' ranger':i===18?' keeper':i===19?' chrono':i===16?' duelist':i===17?' conjurer':''
    return '<div class="item '+(p.path===i?'worn':'')+art+'"><div class="pic">'+icon(items[c.weapon].kind)+'</div><div><h3>'+c.name+'</h3><small>'+c.skill+' · '+c.range+' м</small></div>'+
      (art?'<div class="portraitArt"></div><small class="ability">'+c.tip+'.</small>':'')+
      '<div class="actions">'+btn('path',i,p.path===i?'Выбран':'Выбрать',p.path===i)+'</div></div>'
@@ -67,6 +75,7 @@ export function extraPane(id:string,f:Snapshot,name:(n:number,id:string)=>string
  const p=f.profile
  const k=nearest(f.x,f.z),npc=npcs[k]
  if(id==='aurora')$('cityRoute').innerHTML=cityPanel(f)
+ if(id==='garden')$('gardenRoute').innerHTML=tidePanel(f,-1,108)
  if(id==='furnace')$('furnaceRoute').innerHTML=tidePanel(f,-1,102)
  if(id==='lotus')$('lotusRoute').innerHTML=tidePanel(f,-1,96)
  if(id==='amber')$('amberRoute').innerHTML=tidePanel(f,-1,90)
@@ -88,7 +97,18 @@ export function extraPane(id:string,f:Snapshot,name:(n:number,id:string)=>string
  if(id==='support')$('provisions').innerHTML=support(f)
  if(id==='dawn')$('dawnContent').innerHTML=dawnPanel(f)
  if(id==='journal')$('dawnJournal').innerHTML=dawnPanel(f,true)
- if(id==='school')$('lessons').innerHTML=school(p)
+ if(id==='school'){
+   const search=$('classSearch') as HTMLInputElement
+   const tabs=$('classCount').parentElement?.querySelectorAll<HTMLButtonElement>('[data-range]')||[]
+   const draw=()=>$('lessons').innerHTML=school(p,search.value||'',search.dataset.range)
+   search.oninput=draw
+   for(const tab of tabs)tab.onclick=()=>{
+     search.dataset.range=tab.dataset.range
+     for(const other of tabs)other.setAttribute('aria-pressed',String(other===tab))
+     draw()
+   }
+   draw()
+ }
  if(id==='journal')$('campaign').innerHTML=story(f,-1)
  if(id==='dialogue')$('conversation').innerHTML=npc?'<small>'+npc.role.toUpperCase()+'</small><h2>'+npc.name+'</h2><p>«'+npc.line+'»</p>'+(k>=42?tidePanel(f,k):k>=37?cityPanel(f,k):k>=7?tidePanel(f,k):k>=4?dawnPanel(f,true):story(f,k))+(k===1?'<h3>Лавка Лиоры</h3><div class="actions">'+tab('forge','Купить снаряжение')+'</div>'+stockRows(f,true):''):'<p>Подойдите к собеседнику ближе.</p>'
  if(id==='market'){

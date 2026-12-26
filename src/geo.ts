@@ -85,7 +85,10 @@ export class Geo{
       if(mode<0||mode>9||this.joint>=14)throw Error('Invalid character material')
       tag=96+10*this.joint+mode
     }
-    const u8=Math.round(nx*scale*127),v8=Math.round(ny*scale*127),w8=Math.round(nz*scale*127)
+    // Skin sections are shaded with analytic normals in the vertex shader.
+    // A common placeholder lets adjacent rings reuse the same indices.
+    const skin=this.mode===18
+    const u8=skin?0:Math.round(nx*scale*127),v8=skin?0:Math.round(ny*scale*127),w8=skin?127:Math.round(nz*scale*127)
     for(let i=0;i<3;i++){
       const point=i===0?a:i===1?b:d,color=i===0?col:i===1?c2:c3
       p[j++]=point[0];p[j++]=point[1];p[j++]=point[2]
@@ -173,7 +176,7 @@ export class Geo{
       n[k]=Math.round(x*m);n[k+1]=Math.round(y*m);n[k+2]=Math.round(z*m)
     }
   }
-  ball(x:number,y:number,z:number,sx:number,sy:number,sz:number,c:number,n=8,m=5,jitter=0,c2=c){
+  ball(x:number,y:number,z:number,sx:number,sy:number,sz:number,c:number,n=8,m=5,jitter=0,c2=c,upperOnly=false){
     const start=this.count
     let prev:P[]=[]
     for(let k=0;k<=m;k++){
@@ -194,7 +197,7 @@ export class Geo{
         }
         if(k<m){
           const shade=f?tone(t,r(1-f,1+f)):high
-          this.tri(prev[last],ring[i],ring[j],gradient?low:shade,shade,shade)
+          if(!upperOnly||k>1)this.tri(prev[last],ring[i],ring[j],gradient?low:shade,shade,shade)
         }
       }
       prev=ring

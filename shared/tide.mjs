@@ -490,7 +490,31 @@ devices.push(
  {quest:105,x:-56,z:110,name:'Колесо',action:'Пустить воду'},
  {quest:105,x:-45,z:108,name:'Котёл',action:'Охладить котёл'}
 )
-const areas=[inHarbour,inStars,inOasis,inSnow,inGrove,inTempest,inAbyss,inClock,inLion,inPrism,inPhoenix,inSelene,inPort,inCrimson,inSky,inAmber,inLotus,inForge]
+export const inGarden=(x,z)=>x>=23&&x<=61&&z>=90&&z<=125||z>82&&z<90&&Math.abs(x-42)<2.35
+temperings.push({name:'Поступь ветра',cost:10,tip:'Заряженный приём снимает замедление и возвращает 20 маны'})
+contracts.push(
+ {name:'Пропавший перезвон',npc:66,kind:120,need:2,xp:759,coins:222,item:130,
+  story:'Два зайца украли серебряные бубенцы с веток у моста. Верни их до заката, иначе в сад слетится моль.'},
+ {name:'Нити на ветру',npc:66,kind:121,need:2,xp:1300,coins:290,item:131,
+  story:'Собери нити у двух мотыльков. Протяни их сначала к восточной арфе, потом к западной. Ветер сыграет мелодию дождя.'},
+ {name:'Каменное сердце',npc:67,kind:122,need:1,xp:2200,coins:517,item:132,
+  story:'Каменный ибис преградил дорогу к источнику. Уходи из-под клюва. Когда по воде пойдёт волна, вернись в центр кольца.'},
+ {name:'Полив в сумерках',npc:67,kind:123,need:2,xp:3480,coins:724,item:133,
+  story:'Две медузы поглощают росу. Отгони их и наполни чаши по порядку — бутон, цветок, плод.'},
+ {name:'Покров из лунного шёлка',npc:68,kind:124,need:2,xp:5060,coins:1010,item:134,
+  story:'Рыси растащили по саду два мотка шёлка. Добудь оба. Я сплету для тебя оперение из шёлка и чистого серебра.'},
+ {name:'Сад тысячи глаз',npc:68,kind:125,need:1,xp:9800,coins:1800,item:135,
+  story:'Когда Арвен раскроет хвост, встань в первый бирюзовый круг до вспышки. Перебеги во второй. Если ты успеешь дважды, вся группа получит четыре секунды для усиленных ударов.'}
+)
+stops.push({x:42,z:91},{x:30,z:103},{x:55,z:109})
+devices.push(
+ {quest:109,x:54,z:100,name:'Восточная арфа',action:'Настроить струны'},
+ {quest:109,x:30,z:100,name:'Западная арфа',action:'Сыграть мелодию'},
+ {quest:111,x:31,z:108,name:'Бутон',action:'Набрать росу'},
+ {quest:111,x:42,z:110,name:'Цветок',action:'Наполнить чашу'},
+ {quest:111,x:53,z:108,name:'Плод',action:'Полить сад'}
+)
+const areas=[inHarbour,inStars,inOasis,inSnow,inGrove,inTempest,inAbyss,inClock,inLion,inPrism,inPhoenix,inSelene,inPort,inCrimson,inSky,inAmber,inLotus,inForge,inGarden]
 export function trackedJob({profile:p,x,z}){
  if(current(p))return p.tide.active
  for(let j=0;j<areas.length;j++)if(areas[j](x,z)){

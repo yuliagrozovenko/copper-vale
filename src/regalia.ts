@@ -1,3 +1,4 @@
+import {fanHelm,fanShoulder} from './plume'
 import {forgeHelm,forgeShoulder} from './titan'
 import {lotusHelm,scales} from './seirin'
 import {antlers,leafMantle} from './erdan'
@@ -12,6 +13,9 @@ import {Geo,abs,cos,sin,blend,tone,vec,type P} from './geo'
 
 const brass=0xc28d49,light=0xffdb94,night=0x14182b,leather=0x41232b
 export function palette(shade:number,cape:number,armor:number){
+ if(armor===134)return shade%2?
+  {cape:blend(0x632777,cape,.094),cloth:0x32294e,base:0x86578d,gold:0xe9b264,trim:0xfff0cc,jewel:0xff8adf,hair:0xe9e5e9,tier:22}:
+  {cape:blend(0x09636f,cape,.09),cloth:0x192442,base:0x215274,gold:0xf2bc68,trim:0xfff4d0,jewel:0x5effee,hair:0x27193b,tier:22}
  if(armor===128)return shade%2?
   {cape:blend(0x10377b,cape,.17),cloth:0x151633,base:0x617699,gold:0xefcd85,trim:0xfdf6da,jewel:0x34e6ff,hair:0xe9e5e9,tier:21}:
   {cape:blend(0x7d0916,cape,.09),cloth:0x2a1325,base:0x382f40,gold:0xffae38,trim:0xffe6af,jewel:0xff5e21,hair:0x30212a,tier:21}
@@ -124,7 +128,7 @@ export function portrait(g:Geo,p:Colors,look:number){
    for(let j=-9;j<=9;j++){
      const x=.014*j,f=.019*cos(j*2.7),v=abs(x)*7
      lock([[x*.61,.289,.039],[x,.277,-.109],[x*1.17,.085,-.185],[x+f,-.118,-.218],[x*1.147,-.252,-.316],[x*.89+f,-.395+.073*sin(j),-.362]],.029,blend(hair,0x855de3,.369+.21*sin(j*4)))
-     lock([[x*.14,.296,-.048],[x*.41,.314,.065],[x,.239,.131-.063*v],[x*1.13,.207+.03*v,.147-.094*v]],.024,tone(hair,.925+.13*sin(j)))
+     lock([[x*.14,.296,-.048],[x*.41,.314,.065],[x,.239,.131-.063*v],[x*1.13+.012*cos(j*.31),.212+.015*v+.019*sin(.46*j),.147-.094*v]],.024,tone(hair,.925+.13*sin(j)))
    }
    for(const d of [-1,1]){
      for(let j=0;j<4;j++)lock([[d*.088,.279,.075],[d*.124,.204,.085-.011*j],[d*(.133+j*.009),.043,.087],[d*.137,-.065,.169],[d*(.127+.013*j),-.232+.026*j,.19]],.019,tone(hair,.82+.051*j))
@@ -264,7 +268,7 @@ export function portrait(g:Geo,p:Colors,look:number){
 }
 export function cuirass(g:Geo,p:Colors){
  const {gold,trim,base,cloth,tier}=p
- g.mode=14;g.tube(0,.493,0,.098,.073,.189,0xae6751,12,.94,0,0xf4bc8e)
+ g.mode=14;g.tube(0,.493,0,.081,.064,.175,0xae6751,12,.94,0,0xf4bc8e)
  g.mode=13;g.tube(0,-.074,0,.18,.142,.175,cloth,12,.77)
  g.mode=12
  const torso=[[.055,.165,.118],[.177,.136,.103],[.312,.163,.136],[.39,.205,.157],[.467,.218,.14],[.522,.194,.113],[.57,.087,.089]]
@@ -323,9 +327,10 @@ export function pauldron(g:Geo,d:number,p:Colors){
  g.mode=12
  for(let j=0;j<3;j++){
    const y=-.213+j*.057,w=.091+j*.013
-   g.tube(0,y,0,w,w+.013,.067,tone(base,.7+j*.13),10,1.08)
+   g.tube(0,y,0,w,w+.013,.067,tone(base,.7+j*.13),10,1.08,0,tone(base,.7+j*.13),j===0)
    g.band(0,y,0,w+.006,w+.011,.014,gold,10,1.08)
  }
+ if(tier===22)return fanShoulder(g,d,p.jewel)
  if(tier===21)return forgeShoulder(g,d,p.jewel)
  if(tier===20)return scales(g,d,!!p.sun)
  if(tier===19)return leafMantle(g,d)
@@ -480,6 +485,14 @@ export function mantle(g:Geo,p:Colors){
  }
  for(const d of [-1,1]){
    const pt=(x:number,y:number)=>cloth(x*d,y,.024)
+   if(p.tier===22){
+     for(let j=0;j<5;j++){
+       const y=.148+.117*j,u=.19+.088*j
+       g.tri(pt(0,y),pt(u,y+.041),pt(.05,y+.28),p.cloth,p.jewel,p.gold)
+       g.tri(pt(.024,y+.148),pt(.23,y+.107),pt(.151,y+.183),p.base,p.gold,p.trim)
+     }
+     continue
+   }
    if(p.tier===21){
      for(let j=0;j<7;j++){
        const y=.126+.079*j
@@ -637,6 +650,7 @@ export function mantle(g:Geo,p:Colors){
 
 // Distinguishing silhouettes for the courier, gardener and astronomer.
 export function insignia(g:Geo,p:Colors,role:number){
+ if(p.tier===22)return fanHelm(g,p.jewel)
  if(p.tier===21)return forgeHelm(g,p.jewel===0x34e6ff)
  if(p.tier===20)return lotusHelm(g,!!p.sun)
  if(p.tier===19)return antlers(g)

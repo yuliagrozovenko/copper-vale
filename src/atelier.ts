@@ -9,7 +9,7 @@ export function sculpt(g:Geo,skin:number,p:Colors,look:number,hair:number){
  // temples, with a depression behind the eyelids above the cheekbones.
  const shape=[
   [.011,.027,.039,.066,.79],[.022,.049*jaw,.054,.06,.94],
-  [.041,.072*jaw,.079,.034,.95],[.061,.082*jaw,.095,.023,.93],
+  [.041,.065*jaw,.079,.034,.95],[.061,.08*jaw,.095,.023,.97],
   [.081,.092*jaw,.105,.012,1],[.101,.103,.112,.006,1.02],
   [.119,.108,.115,.004,1.04],[.139,.109,.113,.002,.88],
   [.16,.11,.119,.001,1],[.189,.109,.12,0,1.04],
@@ -22,12 +22,14 @@ export function sculpt(g:Geo,skin:number,p:Colors,look:number,hair:number){
    for(const pt of row)if(pt[2]>z){
      const u=abs(pt[0])/rx
      pt[2]+=.008*sin(u*PI)*u
+     const orbit=(abs(pt[0])-.05)*27
+     if(y>.08&&y<.165)pt[2]+=.0038*cos((y-.104)*83)*Math.max(0,1-orbit*orbit)
    }
    if(i)g.join(prev,row,tone(skin,shape[i-1][4]),tone(skin,t))
    prev=row
  }
  const lips=blend(skin,0x842631,.61),dark=tone(skin,.48)
- const brow=blend(hair,0x281621,.76),iris=blend(0x302a23,p.jewel,.25)
+ const brow=blend(hair,0x281621,.76),iris=blend(0x222334,p.jewel,.51)
  for(const d of sides){
    const pt=(x:number,y:number,z:number)=>vec(x*d,y,z)
    g.mode=14
@@ -46,16 +48,22 @@ export function sculpt(g:Geo,skin:number,p:Colors,look:number,hair:number){
    g.tri(pt(.105,.131,.009),pt(ear-.009,.179,-.063),pt(.11,.104,-.019),dark,skin,skin)
    g.rod(pt(.106,.152,.012),pt(ear,.191,-.072),.007,.001,tone(skin,1.1))
    g.mode=16
-   const lid=(u:number,upper:boolean)=>pt(.021+.053*u,.136+.007*u+sin(u*PI)*(upper?.01:-.007),.1175-.027*u*u+.002*sin(u*PI))
+   const lid=(u:number,upper:boolean)=>pt(.021+.053*u,.136+.007*u+sin(u*PI)*(upper?.0115:-.008),.1175-.027*u*u+.002*sin(u*PI))
    for(let j=0;j<7;j++){
      const a=j/7,b=(j+1)/7
      g.quad(lid(a,false),lid(b,false),lid(b,true),lid(a,true),0xeedcd2,0xbca296)
      g.rod(lid(a,true),lid(b,true),.0014+.001*a,.0015+.001*b,0x24171a,4)
      g.rod(lid(a,false),lid(b,false),.0008,.0008,tone(lips,.88),4)
    }
-   g.ball(.046*d,.14,.114,.0085,.009,.004,iris,10,5)
+   g.ball(.046*d,.14,.114,.0103,.0105,.0037,0x211c33,10,5)
+   g.ball(.046*d,.139,.115,.0088,.0091,.004,iris,10,5)
+   g.tri(lid(.63,true),lid(1,true),pt(.084,.15,.082),0x311427)
+   for(let j=0;j<4;j++){
+     const a=.56+.109*j
+     g.tri(lid(a,true),lid(a+.1,true),pt(.034+.055*a,.157-.007*j/4,.117-.022*a*a),0x25111b)
+   }
    g.ball(.045*d,.141,.117,.0047,.006,.003,0x19161a,8,4)
-   g.mode=17;g.ball(.045*d-.003,.144,.12,.0019,.002,.001,0xfff8e5,5,3)
+   g.mode=17;g.ball(.045*d-.003,.144,.121,.0027,.0025,.001,0xfff8e5,5,3)
    g.mode=14
    g.rod(pt(.018,.161,.122),pt(.058,.17,.109),.003,.004,brow,6)
    g.rod(pt(.058,.17,.109),pt(.089,.164,.075),.004,.0003,brow,6)
@@ -71,7 +79,7 @@ export function plate(g:Geo,p:Colors){
  for(let i=0;i<4;i++){
    const y=.117+i*.05,w=.166+i*.006
    g.tube(0,y,.009,w,w-.007,.057,tone(base,.7+i*.09),20,.803,0,base)
-   g.tube(0,y,.009,w+.001,w+.001,.007,gold,20,.803)
+   g.band(0,y,.009,w+.001,w+.001,.007,gold,20,.803)
  }
  let prev:P[]=[]
  for(const [y,x,z,c] of [[.267,.183,.148,.64],[.281,.19,.155,.8],[.37,.216,.17,1],[.443,.224,.16,1.12],[.506,.199,.129,1.17],[.552,.129,.094,.82]]){
@@ -83,7 +91,7 @@ export function plate(g:Geo,p:Colors){
  g.tube(0,.541,.01,.147,.105,.035,gold,22,.788,0,trim)
  g.tube(0,.572,.01,.105,.104,.018,p.cloth,22,.874)
  g.tube(0,.074,0,.189,.176,.065,0x522a1b,24,.82,0,0x301917)
- for(const y of [.072,.134])g.tube(0,y,0,.19,.189,.007,gold,24,.82)
+ for(const y of [.072,.134])g.band(0,y,0,.19,.189,.007,gold,24,.82)
  g.box(0,.107,.158,.09,.069,.023,gold)
  g.box(0,.107,.172,.07,.045,.009,0x351b14)
  g.rod([0,.107,.18],[.047,.107,.18],.006,.005,trim,6)
@@ -98,7 +106,7 @@ export function plate(g:Geo,p:Colors){
    for(let i=0;i<5;i++){
      const h=i*.014
      const a=pt(.008,.329+h,.195),b=pt(.093,.381+h,.17),c=pt(.17-h*.5,.479,.106+h*.15)
-     g.rod(a,b,.005,.002,gold,5);g.rod(b,c,.002,.0003,trim,5)
+     g.rod(a,b,.005,.002,gold,5,false);g.rod(b,c,.002,.0003,trim,5,false)
    }
    for(let j=0;j<4;j++)g.ball(.125*d,.154+.045*j,.112+j*.003,.006,.006,.006,trim,6,3)
    g.rod(pt(0,.269,.18),pt(.001,.476,.182),.003,.009,gold,6)
@@ -112,7 +120,7 @@ export function spaulder(g:Geo,d:number,p:Colors){
  for(let k=0;k<2;k++){
    const y=-.091+.057*k,w=.128+k*.012
    g.tube(.026*d,y,0,w,w-.008,.066,p.base,16,1.15)
-   g.tube(.026*d,y,0,w+.003,w,.008,p.gold,16,1.15)
+   g.band(.026*d,y,0,w+.003,w,.008,p.gold,16,1.15)
  }
  g.ball(.022*d,.023,0,.137,.103,.166,p.base,16,7,0,tone(p.base,1.22))
  for(let i=0;i<12;i++){

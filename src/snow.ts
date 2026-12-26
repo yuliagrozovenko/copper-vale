@@ -141,6 +141,7 @@ export function snowScene(s:Scene,mat:ShaderMaterial,low=false){
  const g=new Geo(64000)
  g.mode=21
  for(let z=50;z<90;z++)for(let x=14;x<64;x++){
+   if(z>=82&&x>=39&&x<45)continue
    const a=(u:number,v:number)=>vec(u,ground(u,v)+.014,v)
    g.quad(a(x,z),a(x+1,z),a(x+1,z+1),a(x,z+1),snow)
  }
@@ -159,7 +160,7 @@ export function snowScene(s:Scene,mat:ShaderMaterial,low=false){
  }
  for(let i=0;i<31;i++){
    const a=i/30*PI*1.48-.74*PI,x=42+39*sin(a),z=69+34*cos(a),h=19+11*cos(1.71*i)
-   if(x>62&&z>40&&z<96)continue
+   if(x>62&&z>40&&z<96||z>86&&abs(x-42)<31)continue
    const foot=g.ring(x,-3,z,18,16,10,i),rim=g.ring(x-2,h*.75,z,7,6,10,i),peak=g.ring(x+3,h+8,z,1.2,1.2,10,i)
    for(let j=0;j<10;j++)rim[j][1]+=3.29*sin(7.14*j+3.75*i)
    g.join(foot,rim,0x132745,shadow);g.join(rim,peak,ice,snow)
@@ -211,7 +212,7 @@ export function snowScene(s:Scene,mat:ShaderMaterial,low=false){
  const guide=g.make('Зимний лотос',s,mat)
  let last=-1,ox=0,oz=0
  return (t:number,x:number,z:number,economy:boolean,tide?:{active:number,count:number,used:boolean} )=>{
-   const near=z>31&&abs(x-42)<36
+   const near=z>31&&z<96&&abs(x-42)<36
    if(t>last||abs(x-ox)+abs(z-oz)>4){
      for(const m of tiles){
        const {center:b,radius}=m.getBoundingInfo().boundingSphere

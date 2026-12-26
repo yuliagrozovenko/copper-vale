@@ -1,3 +1,4 @@
+import {gardenAttack,crossGarden} from './garden.mjs'
 import {furnaceAttack,breakCore,stoke,resolveSteel} from './crucible.mjs'
 import {forgeSet} from './shared/rules.mjs'
 import {palaceAttack,quiet,unseal,ringBell} from './lotus.mjs'
@@ -74,6 +75,7 @@ function reward(w,a,exp,coins,ore=0,potions=0){
  emit(w,'loot',a.id,a.id,{xp:exp,coins,ore,potions,up:level(p.xp)>l?level(p.xp):0})
 }
 function clearFocus(w,q){
+ delete q.firstEye;delete q.thread
  delete q.forgeFire
  delete q.ink
  delete q.leapAt
@@ -274,6 +276,7 @@ function advance(w,now){
    if(m.wind){
      if(now<m.wind)continue
      m.next=now+kind.delay
+     if(m.kind===125)crossGarden(w,m,players,emit)
      if(m.kind===101)landSquall(w,m,players,emit)
      if(m.kind===95)endVerse(w,m,players,emit)
      if(m.kind===77&&m.facets)rekindle(w,m,emit)
@@ -287,10 +290,10 @@ function advance(w,now){
        if(threat(impact,target.x,target.z)){
          if(quiet(w,m,impact,target,emit)||evade(w,m,impact,target,emit)||hit(w,m,target,kind.hit,true,impact.wind))continue
          if(!alive(target))continue
-         if(m.kind===9||m.kind===20||m.kind===27||m.kind===32||m.kind===33||m.kind===37||m.kind===42||m.kind===45||m.kind===48||m.kind===51||m.kind===54||m.kind===57||m.kind===60||m.kind===66||m.kind===68||m.kind===72||m.kind===74||m.kind===78||m.kind===80||m.kind===84||m.kind===86||m.kind===90||m.kind===92||m.kind===96||m.kind===98||m.kind===104||m.kind===105||m.kind===109||m.kind===110||m.kind===116||m.kind===114)target.slow=now+1650
-         if(m.kind===10||m.kind===13||m.kind===19||m.kind===25||m.kind===29||m.kind===31||m.kind===39||m.kind===43||m.kind===49||m.kind===55||m.kind===61||m.kind===67||m.kind===73||m.kind===79||m.kind===85||m.kind===91||m.kind===97||m.kind===103||m.kind===108||m.kind===115)target.mana=max(0,target.mana-18)
+         if(m.kind===9||m.kind===20||m.kind===27||m.kind===32||m.kind===33||m.kind===37||m.kind===42||m.kind===45||m.kind===48||m.kind===51||m.kind===54||m.kind===57||m.kind===60||m.kind===66||m.kind===68||m.kind===72||m.kind===74||m.kind===78||m.kind===80||m.kind===84||m.kind===86||m.kind===90||m.kind===92||m.kind===96||m.kind===98||m.kind===104||m.kind===105||m.kind===109||m.kind===110||m.kind===116||m.kind===114||m.kind===120||m.kind===122)target.slow=now+1650
+         if(m.kind===10||m.kind===13||m.kind===19||m.kind===25||m.kind===29||m.kind===31||m.kind===39||m.kind===43||m.kind===49||m.kind===55||m.kind===61||m.kind===67||m.kind===73||m.kind===79||m.kind===85||m.kind===91||m.kind===97||m.kind===103||m.kind===108||m.kind===115||m.kind===121)target.mana=max(0,target.mana-18)
          if(m.kind===5)target.slow=now+2500
-         if(m.kind===6||m.kind===15||m.kind===21||m.kind===63||m.kind===69||m.kind===75||m.kind===81||m.kind===87||m.kind===93||m.kind===99||m.kind===102||m.kind===111||m.kind===117){target.burn=now+3450;target.burnCamp=index}
+         if(m.kind===6||m.kind===15||m.kind===21||m.kind===63||m.kind===69||m.kind===75||m.kind===81||m.kind===87||m.kind===93||m.kind===99||m.kind===102||m.kind===111||m.kind===117||m.kind===123){target.burn=now+3450;target.burnCamp=index}
        }
      }
      m.wind=0;m.inner=0;if(m.facets)m.facets=0
@@ -298,7 +301,7 @@ function advance(w,now){
      if(m.kind===59&&m.cycle===1)m.next=now
      // A second strike has its own telegraph. It locks onto the target
      // after the first impact, so stepping out once is not always enough.
-     if(m.focus&&(m.kind===34||m.kind===40||m.kind===46||m.kind===52||m.kind===58||m.kind===64||m.kind===70||m.kind===76||m.kind===82||m.kind===88||m.kind===94||m.kind===100||m.kind===106||m.kind===112||m.kind===118||(m.kind===53||m.kind===59||m.kind===65||m.kind===71||m.kind===77)&&m.cycle===0||(m.kind===35||m.kind===47)&&m.cycle===2)&&!m.echo){
+     if(m.focus&&(m.kind===34||m.kind===40||m.kind===46||m.kind===52||m.kind===58||m.kind===64||m.kind===70||m.kind===76||m.kind===82||m.kind===88||m.kind===94||m.kind===100||m.kind===106||m.kind===112||m.kind===118||m.kind===124||(m.kind===53||m.kind===59||m.kind===65||m.kind===71||m.kind===77)&&m.cycle===0||(m.kind===35||m.kind===47)&&m.cycle===2)&&!m.echo){
        m.echo=true;m.wind=now+(m.fury?990:1180)
        m.ax=q.x;m.az=q.z;m.radius=2.76
      }else if(m.echo)m.echo=false
@@ -309,7 +312,8 @@ function advance(w,now){
    }else if(distance>kind.range){
      const f=min(.7,dt*(m.kind===4?3.9:m.kind===3?2.45:2.14)/distance)
      const nx=m.x+(q.x-m.x)*f,nz=m.z+(q.z-m.z)*f
-     if(m.kind>=114){m.x=min(-37,max(-75,nx));m.z=min(125,max(90,nz))}
+     if(m.kind>=120){m.x=min(61,max(23,nx));m.z=min(125,max(90,nz))}
+     else if(m.kind>=114){m.x=min(-37,max(-75,nx));m.z=min(125,max(90,nz))}
      else if(m.kind>=108){m.x=min(-85,max(-125,nx));m.z=min(125,max(90,nz))}
      else if(m.kind>=102){m.x=min(125,max(85,nx));m.z=min(125,max(90,nz))}
      else if(m.kind>=96){m.x=min(-85,max(-125,nx));m.z=min(-84,max(-124,nz))}
@@ -332,6 +336,7 @@ function advance(w,now){
        m.x+=(0-m.x)*min(1,dt*1.7)
      }else{m.x=nx;m.z=nz}
    }else if(now>=m.next){
+     if(m.kind>=120){gardenAttack(m,q,now);continue}
      if(m.kind>=114){furnaceAttack(m,q,now);continue}
      if(m.kind>=108){palaceAttack(m,q,now);continue}
      if(m.kind>=102){forestAttack(m,q,now);continue}
@@ -467,7 +472,7 @@ function equip(a,i){
  p[slot]=i
  a.hp=min(a.hp,cap(p))
 }
-function command(w,a,cmd,pass,craft,forgePass,goldFox,wardrobe,storm,pearl,plans,helm,prism,ember,lunar,crimson,sky,amber,lotus,sunforge){
+function command(w,a,cmd,pass,craft,forgePass,goldFox,wardrobe,storm,pearl,plans,helm,prism,ember,lunar,crimson,sky,amber,lotus,sunforge,plume){
  const p=a.profile,now=w.clock,t=cmd.type,i=cmd.arg
  if(t==='saveSet'||t==='wearSet'){
    if(!Number.isInteger(i)||i<0||i>2)return 'Неизвестный комплект'
@@ -528,60 +533,67 @@ function command(w,a,cmd,pass,craft,forgePass,goldFox,wardrobe,storm,pearl,plans
    a.hp=cap(p);a.mana=100;p.restUntil=now+60000
    return 'Адель восстановила здоровье и ману'
  }
+ if(t==='plume'){
+   if(!alive(a)||a.duel||a.hostile>now||now-a.battle<5300)return 'Сначала завершите бой'
+   if(!plume&&!complete(p,113))return 'Сдайте задание «Сад тысячи глаз» Ори'
+   p.plume=!p.plume
+   if(p.plume)p.sunforge=p.lotus=p.amber=p.sky=p.crimson=p.lunar=p.ember=p.prism=false
+   return p.plume?'Перо Арвена включено':'Возвращён цвет закалки'
+ }
  if(t==='sunforge'){
    if(!alive(a)||a.duel||a.hostile>now||now-a.battle<5300)return 'Сначала завершите бой'
    if(!sunforge&&!complete(p,107))return 'Сдайте задание «Горнило титана» Тореку'
    p.sunforge=!p.sunforge
-   if(p.sunforge)p.lotus=p.amber=p.sky=p.crimson=p.lunar=p.ember=p.prism=false
+   if(p.sunforge)p.plume=p.lotus=p.amber=p.sky=p.crimson=p.lunar=p.ember=p.prism=false
    return p.sunforge?'Осколки солнца включены':'Возвращён цвет закалки'
  }
  if(t==='lotus'){
    if(!alive(a)||a.duel||a.hostile>now||now-a.battle<5300)return 'Сначала завершите бой'
    if(!lotus&&!complete(p,101))return 'Сдайте задание «Песнь лотоса» Кохару'
    p.lotus=!p.lotus
-   if(p.lotus)p.sunforge=p.amber=p.sky=p.crimson=p.lunar=p.ember=p.prism=false
+   if(p.lotus)p.plume=p.sunforge=p.amber=p.sky=p.crimson=p.lunar=p.ember=p.prism=false
    return p.lotus?'Танец карпов включён':'Возвращён цвет закалки'
  }
  if(t==='amber'){
    if(!alive(a)||a.duel||a.hostile>now||now-a.battle<5300)return 'Сначала завершите бой'
    if(!amber&&!complete(p,95))return 'Сдайте задание «Янтарная крона» Ивайн'
    p.amber=!p.amber
-   if(p.amber)p.sunforge=p.lotus=p.sky=p.crimson=p.lunar=p.ember=p.prism=false
+   if(p.amber)p.plume=p.sunforge=p.lotus=p.sky=p.crimson=p.lunar=p.ember=p.prism=false
    return p.amber?'Листопад включён':'Возвращён цвет закалки'
  }
  if(t==='sky'){
    if(!alive(a)||a.duel||a.hostile>now||now-a.battle<5300)return 'Сначала завершите бой'
    if(!sky&&!complete(p,89))return 'Сдайте задание «Колыбель небес» Мэй'
    p.sky=!p.sky
-   if(p.sky)p.sunforge=p.lotus=p.amber=p.crimson=p.lunar=p.ember=p.prism=false
+   if(p.sky)p.plume=p.sunforge=p.lotus=p.amber=p.crimson=p.lunar=p.ember=p.prism=false
    return p.sky?'Небесная стая включена':'Возвращён цвет закалки'
  }
  if(t==='crimson'){
    if(!alive(a)||a.duel||a.hostile>now||now-a.battle<5300)return 'Сначала завершите бой'
    if(!crimson&&!complete(p,83))return 'Сдайте задание «Последний танец» Виоле'
    p.crimson=!p.crimson
-   if(p.crimson)p.sunforge=p.lotus=p.amber=p.sky=p.lunar=p.ember=p.prism=false
+   if(p.crimson)p.plume=p.sunforge=p.lotus=p.amber=p.sky=p.lunar=p.ember=p.prism=false
    return p.crimson?'Рой ночи включён':'Возвращён цвет закалки'
  }
  if(t==='lunar'){
    if(!alive(a)||a.duel||a.hostile>now||now-a.battle<5300)return 'Сначала завершите бой'
    if(!lunar&&!complete(p,71))return 'Сдайте задание «Сады Селены» Элире'
    p.lunar=!p.lunar
-   if(p.lunar)p.sunforge=p.lotus=p.amber=p.sky=p.crimson=p.ember=p.prism=false
+   if(p.lunar)p.plume=p.sunforge=p.lotus=p.amber=p.sky=p.crimson=p.ember=p.prism=false
    return p.lunar?'Лунный сад включён':'Возвращён цвет закалки'
  }
  if(t==='ember'){
    if(!alive(a)||a.duel||a.hostile>now||now-a.battle<5300)return 'Сначала завершите бой'
    if(!ember&&!complete(p,65))return 'Сдайте задание «Храм феникса» Айле'
    p.ember=!p.ember
-   if(p.ember)p.sunforge=p.lotus=p.amber=p.sky=p.crimson=p.lunar=p.prism=false
+   if(p.ember)p.plume=p.sunforge=p.lotus=p.amber=p.sky=p.crimson=p.lunar=p.prism=false
    return p.ember?'Пламя Каэна включено':'Возвращён цвет закалки'
  }
  if(t==='prism'){
    if(!alive(a)||a.duel||a.hostile>now||now-a.battle<5300)return 'Сначала завершите бой'
    if(!prism&&!complete(p,59))return 'Сдайте задание «Аметистовый разлом» Эйре'
    p.prism=!p.prism
-   if(p.prism)p.sunforge=p.lotus=p.amber=p.sky=p.crimson=p.lunar=p.ember=false
+   if(p.prism)p.plume=p.sunforge=p.lotus=p.amber=p.sky=p.crimson=p.lunar=p.ember=false
    return p.prism?'Сияние Веспера включено':'Возвращён цвет закалки'
  }
  if(t==='look'){
@@ -707,6 +719,17 @@ function command(w,a,cmd,pass,craft,forgePass,goldFox,wardrobe,storm,pearl,plans
      }
    }
    if(p.path===27&&a.duel)restore(w,a,.1,emit)
+   if(p.path===40&&near.length){
+     if(a.duel){if(target.guard>now)fire=1.25}
+     else if(target.wind>now){
+       fire=1.5;a.cd.special=now
+       emit(w,'gust',a.id,target.id)
+     }
+   }
+   if(p.path===41&&near.length){
+     if(a.duel)a.guard=now+2000
+     else a.thread={n:2,until:now+9000}
+   }
    if(p.path===38&&near.length){
      fire=resolveSteel(a)
      if(!a.duel&&a.hp<cap(p))restore(w,a,(1-a.hp/cap(p))*.25,emit)
@@ -761,7 +784,7 @@ function command(w,a,cmd,pass,craft,forgePass,goldFox,wardrobe,storm,pearl,plans
    if(counter)a.counter=0
    for(const b of near){
      if(p.path===6&&b.profile)b.guard=0
-     if(p.path===2&&!b.profile&&!moonKind(b.kind)&&b.kind!==11&&b.kind!==17&&b.kind!==23&&b.kind!==29&&b.kind!==35&&b.kind!==41&&b.kind!==47&&b.kind!==53&&b.kind!==59&&b.kind!==65&&b.kind!==68&&b.kind!==71&&b.kind!==74&&b.kind!==77&&b.kind!==80&&b.kind!==83&&b.kind!==86&&b.kind!==89&&b.kind!==92&&b.kind!==95&&b.kind!==98&&b.kind!==101&&b.kind!==104&&b.kind!==107&&b.kind!==110&&b.kind!==113&&b.kind!==116&&b.kind!==119){b.frozen=now+3000;b.wind=0}
+     if(p.path===2&&!b.profile&&!moonKind(b.kind)&&b.kind!==11&&b.kind!==17&&b.kind!==23&&b.kind!==29&&b.kind!==35&&b.kind!==41&&b.kind!==47&&b.kind!==53&&b.kind!==59&&b.kind!==65&&b.kind!==68&&b.kind!==71&&b.kind!==74&&b.kind!==77&&b.kind!==80&&b.kind!==83&&b.kind!==86&&b.kind!==89&&b.kind!==92&&b.kind!==95&&b.kind!==98&&b.kind!==101&&b.kind!==104&&b.kind!==107&&b.kind!==110&&b.kind!==113&&b.kind!==116&&b.kind!==119&&b.kind!==122&&b.kind!==125){b.frozen=now+3000;b.wind=0}
      if(p.path===18){
        if(b.profile)b.slow=now+2400
        else b.bound=now+5000
@@ -793,7 +816,7 @@ function command(w,a,cmd,pass,craft,forgePass,goldFox,wardrobe,storm,pearl,plans
    const special=t==='special',weapon=items[p.weapon],mv=moves[weapon.kind]
    const b=a.duel?w.players[a.duel]:field.find(q=>q.id===i)
    if(!b||b.id!==i||!attackable(b))return 'Выберите живую цель'
-   const reach=special&&['sword','axe','dagger','claws','greatsword','bell','aegis','trident','scythe','sabre','katana','hammer','lance','rapier','flail','bastard','crescent','glaive','labrys'].includes(weapon.kind)?mv.radius:mv.range
+   const reach=special&&['sword','axe','dagger','claws','twinblade','greatsword','bell','aegis','trident','scythe','sabre','katana','hammer','lance','rapier','flail','bastard','crescent','glaive','labrys'].includes(weapon.kind)?mv.radius:mv.range
    if(close(a,b)>reach+.5)return 'Подойдите ближе'
    const quick=!special&&!a.duel&&p.path===19&&a.haste>now
    a.cd.attack=now+(quick?round(.55*mv.delay):mv.delay)
@@ -816,6 +839,7 @@ function command(w,a,cmd,pass,craft,forgePass,goldFox,wardrobe,storm,pearl,plans
      if(mod(p)===10&&a.cd.heal>now)a.cd.heal=max(now,a.cd.heal-5000)
      if(mod(p)===8){restore(w,a,.06,emit);a.mana=min(100,a.mana+12)}
      a.chain=0
+     if(mod(p)===20){a.slow=0;a.mana=min(100,a.mana+20)}
      if(mod(p)===19){a.chain=1;a.chainEnd=now+8000;restore(w,a,.03,emit)}
      if(b.kind===41&&b.wind>now){
        b.wind=b.inner=0;b.next=now+2500
@@ -832,8 +856,14 @@ function command(w,a,cmd,pass,craft,forgePass,goldFox,wardrobe,storm,pearl,plans
    emit(w,'swing',a.id,b.id,{special,weapon:p.weapon,...(shell?{shell:true}:{}),...(charged?{charged:true}:{})})
    const targets=special&&!a.duel&&weapon.kind==='boomerang'
      ?field.filter(q=>attackable(q)&&onFlight(a,b,q,mv.radius))
-     :(special&&mv.radius&&!a.duel)?field.filter(q=>attackable(q)&&close(q,weapon.kind==='staff'||weapon.kind==='disc'||weapon.kind==='orb'||weapon.kind==='crossbow'||weapon.kind==='fan'||weapon.kind==='harp'||weapon.kind==='cannon'||weapon.kind==='grimoire'||weapon.kind==='hourglass'||weapon.kind==='warbow'||weapon.kind==='orrery'||weapon.kind==='lantern'||weapon.kind==='mirror'||weapon.kind==='pistol'||weapon.kind==='harpoon'||weapon.kind==='violin'||weapon.kind==='parasol'||weapon.kind==='bough'||weapon.kind==='brush'||weapon.kind==='scepter'?b:a)<=mv.radius+.5):[b]
+     :(special&&mv.radius&&!a.duel)?field.filter(q=>attackable(q)&&close(q,weapon.kind==='staff'||weapon.kind==='disc'||weapon.kind==='orb'||weapon.kind==='crossbow'||weapon.kind==='fan'||weapon.kind==='harp'||weapon.kind==='cannon'||weapon.kind==='grimoire'||weapon.kind==='hourglass'||weapon.kind==='warbow'||weapon.kind==='orrery'||weapon.kind==='lantern'||weapon.kind==='mirror'||weapon.kind==='pistol'||weapon.kind==='harpoon'||weapon.kind==='violin'||weapon.kind==='parasol'||weapon.kind==='bough'||weapon.kind==='brush'||weapon.kind==='scepter'||weapon.kind==='shuttle'?b:a)<=mv.radius+.5):[b]
    if(!a.duel&&b.kind===119)breakCore(w,a,b,special,emit)
+   if(!special&&!a.duel&&!(a.hostile>now)&&p.path===41&&a.thread?.until>now){
+     const ally=lowestAlly(w,a)
+     restore(w,ally,.08,emit)
+     emit(w,'thread',a.id,ally.id)
+     if(!--a.thread.n)delete a.thread
+   }
    const blaze=!special&&!a.duel&&p.path===39?stoke(w,a,emit):1
    const strike=blaze*power(p)*(charged?1.35:echo?1.65:shell?1.6:1)*(special?mv.rate*resolveHit(a,cap):1)
    if(special)tideHit(a,cap,emit,w)
@@ -899,7 +929,7 @@ function command(w,a,cmd,pass,craft,forgePass,goldFox,wardrobe,storm,pearl,plans
  }
  return 'Недоступное действие'
 }
-export function simulate(w,id,p,profile,now,transfer=false,pass=false,craft=false,forgePass=false,goldFox=false,wardrobe=false,storm=false,pearl=false,plans=false,helm=false,prism=false,ember=false,lunar=false,crimson=false,sky=false,amber=false,lotus=false,sunforge=false){
+export function simulate(w,id,p,profile,now,transfer=false,pass=false,craft=false,forgePass=false,goldFox=false,wardrobe=false,storm=false,pearl=false,plans=false,helm=false,prism=false,ember=false,lunar=false,crimson=false,sky=false,amber=false,lotus=false,sunforge=false,plume=false){
  now=max(now,w.clock)
  advance(w,now)
  let a=w.players[id]
@@ -919,6 +949,7 @@ export function simulate(w,id,p,profile,now,transfer=false,pass=false,craft=fals
     if(!Object.values(w.players).some(q=>q!==a&&hypot(q.x-d,q.z+16)<1.15)){a.x=d;break}
    }
  }
+ if(a.profile.plume&&!plume&&!complete(a.profile,113))a.profile.plume=false
  if(a.profile.sunforge&&!sunforge&&!complete(a.profile,107))a.profile.sunforge=false
  if(a.profile.lotus&&!lotus&&!complete(a.profile,101))a.profile.lotus=false
  if(a.profile.amber&&!amber&&!complete(a.profile,95))a.profile.amber=false
@@ -934,7 +965,7 @@ export function simulate(w,id,p,profile,now,transfer=false,pass=false,craft=fals
  let correct=false
  const travel=hypot(a.x-p.x,a.z-p.z)
  const budget=(a.slack??1.65)+min(4,(now-a.seen)/1000)*(a.slow>now?4.6:7.8)
- const synced=(Number.isInteger(p.wire)&&p.wire>=5&&p.wire<=24)?(!a.session||p.session===a.session)&&(p.anchor||0)===(a.revive||0):(!(now-a.revive<1100)||travel<=2.4)
+ const synced=(Number.isInteger(p.wire)&&p.wire>=5&&p.wire<=25)?(!a.session||p.session===a.session)&&(p.anchor||0)===(a.revive||0):(!(now-a.revive<1100)||travel<=2.4)
  if(!entering&&alive(a)&&synced&&travel<=budget){
    a.slack=min(1.65,budget-travel)
    if(p.x< -80&&p.z>=89&&(travel>.006||p.j>.03||p.v>.12))a.rippleUntil=now+calmWindow
@@ -954,14 +985,14 @@ export function simulate(w,id,p,profile,now,transfer=false,pass=false,craft=fals
    if(old)message=old[1]
    else{
      const earned=['sail','contract','deliver','device','withdraw','temper','forge','assemble'].includes(p.cmd.type)?merit(a.profile):{}
-     message=command(w,a,p.cmd,pass||earned.pass,craft||earned.craft,forgePass||earned.forge,goldFox,wardrobe,storm,pearl,plans||earned.forge,helm,prism,ember,lunar,crimson,sky,amber,lotus,sunforge)||''
+     message=command(w,a,p.cmd,pass||earned.pass,craft||earned.craft,forgePass||earned.forge,goldFox,wardrobe,storm,pearl,plans||earned.forge,helm,prism,ember,lunar,crimson,sky,amber,lotus,sunforge,plume)||''
      a.recent.push([p.cmd.nonce,message]);a.recent=a.recent.slice(-16)
    }
    if(['home','moon','respawn','dawnTravel','caravan','sail'].includes(p.cmd.type))correct=true
  }
  const others=Object.values(w.players).filter(q=>q!==a).map(q=>({...pose(q),id:q.id,age:now-q.seen,shelter:q.shelter||0,hp:q.hp,max:cap(q.profile),lv:level(q.profile.xp),weapon:q.profile.weapon,...(q.profile.livery?{livery:true}:{}),...(gleam(q.profile)?{glow:gleam(q.profile)}:{}),armor:q.profile.armor,duel:q.duel,group:q.group||'',sale:q.sale,path:q.profile.path,...(foxColor(q.profile)?{fox:foxColor(q.profile)}:{}),...(q.profile.look?{look:q.profile.look}:{}),...(q.profile.crown?{crown:true}:{}),plumes:q.profile.stormWings?2:q.profile.dawn.plumes||undefined}))
  const pools=Object.values(w.players).filter(q=>q.light&&(q===a||allied(q,a))&&close(q.light,a)<22).map(q=>q.light)
- return {id,now,...(a.forgeFire?.until>now&&a.profile.path===39&&!a.duel?{forgeFire:a.forgeFire}:{}),...(a.ink?.until>now&&a.profile.path===36&&!a.duel?{ink:a.ink}:{}),...(a.rippleUntil>now?{rippleUntil:a.rippleUntil}:{}),...(a.aegisEnd>now&&a.hp?{aegisEnd:a.aegisEnd}:{}),...(a.line?.until>now&&a.profile.path===29&&a.hp?{lineEnd:a.line.until}:{}),...(pools.length?{pools}:{}),...(a.echoEnd>now&&a.echoes&&a.hp&&a.profile.path===22?{echoes:a.echoes,echoEnd:a.echoEnd}:{}),...(a.bulwark>now&&a.blocks&&a.profile.path===20&&a.hp&&!a.duel?{bulwark:a.bulwark,blocks:a.blocks}:{}),...(a.haste>now&&a.profile.path===19&&a.hp&&!a.duel?{haste:a.haste}:{}),...(a.spirit?{summon:a.spirit.left}:{}),...(a.roses&&a.roseEnd>now&&a.profile.path===16?{roses:a.roses,roseEnd:a.roseEnd}:{}),...(a.shells&&a.shellEnd>now&&a.profile.path===15?{shells:a.shells,shellEnd:a.shellEnd}:{}),...(a.chain&&a.chainEnd>now?{chain:a.chain,chainEnd:a.chainEnd}:{}),...(a.counter>now?{counter:a.counter}:{}),anchor:a.revive||0,hostile:a.hostile||0,shelter:a.shelter||0,attacker:a.hostile>now?a.attacker||'':'',grave:a.grave||null,moon:moonFrame(w,a),group:a.group||'',ask:a.ask||'',sale:a.sale,guard:a.guard,slow:a.slow,burn:a.burn,mana:Math.floor(a.mana),
+ return {id,now,...(a.thread?.until>now&&a.profile.path===41&&!a.duel?{thread:a.thread}:{}),...(a.forgeFire?.until>now&&a.profile.path===39&&!a.duel?{forgeFire:a.forgeFire}:{}),...(a.ink?.until>now&&a.profile.path===36&&!a.duel?{ink:a.ink}:{}),...(a.rippleUntil>now?{rippleUntil:a.rippleUntil}:{}),...(a.aegisEnd>now&&a.hp?{aegisEnd:a.aegisEnd}:{}),...(a.line?.until>now&&a.profile.path===29&&a.hp?{lineEnd:a.line.until}:{}),...(pools.length?{pools}:{}),...(a.echoEnd>now&&a.echoes&&a.hp&&a.profile.path===22?{echoes:a.echoes,echoEnd:a.echoEnd}:{}),...(a.bulwark>now&&a.blocks&&a.profile.path===20&&a.hp&&!a.duel?{bulwark:a.bulwark,blocks:a.blocks}:{}),...(a.haste>now&&a.profile.path===19&&a.hp&&!a.duel?{haste:a.haste}:{}),...(a.spirit?{summon:a.spirit.left}:{}),...(a.roses&&a.roseEnd>now&&a.profile.path===16?{roses:a.roses,roseEnd:a.roseEnd}:{}),...(a.shells&&a.shellEnd>now&&a.profile.path===15?{shells:a.shells,shellEnd:a.shellEnd}:{}),...(a.chain&&a.chainEnd>now?{chain:a.chain,chainEnd:a.chainEnd}:{}),...(a.counter>now?{counter:a.counter}:{}),anchor:a.revive||0,hostile:a.hostile||0,shelter:a.shelter||0,attacker:a.hostile>now?a.attacker||'':'',grave:a.grave||null,moon:moonFrame(w,a),group:a.group||'',ask:a.ask||'',sale:a.sale,guard:a.guard,slow:a.slow,burn:a.burn,mana:Math.floor(a.mana),
   chat:w.chat.filter(line=>!line.group||line.group===a.group).slice(-16),x:a.x,z:a.z,hp:a.hp,cd:a.cd,dead:a.dead,profile:a.profile,duel:a.duel,invite:a.invite,limit:a.limit,expires:a.expires,
   others,mobs:w.mobs.map(({hits,heal,next,...m})=>m.wind&&m.kind<4?{...m,threatens:!!hits[id]}:m),events:w.events.filter(e=>e.num>(p.after||0)),ordinal:w.ordinal,correct,message}
 }
