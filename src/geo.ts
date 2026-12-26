@@ -325,7 +325,10 @@ export class Geo{
   }
 }
 // Orthographic height map of the fixed scenery as seen from the sun.
-export function bake(geo:Geo,s:Scene,n=1536,span=144,dx=12,dz=-6){
+// One shared depth texture for the valley and its adjoining gardens. Keep
+// a reference to the uploaded bytes only until the second area arrives.
+export type ShadowLayer={texture?:RawTexture,bytes?:Uint8Array}
+export function bake(geo:Geo,s:Scene,n=1536,span=144,dx=12,dz=-6,layer?:ShadowLayer){
  // Quantize before the depth comparison. The encoding is monotone, so
  // the maximum in 16 bits is identical to quantizing the nearest face.
  const raw=new Uint16Array(n*n),p=geo.pos
@@ -353,10 +356,19 @@ export function bake(geo:Geo,s:Scene,n=1536,span=144,dx=12,dz=-6){
  // The shader reads only RG. Keep a portable RGBA fallback for WebGL 1.
  const pair=s.getEngine().version>=2
  const bytes=pair?new Uint8Array(raw.buffer):new Uint8Array(n*n*4)
+ const prev=layer?.bytes
  for(let i=0;i<raw.length;i++){
-   const val=raw[i],j=i*(pair?2:4)
+   const j=i*(pair?2:4)
+   const val=prev?max(raw[i],(prev[j]<<8)|prev[j+1]):raw[i]
    bytes[j]=val>>8;bytes[j+1]=val&255
    if(!pair)bytes[j+3]=255
  }
- return new RawTexture(bytes,n,n,pair?Constants.TEXTUREFORMAT_RG:Constants.TEXTUREFORMAT_RGBA,s,false,false,Texture.NEAREST_SAMPLINGMODE,Constants.TEXTURETYPE_UNSIGNED_BYTE)
+ if(layer?.texture){
+   layer.texture.update(bytes)
+   layer.bytes=undefined
+   return layer.texture
+ }
+ const texture=new RawTexture(bytes,n,n,pair?Constants.TEXTUREFORMAT_RG:Constants.TEXTUREFORMAT_RGBA,s,false,false,Texture.NEAREST_SAMPLINGMODE,Constants.TEXTURETYPE_UNSIGNED_BYTE)
+ if(layer){layer.texture=texture;layer.bytes=bytes}
+ return texture
 }

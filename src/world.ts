@@ -1,3 +1,4 @@
+import {portScene,portBounds} from './stormport'
 import {seleneScene,seleneBounds} from './selene'
 import {phoenixScene,phoenixBounds} from './phoenix'
 import {cityScene,cityBounds} from './aurora'
@@ -12,7 +13,7 @@ import {snowBounds,snowScene} from './snow'
 import {oasisBounds,oasisScene} from './oasis'
 import {astralBounds,astralScene} from './astral'
 import {coastBounds,tideScene} from './coast'
-import {dawnScenery,animateDawn} from './gardens'
+import {dawnBounds,dawnScenery,animateDawn} from './gardens'
 import {temple} from './moon'
 import {expanse} from './expanse'
 import {Scene} from '@babylonjs/core/scene'
@@ -229,10 +230,11 @@ function water(g:Geo){
 export function world(scene:Scene,smallShadows=false){
  const g=new Geo(260000)
  terrain(g,smallShadows);cliffs(g);const {wheel,millY}=buildings(g);woods(g,smallShadows);expanse(g)
- const start=g.pos.length
- dawnScenery(g);coastBounds();astralBounds();oasisBounds();snowBounds();groveBounds();tempestBounds();abyssBounds();clockBounds();valBounds();prismBounds();cityBounds();phoenixBounds();seleneBounds()
- const mat=painter(scene,bake(g,scene,smallShadows?1024:1536))
- const all=g.tiles('Долина',scene,mat,13,start)
+ dawnBounds();coastBounds();astralBounds();oasisBounds();snowBounds();groveBounds();tempestBounds();abyssBounds();clockBounds();valBounds();prismBounds();cityBounds();phoenixBounds();seleneBounds();portBounds()
+ const valleyDepth={}
+ const shadows=(layer:Geo)=>bake(layer,scene,smallShadows?1024:1536,144,12,-6,valleyDepth)
+ const mat=painter(scene,shadows(g))
+ const all=g.tiles('Долина',scene,mat,13)
  // Horizontal distance to the actual footprint avoids counting the height
  // of a tree or spire as extra view distance. Cache immutable bounds.
  function patch(m:typeof all[number]){
@@ -273,6 +275,7 @@ export function world(scene:Scene,smallShadows=false){
  meadowAir.freezeWorldMatrix()
  let moon:ReturnType<typeof temple>|undefined,dawn:ReturnType<typeof animateDawn>|undefined
  let aurora:ReturnType<typeof cityScene>|undefined
+ let port:ReturnType<typeof portScene>|undefined
  let selene:ReturnType<typeof seleneScene>|undefined
  let phoenix:ReturnType<typeof phoenixScene>|undefined
  let prism:ReturnType<typeof prismScene>|undefined
@@ -287,6 +290,8 @@ export function world(scene:Scene,smallShadows=false){
  let coast:ReturnType<typeof tideScene>|undefined
  let last=0,lastX=0,lastZ=0
  return {mat,update(t:number,x=0,z=0,economy=false,progress?:{step:number,active:boolean,count:number,mask:number},tide?:{active:number,count:number,used:boolean},flag?:{x:number,z:number}){
+   if(!port&&x< -73&&z< -29&&z> -74)port=portScene(scene,mat,smallShadows||economy)
+   port?.(t,x,z,economy,tide)
    if(!selene&&z< -65&&abs(x)<19&&(z<=-80||abs(x)<7))selene=seleneScene(scene,mat,smallShadows||economy)
    selene?.(t,x,z,economy,tide)
    if(!phoenix&&z< -62&&x>18&&x<74&&(z<= -74||abs(x-46)<7))phoenix=phoenixScene(scene,mat,smallShadows||economy)
@@ -301,7 +306,7 @@ export function world(scene:Scene,smallShadows=false){
    coast?.(t,x,z,economy,tide)
    if(!city&&z>45&&x>55&&(x>64||abs(z-58)<8))city=clockScene(scene,mat,smallShadows||economy)
    city?.(t,x,z,economy,tide)
-   if(!abyss&&z> -80&&z< -34&&x< -12&&(x< -22||abs(z+48)<8))abyss=abyssScene(scene,mat,smallShadows||economy)
+   if(!abyss&&x> -98&&z> -80&&z< -34&&x< -12&&(x< -22||abs(z+48)<8))abyss=abyssScene(scene,mat,smallShadows||economy)
    abyss?.(t,x,z,economy,tide)
    if(!tempest&&z> -80&&z< -34&&x<91&&x>13&&(x>22||abs(z+51)<8))tempest=tempestScene(scene,mat,smallShadows||economy)
    tempest?.(t,x,z,economy,tide)
@@ -313,7 +318,13 @@ export function world(scene:Scene,smallShadows=false){
    oasis?.(t,x,z,economy,tide)
    if(!stars&&x>35&&z>5&&z<48)stars=astralScene(scene,mat)
    stars?.(t,x,z,economy,tide)
-   if(!dawn&&x>12&&z> -30)dawn=animateDawn(scene,mat)
+   if(!dawn&&(x>12||z>9)&&x<69&&x> -11&&z> -30&&z<49){
+     const east=new Geo(42000)
+     dawnScenery(east);shadows(east)
+     tiles.push(...east.tiles('Долина',scene,mat,13,0).map(patch))
+     dawn=animateDawn(scene,mat)
+     last=0
+   }
    dawn?.(t,x,z,progress)
    if(!moon&&x<80&&x>24&&z<6&&z> -35)moon=temple(scene,mat)
    moon?.(t,x<80&&z<5&&z> -35?x:0)

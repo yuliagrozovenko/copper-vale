@@ -33,6 +33,13 @@ export function finishContract(p,i){
  if(i<48)p.tide.done+=2**i
  else p.tide.medals=(p.tide.medals||0)+2**(i-48)
 }
+// Count first clears only. No new persisted currency and no client-supplied flags.
+export const milestones={noAds:6,craft:12,forge:18,pass:24}
+export function merit(p){
+ let count=0
+ if(p?.tide)for(let i=0;i<contracts.length;i++)if(complete(p,i))count++
+ return {count,noAds:count>=milestones.noAds,craft:count>=milestones.craft,forge:count>=milestones.forge,pass:count>=milestones.pass}
+}
 export const available=(p,i,pass=false)=>!!contracts[i]&&(i===chapterStart(i)||pass||complete(p,i-1)||complete(p,i)||p.tide.active===i)
 export const current=p=>contracts[p.tide.active]
 export function suggested(p,first=0){
@@ -339,7 +346,31 @@ devices.push(
  {quest:69,x:0,z:-106,name:'Тетива',action:'Натянуть тетиву'},
  {quest:69,x:8,z:-104,name:'Наконечник',action:'Зажечь стрелу'}
 )
-const areas=[inHarbour,inStars,inOasis,inSnow,inGrove,inTempest,inAbyss,inClock,inLion,inPrism,inPhoenix,inSelene]
+export const inPort=(x,z)=>x<=-88&&x>=-126&&z>=-71&&z<=-31||x< -78&&x> -88&&Math.abs(z+51)<2.33
+temperings.push({name:'Форсаж',cost:10,tip:'Заряженный приём сокращает собственную перезарядку на 2 с'})
+contracts.push(
+ {name:'Огни на рифах',npc:48,kind:84,need:2,xp:520,coins:163,item:94,
+  story:'Рыбы унесли фитили с причала. Догони двух летучих рыб по обе стороны от ворот и верни мне фитили.'},
+ {name:'Право руля',npc:48,kind:85,need:2,xp:976,coins:225,item:95,
+  story:'Сними водоросли с панцирей рифовых черепах. Разожги красный бакен у лавок, затем зелёный у верфи. Так флагман увидит проход.'},
+ {name:'Трещина в киле',npc:49,kind:86,need:1,xp:1600,coins:367,item:96,
+  story:'Громобой поселился под причалом. Во время удара клешнёй уходи от метки. Когда он поднимет панцирь, беги в светлую середину кольца.'},
+ {name:'Курс на Полярную',npc:49,kind:87,need:2,xp:2670,coins:501,item:97,
+  story:'Отгони двух морских звёзд от верфи. Теперь подай кораблю сигнал флагами. Подними по очереди ласточку, солнце и волну.'},
+ {name:'Затонувшая вахта',npc:50,kind:88,need:2,xp:3750,coins:792,item:98,
+  story:'Две тени капитана стерегут подступы к маяку. Остерегайся двойного залпа. После первого выстрела капитан берёт новую цель.'},
+ {name:'Семь ветров',npc:50,kind:89,need:1,xp:6990,coins:1300,item:99,
+  story:'На чёрном приливе дождись, пока кнопка «Маяк» загорится бирюзовым. Нажми её или V. Вспышка остановит волну и откроет Ворна для удара всей группы. После этого уходи от щупалец.'}
+)
+stops.push({x:-89,z:-51},{x:-102,z:-39},{x:-110,z:-63})
+devices.push(
+ {quest:73,x:-98,z:-66,name:'Красный бакен',action:'Зажечь красный'},
+ {quest:73,x:-98,z:-36,name:'Зелёный бакен',action:'Зажечь зелёный'},
+ {quest:75,x:-110,z:-41,name:'Ласточка',action:'Поднять ласточку'},
+ {quest:75,x:-110,z:-54.5,name:'Солнце',action:'Поднять солнце'},
+ {quest:75,x:-110,z:-60,name:'Волна',action:'Поднять волну'}
+)
+const areas=[inHarbour,inStars,inOasis,inSnow,inGrove,inTempest,inAbyss,inClock,inLion,inPrism,inPhoenix,inSelene,inPort]
 export function trackedJob({profile:p,x,z}){
  if(current(p))return p.tide.active
  for(let j=0;j<areas.length;j++)if(areas[j](x,z)){

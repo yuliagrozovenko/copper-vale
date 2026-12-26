@@ -171,9 +171,9 @@ export function abyssScene(s:Scene,mat:ShaderMaterial,low:boolean){
    }
  }
  // The scallop throne frames the moving pearl behind the sea serpent.
- shell(g,-85,6,-51,12.41,1)
+ shell(g,-85,14,-51,9.81,1)
  for(let i=0;i<24;i++){
-   const p=(j:number)=>vec(-80.6,12.53+6.46*sin(j*tau/24),-51+6.46*cos(j*tau/24))
+   const p=(j:number)=>vec(-80.6,14.53+6.46*sin(j*tau/24),-51+6.46*cos(j*tau/24))
    g.mode=12;g.rod(p(i),p(i+1),.155,.155,gold,7)
    g.mode=4;g.ball(...p(i),.138,.152,.154,teal,6,4)
  }
@@ -207,7 +207,7 @@ export function abyssScene(s:Scene,mat:ShaderMaterial,low:boolean){
  const guide=g.make('Нота',s,mat)
  let last=-1,ox=0,oz=0
  return (t:number,x:number,z:number,economy:boolean,tide?:{active:number,count:number,used:boolean})=>{
-   const near=z< -34&&z> -88&&x< -12
+   const near=z< -34&&z> -88&&x< -12&&x> -98
    if(t>=last||abs(x-ox)+abs(z-oz)>4){
      for(const m of tiles){
        const {center:b,radius}=m.getBoundingInfo().boundingSphere

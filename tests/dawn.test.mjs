@@ -120,7 +120,7 @@ test('Клиенты 0.5 и 0.6 видят один мир. Прогресс п�
  }
  const a=await post('a',command('dawnTravel'))
  const b=await post('b')
- assert.equal(b.others[0].id,a.id);assert.equal(a.mobs.length,148)
+ assert.equal(b.others[0].id,a.id);assert.equal(a.mobs.length,158)
  assert.equal(a.mobs[27].hp,foes[11].hp)
  await post('a',command('dawnTake'))
  const portal=await post('a',command('dawnTravel'))
@@ -155,7 +155,7 @@ test('Обновление мира 0.5 сохраняет награды, ст�
  w.mobs.length=21
  w.mobs[0].hp=0;w.mobs[0].until=w.clock+7000
  const f=go('b',100)
- assert.equal(f.mobs.length,148);assert.equal(f.mobs[0].hp,0)
+ assert.equal(f.mobs.length,158);assert.equal(f.mobs[0].hp,0)
  assert.equal(f.others[0].id,a.id)
  const save=go('a',100).profile
  assert.equal(save.coins,777);assert.equal(save.stats.pvp,4)

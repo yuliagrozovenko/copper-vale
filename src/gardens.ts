@@ -84,7 +84,6 @@ function blossom(g:Geo,x:number,z:number,size:number){
  const h=ground(x,z),bark=0x53303b
  const at=(a:number,y:number,b:number)=>vec(x+a*size,h+y*size,z+b*size)
  g.rod(at(0,-.17,0),at(-.079,.41,.035),size*.077,size*.046,bark,8)
- block(x,z,.51)
  for(let j=0;j<7;j++){
    const a=j*2.4,c=cos(a),s=sin(a)
    g.rod(at(0,.14,0),at(.16*c,0,.16*s),.27,.018,bark,5)
@@ -145,7 +144,6 @@ function observatory(g:Geo){
    const [px,,pz]=pt(a,0)
    if(i!==6){
    pier(g,px,y,pz,h,.59)
-   block(px,pz,.59)
    g.tube(px,y+h,pz,.57,.07,i%2?1.57:3.71,i%2?bronze:teal,7)
    lamp(g,px,y+h+(i%2?1.57:3.71),pz)
    }
@@ -162,7 +160,7 @@ function observatory(g:Geo){
    for(let i=0;i<5;i++){
      const px=x+4.64*d,pz=24.2+i*.9
      pier(g,px,terrace(pz),pz,1.42,.38)
-     lamp(g,px,terrace(pz)+1.55,pz);block(px,pz,.36)
+     lamp(g,px,terrace(pz)+1.55,pz)
    }
    for(let i=0;i<12;i++){
      const pz=24+i/3
@@ -170,9 +168,21 @@ function observatory(g:Geo){
    }
  }
 }
+// Collision is available even when arriving via fast travel before the first frame.
+const blossoms=[[31.6,12.7,7],[35.8,13.3,6.6],[48,12.64,7.7],[51.8,15.2,6.3],[32.5,20.7,7.3],[38.1,19.5,6.5],[46.5,23.5,6.65],[52,23.5,7.34],[30,27,6.6]]
+export function dawnBounds(){
+ for(const [x,z] of blossoms)block(x,z,.51)
+ for(const x of [30.42,52.63])for(let n=0;n<3;n++)block(x,13+n*5.31,1.8)
+ for(const d of dials)block(d.x,d.z,.56)
+ for(let i=0;i<=12;i++)if(i!==6){
+   const a=PI*(i/12-.5)
+   block(42+9.34*sin(a),34+8.8*cos(a),.59)
+ }
+ for(const d of [-1,1])for(let i=0;i<5;i++)block(42+4.64*d,24.2+i*.9,.36)
+}
 export function dawnScenery(g:Geo){
  bridge(g)
- for(const [x,z,h] of [[31.6,12.7,7],[35.8,13.3,6.6],[48,12.64,7.7],[51.8,15.2,6.3],[32.5,20.7,7.3],[38.1,19.5,6.5],[46.5,23.5,6.65],[52,23.5,7.34],[30,27,6.6]])blossom(g,x,z,h)
+ for(const [x,z,h] of blossoms)blossom(g,x,z,h)
  for(const [x,z,w] of [[30,6,1.56],[54,6,1.85],[29,34,2.1],[36,46,2.45],[48,46,2.52],[54,46,1.38]])tower(g,x,z,w)
  // Reflecting pools and six jets on the edge of the walk.
  for(const x of [30.42,52.63]){
@@ -185,7 +195,7 @@ export function dawnScenery(g:Geo){
        const at=(t:number)=>vec(x+1.12*t*cos(i*tau/5),3.49+5.23*t*(1-t),z+1.12*t*sin(i*tau/5))
        for(let j=0;j<6;j++)g.rod(at(j/6),at((j+1)/6),.046,.044,0x60cece,3)
      }
-     g.mode=0;block(x,z,1.8)
+     g.mode=0
    }
  }
  for(const d of dials){
@@ -193,7 +203,6 @@ export function dawnScenery(g:Geo){
    g.tube(d.x,3.38,d.z,.55,.215,.69,bronze,8)
    g.tube(d.x,4.05,d.z,.37,.45,.12,gold,8)
    band(g,d.x,3.29,d.z,1.21,.06,gold,24)
-   block(d.x,d.z,.56)
  }
  observatory(g)
  // A second skyline closes the valley without blocking the two paths.

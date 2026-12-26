@@ -1,11 +1,11 @@
-import {extraSet,hasFox,foxColor,chapterStart,contracts,complete,current,suggested,available,pendingDevice,temperings,mod} from '../shared/tide.mjs'
+import {merit,milestones,extraSet,hasFox,foxColor,chapterStart,contracts,complete,current,suggested,available,pendingDevice,temperings,mod} from '../shared/tide.mjs'
 import {products} from '../shared/store.mjs'
 import {classes,items,npcs,foes,level,regionAt} from '../shared/rules.mjs'
 import type {Snapshot,Profile} from './interface'
 
 const action=(cmd:string,i:number,label:string,disabled=false)=>'<button data-cmd="'+cmd+'" data-arg="'+i+'" '+(disabled?'disabled':'')+'>'+label+'</button>'
-const routes=['tide','stars','oasis','dragon','grove','tempest','abyss','clock','lion','prism','phoenix','selene']
-const titles=['Кузница прилива','Звёздный предел','Пески сапфира','Клятва дракона','Сердце рощи','Крылья бури','Зов глубин','Сердце времени','Львиный престол','Аметистовый разлом','Храм феникса','Сады Селены']
+const routes=['tide','stars','oasis','dragon','grove','tempest','abyss','clock','lion','prism','phoenix','selene','port']
+const titles=['Кузница прилива','Звёздный предел','Пески сапфира','Клятва дракона','Сердце рощи','Крылья бури','Зов глубин','Сердце времени','Львиный престол','Аметистовый разлом','Храм феникса','Сады Селены','Порт Буревестника']
 export const routePage=(index:number)=>index<0?'journal':routes[Math.floor(index/6)]
 export const routeTitle=(index:number)=>titles[Math.floor(index/6)].toUpperCase()
 const tab=(id:string,label:string)=>'<button data-tab="'+id+'">'+label+'</button>'
@@ -30,13 +30,13 @@ function details(f:Snapshot,i:number){
  const prize=again?'Повтор · +'+Math.round(q.xp/3)+' опыта · '+Math.round(q.coins/3)+' монет · 1 руда · 1 зелье':'+'+q.xp+' опыта · '+q.coins+' монет · 4 руды · 3 зелья'+(p.bag.includes(q.item)?'':' · '+items[q.item].name)
  let buttons=''
  if(active&&!done)buttons=tab('atlas','Цели на карте')
- if(!near&&(!active||done||distance(f,n)>24))buttons+=action('sail',i,q.npc===45?'К Лее':q.npc===46?'К Тарену':q.npc===47?'К Элире':q.npc===42?'К Рин':q.npc===43?'К Орэну':q.npc===44?'К Айле':q.npc===34?'К Ниме':q.npc===35?'К Кадену':q.npc===36?'В чертог':q.npc===31?'В город':q.npc===32?'К Леону':q.npc===33?'Во двор':q.npc===28?'В квартал':q.npc===29?'К Браму':q.npc===30?'К башне':q.npc===25?'В грот':q.npc===26?'К Кайру':q.npc===27?'В зал':q.npc===22?'В сады':q.npc===23?'К Руну':q.npc===24?'На верфь':q.npc===19?'В чащу':q.npc===20?'К Финну':q.npc===21?'К собору':q.npc===16?'В деревню':q.npc===17?'К Рэну':q.npc===18?'В храм':q.npc===13?'В оазис':q.npc===14?'К Фариду':q.npc===15?'Во дворец':q.npc===10?'В рощу':q.npc===11?'К Эрвину':q.npc===12?'В храм':q.npc===7?'В гавань':q.npc===8?'К Тареку':'В кузницу')
+ if(!near&&(!active||done||distance(f,n)>24))buttons+=action('sail',i,q.npc===48?'К Иве':q.npc===49?'К Бруно':q.npc===50?'К Марен':q.npc===45?'К Лее':q.npc===46?'К Тарену':q.npc===47?'К Элире':q.npc===42?'К Рин':q.npc===43?'К Орэну':q.npc===44?'К Айле':q.npc===34?'К Ниме':q.npc===35?'К Кадену':q.npc===36?'В чертог':q.npc===31?'В город':q.npc===32?'К Леону':q.npc===33?'Во двор':q.npc===28?'В квартал':q.npc===29?'К Браму':q.npc===30?'К башне':q.npc===25?'В грот':q.npc===26?'К Кайру':q.npc===27?'В зал':q.npc===22?'В сады':q.npc===23?'К Руну':q.npc===24?'На верфь':q.npc===19?'В чащу':q.npc===20?'К Финну':q.npc===21?'К собору':q.npc===16?'В деревню':q.npc===17?'К Рэну':q.npc===18?'В храм':q.npc===13?'В оазис':q.npc===14?'К Фариду':q.npc===15?'Во дворец':q.npc===10?'В рощу':q.npc===11?'К Эрвину':q.npc===12?'В храм':q.npc===7?'В гавань':q.npc===8?'К Тареку':'В кузницу')
  else if(done)buttons+=action('deliver',i,'Сдать задание')
  else if(!current(p))buttons+=action('contract',i,again?'Повторить':'Взять задание')
  return '<div class="chapter tideCard"><small>ЗАДАНИЕ '+(i%6+1)+' / 6　·　'+n.name+'</small><h3>'+q.name+'</h3><p>'+q.story+'</p>'+
  '<strong>'+(active?sailingObjective(f):regionAt(n.x,n.z)+' · '+foes[q.kind].name+' × '+q.need)+'</strong><p>'+prize+(!again&&i===71?' · Лунный сад':!again&&i===65?' · Пламя Каэна':!again&&i===59?' · Сияние Веспера':!again&&i===53?' · Облик «Белый лев»':!again&&i===47?' · Два чертежа':!again&&i===41?' · Венец прилива':!again&&i===35?' · Крылья грозы':!again&&i===18?' · Белый лисёнок':!again&&i===23?' · Золотой окрас':'')+'</p><div class="actions">'+buttons+'</div></div>'
 }
-export function tidePanel(f:Snapshot,speaker=-1,first=speaker>=45?66:speaker>=42?60:speaker>=34?54:speaker>=31?48:speaker>=28?42:speaker>=25?36:speaker>=22?30:speaker>=19?24:speaker>=16?18:speaker>=13?12:speaker>=10?6:0){
+export function tidePanel(f:Snapshot,speaker=-1,first=speaker>=48?72:speaker>=45?66:speaker>=42?60:speaker>=34?54:speaker>=31?48:speaker>=28?42:speaker>=25?36:speaker>=22?30:speaker>=19?24:speaker>=16?18:speaker>=13?12:speaker>=10?6:0){
  const p=f.profile,a=p.tide.active,i=suggested(p,first),page=routePage(first)
  const inn=speaker===31?'<div class="inn"><p>Бесплатный обед полностью восстановит здоровье и ману. Раз в минуту вне боя.</p>'+action('rest',0,'Обед у Адель')+'</div>':''
  const saved=p.tide.stories?.[first]??p.tide.paused
@@ -47,12 +47,13 @@ export function tidePanel(f:Snapshot,speaker=-1,first=speaker>=45?66:speaker>=42
    const info=other?'Прогресс текущего задания сохранится. Для продолжения вернитесь к его маршруту.':'Вы вернётесь к сохранённой цели.'
    return inn+'<div class="chapter tideCard"><h3>'+title+'</h3><p>'+info+'</p><div class="actions">'+action('chapter',first,resume?'Продолжить задание':'Сменить маршрут')+(other?tab(routePage(a),'К текущему заданию'):'')+'</div></div>'
  }
+ const pass=f.sandbox?.pass||merit(p).pass
  const order=Array.from({length:6},(_,n)=>first+n)
  if(speaker>=0&&i!==-1)order.unshift(...order.splice(i-first,1))
  const list=order.map(k=>{
    const q=contracts[k]
    if(speaker>=0&&speaker!==q.npc)return ''
-   const known=available(p,k,f.sandbox?.pass),cleared=complete(p,k)
+   const known=available(p,k,pass),cleared=complete(p,k)
    const npc=npcs[q.npc],lv=foes[q.kind].level
    if(speaker>=0&&known&&a<0)return details(f,k)
    const status=cleared?'Пройдено':!known?'После задания '+(k-first):k===a?'В работе':'Доступно'
@@ -61,20 +62,21 @@ export function tidePanel(f:Snapshot,speaker=-1,first=speaker>=45?66:speaker>=42
    return '<div class="voyageRow '+(cleared?'finished':!known?'locked':'')+'"><b>'+(cleared?'✓':k-first+1)+'</b><div><h3>'+q.name+'</h3><small>'+npc.name+' · <span class="'+(level(p.xp)<lv?'high':'')+'">Ур. '+lv+'</span> · '+status+'</small></div>'+button+'</div>'
  }).join('')
  if(speaker>=0)return inn+(a>=0&&current(p)?.npc===speaker?details(f,a)+list:list)+'<div class="actions">'+tab(page,'Весь маршрут')+'</div>'
- return (i>=0?details(f,i):'<div class="chapter tideCard"><h3>'+(first===66?'Сады вновь цветут':first===60?'Храм спасён':first===54?'Веспер повержен':first===48?'Корона разбита':first===42?'Часы вновь идут':first===36?'Ныряльщики спасены':first===30?'Флот снова в небе':first===24?'Роща свободна':first===18?'Клятва исполнена':first===12?'Вода вернулась в оазис':first?'Звёзды вернулись':'Море свободно')+'</h3><p>Все шесть заданий пройдены. Любое можно повторить.</p></div>')+
+ return (i>=0?details(f,i):'<div class="chapter tideCard"><h3>'+(first===72?'Фарватер свободен':first===66?'Сады вновь цветут':first===60?'Храм спасён':first===54?'Веспер повержен':first===48?'Корона разбита':first===42?'Часы вновь идут':first===36?'Ныряльщики спасены':first===30?'Флот снова в небе':first===24?'Роща свободна':first===18?'Клятва исполнена':first===12?'Вода вернулась в оазис':first?'Звёзды вернулись':'Море свободно')+'</h3><p>Все шесть заданий пройдены. Любое можно повторить.</p></div>')+
+ (first===72?'<div class="actions">'+tab('school','Корсар и Гарпунщица')+'</div>':'')+
  (first===66?'<div class="actions">'+tab('school','Валькирия и Оракул')+'</div>':'')+
  (first===60?'<div class="actions">'+tab('school','Страж зари и Проводница')+'</div>':'')+
  (first===54?'<div class="actions">'+tab('school','Лунный танцор и Астромант')+'</div>':'')+
  (first===48?'<div class="actions">'+tab('school','Рыцарь льва и Егерь')+'</div>':'')+
  (first===42?'<div class="actions">'+tab('school','Цепной страж и Хрономант')+'</div>':'')+
  (first===36?'<div class="actions">'+tab('school','Фехтовальщик и Заклинательница')+'</div>':'')+
- '<p class="fine">'+(f.sandbox?.pass?'Пропуск активен. Выберите любое задание.':'Пройдите задания по порядку.')+' Треугольник у названия показывает направление к цели. Указанный уровень — рекомендация.</p>'+list+
+ '<p class="fine">'+(pass?'Пропуск активен. Выберите любое задание.':'Пройдите задания по порядку.')+' Треугольник у названия показывает направление к цели. Указанный уровень — рекомендация.</p>'+list+
  '<div class="actions">'+tab('forge','Кузница')+tab('support','Условия доступа')+'</div>'+
  (a>=0?'<details class="tideMods"><summary>Отказаться от задания</summary><p>Только текущая цель и её счётчик будут сброшены.</p><div class="actions">'+action('withdraw',a,'Отказаться')+tab(page,'Назад')+'</div></details>':'')
 }
 export function smith(p:Profile,craft=false){
  const item=items[p.weapon]
- return '<details class="tideMods"><summary>Гравировка · '+item.name+'</summary><p>Для каждого оружия можно выбрать один эффект. Замена стирает предыдущий узор.'+(craft?' Тестовый мастер работает без руды.':'')+'</p>'+
+ return '<details class="tideMods"><summary>Гравировка · '+item.name+'</summary><p>Для каждого оружия можно выбрать один эффект. Замена стирает предыдущий узор.'+(craft?' Гравировки открыты без расхода руды.':'')+'</p>'+
  temperings.map((q,i)=>'<div class="voyageRow"><b>✧</b><div><h3>'+q.name+'</h3><small>'+q.tip+'</small></div>'+action('temper',i,mod(p)===i?'Нанесено':craft?'Нанести':q.cost+' ед. руды',mod(p)===i||!craft&&p.ore<q.cost)+'</div>').join('')+'</details>'
 }
 export function foxButton(f:Snapshot){
@@ -108,7 +110,7 @@ function pauseInfo(f:Snapshot){
  const demo=f.sandbox
  if(!demo?.breakStatus)return ''
  const status={
-   off:'Паузы отключены покупкой «Без рекламы».',
+   off:'Паузы отключены.',
    party:'В отряде или при других игроках пауз нет.',
    combat:'Дождитесь безопасного момента и 10 секунд вне боя.',
    cooldown:'До следующей возможной паузы <b data-break-time></b>.',
@@ -117,10 +119,25 @@ function pauseInfo(f:Snapshot){
  }[demo.breakStatus]
  return '<div class="chapter"><small>ПРОВЕРКА ПАУЗ · СДАНО '+demo.finished+'</small><p>'+status+'</p><p class="fine">Пример длится до четырёх секунд. Можно сразу вернуться в игру. Повтор возможен только после сдачи задания, не чаще раза в 10 минут.</p></div>'
 }
+function rewards(p:Profile){
+ const earned=merit(p)
+ const steps=[
+   [milestones.noAds,'guard','Без рекламы'],
+   [milestones.craft,'mirror','Гравировки без руды'],
+   [milestones.forge,'hammer','Закалка без руды'],
+   [milestones.pass,'harpoon','Выбор всех заданий']
+ ] as const
+ return '<div class="chapter"><small>НАГРАДЫ ЗА ПЕРВОЕ ПРОХОЖДЕНИЕ</small><h3>Разных заданий сдано · '+earned.count+' из '+contracts.length+'</h3>'+
+ '<div class="merits">'+steps.map(([n,icon,title])=>{
+   const done=earned.count>=n
+   return '<div class="'+(done?'earned':'')+'"><svg aria-hidden="true"><use href="#i-'+icon+'"/></svg><b>'+title+'</b>'+
+     '<progress aria-label="'+title+'" max="'+n+'" value="'+Math.min(earned.count,n)+'"></progress><small>'+(done?'Открыто за игру':earned.count+' / '+n)+'</small></div>'
+ }).join('')+'</div><p class="fine">Повторные задания не учитываются. Выбор задания не даёт опыта и не меняет силу врагов. После 18 заданий сборка в часовой мастерской также дешевле вдвое. Для закалки по-прежнему нужны монеты и уровень.</p></div>'
+}
 export function support(f:Snapshot){
  const demo=f.sandbox
- return '<div class="chapter tideCard"><small>'+(demo?'ЛОКАЛЬНЫЙ ТЕСТ':'БЕСПЛАТНАЯ ВЕРСИЯ')+'</small><h3>'+(demo?'Проверка магазина':'Все задания доступны в игре')+'</h3><p>'+(demo?'Платёжная система отключена. Тестовые права действуют только на этом сервере.':'Сейчас в игре нет рекламы и списаний. Пройдите предыдущий этап, чтобы открыть следующий. Всё оружие и гравировки можно получить за игру.')+'</p><div class="actions">'+tab('selene','Сады Селены')+tab('phoenix','Храм феникса')+tab('prism','Аметистовый разлом')+tab('lion','Львиный престол')+tab('clock','Сердце времени')+tab('abyss','Зов глубин')+tab('tempest','Крылья бури')+tab('grove','Сердце рощи')+tab('dragon','Клятва дракона')+tab('oasis','Пески сапфира')+tab('stars','Звёздный предел')+tab('tide','Побережье')+'</div></div>'+
- pauseInfo(f)+(demo?products.map((q,i)=>{
+ return '<div class="chapter tideCard"><small>'+(demo?'ЛОКАЛЬНЫЙ ТЕСТ':'БЕСПЛАТНАЯ ВЕРСИЯ')+'</small><h3>'+(demo?'Проверка магазина':'Все задания доступны в игре')+'</h3><p>'+(demo?'Платёжная система отключена. Тестовые права действуют только на этом сервере.':'Сейчас в игре нет рекламы и списаний. Пройдите предыдущий этап, чтобы открыть следующий. Всё оружие и гравировки можно получить за игру.')+'</p><div class="actions">'+tab('port','Порт Буревестника')+tab('selene','Сады Селены')+tab('phoenix','Храм феникса')+tab('prism','Аметистовый разлом')+tab('lion','Львиный престол')+tab('clock','Сердце времени')+tab('abyss','Зов глубин')+tab('tempest','Крылья бури')+tab('grove','Сердце рощи')+tab('dragon','Клятва дракона')+tab('oasis','Пески сапфира')+tab('stars','Звёздный предел')+tab('tide','Побережье')+'</div></div>'+
+ rewards(f.profile)+pauseInfo(f)+(demo?products.map((q,i)=>{
     const owned=i===12?demo.lunar:i===11?demo.ember:i===10?demo.prism:i===9?demo.helm:i===8?demo.plans:i===7?demo.pearl:i===6?demo.storm:i===5?demo.wardrobe:i===4?demo.gold:i===3?demo.forge:i===2?demo.craft:i?demo.pass:demo.noAds
     return '<div class="chapter"><h3>'+q.name+'</h3><p>'+q.detail+'</p>'+(owned?'<strong>Активно</strong><details class="tideMods"><summary>Проверить возврат</summary><p>Отключится только тестовая покупка. Награды за задания сохранятся.</p><div class="actions">'+action('simulateRefund',i,'Подтвердить возврат')+tab('support','Отмена')+'</div></details>':'<details class="tideMods"><summary>Проверить покупку</summary><p>Только имитация. Деньги не списываются.</p><div class="actions">'+action('simulateProduct',i,'Подтвердить тест')+tab('support','Отмена')+'</div></details>')+'</div>'
  }).join('')+(demo.history?.length?'<div class="chapter"><h3>Последние операции</h3>'+demo.history.map(e=>'<p>'+(e.index===-1?'Сброс покупок':(e.refund?'Возврат':'Покупка')+' · '+products[e.index].name)+'</p>').join('')+'</div>':'')+
@@ -128,5 +145,5 @@ export function support(f:Snapshot){
  '<details class="tideMods shopPlan"><summary>Покупки и реклама · предварительный просмотр</summary>'+
  '<p>Здесь нельзя купить предметы. В тестовом режиме рекламная пауза длится до четырёх секунд. Она возможна при сдаче второго и следующих заданий в одиночку, не чаще раза в 10 минут. Во время боя, в группе и рядом с другими игроками пауз нет.</p>'+
  products.map(q=>'<p><b>'+q.name+'</b><br>'+q.detail+'</p>').join('')+'</details>'+
- '<div class="chapter"><h3>Как открыть всё бесплатно</h3><p>Начните любой из двенадцати маршрутов с первого уровня. Проходите задания по порядку, добывайте руду и улучшайте оружие в кузнице. Закалка +4 доступна с уровня 25, +5 с уровня 35, +6 с уровня 42, +7 с уровня 50 и +8 с уровня 55.</p><p>Шесть заданий одного маршрута открывают третий комплект. За помощь Юне вы получите лисёнка, за завершение «Клятвы дракона» — золотой окрас. Сдайте Илваре последнее задание верфи, чтобы получить крылья грозы. За спасение ныряльщиков Севера даст венец прилива.</p><p>Сдайте Эвре «Сердце времени» и соберите 12 шестерёнок на оружие. С уровня 20 оно доступно в часовой мастерской.</p><p>За сдачу «Львиного престола» Ильве откроется шлем «Белый лев». Наденьте его в меню «Внешность». За последнюю миссию Элиры вы получите эффект «Лунный сад». Сдайте Айле задание «Храм феникса», чтобы получить «Пламя Каэна». Эйра откроет в кузнице сияние оружия за победу над Веспером и сдачу задания.</p></div>')
+ '<div class="chapter"><h3>Как открыть всё бесплатно</h3><p>Начните любой из тринадцати маршрутов с первого уровня. Проходите задания по порядку, добывайте руду и улучшайте оружие в кузнице. Закалка +4 доступна с уровня 25, +5 с уровня 35, +6 с уровня 42, +7 с уровня 50 и +8 с уровня 55.</p><p>Шесть заданий одного маршрута открывают третий комплект. За помощь Юне вы получите лисёнка, за завершение «Клятвы дракона» — золотой окрас. Сдайте Илваре последнее задание верфи, чтобы получить крылья грозы. За спасение ныряльщиков Севера даст венец прилива.</p><p>Сдайте Эвре «Сердце времени» и соберите 12 шестерёнок на оружие или 6 с точной сборкой. С уровня 20 оно доступно в часовой мастерской.</p><p>За сдачу «Львиного престола» Ильве откроется шлем «Белый лев». Наденьте его в меню «Внешность». За последнюю миссию Элиры вы получите эффект «Лунный сад». Сдайте Айле задание «Храм феникса», чтобы получить «Пламя Каэна». Эйра откроет в кузнице сияние оружия за победу над Веспером и сдачу задания.</p></div>')
 }

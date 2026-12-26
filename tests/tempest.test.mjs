@@ -158,7 +158,7 @@ test('Формат 12 передаёт крылья, а 1.1 видит толь�
  assert.equal(second.others[0].plumes,2)
  assert.equal(second.others[0].weapon,51)
  assert.equal(second.revision,'rev')
- assert.equal(second.mobs.length,148)
+ assert.equal(second.mobs.length,158)
  assert.equal(a.profile.tide.active,30)
 })
 test('Тестовые крылья сбрасываются без награды, публичная сборка игнорирует имитацию',async()=>{

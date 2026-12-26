@@ -42,6 +42,8 @@ export function fieldAttack(w,a,t,id,emit,hit){
    if(p.path===10&&retaliation)rate*=1.5
    if(p.path===11)spring(w,a,emit)
    if(p.path===12)dawnShield(w,a)
+   if(p.path===28)b.slow=now+2000
+   if(p.path===29)b.guard=0
    if(p.path===26)a.guard=now+2000
    if(p.path===27)restore(w,a,.1,emit)
    if(p.path===24)b.slow=now+4000

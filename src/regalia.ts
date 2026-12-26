@@ -1,3 +1,4 @@
+import {epaulette,tricorn} from './privateers'
 import {diadem,plume} from './lunar'
 import {emberCrown,phoenixArmor} from './ember'
 import {sculpt,plate,spaulder} from './atelier'
@@ -6,6 +7,7 @@ import {Geo,abs,cos,sin,blend,tone,vec,type P} from './geo'
 
 const brass=0xc28d49,light=0xffdb94,night=0x14182b,leather=0x41232b
 export function palette(shade:number,cape:number,armor:number){
+ if(armor===98)return {cape:blend(0x0e5362,cape,.18),cloth:0x101b32,base:0x1b4152,gold:0xe69739,trim:0xffe6af,jewel:0x54fcd2,hair:0x4c2624,tier:16}
  if(armor===92)return {cape:0x284898,cloth:0x162343,base:0xabc8df,gold:0xe5ac54,trim:0xffebc7,jewel:0x78feff,hair:0xe6dcee,tier:15}
  if(armor===86)return {cape:0xa51c16,cloth:0x240d1c,base:0x25394a,gold:0xe79839,trim:0xffe6a2,jewel:0x65efda,hair:0x271323,tier:14}
  if(armor===-1)return {cape:0x143769,cloth:0x0d1523,base:0x425369,gold:0xc38a39,trim:0xf1d893,jewel:0xbf231b,hair:[0xc3b798,0x692132,0xe0b476,0x37314c,0x593321,0xab5534][shade],tier:13}
@@ -311,6 +313,7 @@ export function pauldron(g:Geo,d:number,p:Colors){
    g.tube(0,y,0,w,w+.013,.067,tone(base,.7+j*.13),10,1.08)
    g.tube(0,y,0,w+.006,w+.011,.014,gold,10,1.08)
  }
+ if(tier===16)return epaulette(g,d)
  if(tier===15)return plume(g,d)
  if(tier===14)return phoenixArmor(g,d)
  if(tier<3||tier===13)return spaulder(g,d,p)
@@ -459,6 +462,18 @@ export function mantle(g:Geo,p:Colors){
  }
  for(const d of [-1,1]){
    const pt=(x:number,y:number)=>cloth(x*d,y,.024)
+   if(p.tier===16){
+     // Compass stitched on the flowing panel, anchor below.
+     for(let j=0;j<20;j++){
+       const q=(i:number,r:number)=>pt(r*sin(i*Math.PI/20),.393+r*.393*cos(i*Math.PI/20))
+       g.quad(q(j,.446),q(j+1,.446),q(j+1,.478),q(j,.478),p.trim,p.gold)
+       if(j%5===0)for(const e of [-1,1])g.tri(q(j,.61),q(j+1.53*e,.139),pt(0,.393),p.trim,e<0?p.gold:p.jewel,p.cloth)
+     }
+     g.tri(pt(0,.523),pt(.065,.727),pt(0,.79),p.trim,p.gold,p.gold)
+     g.tri(pt(.401,.623),pt(.199,.661),pt(.362,.737),p.gold,p.trim,p.trim)
+     g.tri(pt(.382,.657),pt(0,.71),pt(0,.785),p.trim,p.gold,p.trim)
+     continue
+   }
    if(p.tier===15){
      for(let j=0;j<7;j++){
        const u=j/7,b=(t:number,s:number)=>pt(.01+t*(.24+.71*u)+s,.18+.52*t-.25*u+.027*sin(u*12))
@@ -560,6 +575,7 @@ export function mantle(g:Geo,p:Colors){
 
 // Distinguishing silhouettes for the courier, gardener and astronomer.
 export function insignia(g:Geo,p:Colors,role:number){
+ if(p.tier===16)return tricorn(g)
  if(p.tier===15)return diadem(g)
  if(p.tier===14)return emberCrown(g)
  if(role>=37)return
