@@ -59,10 +59,37 @@ test('Публичный сервер отклоняет тестовую пок
  assert.equal(dressed.profile.peacock,true)
  assert.equal(power(initial.profile),power(dressed.profile))
  const refund=await post('simulateRefund',32,shop)
+ assert.equal(unpack(refund).message,'')
  assert.equal(refund.profile.peacock||false,false)
  assert.equal(refund.sandbox.noAds,true)
  assert.deepEqual(refund.sandbox.history[0],{index:32,refund:true})
  assert.equal((await post('peacock',0,shop)).profile.peacock||false,false)
+})
+test('Тестовый возврат не попадает в бой, повтор не меняет историю и новая покупка доступна',async()=>{
+ const db=localDB(),shop=new Map()
+ let seq=0
+ async function post(cmd){
+   const body={room:'forest',session:'d'.repeat(12),key:'d'.repeat(32),seq:++seq,...origin,cmd}
+   const res=await play(new Request('https://game.local/play',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)}),db,200000+seq*240,shop)
+   assert.equal(res.status,200)
+   return unpack(await res.json())
+ }
+ const buy=()=>command('simulateProduct',0)
+ const bought=await post(buy())
+ assert.equal(bought.message,'')
+ assert.equal(bought.sandbox.noAds,true)
+ const refund=command('simulateRefund',0)
+ for(let attempt=0;attempt<2;attempt++){
+   const frame=await post(refund)
+   assert.equal(frame.message,'')
+   assert.equal(frame.sandbox.noAds,false)
+   assert.deepEqual(frame.sandbox.history,[{index:0,refund:true},{index:0,refund:false}])
+ }
+ const again=await post(buy())
+ assert.equal(again.message,'')
+ assert.equal(again.sandbox.noAds,true)
+ assert.deepEqual(again.sandbox.history.map(e=>e.refund),[false,true,false])
+ assert.equal((await post(command('unknownAction',0))).message,'Недоступное действие')
 })
 test('Эффект «Перо Вейра» выдаётся навсегда за финал и не увеличивает силу',()=>{
  const {go,a,w}=setup()
