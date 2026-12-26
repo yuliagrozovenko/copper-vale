@@ -129,7 +129,7 @@ export function hanamiScene(scene:Scene,mat:ShaderMaterial,low:boolean){
  const g=new Geo(low?32000:78000)
  for(let z=8;z<44;z++){
    const y=ground(250,z)+.013,u=ground(250,z+1)+.013
-   g.mode=21;g.quad([230,y,z],[271,y,z],[271,u,z+1],[230,u,z+1],slate)
+   g.mode=21;g.quad([230,y,z],[270,y,z],[270,u,z+1],[230,u,z+1],slate)
  }
  for(let x=222;x<230;x++){
    const y=ground(x,15),u=ground(x+1,15)
@@ -195,7 +195,7 @@ export function hanamiScene(scene:Scene,mat:ShaderMaterial,low:boolean){
  petals.alwaysSelectAsActiveMesh=true
  let active=true
  return (t:number,x:number,z:number,tide?:{active:number,count:number,used:boolean})=>{
-   const near=x>215&&z>4&&z<46
+   const near=x>215&&x<286&&z>4&&z<46
    if(near!==active){for(const m of tiles)m.setEnabled(near);petals.setEnabled(near);active=near}
    if(!near&&!mark.isEnabled())return
    const q=near&&tide&&tide.active>=156&&tide.active<162&&pendingDevice({tide})

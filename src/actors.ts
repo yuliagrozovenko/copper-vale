@@ -1,3 +1,4 @@
+import {dreamEnemy,dreamWeapon} from './stag'
 import {abbeyEnemy,abbeyWeapon} from './seraph'
 import {forestEnemy,springWeapon} from './hoshiko'
 import {ravenEnemy,ravenWeapon} from './malric'
@@ -52,7 +53,8 @@ export function weapon(s:Scene,mat:ShaderMaterial,index:number){
  }
  const g=new Geo(),it=items[index],kind=it.kind
  const gold=0xffbc48,iron=0x304269,wood=0x723824,gem=it.color
- if(kind==='poleaxe'||kind==='lyre')abbeyWeapon(g,kind==='lyre',gem)
+ if(kind==='sickle'||kind==='dreamorb')dreamWeapon(g,kind==='dreamorb',gem)
+ else if(kind==='poleaxe'||kind==='lyre')abbeyWeapon(g,kind==='lyre',gem)
  else if(kind==='naginata'||kind==='yumi')springWeapon(g,kind==='yumi',gem)
  else if(kind==='flamberge'||kind==='censer')ravenWeapon(g,kind==='censer',gem)
  else if(kind==='partisan'||kind==='longbow')falconWeapon(g,kind==='longbow',gem)
@@ -165,7 +167,7 @@ export function creature(s:Scene,mat:ShaderMaterial,m:MobState){
  const g=new Geo(256,true),root=new TransformNode('Противник',s),k=m.kind,boss=k===7||isBoss(k)
  const dark=0x212441,trim=boss?0xb88444:0x718496,glow=boss?0xff6524:k===1?0xffdc5c:0x45fffe
  const limbs:TransformNode[]=[]
- const size=[.87,.82,1.04,1.54,.99,1.09,1.83,1.31,1,.91,.89,1.34,.83,.88,1.49,1.05,1.21,1.82,.81,1.03,1.38,1.17,1.26,1.91,.86,1.01,1.55,1.28,1.13,1.89,1.03,1.1,1.61,1.32,1.17,1.54,1.07,1.22,1.71,1.29,1.31,1.63,1.06,1.14,1.42,1.24,1.31,1.61,1.13,.81,1.44,1.12,1.32,1.56,1.02,1.12,1.59,1.26,1.16,2.14,1.15,1.17,1.69,1.32,1.47,2.85,1.12,1,1.54,1.28,1.58,2.16,.94,.854,1.633,1.226,1.493,2.135,.91,1.14,1.39,1.21,1.44,1.51,1.2,1.13,1.61,1.21,1.21,1.75,1.1,1.16,1.84,.98,1.26,2.52,1.19,1.21,1.91,1.1,1.43,2.19,1.04,1.18,1.47,1.18,1.65,2.35,1.22,1.17,1.65,1.13,1.28,2.23,1.14,1.17,1.39,1.19,1.67,2.68,1.04,.92,1.46,1.12,1.69,2.04,1.26,1.03,1.62,1.35,1.57,2.06,1.08,1.03,1.47,1.19,1.46,2.34,1.31,1.14,1.92,1.12,1.45,2.19,1.21,.83,1.86,1.29,1.49,2.34,1.12,1.11,1.98,1.32,1.52,2.12,1.07,.59,1.86,1.17,1.48,1.86,1.12,.617,1.637,1.04,1.28,2.52,.985,.815,1.82,1.12,1.279,2.31,1.12,.826,1.63,.917,1.18,2.09][k]
+ const size=[.87,.82,1.04,1.54,.99,1.09,1.83,1.31,1,.91,.89,1.34,.83,.88,1.49,1.05,1.21,1.82,.81,1.03,1.38,1.17,1.26,1.91,.86,1.01,1.55,1.28,1.13,1.89,1.03,1.1,1.61,1.32,1.17,1.54,1.07,1.22,1.71,1.29,1.31,1.63,1.06,1.14,1.42,1.24,1.31,1.61,1.13,.81,1.44,1.12,1.32,1.56,1.02,1.12,1.59,1.26,1.16,2.14,1.15,1.17,1.69,1.32,1.47,2.85,1.12,1,1.54,1.28,1.58,2.16,.94,.854,1.633,1.226,1.493,2.135,.91,1.14,1.39,1.21,1.44,1.51,1.2,1.13,1.61,1.21,1.21,1.75,1.1,1.16,1.84,.98,1.26,2.52,1.19,1.21,1.91,1.1,1.43,2.19,1.04,1.18,1.47,1.18,1.65,2.35,1.22,1.17,1.65,1.13,1.28,2.23,1.14,1.17,1.39,1.19,1.67,2.68,1.04,.92,1.46,1.12,1.69,2.04,1.26,1.03,1.62,1.35,1.57,2.06,1.08,1.03,1.47,1.19,1.46,2.34,1.31,1.14,1.92,1.12,1.45,2.19,1.21,.83,1.86,1.29,1.49,2.34,1.12,1.11,1.98,1.32,1.52,2.12,1.07,.59,1.86,1.17,1.48,1.86,1.12,.617,1.637,1.04,1.28,2.52,.985,.815,1.82,1.12,1.279,2.31,1.12,.826,1.63,.917,1.18,2.09,1.17,.92,1.83,.836,1.51,2.14][k]
  const guardian=k===7?sentinel(g,s,mat):null
  let cache=species.get(mat)
  if(!cache){cache=new Map();species.set(mat,cache)}
@@ -177,7 +179,8 @@ export function creature(s:Scene,mat:ShaderMaterial,m:MobState){
    }
  }else if(guardian){
    for(const wing of guardian.wings){wing.parent=root;limbs.push(wing)}
- }else if(k>=174)abbeyEnemy(g,k,s,mat,root,limbs)
+ }else if(k>=180)dreamEnemy(g,k,s,mat,root,limbs)
+ else if(k>=174)abbeyEnemy(g,k,s,mat,root,limbs)
  else if(k>=168)forestEnemy(g,k,s,mat,root,limbs)
  else if(k>=162)ravenEnemy(g,k,s,mat,root,limbs)
  else if(k>=156)wingCreature(g,k,s,mat,root,limbs)
@@ -309,7 +312,7 @@ export function creature(s:Scene,mat:ShaderMaterial,m:MobState){
  const shadow=g.make('След',s,mat)
  const loc=new Vector3(m.x,ground(m.x,m.z),m.z)
  let health=m.hp,fall=0,stagger=0,appear=0,idleUntil=0
- const height=[1.54,2.1,2.52,4.18,1.71,2.73,4.86,5.08,2.65,2.85,3.01,5.65,1.69,2.44,3.54,2.82,3.93,6.12,2.38,2.7,4.63,3.13,3.35,6.65,1.67,2.52,2.95,3.04,3.75,6.66,1.74,2.77,2.81,3.23,3.14,6.88,1.76,2.95,3.35,3.7,3.61,7.63,1.98,2.77,3.69,2.94,4.14,7.87,1.73,3.37,3.65,3.78,4.19,8.48,2.06,3.38,3.36,3.14,4.32,8.49,1.93,3.47,3.82,2.58,4.87,9.41,1.85,3.54,3.68,3.15,4.52,8.94,1.952,3.8,4.14,3.18,4.16,8.33,2.67,3.04,4.79,3.25,4.49,6.08,2.51,2.89,4.22,2.82,3.82,7.53,2.47,3.54,5.51,2.91,4.27,7.72,1.61,2.44,4.61,2.57,2.33,8.05,1.67,2.63,4.52,2.88,2.39,7.89,1.22,2.59,4.76,3.54,3.13,8.48,2.22,3.54,5.1,3.62,3.09,7.44,1.47,3.34,4.87,3.21,2.76,8.29,1.45,3.54,4.06,2.93,3.11,8.91,1.18,3.83,4.72,3.16,3.21,8.46,1.67,2.81,3.3,2.56,4.12,7.36,1.83,2.95,3.19,3.83,3.79,8.48,1.81,3.04,4.32,3.58,3.51,7.17,2.17,3.28,4.96,2.87,3.61,8.35,1.57,3.04,4.42,3.57,4.11,8.77][k]
+ const height=[1.54,2.1,2.52,4.18,1.71,2.73,4.86,5.08,2.65,2.85,3.01,5.65,1.69,2.44,3.54,2.82,3.93,6.12,2.38,2.7,4.63,3.13,3.35,6.65,1.67,2.52,2.95,3.04,3.75,6.66,1.74,2.77,2.81,3.23,3.14,6.88,1.76,2.95,3.35,3.7,3.61,7.63,1.98,2.77,3.69,2.94,4.14,7.87,1.73,3.37,3.65,3.78,4.19,8.48,2.06,3.38,3.36,3.14,4.32,8.49,1.93,3.47,3.82,2.58,4.87,9.41,1.85,3.54,3.68,3.15,4.52,8.94,1.952,3.8,4.14,3.18,4.16,8.33,2.67,3.04,4.79,3.25,4.49,6.08,2.51,2.89,4.22,2.82,3.82,7.53,2.47,3.54,5.51,2.91,4.27,7.72,1.61,2.44,4.61,2.57,2.33,8.05,1.67,2.63,4.52,2.88,2.39,7.89,1.22,2.59,4.76,3.54,3.13,8.48,2.22,3.54,5.1,3.62,3.09,7.44,1.47,3.34,4.87,3.21,2.76,8.29,1.45,3.54,4.06,2.93,3.11,8.91,1.18,3.83,4.72,3.16,3.21,8.46,1.67,2.81,3.3,2.56,4.12,7.36,1.83,2.95,3.19,3.83,3.79,8.48,1.81,3.04,4.32,3.58,3.51,7.17,2.17,3.28,4.96,2.87,3.61,8.35,1.57,3.04,4.42,3.57,4.11,8.77,1.46,3.06,4.11,3.01,4.24,10.22][k]
  return {root,loc,height,dispose(){if(cache.get(k)?.body===torso)cache.delete(k);root.dispose();shadow.dispose()},update(p:MobState,time:number,dt:number,now:number,visible:boolean,distant=false){
    if(health>0&&p.hp<=0)fall=.54
    if(health>p.hp)stagger=.27
@@ -341,7 +344,14 @@ export function creature(s:Scene,mat:ShaderMaterial,m:MobState){
    }
    if(k===12||k===14){root.position.y+=.046*abs(sin(age*5));torso.rotation.x=.066*sin(age*2)-strike*.24}
    if(k===13||k===15){root.position.y+=1.48+.241*sin(age*2.7)+strike*.31;root.rotation.x=.18*cos(age*2.7)-strike*.23}
-   if(k>=174){
+   if(k>=180){
+     const hover=k===181||k===183
+     if(hover)root.position.y+=1.46+.226*cos(age*2.7)-.265*strike
+     if(k===184)root.position.y+=.36*sin(PI*strike)
+     root.rotation.x=(hover?.276:.049)*strike+.011*cos(age*2)
+     torso.scaling.y=1+.016*sin(age*2.61)
+     shadow.scaling.set(1.71*scale,1,(hover?1.56:3.74)*scale)
+   }else if(k>=174){
      const hover=k===175||k===177||k>=178
      if(hover)root.position.y+=(k===175?1.39:.514)+.203*cos(age*2.7)-.261*strike
      root.rotation.x=(k===174?-.47:.23)*strike+.054*cos(age*2)
@@ -545,6 +555,20 @@ export function creature(s:Scene,mat:ShaderMaterial,m:MobState){
      else if(k===26||k===24){
        limb.rotation.x=index===2?.154*sin(age*2)+.94*strike:.27*sin(age*4+d)-.42*strike
        limb.rotation.y=index===2?.194*cos(age*3):d*(.161-.59*strike)
+     }else if(k>=180){
+       const side=index%2?1:-1
+       if(k===181||k===183){
+         limb.rotation.z=side*(.29+.51*sin(age*(k===181?11.2:3.1))-.61*strike)
+         limb.rotation.y=side*(.32+.41*cos(age*4.1))
+       }else if(index===4){
+         limb.rotation.set(.048*cos(age*2.3)+.684*strike,.147*sin(age)-.216*strike,.072*cos(age*2.07))
+       }else{
+         const moving=!!p.focus&&!p.wind
+         const phase=age*(k===180?12:6.1)+(index===0||index===3?0:PI)
+         const lift=moving?Math.max(0,sin(phase))*.148:index>1?.126*strike:0
+         limb.rotation.x=moving?.314*cos(phase):index>1?-.22*strike:0
+         limb.position.y=(k===180?.271:k===185?1.52:1.04)+lift
+       }
      }else if(k>=174){
        const d=index%2?1:-1
        if(k===175||index>=2){
@@ -1124,6 +1148,27 @@ export function effects(s:Scene,mat:ShaderMaterial){
    }
    return build('Стальная клятва')
   },
+  tracks(){
+   g.mode=4
+   for(let j=0;j<3;j++)for(let i=0;i<17;i++){
+     const edge=(t:number,u:number)=>vec(u*sin(t*1.95+j*2.094),.16+t*.87,u*cos(t*1.95+j*2.094))
+     const t=i/17,r=(i+1)/17
+     g.quad(edge(t,1),edge(r,1),edge(r,.733+.267*r),edge(t,.733+.267*t),0x026d61,0xb7ff98)
+     g.rod(edge(t,1),edge(r,1),.019,.011,0xfbffe2,4,false)
+   }
+   return build('По следу')
+  },
+  dreamcatcher(){
+   g.mode=4
+   for(let j=0;j<32;j++){
+     const edge=(i:number)=>vec(cos(tau*i/32),1+.49*sin(tau*i/16),sin(tau*i/32))
+     g.rod(edge(j),edge(j+1),.031,.02,0xc092ff,5,false)
+     if(j%2===0)g.rod(edge(j),edge(j+12),.009,.007,0x68e4ff,4,false)
+     const [x,y,z]=edge(j)
+     g.rod([x,y,z],[x*.8,y+.428,z*.8],.026,0,0xffedb5,4)
+   }
+   return build('Ловец снов')
+  },
   verdict(){
    g.mode=4
    for(let j=0;j<34;j++){
@@ -1464,7 +1509,7 @@ export function effects(s:Scene,mat:ShaderMaterial){
  },delay)}
  return {burst,wave,
   magic(p:Vector3,path:number){
-    const type=(['aegis','rain','ice','cut','surge','zenith','shard','orbit','cyclone','falcon','riposte','spring','dawn','song','charge','blast','rose','spirit','chains','haste','bulwark','packMark','echo','nova','flare','wisps','wings','lotus','powder','undertow','rakes','chords','pinions','bolts','bloom','harvest','calligraphy','carillon','sundering','inferno','whirl','silk','splinters','musicWave','oathCircle','cards','leaves','chime','sunburst','heavens','seaChains','nacreSong','wingrush','arrowRain','rally','omen','petals','moonbow','verdict','hymn'] as const)[path]
+    const type=(['aegis','rain','ice','cut','surge','zenith','shard','orbit','cyclone','falcon','riposte','spring','dawn','song','charge','blast','rose','spirit','chains','haste','bulwark','packMark','echo','nova','flare','wisps','wings','lotus','powder','undertow','rakes','chords','pinions','bolts','bloom','harvest','calligraphy','carillon','sundering','inferno','whirl','silk','splinters','musicWave','oathCircle','cards','leaves','chime','sunburst','heavens','seaChains','nacreSong','wingrush','arrowRain','rally','omen','petals','moonbow','verdict','hymn','tracks','dreamcatcher'] as const)[path]
     fx(type,type==='ice'?1.25:.81,(o,k)=>{
       o.position.copyFrom(p);o.rotation.y=0
       const scale=sin(PI*k)
@@ -1474,6 +1519,8 @@ export function effects(s:Scene,mat:ShaderMaterial){
       if(type==='bulwark'){o.rotation.y=k*2.3;o.scaling.set(1+.12*k,scale,1+.12*k)}
       if(type==='wings'){o.rotation.y=1.94*k;o.scaling.set(1.34*scale,.82+.42*scale,scale);o.position.y+=.18+k}
       if(type==='oathCircle'){o.rotation.y=2*k;o.scaling.set(1+.36*k,scale,1+.36*k)}
+      if(type==='tracks'){o.rotation.y=5.1*k;o.scaling.set(2*scale,1.82*scale,2*scale)}
+      if(type==='dreamcatcher'){o.rotation.y=-3.28*k;o.position.y+=1.13*k;o.scaling.set(scale*1.68,scale,1.68*scale)}
       if(type==='verdict'){o.rotation.y=6*k;o.scaling.set(2*scale,1.22*scale,2*scale)}
       if(type==='hymn'){o.rotation.y=-1.12*k;o.position.y+=1.17*k;o.scaling.set(scale*1.76,1.53*scale,1.76*scale)}
       if(type==='petals'){o.rotation.y=7*k;o.scaling.set(1.93*scale,1.22*scale,1.93*scale)}
@@ -1533,7 +1580,16 @@ export function effects(s:Scene,mat:ShaderMaterial){
   swing(src:Vector3,dst:Vector3,wp:number,special:boolean){
     const type=items[wp].kind
     const a=atan2(dst.x-src.x,dst.z-src.z)
-    if(type==='poleaxe'||type==='lyre'){
+    if(type==='sickle'||type==='dreamorb'){
+     const ranged=type==='dreamorb'
+     fx(ranged?'dreamcatcher':'tracks',ranged?.61:.38,(o,k)=>{
+       Vector3.LerpToRef(src,dst,k,o.position)
+       const r=(special?2.16:.685)*sin(PI*k)
+       o.position.y+=ranged?.46+1.35*sin(PI*k):.073
+       o.rotation.set(ranged?.38*k:0,a+(ranged?3.7:5.7)*k,0);o.scaling.set(r,r*.64,r)
+     })
+     if(special)wave(ranged?dst:src,ranged?6.25:7.25,.39)
+    }else if(type==='poleaxe'||type==='lyre'){
      const ranged=type==='lyre'
      fx(ranged?'hymn':'verdict',ranged?.57:.42,(o,k)=>{
        Vector3.LerpToRef(src,dst,k,o.position)

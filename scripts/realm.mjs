@@ -4,7 +4,7 @@ import {depths} from '../shared/wire.mjs'
 import {createRealm,simulate,advanceFrame,saveRealm} from '../battle.mjs'
 import {performance} from 'node:perf_hooks'
 
-const inputs=[{x:0,z:-16,c:0,a:0,n:0,j:0,v:0,wire:34},{x:1.55,z:-16,c:0,a:0,n:0,j:0,v:0,wire:34}]
+const inputs=[{x:0,z:-16,c:0,a:0,n:0,j:0,v:0,wire:35},{x:1.55,z:-16,c:0,a:0,n:0,j:0,v:0,wire:35}]
 // --packet measures simulation and protocol encoding. --snapshot keeps
 // the full intermediate list for an apples-to-apples comparison.
 const packet=process.argv.includes('--packet')

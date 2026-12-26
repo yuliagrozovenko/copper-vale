@@ -1,3 +1,4 @@
+import {dreamBounds,dreamScene} from './dream'
 import {abbeyBounds,abbeyScene} from './abbey'
 import {hanamiBounds,hanamiScene} from './hanami'
 import {ravenBounds,ravenScene} from './raven'
@@ -264,7 +265,7 @@ function water(g:Geo){
 export function world(scene:Scene,smallShadows=false){
  const g=new Geo(smallShadows?139000:236000)
  terrain(g,smallShadows);cliffs(g,smallShadows);const {wheel,millY}=buildings(g);woods(g,smallShadows);expanse(g)
- dawnBounds();coastBounds();astralBounds();oasisBounds();snowBounds();groveBounds();tempestBounds();abyssBounds();clockBounds();valBounds();prismBounds();cityBounds();phoenixBounds();seleneBounds();portBounds();cathedralBounds();heightsBounds();amberBounds();lotusBounds();furnaceBounds();gardenBounds();fjordBounds();vesperBounds();mistBounds();solarBounds();reefBounds();wyvernBounds();ravenBounds();hanamiBounds();abbeyBounds()
+ dawnBounds();coastBounds();astralBounds();oasisBounds();snowBounds();groveBounds();tempestBounds();abyssBounds();clockBounds();valBounds();prismBounds();cityBounds();phoenixBounds();seleneBounds();portBounds();cathedralBounds();heightsBounds();amberBounds();lotusBounds();furnaceBounds();gardenBounds();fjordBounds();vesperBounds();mistBounds();solarBounds();reefBounds();wyvernBounds();ravenBounds();hanamiBounds();abbeyBounds();dreamBounds()
  const valleyDepth={}
  const shadows=(layer:Geo)=>bake(layer,scene,smallShadows?896:1408,144,12,-6,valleyDepth)
  const mat=painter(scene,shadows(g))
@@ -309,6 +310,7 @@ export function world(scene:Scene,smallShadows=false){
  meadowAir.freezeWorldMatrix()
  let moon:ReturnType<typeof temple>|undefined,dawn:ReturnType<typeof animateDawn>|undefined
  let aurora:ReturnType<typeof cityScene>|undefined
+ let dream:ReturnType<typeof dreamScene>|undefined
  let abbey:ReturnType<typeof abbeyScene>|undefined
  let hanami:ReturnType<typeof hanamiScene>|undefined
  let raven:ReturnType<typeof ravenScene>|undefined
@@ -377,7 +379,9 @@ export function world(scene:Scene,smallShadows=false){
    raven?.(t,x,z,tide)
    if(!reef&&x< -119&&x> -190&&z>4&&z<46)reef=reefScene(scene,mat,smallShadows||economy)
    reef?.(t,x,z,tide)
-   if(!hanami&&x>215&&z>4&&z<46)hanami=hanamiScene(scene,mat,smallShadows||economy)
+   if(!dream&&x>263&&z>4&&z<46)dream=dreamScene(scene,mat,smallShadows||economy)
+   dream?.(t,x,z,tide)
+   if(!hanami&&x>215&&x<286&&z>4&&z<46)hanami=hanamiScene(scene,mat,smallShadows||economy)
    hanami?.(t,x,z,tide)
    if(!wyvern&&x>167&&x<238&&z>4&&z<46)wyvern=wyvernScene(scene,mat,smallShadows||economy)
    wyvern?.(t,x,z,tide)

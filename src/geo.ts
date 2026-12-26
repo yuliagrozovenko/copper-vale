@@ -273,10 +273,10 @@ export class Geo{
     // Tiled scenery uses a fixed grid of 1/256 m, rigged figures 1/16384 m.
     // Flags are per mesh. Distant outliers can retain full precision.
     let scale=colors[3]>=96?16384:colors[3]>=64?256:0
-    if(scale===256&&(name.startsWith('Купола Солары')||name.startsWith('Глубины Нерея')||name.startsWith('Замок Астрагора')||name.startsWith('Шпиль Малрика')||name.startsWith('Роща Хосико')||name.startsWith('Аббатство Ауреля'))){
+    if(scale===256&&(name.startsWith('Купола Солары')||name.startsWith('Глубины Нерея')||name.startsWith('Замок Астрагора')||name.startsWith('Шпиль Малрика')||name.startsWith('Роща Хосико')||name.startsWith('Аббатство Ауреля')||name.startsWith('Озеро Альвара'))){
       // Keep the outer districts on the same millimetre grid
       // as the capital even beyond ±128 metres.
-      const origin=name.startsWith('Аббатство Ауреля')?-250:name.startsWith('Роща Хосико')?250:positions[0]<0?-128:128
+      const origin=name.startsWith('Озеро Альвара')?298:name.startsWith('Аббатство Ауреля')?-250:name.startsWith('Роща Хосико')?250:positions[0]<0?-128:128
       for(let j=0;j<positions.length;j+=3)positions[j]-=origin
       mesh.position.x=origin
     }

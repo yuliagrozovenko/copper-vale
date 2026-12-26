@@ -35,7 +35,7 @@ test('Версия 3.2 не получает предметы шпиля, в 3.3
  assert.equal(old.mobs.length,278)
  const decoded=unpack(JSON.parse(JSON.stringify(depths(frame,null,'rev'))))
  assert.equal(decoded.others[0].weapon,173)
- assert.equal(decoded.mobs.length,308)
+ assert.equal(decoded.mobs.length,318)
  assert.equal(decoded.profile.sets[0].weapon,172)
 })
 test('Публичный сервер отклоняет тестовую покупку, в песочнице возврат снимает Воронью стаю',async()=>{

@@ -39,7 +39,7 @@ test('Версия 3.3 не получает предметы рощи, в 3.4 �
  assert.equal(old.mobs.length,288)
  const decoded=unpack(JSON.parse(JSON.stringify(depths(frame,null,'rev'))))
  assert.equal(decoded.others[0].weapon,179)
- assert.equal(decoded.mobs.length,308)
+ assert.equal(decoded.mobs.length,318)
  assert.equal(decoded.profile.sets[0].weapon,178)
 })
 test('Публичный сервер отклоняет тестовую покупку, в песочнице возврат снимает Цветение сакуры',async()=>{

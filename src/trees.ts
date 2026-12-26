@@ -37,12 +37,14 @@ export function broadleaf(g:Geo,x:number,y:number,z:number,h:number,color:number
    const a=i*2.399+rand()*.32,layer=low?i*4/3:i
    const middle=pt(a,.14,.49+.034*layer),tip=pt(a,.336-.012*layer,.54+.041*layer+.055*rand())
    g.mode=0
-   g.rod(pt(a,.136,.003),[x,y+h*.153,z],.018,h*.038,bark,5,false)
-   g.rod(lean,middle,h*.024,h*.014,bark,6,false)
-   g.rod(middle,tip,h*.015,h*.004,bark,5,false)
+   // Fine shoots end under the crown. Leave the outline and all leaf
+   // samples untouched while reducing the cross section of buried twigs.
+   g.rod(pt(a,.136,.003),[x,y+h*.153,z],.018,h*.038,bark,4,false)
+   g.rod(lean,middle,h*.024,h*.014,bark,low?4:5,false)
+   g.rod(middle,tip,h*.015,h*.004,bark,4,false)
    if(!low)for(const side of [-1,1]){
      const twig=pt(a+side*.4,.26,.55+i*.04)
-     g.rod(middle,twig,.054,.005,bark,5,false)
+     g.rod(middle,twig,.054,.005,bark,4,false)
    }
    canopy(tip,a,h*(.107+.059*rand()))
  }
@@ -57,14 +59,15 @@ export function fir(g:Geo,x:number,y:number,z:number,h:number,c:number,remote:bo
    const q=i/boughs,a=2.4*i,r=h*(.221-.19*q)*(.9+.12*sin(43*i)),b=y+h*(.294+.744*q)
    const tip=vec(x+r*cos(a),b-.033*h,z+r*sin(a))
    g.mode=0
-   if(!remote&&q<.64)g.rod([x,b,z],tip,.027,.003,0x56372b,4,false)
+   if(!remote&&q<.46)g.rod([x,b,z],tip,.027,.003,0x56372b,4,false)
    g.mode=11
-   const steps=remote?(q>.48?1:2):q>.72?2:q>.26?3:4
+   const steps=remote?(q>.36?1:2):q>.83?1:q>.56?2:q>.19?3:4
+   const hue=tone(c,.83+.27*sin(i*31.7)+.39*q)
+   const co=cos(a),si=sin(a)
    for(let j=0;j<steps;j++){
      const d=(j+.2)/steps,w=.151*(1.-d)*h+.043
-     const at=(u:number,v:number,t:number)=>vec(x+(r*d+t)*cos(a)-u*sin(a),b+v-.038*d*h,z+(r*d+t)*sin(a)+u*cos(a))
+     const at=(u:number,v:number,t:number)=>vec(x+(r*d+t)*co-u*si,b+v-.038*d*h,z+(r*d+t)*si+u*co)
      for(const side of [-1,1]){
-       const hue=tone(c,.83+.27*sin(i*31.7)+.39*q)
        g.tri(at(0,.37*w,0),at(w*.68*side,-.51*w,w*.68),at(0,0,.92*w),tone(c,.44),hue,tone(hue,1.24))
      }
    }

@@ -184,7 +184,7 @@ test('Формат 13 передаёт венец и округляет толь
  assert.equal(decoded.others[0].crown,true)
  assert.equal(decoded.others[0].x,1.557)
  assert.equal(decoded.others[0].weapon,57)
- assert.equal(decoded.mobs.length,308)
+ assert.equal(decoded.mobs.length,318)
  assert.equal(b.x,1.55673)
 })
 test('Тестовый венец снимается без награды, публичная сборка игнорирует имитацию',async()=>{

@@ -739,7 +739,31 @@ devices.push(
  {quest:165,x:-256,z:26,name:'Левая труба',action:'Открыть левую трубу'},
  {quest:165,x:-244,z:26,name:'Правая труба',action:'Открыть правую трубу'}
 )
-const areas=[inHarbour,inStars,inOasis,inSnow,inGrove,inTempest,inAbyss,inClock,inLion,inPrism,inPhoenix,inSelene,inPort,inCrimson,inSky,inAmber,inLotus,inForge,inGarden,inFjord,inVesper,inMist,inSolara,inReef,inWyvern,inRaven,inHanami,inAbbey]
+export const inDream=(x,z)=>x>=278&&x<=318&&z>=10&&z<=41||x>270&&x<278&&Math.abs(z-15)<2.35
+temperings.push({name:'Очищение',cost:10,tip:'Заряженный приём по монстру снимает горение и замедление. При снятии восстанавливает 18% здоровья, иначе 14 маны'})
+contracts.push(
+ {name:'След в траве',npc:96,kind:180,need:2,xp:1320,coins:340,item:190,
+  story:'Серебряные иглы на тропе ведут к ежам. Собери по игле у каждого для стрелки звёздного компаса.'},
+ {name:'Часы цикад',npc:96,kind:181,need:2,xp:2320,coins:540,item:191,
+  story:'Верни тишину лесу. Уложи крылья цикад в чаши от заката к рассвету, с запада на восток.'},
+ {name:'Сердце волка',npc:97,kind:182,need:1,xp:3980,coins:910,item:192,
+  story:'Освободи зверя из камня. Пережди кольцо у него под лапами, затем уйди от броска.'},
+ {name:'Созвездие Лани',npc:97,kind:183,need:2,xp:6300,coins:1150,item:193,
+  story:'Поймай два блуждающих сна. Верни три звезды на постаменты от хвоста к голове. Правая, левая, средняя.'},
+ {name:'У самой воды',npc:98,kind:184,need:2,xp:8540,coins:1660,item:194,
+  story:'Два хищника стерегут озеро. Каждый прыгает дважды. Не возвращайся к зверю сразу после первого прыжка.'},
+ {name:'Белый олень',npc:98,kind:185,need:1,xp:20900,coins:3300,item:195,
+  story:'Разбуди Альвара. Во время Полночи добеги до бирюзового круга. В золотой сердцевине получишь два усиленных удара вместо одного.'}
+)
+stops.push({x:298,z:11},{x:288.55,z:22.64},{x:310,z:28})
+devices.push(
+ {quest:169,x:286,z:16,name:'Чаша заката',action:'Положить первое крыло'},
+ {quest:169,x:310,z:16,name:'Чаша рассвета',action:'Положить второе крыло'},
+ {quest:171,x:304,z:26,name:'Хвост Лани',action:'Зажечь звезду хвоста'},
+ {quest:171,x:292,z:26,name:'Копыто Лани',action:'Зажечь звезду копыта'},
+ {quest:171,x:298,z:26,name:'Око Лани',action:'Зажечь звезду ока'}
+)
+const areas=[inHarbour,inStars,inOasis,inSnow,inGrove,inTempest,inAbyss,inClock,inLion,inPrism,inPhoenix,inSelene,inPort,inCrimson,inSky,inAmber,inLotus,inForge,inGarden,inFjord,inVesper,inMist,inSolara,inReef,inWyvern,inRaven,inHanami,inAbbey,inDream]
 export function trackedJob({profile:p,x,z}){
  if(current(p))return p.tide.active
  for(let j=0;j<areas.length;j++)if(areas[j](x,z)){
