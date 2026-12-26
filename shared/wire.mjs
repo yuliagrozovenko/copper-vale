@@ -502,3 +502,16 @@ export function beforeDream(f){
   grave:f.grave?.kind>=180||f.grave?.shrine>=62?{...f.grave,kind:3,shrine:0}:f.grave,
   events:f.events.filter(e=>!(e.weapon>=190||e.item>=190||e.path>=60||['device','contractWin','sail'].includes(e.type)&&e.index>=168))}
 }
+
+// Protocol 35 has 318 camps. Keep old tabs playable during the deployment.
+export function beforeIris(f){
+ const hero=h=>({...h,glow:h.glow===28?0:h.glow,weapon:h.weapon>=196?0:h.weapon,armor:h.armor===200?9:h.armor,path:h.path>=62?0:h.path})
+ const p=f.profile,t=p.tide
+ const mods=Object.fromEntries(Object.entries(t.mods).filter(([id,k])=>Number(id)<196&&k<31))
+ const sets=p.sets&&Object.fromEntries(Object.entries(p.sets).filter(([i,q])=>+i<4&&q.weapon<196&&q.path<62&&q.armor<196))
+ const stories=Object.fromEntries(Object.entries(t.stories||{}).filter(([key])=>Number(key)<174))
+ return {...f,mobs:f.mobs.slice(0,318),others:f.others.map(hero),
+  profile:{...hero(p),sets,bag:p.bag.filter(i=>i<196),tide:{...t,wings:(t.wings||0)%1073741824,mods,stories,active:t.active>=174?-1:t.active,paused:t.paused?.active>=174?undefined:t.paused}},
+  grave:f.grave?.kind>=186||f.grave?.shrine>=64?{...f.grave,kind:3,shrine:0}:f.grave,
+  events:f.events.filter(e=>!(e.weapon>=196||e.item>=196||e.path>=62||['device','contractWin','sail'].includes(e.type)&&e.index>=174))}
+}

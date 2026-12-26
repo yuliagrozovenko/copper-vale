@@ -104,6 +104,13 @@ export function sculpt(g:Geo,skin:number,p:Colors,look:number,hair:number){
    g.tri(pt(.095,.157,0),pt(ear,.191,-.072),pt(.1,.081,-.025),skin,skin,tone(skin,.72))
    g.tri(pt(.105,.131,.009),pt(ear-.009,.179,-.063),pt(.11,.104,-.019),dark,skin,skin)
    g.rod(pt(.106,.152,.012),pt(ear,.191,-.072),.007,.001,tone(skin,1.1))
+   g.mode=14
+   // Hollow beneath the cheek and a curved fold following the upper lid.
+   for(let j=0;j<6;j++){
+     const t=j/6,u=(j+1)/6
+     const crease=(v:number)=>pt(.022+.054*v,.146+.008*v+.009*sin(PI*v),.118-.027*v*v)
+     g.rod(crease(t),crease(u),.00087,.00072,blend(dark,skin,.42),4,false)
+   }
    g.mode=16
    const lid=(u:number,upper:boolean)=>pt(.021+.053*u,.136+.007*u+sin(u*PI)*(upper?.0115:-.008),.1175-.027*u*u+.002*sin(u*PI))
    for(let j=0;j<7;j++){
@@ -119,7 +126,11 @@ export function sculpt(g:Geo,skin:number,p:Colors,look:number,hair:number){
      const a=.56+.109*j
      g.tri(lid(a,true),lid(a+.1,true),pt(.034+.055*a,.157-.007*j/4,.117-.022*a*a),0x25111b)
    }
-   g.ball(.045*d,.141,.117,.0056,.0065,.003,0x19161a,8,4)
+   for(let i=0;i<10;i++){
+     const a=PI+i*PI/10
+     g.tri(pt(.046,.14,.118),pt(.046+cos(a)*.008,.14+sin(a)*.008,.1187),pt(.046+cos(a+.165)*.008,.14+sin(a+.165)*.008,.1187),iris,blend(iris,p.trim,.48),iris)
+   }
+   g.ball(.045*d,.141,.117,.0052,.0061,.003,0x19161a,8,4)
    g.mode=17;g.ball(.045*d-.003,.144,.121,.003,.0027,.001,0xfff8e5,5,3)
    g.mode=14
    g.rod(pt(.018,.161,.122),pt(.058,.17,.109),.003,.004,brow,6)
@@ -159,6 +170,16 @@ export function plate(g:Geo,p:Colors){
      const a=pt(.042,y,z),b=pt(w,y,.085),c=pt(w+.018,y-.082,.093),e=pt(.052,y-.094,z+.023)
      g.quad(e,c,b,a,base,tone(base,.58));g.rod(e,c,.004,.004,gold,5)
      g.ball(.067*d,y-.068,z+.014,.005,.005,.005,trim,5,3)
+   }
+   if(p.tier===33){
+     for(let j=0;j<7;j++){
+       const y=.199+.042*j
+       const a=pt(.003,y,.211),b=pt(.094,y+.05,.192),c=pt(.194,y+.074,.107)
+       g.quad(a,b,pt(.099,y+.072,.191),pt(.026,y+.044,.212),p.base,p.gold)
+       g.rod(a,b,.006,.003,p.trim,6,false)
+       g.rod(b,c,.005,.002,p.gold,5,false)
+       g.ball(.027*d,y+.033,.213,.008,.012,.008,p.jewel,6,3)
+     }
    }
    if(p.tier===32){
      for(let j=0;j<6;j++){

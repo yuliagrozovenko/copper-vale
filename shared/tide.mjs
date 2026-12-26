@@ -763,7 +763,31 @@ devices.push(
  {quest:171,x:292,z:26,name:'Копыто Лани',action:'Зажечь звезду копыта'},
  {quest:171,x:298,z:26,name:'Око Лани',action:'Зажечь звезду ока'}
 )
-const areas=[inHarbour,inStars,inOasis,inSnow,inGrove,inTempest,inAbyss,inClock,inLion,inPrism,inPhoenix,inSelene,inPort,inCrimson,inSky,inAmber,inLotus,inForge,inGarden,inFjord,inVesper,inMist,inSolara,inReef,inWyvern,inRaven,inHanami,inAbbey,inDream]
+export const inIris=(x,z)=>x>=-318&&x<=-278&&z>=10&&z<=41||x< -270&&x> -278&&Math.abs(z-15)<2.35
+temperings.push({name:'Синкопа',cost:10,tip:'Заряженный приём по монстру снимает 6 с с более долгого ожидания между блоком и зельем'})
+contracts.push(
+ {name:'Янтарная пыльца',npc:99,kind:186,need:2,xp:1390,coins:360,item:196,
+  story:'Два шмеля запутались в смоле у входа в сад. Освободи их и принеси мне золотую пыльцу.'},
+ {name:'Осколки заката',npc:99,kind:187,need:2,xp:2380,coins:560,item:197,
+  story:'Верни два стекла, унесённых стрекозами. Начни с восточного витража у моста, затем зажги западный.'},
+ {name:'Последний караул',npc:100,kind:188,need:1,xp:4170,coins:990,item:198,
+  story:'Сними проклятие с мраморного льва. Во время рёва держись рядом, затем отойди от его лап.'},
+ {name:'Пропавший такт',npc:100,kind:189,need:2,xp:6580,coins:1190,item:199,
+  story:'Победи две маски и собери мелодию фонтана. Коснись сначала средней струи, затем правой и левой.'},
+ {name:'Над партером',npc:101,kind:190,need:2,xp:8840,coins:1710,item:200,
+  story:'Два грифона свили гнёзда в ложах. Каждый пикирует дважды. Не торопись с контратакой.'},
+ {name:'Ария Витры',npc:101,kind:191,need:1,xp:21700,coins:3400,item:201,
+  story:'Останови Вейра. Во время Розы ветров ударь обычной атакой, затем умением или приёмом. Вместе можно разделить партию. Если не успеваешь, шагни в золотое кольцо.'}
+)
+stops.push({x:-298,z:11},{x:-309.45,z:22.64},{x:-286,z:28})
+devices.push(
+ {quest:175,x:-286,z:16,name:'Восточный витраж',action:'Вставить малиновое стекло'},
+ {quest:175,x:-310,z:16,name:'Западный витраж',action:'Вставить золотое стекло'},
+ {quest:177,x:-298,z:26,name:'Средняя струя',action:'Взять первую ноту'},
+ {quest:177,x:-292,z:26,name:'Правая струя',action:'Взять вторую ноту'},
+ {quest:177,x:-304,z:26,name:'Левая струя',action:'Взять третью ноту'}
+)
+const areas=[inHarbour,inStars,inOasis,inSnow,inGrove,inTempest,inAbyss,inClock,inLion,inPrism,inPhoenix,inSelene,inPort,inCrimson,inSky,inAmber,inLotus,inForge,inGarden,inFjord,inVesper,inMist,inSolara,inReef,inWyvern,inRaven,inHanami,inAbbey,inDream,inIris]
 export function trackedJob({profile:p,x,z}){
  if(current(p))return p.tide.active
  for(let j=0;j<areas.length;j++)if(areas[j](x,z)){

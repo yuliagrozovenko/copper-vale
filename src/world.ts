@@ -1,3 +1,4 @@
+import {irisBounds,irisScene} from './iris'
 import {dreamBounds,dreamScene} from './dream'
 import {abbeyBounds,abbeyScene} from './abbey'
 import {hanamiBounds,hanamiScene} from './hanami'
@@ -147,7 +148,7 @@ function cliffs(g:Geo,low:boolean){
    const sides=low?5:6,bands=2
    for(let j=0;j<3;j++){
      const u=x+r(-3,3),v=z+r(-3,3),w=r(3.2,6)
-     g.ball(u,h*j/3,v,w,h*.61,w*.81,0x686780,sides,bands,.19,tone(0x686780,1.24),false,true)
+     g.ball(u,h*j/3,v,w,h*.61,w*.81,0x686780,sides,bands,.19,tone(0x686780,1.24),j===0,true)
      for(let k=4*sides*bands;k<4*7*4;k++)r()
    }
  }
@@ -214,9 +215,9 @@ function meadow(g:Geo,low:boolean){
    // Keep flower density and the deterministic positions. Use smaller
    // tufts away from the river path.
    const verge=abs(x)>5||z>6||z< -22
-   const blades=abs(x)>10?(low?+(i%3===0):+(i%4!==0)):verge?(low?1:1+i%2):(low?2:3)
+   const blades=abs(x)>10?(low?+(i%4===0):+(i%3!==0)):verge?(low?+(i%6!==0):1+ +(i%4===0)):(low?2:3)
    for(let j=0;j<blades;j++){
-     const a=i*2.39+j*1.91,s=sin(a),v=cos(a),w=(verge?.037:.031)+.007*v
+     const a=i*2.39+j*1.91,s=sin(a),v=cos(a),w=(verge?.046:.031)+.007*v
      const xx=x+s*.094,zz=z+v*.094
      const tip=vec(xx+s*h*.36+.057,y+h*(.8+.21*cos(i+j)),zz+v*h*.28)
      g.tri([xx-v*w,y,zz+s*w],[xx+v*w,y,zz-s*w],tip,0x304827,0x607632,c)
@@ -265,7 +266,7 @@ function water(g:Geo){
 export function world(scene:Scene,smallShadows=false){
  const g=new Geo(smallShadows?139000:236000)
  terrain(g,smallShadows);cliffs(g,smallShadows);const {wheel,millY}=buildings(g);woods(g,smallShadows);expanse(g)
- dawnBounds();coastBounds();astralBounds();oasisBounds();snowBounds();groveBounds();tempestBounds();abyssBounds();clockBounds();valBounds();prismBounds();cityBounds();phoenixBounds();seleneBounds();portBounds();cathedralBounds();heightsBounds();amberBounds();lotusBounds();furnaceBounds();gardenBounds();fjordBounds();vesperBounds();mistBounds();solarBounds();reefBounds();wyvernBounds();ravenBounds();hanamiBounds();abbeyBounds();dreamBounds()
+ dawnBounds();coastBounds();astralBounds();oasisBounds();snowBounds();groveBounds();tempestBounds();abyssBounds();clockBounds();valBounds();prismBounds();cityBounds();phoenixBounds();seleneBounds();portBounds();cathedralBounds();heightsBounds();amberBounds();lotusBounds();furnaceBounds();gardenBounds();fjordBounds();vesperBounds();mistBounds();solarBounds();reefBounds();wyvernBounds();ravenBounds();hanamiBounds();abbeyBounds();dreamBounds();irisBounds()
  const valleyDepth={}
  const shadows=(layer:Geo)=>bake(layer,scene,smallShadows?896:1408,144,12,-6,valleyDepth)
  const mat=painter(scene,shadows(g))
@@ -310,6 +311,7 @@ export function world(scene:Scene,smallShadows=false){
  meadowAir.freezeWorldMatrix()
  let moon:ReturnType<typeof temple>|undefined,dawn:ReturnType<typeof animateDawn>|undefined
  let aurora:ReturnType<typeof cityScene>|undefined
+ let iris:ReturnType<typeof irisScene>|undefined
  let dream:ReturnType<typeof dreamScene>|undefined
  let abbey:ReturnType<typeof abbeyScene>|undefined
  let hanami:ReturnType<typeof hanamiScene>|undefined
@@ -373,7 +375,9 @@ export function world(scene:Scene,smallShadows=false){
    forgeHall?.(t,x,z,economy,tide)
    if(!grove&&x< -12&&x> -76&&z>30&&z<95)grove=groveScene(scene,mat,smallShadows||economy)
    grove?.(t,x,z,economy,tide)
-   if(!abbey&&x< -215&&z>4&&z<46)abbey=abbeyScene(scene,mat,smallShadows||economy)
+   if(!iris&&x< -263&&z>4&&z<46)iris=irisScene(scene,mat,smallShadows||economy)
+   iris?.(t,x,z,tide)
+   if(!abbey&&x< -215&&x> -286&&z>4&&z<46)abbey=abbeyScene(scene,mat,smallShadows||economy)
    abbey?.(t,x,z,tide)
    if(!raven&&x< -167&&x> -238&&z>4&&z<46)raven=ravenScene(scene,mat,smallShadows||economy)
    raven?.(t,x,z,tide)

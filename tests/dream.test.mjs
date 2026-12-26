@@ -35,7 +35,7 @@ test('Версия 3.5 не получает предметы озера, в 3.6
  assert.equal(old.mobs.length,308)
  const decoded=unpack(JSON.parse(JSON.stringify(depths(frame,null,'rev'))))
  assert.equal(decoded.others[0].weapon,191)
- assert.equal(decoded.mobs.length,318)
+ assert.equal(decoded.mobs.length,328)
  assert.equal(decoded.profile.sets[0].weapon,190)
 })
 test('Публичный сервер отклоняет тестовую покупку, в песочнице возврат снимает свечение',async()=>{
@@ -189,8 +189,8 @@ test('Три тестовые паузы за скользящие сутки. �
  assert.equal(recordFinish(f,a,account),true)
  assert.equal(account.breaks.length,3)
 })
-test('Каждый из 155 уровней начинается с точного порога опыта',()=>{
- assert.equal(thresholds.length,155)
+test('Каждый из 160 уровней начинается с точного порога опыта',()=>{
+ assert.equal(thresholds.length,160)
  for(let i=1;i<thresholds.length;i++){
    assert.equal(level(thresholds[i]-1),i)
    assert.equal(level(thresholds[i]),i+1)

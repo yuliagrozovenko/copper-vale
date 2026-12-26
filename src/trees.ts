@@ -27,8 +27,8 @@ export function broadleaf(g:Geo,x:number,y:number,z:number,h:number,color:number
      // for leaves buried in the crown instead of two overlapping faces.
      // Do not draw a second layer of individual leaves inside the
      // solid crown. Consume the same samples to preserve its outline.
-     if(d<r*.8&&i%3!==0)continue
-     const folded=!low&&d>r,width=folded||low?.16:.247
+     if(d<r*.76||d<r*.91&&i%3!==0)continue
+     const folded=!low&&d>r*1.093,width=folded||low?.174:.254
      g.tri(root,[root[0]-width*sin(t),root[1]+width*1.21,root[2]+width*cos(t)],end,tone(c,.57),c,blend(c,0xffcf6b,.186))
      if(folded)g.tri(root,end,[end[0]+.128*sin(t),end[1]-.136,end[2]-.128*cos(t)],tone(c,.72),c,tone(c,.82))
    }
@@ -54,18 +54,20 @@ export function broadleaf(g:Geo,x:number,y:number,z:number,h:number,color:number
 export function fir(g:Geo,x:number,y:number,z:number,h:number,c:number,remote:boolean){
  // Branch ends are embedded in the trunk and needles. Sample the tapered
  // tips more sparsely and keep the base silhouette on distant trees.
- const boughs=remote?16:48
+ const boughs=remote?13:44
  for(let i=0;i<boughs;i++){
    const q=i/boughs,a=2.4*i,r=h*(.221-.19*q)*(.9+.12*sin(43*i)),b=y+h*(.294+.744*q)
    const tip=vec(x+r*cos(a),b-.033*h,z+r*sin(a))
    g.mode=0
-   if(!remote&&q<.46)g.rod([x,b,z],tip,.027,.003,0x56372b,4,false)
+   if(!remote&&q<.28)g.rod([x,b,z],tip,.027,.003,0x56372b,4,false)
    g.mode=11
-   const steps=remote?(q>.36?1:2):q>.83?1:q>.56?2:q>.19?3:4
+   // Broaden the outer sprays rather than stacking multiple coplanar
+   // faces under the same needles. Preserve full detail at the tree base.
+   const steps=remote?(q>.19?1:2):q>.79?1:q>.48?2:q>.16?3:4
    const hue=tone(c,.83+.27*sin(i*31.7)+.39*q)
    const co=cos(a),si=sin(a)
    for(let j=0;j<steps;j++){
-     const d=(j+.2)/steps,w=.151*(1.-d)*h+.043
+     const d=(j+.2)/steps,w=(remote?.189:.161)*(1.-d)*h+.043
      const at=(u:number,v:number,t:number)=>vec(x+(r*d+t)*co-u*si,b+v-.038*d*h,z+(r*d+t)*si+u*co)
      for(const side of [-1,1]){
        g.tri(at(0,.37*w,0),at(w*.68*side,-.51*w,w*.68),at(0,0,.92*w),tone(c,.44),hue,tone(hue,1.24))

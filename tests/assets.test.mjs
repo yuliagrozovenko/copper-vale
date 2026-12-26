@@ -7,7 +7,7 @@ test('Повторная загрузка клиента проверяет ве
  const files=await compile()
  const get=(path,condition='',method='GET')=>handle(new Request('https://game.local'+path,{method,headers:{'if-none-match':condition}}),{},files)
  const etags=new Set()
- for(const path of ['/','/app.js','/ui.css','/hanami.webp','/inquisitor.webp','/cantor.webp','/abbey.webp','/tracker.webp','/moonhunter.webp','/dreamer.webp','/dream.webp','/music03.mp3']){
+ for(const path of ['/','/app.js','/ui.css','/hanami.webp','/inquisitor.webp','/cantor.webp','/abbey.webp','/tracker.webp','/moonhunter.webp','/dreamer.webp','/dream.webp','/iris.webp','/vanguard.webp','/maestro.webp','/music03.mp3']){
    const first=await get(path)
    assert.equal(first.status,200)
    const tag=first.headers.get('etag')

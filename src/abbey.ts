@@ -58,7 +58,7 @@ export function abbeyScene(scene:Scene,mat:ShaderMaterial,low:boolean){
  const g=new Geo(low?37000:63000)
  for(let z=6;z<44;z++){
    const y=ground(-250,z)+.02,b=ground(-250,z+1)+.02
-   g.mode=21;g.quad([-271,y,z],[-230,y,z],[-230,b,z+1],[-271,b,z+1],slate)
+   g.mode=21;g.quad([-270,y,z],[-230,y,z],[-230,b,z+1],[-270,b,z+1],slate)
  }
  for(let x=-230;x< -222;x++){
    const y=ground(x,15),b=ground(x+1,15)
@@ -151,7 +151,7 @@ export function abbeyScene(scene:Scene,mat:ShaderMaterial,low:boolean){
  dust.position.set(-250,2,25)
  let active=true
  return (t:number,x:number,z:number,tide?:{active:number,count:number,used:boolean})=>{
-   const near=x< -215&&z>4&&z<46
+   const near=x< -215&&x> -286&&z>4&&z<46
    if(near!==active){for(const m of tiles)m.setEnabled(near);dust.setEnabled(near);active=near}
    if(!near&&!mark.isEnabled())return
    dust.position.y=2+.87*cos(.61*t);dust.rotation.y=.126*sin(.16*t)

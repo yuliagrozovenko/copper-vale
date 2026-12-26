@@ -35,7 +35,7 @@ test('Версия 3.4 не получает предметы аббатства
  assert.equal(old.mobs.length,298)
  const decoded=unpack(JSON.parse(JSON.stringify(depths(frame,null,'rev'))))
  assert.equal(decoded.others[0].weapon,185)
- assert.equal(decoded.mobs.length,318)
+ assert.equal(decoded.mobs.length,328)
  assert.equal(decoded.profile.sets[0].weapon,184)
 })
 test('Публичный сервер отклоняет тестовую покупку, в песочнице возврат снимает Небесный хор',async()=>{
