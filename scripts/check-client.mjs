@@ -11,9 +11,10 @@ process.on('exit',()=>rmSync(dir,{recursive:true,force:true}))
 const out=join(dir,'client.mjs')
 import {localDB} from '../localdb.mjs'
 import {play} from '../server.mjs'
+import {devices} from '../shared/tide.mjs'
 import {items} from '../shared/rules.mjs'
 import assert from 'node:assert/strict'
-const code=(await readFile('src/main.ts','utf8')).replace("import {Engine} from '@babylonjs/core/Engines/engine'","import {NullEngine} from '@babylonjs/core/Engines/nullEngine'").replace(/const engine=new Engine\(view,.*/, 'const engine=new NullEngine()').replace('engine.runRenderLoop(frame)','return {meter,recordFrame,music,fx,camera:()=>[angle,pitch,probeZoom,probeY],jumpSpeed:()=>vy,trail:()=>trailIndex,motion:()=>reduced,gesture:()=>[pressed.length,touches.size,zoom],inputs:()=>[stickX,stickY,held,economy()],engine,processFrame,move:(dx,dz)=>{x=dx;z=dz},frame,send,enqueue,openPanel,player,hero,cast,ui,s,getState:()=>state}').replace(/requestAnimationFrame\(\(\)=>setTimeout.*/,'export {start}')
+const code=(await readFile('src/main.ts','utf8')).replace("import {Engine} from '@babylonjs/core/Engines/engine'","import {NullEngine} from '@babylonjs/core/Engines/nullEngine'").replace(/const engine=new Engine\(view,.*/, 'const engine=new NullEngine()').replace('engine.runRenderLoop(frame)','return {meter,recordFrame,music,fx,mechanisms,camera:()=>[angle,pitch,probeZoom,probeY],jumpSpeed:()=>vy,trail:()=>trailIndex,motion:()=>reduced,gesture:()=>[pressed.length,touches.size,zoom],inputs:()=>[stickX,stickY,held,economy()],engine,processFrame,move:(dx,dz)=>{x=dx;z=dz},frame,send,enqueue,openPanel,player,hero,cast,ui,s,getState:()=>state}').replace(/requestAnimationFrame\(\(\)=>setTimeout.*/,'export {start}')
 await build({stdin:{loader:'ts',contents:code,resolveDir:process.cwd()+'/src'},platform:'node',bundle:true,format:'esm',outfile:out})
 const elements=new Map()
 const make=()=>({
@@ -219,5 +220,20 @@ const events=['swing','hit','fall','hit'].map((type,i)=>({...contact,type,weapon
 unit.processFrame({...packet,events,ordinal:events.at(-1).num})
 assert.deepEqual(impacts,[['hit',.32],['fall',.32],['hit',.104]])
 assert.deepEqual(sparks,[.32,.104])
+// Siblings in a quest share an ID but have distinct coordinates. Only
+// accepted events may trigger an effect. Observers do not gain quest credit.
+const seen=[],heard=[]
+unit.mechanisms.trigger=i=>seen.push(i)
+unit.music.spatial=(_x,_z,_angle,run)=>run()
+unit.music.device=(q,x,z,volume)=>heard.push(volume)
+const near=devices.length-1,station=devices[near]
+unit.move(station.x,station.z)
+const operate=(d,source,num)=>({type:'device',source,index:d.quest,x:d.x,z:d.z,num:packet.ordinal+num,t:packet.now})
+const seq=[operate(station,packet.id,10),operate(devices[0],'far',11),operate({...station,z:0},packet.id,12),
+ operate(devices[near-1],'someone',13)]
+const frame={...packet,x:station.x,z:station.z,events:seq,ordinal:seq.at(-1).num}
+unit.processFrame(frame);unit.processFrame(frame)
+assert.deepEqual(seen,[near,near-1])
+assert.deepEqual(heard,[1,.4])
 console.log('Керн · OK',innerWidth)
 process.exit(0)

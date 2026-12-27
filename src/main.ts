@@ -1,4 +1,6 @@
 import {performanceRun} from './performanceRun.mjs'
+import {deviceMotion} from './deviceMotion'
+import {deviceIndex} from './deviceProfiles'
 import {frameBudget} from './frameBudget.mjs'
 import {warningRadius,weaponProfile} from './kinetics'
 import {commission,inAurora} from '../shared/aurora.mjs'
@@ -188,7 +190,8 @@ async function start(){
  }
  type Guest={model:ReturnType<typeof hero>,p:Packet,goal:Packet,tag:HTMLElement,last:number,dx:number,dz:number}
  const guests=new Map<string,Guest>()
- const fx=effects(s,mat)
+ const fx=effects(s,mat),mechanisms=deviceMotion(s,mat)
+ let currentDevice=-1
  const enemies=new Map<string,{model:ReturnType<typeof creature>,q:MobState,tag:HTMLElement}>()
  let connected=false,joined=false,requesting=false,lastNet=-10000,failures=0,after=0
  let tracked=-1
@@ -315,7 +318,19 @@ async function start(){
    return attack&&attack.t===e.t?weaponProfile(attack.weapon).impact:.104
  }
  function event(e:BattleEvent){
-   const id=state!.id,local=e.source===id,mine=e.target===id,from=position(e.source)?.clone(),to=position(e.target)?.clone()
+   const id=state!.id,local=e.source===id,mine=e.target===id
+   if(e.type==='device'){
+     // The network event refers to one slot of a quest. Only the server
+     // advances progress. Nearby witnesses see and hear the same action.
+     const i=deviceIndex(e.index,e.x,e.z)
+     if(i<0||!local&&(e.x-x)**2+(e.z-z)**2>18*18)return
+     const witness=!local&&state!.others.find(p=>p.id===e.source)
+     const volume=local||witness&&allied(state!,witness)?1:.4
+     music.spatial(e.x-x,e.z-z,angle,()=>music.device(e.index,e.x,e.z,volume))
+     mechanisms.trigger(i,reduced,economy())
+     return
+   }
+   const from=position(e.source)?.clone(),to=position(e.target)?.clone()
    if(e.type==='swing'||e.type==='cast')strikes.set(e.source,e)
    const source=local?player:guests.get(e.source)?.model
    const dist=from?hypot(x-from.x,z-from.z):99
@@ -324,12 +339,7 @@ async function start(){
      if(at)music.spatial(at.x-x,at.z-z,angle,fn)
      else fn()
    }
-   if(e.type==='device'&&local){
-     const at=new Vector3(e.x,ground(e.x,e.z),e.z)
-     fx.magic(at,e.index>=180?65:e.index>=174?63:e.index>=168?61:e.index>=162?59:e.index>=156?57:e.index>=150?55:e.index>=144?53:e.index>=138?51:e.index>=132?49:e.index>=126?47:e.index>=120?45:e.index>=114?43:e.index>=108?41:e.index>=102?39:e.index>=96?36:e.index>=90?34:e.index>=84?33:e.index>=78?31:e.index>=72?29:e.index>=66?27:e.index>=60?25:e.index>=54?23:e.index>=48?21:e.index>=42?19:e.index>=36?17:e.index>=30?15:e.index>=24?13:e.index>=18?11:e.index>=12?9:e.index>=6?7:4);fx.wave(at,3.8)
-     playAt(at,()=>music.device(e.index,e.x,e.z))
-     fx.interact(at,e.index,economy())
-   }else if(e.type==='caravan'&&local){
+   if(e.type==='caravan'&&local){
      clearAim();reset();panel.close()
      angle=heading=PI/2;pitch=-.05;v=jump=vy=velX=velZ=0
      music.cue('portal',e.index??0);reward('Аурелия · торговая площадь')
@@ -651,6 +661,8 @@ async function start(){
    offset=!old||abs(estimate-offset)>450?estimate:offset*.82+estimate*.18
    previousReply=received
    state=data;tracked=trackedJob(data)
+   const targetDevice=pendingDevice(data.profile)
+   currentDevice=targetDevice?deviceIndex(targetDevice.quest,targetDevice.x,targetDevice.z):-1
    // Play feedback only for a confirmed state transition, including retries.
    if(old&&cmd){
      const prev=old.profile,p=data.profile,i=Number(cmd.arg)
@@ -1884,11 +1896,13 @@ async function start(){
    }
    const lean=quality.value==='low'||quality.value==='auto'&&(mobile||res<.8)
    const forecast=sky(serverNow,x,z,lighting.value,weather.value,lean,reduced)
-   music.environment(x,z,angle,audioStep,quietAmbience,forecast,state?.profile.gems,activeArc)
+   music.environment(x,z,angle,audioStep,quietAmbience,forecast,state?.profile.gems,activeArc,state?.profile,t)
    mat.setVector3('eye',eye);mat.setVector3('avatar',player.root.position)
    mat.setVector4('stride',stride.set(player.stride[0],player.stride[1],player.stride[2],player.stride[3]));mat.setFloat('time',t)
    update(t,x,z,quality.value==='low'||res<.8,state?.profile.dawn,state?.profile.tide,
      zone.z===21&&zone.w>0?Object.assign(standard,{x:zone.x,z:zone.y}):undefined)
+   mechanisms.update(delta,reduced)
+   mechanisms.hint(!state?.hp||battle||inspection||panel.open||ad.open?-1:currentDevice,t,reduced,lean)
    for(const g of relics)g.update(t,x,z,lean,reduced)
    gemGuide(t,x,z,!state?.hp||battle||inspection||panel.open||ad.open||!inMeadow()?-1:trailIndex,reduced)
    s.render()
