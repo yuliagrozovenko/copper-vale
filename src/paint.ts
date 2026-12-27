@@ -191,10 +191,10 @@ float shadow(vec3 norm){
  vec2 dx=vec2(.00043,0.);
  return .25*(shade(uv-dx,b)+shade(uv+dx,b)+shade(uv-dx.yx,b)+shade(uv+dx.yx,b));
 }
-float oasisShadow(vec2 uv){
+${area==='south'?`float oasisShadow(vec2 uv){
  vec2 a=texture2D(oasisDepth,uv).rg;
  return smoothstep(.16,.42,(a.x*256.+a.y)*64./257.-10.-p.y);
-}
+}`:''}
 void main(){
  // Perspective interpolation can drift by a few ULPs even for constant triangle tags.
  float mode=floor(materialId+.5);
@@ -687,12 +687,12 @@ ${area==='south'?`    if(port>.001){
  if(dot(n,ray)>0.)n=-n;
  float lit=max(dot(sun,n),0.)*(1.-.59*air);
  float sh=0.;
- if(p.z> -76.&&p.z< -39.8&&abs(p.x)<28.&&mode>20.5){
+${area==='south'?` if(p.z> -76.&&p.z< -39.8&&abs(p.x)<28.&&mode>20.5){
    vec2 uv=(p.xz+vec2(.73,.43)*p.y+vec2(-7.,51.))/74.+.5;
    vec2 d=vec2(.00067,0.);
    sh=.25*(oasisShadow(uv-d)+oasisShadow(uv+d)+oasisShadow(uv-d.yx)+oasisShadow(uv+d.yx));
- }else if(abyss<.98&&storm<.98&&(mode<4.||mode>7.5&&mode<9.5||mode==11.)&&p.x<60.&&p.x> -94.&&p.z> -82.&&p.z<79.&&dist<66.)sh=dist<24.?shadow(n):shade((p.xz+vec2(.73,.43)*p.y+vec2(12.,-6.))/144.+.5,.17);
- bool street=p.x>=77.91&&p.z< -30.&&p.z> -74.;
+ }else `:' '}if(abyss<.98&&storm<.98&&(mode<4.||mode>7.5&&mode<9.5||mode==11.)&&p.x<60.&&p.x> -94.&&p.z> -82.&&p.z<79.&&dist<66.)sh=dist<24.?shadow(n):shade((p.xz+vec2(.73,.43)*p.y+vec2(12.,-6.))/144.+.5,.17);
+${area==='south'?` bool street=p.x>=77.91&&p.z< -30.&&p.z> -74.;
  if(choir>.0&&p.x>78.&&p.z<=-74.&&mode!=4.){
    vec2 uv=(p.xz+vec2(.73,.43)*p.y+vec2(-127.,91.))/74.+.5;
    vec2 depth=texture2D(clockDepth,uv).rg;
@@ -723,6 +723,7 @@ ${area==='south'?`    if(port>.001){
    vec2 depth=texture2D(clockDepth,tex).rg;
    sh=smoothstep(.136,.38,(depth.x*256.+depth.y)*64./257.-10.-p.y);
  }
+`:' bool street=false;'}
  vec3 col=base*(vec3(.48,.54,.67)+n.y*.105+vec3(.76,.552,.323)*lit*(1.-sh));
  col*=1.-sh*vec3(.155,.105,.043);
  float rim=pow(1.-abs(dot(n,ray)),3.);
@@ -1764,14 +1765,16 @@ ${area==='west'?` }else if(mode==21.&&p.x<=-277.98&&p.z>1.&&p.z<44.){
       float polish=pow(max(0.,dot(refl,sun)),32.);
       float stripe=pow(max(0.,1.-abs(refl.y-.38)),10.);
       vec2 uv=rest.xy+rest.z*vec2(.71,.473);
-      float detail=1.-smoothstep(7.,13.,dist);
+      // Preserve plate reflections but drop subpixel engraving sooner on compact screens.
+      float detail=1.-smoothstep(7.,13.,dist+climate.z*4.);
       float patina=detail>0.?mix(.5,noise(uv*92.),detail):.5;
       float scuff=climate.z>.5||dist>7.?0.:detail*smoothstep(.764,.943,noise(uv*vec2(17.,432.)+patina*.63));
       float gilt=smoothstep(.046,.27,base.r-base.b);
       vec3 metal=mix(base,vec3(.89,.71,.372),.15*gilt);
       vec3 horizon=mix(vec3(.092,.066,.059),vec3(.454,.57,.723),smoothstep(-.21,.34,refl.y));
       horizon+=.22*exp(-16.*abs(refl.y-.08));
-      float groove=detail==0.?.3125:(.5+.5*sin(uv.y*233.+5.*sin(uv.x*115.)))*(.25+.75*patina);
+      float groove=.3125;
+      if(detail>0.&&climate.z<.5)groove=mix(groove,(.5+.5*sin(uv.y*233.+5.*sin(uv.x*115.)))*(.25+.75*patina),detail);
       vec3 warm=vec3(1.,.86,.64),cool=vec3(.57,.74,1.);
       col=metal*(.235+key*.53+.138*patina+.068*groove);
       col+=mix(cool,warm,gilt)*(.24*stripe+polish+.25*rim+.154*scuff);
@@ -1807,12 +1810,20 @@ ${area==='west'?` }else if(mode==21.&&p.x<=-277.98&&p.z>1.&&p.z<44.){
       col*=1.-sh*.28;
     }else if(mode<13.5){
       float stitch=.5;
-      if(dist<8.){
+      float cloth=1.-smoothstep(3.,7.,dist+climate.z*2.);
+      if(cloth>0.){
         float weave=noise(vec2(rest.x*125.+rest.z*180.,rest.y*300.));
-        weave+=.226*sin(rest.x*337.)*sin(rest.y*441.);
-        stitch=mix(weave,.5,smoothstep(4.,8.,dist));
+        if(climate.z<.5){
+          // A herringbone weave follows the garment through the whole stride.
+          vec2 loom=vec2(rest.x+.53*rest.z,rest.y);
+          float seam=abs(fract(loom.x*21.)-.5);
+          float yarn=sin(loom.y*316.+6.28*seam);
+          weave+=cloth*(.224*yarn+.183*(1.-smoothstep(.0,.08,seam)));
+        }
+        stitch=mix(.5,weave,cloth);
       }
       col=base*(.57+key*.7+.125*stitch)+.1*rim;
+      col+=mix(base,vec3(.74,.82,.98),.35)*(.192*rim*(1.-key)+.049*cloth*stitch);
     }else if(mode<14.5){
       float veins=dist<5.?noise(rest.xy*196.+rest.z*31.):.5;
       float scatter=max(0.,dot(n,-sun));
