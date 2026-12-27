@@ -27,9 +27,9 @@ const profiles=items.map(item=>{
 })
 export const weaponProfile=(id:number)=>profiles[id]??profiles[0]
 export type Profile=ReturnType<typeof weaponProfile>
+const temperRank=(n:number)=>Number.isInteger(n)&&n>0&&n<=8?n/8:0
 export function force(profile:Profile,forge:number,special:boolean,charged:boolean){
- // Appearance IDs above 8 can occupy the glow slot in older snapshots.
- const temper=forge>0&&forge<=8?forge/8:0
+ const temper=temperRank(forge)
  return .62+.34*profile.level+.41*temper+(special?.21:0)+(charged?.29:0)
 }
 
@@ -56,4 +56,16 @@ export function warningRadius(m:{kind:number,radius:number}){
  if(bloomStorm(m))return stormRange
  if(gambit(m))return 0 // The chessboard has rectangular bounds.
  return m.radius
+}
+
+// A brief wrist rebound after contact, then a smaller counter-motion.
+// Rank affects the pace independently of the weapon's level. Both ends
+// have zero velocity, so an idle frame never inherits an angular offset.
+export function recovery(profile:Profile,elapsed:number,forge:number){
+ const {contact,duration,level}=profile
+ if(elapsed<=contact||elapsed>=duration)return 0
+ const rank=temperRank(forge)
+ const u=(elapsed-contact)/(duration-contact)
+ const window=16*u*u*(1-u)*(1-u)
+ return (.13+.36*level+.49*rank)*window*Math.sin(Math.PI*u*(1.46+.47*rank+.18*level))
 }

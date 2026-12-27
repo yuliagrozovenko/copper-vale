@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {build} from 'esbuild'
-import {items,moves,threat} from '../shared/rules.mjs'
+import {items,moves,npcs,threat} from '../shared/rules.mjs'
 
 const bundle=await build({stdin:{contents:`
  export {NullEngine} from '@babylonjs/core/Engines/nullEngine'
@@ -187,4 +187,103 @@ test('Стрелы меняют наклон вдоль дуги и сохран
  assert.ok(arrow.position.y<peakY&&arrow.rotation.x>0)
  fx.update(.4,.79,null,[])
  assert.equal(arrows().length,0)
+})
+
+test('Приветствие NPC выбирает жест по индексу, заканчивается и прерывается боем',t=>{
+ const {scene,mat}=world(t)
+ const create=()=>hero(scene,mat,2,0,7,false,38)
+ const h=create(),baseline=create()
+ const sample=(model,dt)=>{
+   model.pose(0,-16,0,0,0,2,dt)
+   return [model.figure.parent, ...model.joints].flatMap(n=>[...n.rotation.asArray(),...n.position.asArray()])
+ }
+ const rest=sample(baseline,0),gestures=new Set()
+ for(let seed=0;seed<4;seed++){
+   h.greet(seed)
+   const frame=sample(h,.5)
+   assert.ok(frame.every(Number.isFinite))
+   assert.notDeepEqual(frame,rest)
+   gestures.add(JSON.stringify(frame))
+   assert.deepEqual(sample(h,2),rest)
+ }
+ assert.equal(gestures.size,4)
+ h.greet(1);sample(h,.5);h.hurt();baseline.hurt()
+ assert.deepEqual(sample(h,.016),sample(baseline,.016))
+ h.greet(3);h.down(true);baseline.down(true)
+ assert.deepEqual(sample(h,.7),sample(baseline,.7))
+ h.dispose();baseline.dispose()
+})
+
+test('Ореол не меняет движение, восстановление после удара зависит от ранга и уровня',t=>{
+ const {scene,mat}=world(t),profile=weaponProfile(0)
+ const heroes=[0,5,8,29].map(glow=>hero(scene,mat,0,0,7,false,-1,0,0,false,glow))
+ const dt=profile.contact+(profile.duration-profile.contact)*.42
+ const frames=heroes.map(h=>{
+   h.swing(false);h.pose(0,-16,0,0,0,1.3,dt)
+   return [...h.figure.metadata.palette,...h.held.rotation.asArray()]
+ })
+ for(const frame of frames)assert.deepEqual(frame,frames[0])
+ const ranks=new Set()
+ for(let rank=0;rank<=8;rank++){
+   assert.equal(lib.recovery(profile,profile.contact,rank),0)
+   assert.equal(lib.recovery(profile,profile.duration,rank),0)
+   const wrist=lib.recovery(profile,dt,rank)
+   assert.ok(Number.isFinite(wrist))
+   ranks.add(wrist)
+ }
+ assert.equal(ranks.size,9)
+ assert.notEqual(lib.recovery(weaponProfile(5),dt,3),lib.recovery(profile,dt,3))
+ assert.equal(lib.recovery(profile,dt,29),lib.recovery(profile,dt,0))
+ for(const h of heroes)h.dispose()
+})
+
+test('Дальний силуэт использует одну сетку, обновляет удары сразу и возвращает ближнюю позу',t=>{
+ const {scene,mat}=world(t)
+ const h=hero(scene,mat,0)
+ const visible=()=>h.root.getChildMeshes().filter(m=>m.isEnabled())
+ assert.equal(h.joints.length,12)
+ assert.ok(h.figure.getTotalVertices()<65536)
+ const closeCount=visible().length
+ const pose=(time,speed=0,far=true)=>h.pose(0,-16,0,0,speed,time,.016,far)
+ pose(1)
+ const [mesh]=visible()
+ assert.equal(visible().length,1)
+ assert.ok(mesh.getTotalVertices()<=100)
+ assert.ok((mesh.getTotalIndices()||mesh.getTotalVertices())<=240)
+ const y=mesh.position.y
+ pose(1.016)
+ assert.equal(mesh.position.y,y)
+ h.hurt();pose(1.032)
+ assert.ok(mesh.rotation.x<0)
+ pose(1.048,4,false)
+ assert.equal(visible().length,closeCount)
+ assert.ok(!mesh.isEnabled())
+ const moving=h.figure.metadata.palette.slice()
+ for(let i=1;i<=16;i++)pose(1.048+.016*i,5.7,false)
+ assert.notDeepEqual(moving,h.figure.metadata.palette)
+ assert.ok(h.figure.metadata.palette.every(Number.isFinite))
+ const train=h.joints.find(n=>n.name==='Подол'),angle=train.rotation.x
+ assert.ok(Number.isFinite(angle))
+ h.pose(0,-16,0,0,0,15,12,false)
+ assert.ok(Math.abs(train.rotation.x)<.1)
+ h.dispose()
+})
+
+test('Все NPC могут приветствовать игрока с собственным оружием и перейти к дальней позе',t=>{
+ const {scene,mat}=world(t)
+ for(const [role,npc] of npcs.entries()){
+   const h=hero(scene,mat,npc.color,npc.wp,7,false,role)
+   const frame=(dt,distant=false)=>h.pose(npc.x,npc.z,0,0,0,1.2,dt,distant)
+   frame(0)
+   const initial=h.figure.metadata.palette.slice()
+   h.greet(role)
+   frame(.43)
+   assert.notDeepEqual(h.figure.metadata.palette,initial,npc.name)
+   assert.ok(h.figure.metadata.palette.every(Number.isFinite),npc.name)
+   frame(.016,true)
+   frame(.016)
+   assert.deepEqual(h.figure.metadata.palette,initial,npc.name)
+   h.dispose()
+ }
+ assert.equal(scene.meshes.length,0)
 })

@@ -19,13 +19,14 @@ import {companion} from './fox'
 import {rig} from './rig'
 import {feather} from './bestiary'
 import {weapon} from './actors'
-import {weaponProfile,force,swingPhase} from './kinetics'
+import {weaponProfile,force,swingPhase,recovery} from './kinetics'
+import {vambrace,clasps,looseStrands,brocade,silhouette} from './finery'
 import {items} from '../shared/rules.mjs'
 import {TransformNode} from '@babylonjs/core/Meshes/transformNode'
 import type {Mesh} from '@babylonjs/core/Meshes/mesh'
 import type {Scene} from '@babylonjs/core/scene'
 import type {ShaderMaterial} from '@babylonjs/core/Materials/shaderMaterial'
-import {Geo,PI,abs,cos,sin,clamp,smooth,vec} from './geo'
+import {Geo,PI,abs,cos,sin,clamp,smooth,vec,mix} from './geo'
 import {ground} from './land'
 import {insignia,robe,palette,portrait,cuirass,mantle,pauldron,gauntlet,greave} from './regalia'
 
@@ -73,12 +74,15 @@ export function hero(s:Scene,mat:ShaderMaterial,shade:number,wp=0,armor=7,plumes
    const calf=joint(thigh,'Поножа'+side,0,-.443,0,()=>greave(g,side,p))
    legs.push({thigh,calf,side})
    const arm=joint(body,'Наплечник'+side,side*.243,.465,0,()=>pauldron(g,side,p))
-   const fore=joint(arm,'Наруч'+side,0,-.318,0,()=>gauntlet(g,side,p))
+   const fore=joint(arm,'Наруч'+side,0,-.318,0,()=>{gauntlet(g,side,p);vambrace(g,p,side)})
    arms.push({arm,fore,side})
  }
- joint(body,'Доспех'+role,0,0,0,()=>{cuirass(g,p);robe(g,p,role)})
- const head=joint(body,role<0?'Венец':'Венец'+role,0,.624,.018,()=>{portrait(g,p,role<0?look:role>=102?[3,5,8][role-102]:role>=99?[5,8,3][role-99]:role>=96?[6,8,7][role-96]:role>=93?[6,8,7][role-93]:role>=90?[4,1,6][role-90]:role>=87?[2,1,6][role-87]:role>=84?[1,6,8][role-84]:role>=81?[4,8,6][role-81]:role>=78?[6,1,2][role-78]:role>=75?[6,8,4][role-75]:role>=72?[5,1,6][role-72]:role>=69?[4,1,6][role-69]:role>=66?[6,8,2][role-66]:role>=63?[8,4,1][role-63]:role>=37?[1,0,2,8,7,3,7,8,6,3,4,7,5,6,7,5,6,5,7,3,8,7,1,6,4,8,7,5,4,0,2][role-37]:role>=34?[8,7,6][role-34]:role>=31?[8,9,6][role-31]:role>=28?[7,5,6][role-28]:role>=25?[6,5,4][role-25]:role>=22?[5,1,2][role-22]:role>=19?[4,1,3][role-19]:role>=16?[3,1,2][role-16]:role>=13?[2,1,0][role-13]:role%3);insignia(g,p,role)})
- const cloak=joint(body,'Плащ',0,0,0,()=>mantle(g,p))
+ joint(body,'Доспех'+role,0,0,0,()=>{cuirass(g,p);clasps(g,p);robe(g,p,role)})
+ const head=joint(body,role<0?'Венец':'Венец'+role,0,.624,.018,()=>{
+   const face=role<0?look:role>=102?[3,5,8][role-102]:role>=99?[5,8,3][role-99]:role>=96?[6,8,7][role-96]:role>=93?[6,8,7][role-93]:role>=90?[4,1,6][role-90]:role>=87?[2,1,6][role-87]:role>=84?[1,6,8][role-84]:role>=81?[4,8,6][role-81]:role>=78?[6,1,2][role-78]:role>=75?[6,8,4][role-75]:role>=72?[5,1,6][role-72]:role>=69?[4,1,6][role-69]:role>=66?[6,8,2][role-66]:role>=63?[8,4,1][role-63]:role>=37?[1,0,2,8,7,3,7,8,6,3,4,7,5,6,7,5,6,5,7,3,8,7,1,6,4,8,7,5,4,0,2][role-37]:role>=34?[8,7,6][role-34]:role>=31?[8,9,6][role-31]:role>=28?[7,5,6][role-28]:role>=25?[6,5,4][role-25]:role>=22?[5,1,2][role-22]:role>=19?[4,1,3][role-19]:role>=16?[3,1,2][role-16]:role>=13?[2,1,0][role-13]:role%3
+   portrait(g,p,face);looseStrands(g,p,face);insignia(g,p,role)
+ })
+ const cloak=joint(body,'Плащ',0,0,0,()=>{mantle(g,p);brocade(g,p)})
  const train=joint(cloak,'Подол',0,0,0,()=>{})
  const wings=plumes?[-1,1].map(d=>joint(body,'Крыло рассвета'+d,.139*d,.425,-.272,()=>{
    g.mode=12
@@ -200,64 +204,92 @@ export function hero(s:Scene,mat:ShaderMaterial,shade:number,wp=0,armor=7,plumes
  }):null
  const twin=aura&&offhand?aura.clone('Второй ореол',offhand,true):null
  // Far silhouettes share the same poses but do not animate individual fingers and joints.
- const far=piece(root,'Дальний план'+wp,0,0,0,()=>{
-   g.tube(0,.08,0,.196,.137,.87,p.cloth,7,.6)
-   g.tube(0,.86,0,.177,.24,.591,p.base,7,.72)
-   g.tube(0,1.31,0,.27,.25,.082,p.gold,8,.74)
-   g.ball(0,1.69,0,.137,.175,.132,p.hair,7,4)
-   g.quad([-.29,.38,-.31],[.29,.38,-.31],[.185,1.41,-.162],[-.185,1.41,-.162],p.cloth,p.cape)
-   for(const d of [-1,1]){
-     g.rod([d*.229,1.4,0],[d*.35,.87,.17],.131,.082,p.base,5)
-     g.rod([d*.224,1.4,0],[d*.415,1.611,0],.133,.008,p.gold,5)
-   }
-   if(!civilian)g.rod([.35,.85,.155],[.91,1.6,.47],.066,.002,items[wp].color,5)
- })
+ const far=piece(root,'Дальний план'+wp+(civilian?' Мирный':''),0,0,0,()=>silhouette(g,p,civilian?0:items[wp].color))
  far.setEnabled(false)
  const shadowNode=new TransformNode('Тень',s)
  piece(shadowNode,'След',0,0,0,()=>{g.mode=7;g.ball(0,0,0,.31,.012,.2,0x604c40,12,2);g.mode=0})
  let billow=0,velocity=0,twist=0
  const profile=weaponProfile(wp),family=profile.family
  let phase=0,amount=0,elapsed=2,recoil=0,drop=0,dead=false,combo=0,power=0
- let floorX=NaN,floorZ=NaN,floor=0
+ const restOffset=(role<0?shade*2+look:role+17)*2.39996
+ let floorX=NaN,floorZ=NaN,floor=0,forgeRank=0,nextFar=0,reduced=false
+ let greeting=0,gesture=0,greetLength=1.36
  const stride=[0,1,0,1]
  return {root,figure,joints,held,offhand,stride,
-   visible(v:boolean){if(v!==root.isEnabled()){root.setEnabled(v);shadowNode.setEnabled(v)}},
-   swing(special:boolean,forge=glow,charged=false){
-     elapsed=0;combo=1-combo
+   visible(v:boolean){
+     if(v!==root.isEnabled()){root.setEnabled(v);shadowNode.setEnabled(v)}
+     if(!v){greeting=nextFar=0}
+   },
+   greet(seed:number){
+     if(dead||greeting||elapsed<profile.duration||recoil>0)return
+     const n=seed>>>0
+     gesture=n%4
+     greetLength=1.16+.065*(n%7)
+     greeting=greetLength
+   },
+   swing(special:boolean,forge=0,charged=false){
+     greeting=elapsed=0;combo=1-combo
+     forgeRank=forge
      power=force(profile,forge,special,charged)
    },
-   hurt(){recoil=.25},
-   down(value:boolean){dead=value},
+   hurt(){recoil=.25;greeting=0},
+   down(value:boolean){dead=value;if(value)greeting=0},
    dispose(){root.dispose();shadowNode.dispose()},
    pose(x:number,z:number,a:number,jump:number,v:number,t:number,dt:number,distant=false){
      if(floorX!==x||floorZ!==z){floor=ground(x,z);floorX=x;floorZ=z}
      elapsed+=dt;recoil=Math.max(0,recoil-dt)
      drop=clamp(drop+(dead?1.03:-3.6)*dt)
-     const kneel=smooth(0,.52,drop),collapse=smooth(.41,1,drop)
+     const farNow=distant&&!dead&&!drop
+     if(farNow!==reduced){
+       reduced=farNow;nextFar=0
+       far.setEnabled(reduced);body.setEnabled(!reduced)
+     }
+     if(greeting)greeting=farNow?0:Math.max(0,greeting-dt)
+     const fixed=reduced&&v<.14&&!jump&&!recoil&&elapsed>=profile.duration
+     // A stationary distant guest only breathes. A changed transform, hit,
+     // jump or LOD transition must be visible immediately.
+     if(fixed&&t<nextFar&&root.position.x===x&&root.position.z===z&&root.rotation.y===a&&root.position.y===floor)return
+     nextFar=fixed?t+.10:0
      root.position.set(x,floor+jump,z);root.rotation.y=a
      shadowNode.position.set(x+.038,floor+.032,z+.02)
+     const collapse=drop?smooth(.41,1,drop):0
      shadowNode.scaling.set(1/(1+jump*.68),1,(1+collapse*2.7)/(1+jump*.68))
-     const reduced=distant&&!dead&&!drop
-     if(far.isEnabled()!==reduced){far.setEnabled(reduced);body.setEnabled(!reduced)}
      pet?.(x,z,a,jump,v,t,distant||dead)
-     if(reduced){far.position.y=v>.14?.054*abs(sin(t*8)):.008*sin(t*3);return}
+     if(reduced){
+       const hit=elapsed<profile.duration?sin(PI*swingPhase(profile,elapsed,power)):0
+       far.position.y=(v>.14?.054*abs(sin(t*8)):.008*sin(t*3+restOffset))-.07*hit
+       far.rotation.x=.12*hit-.49*recoil
+       far.rotation.y=hit*(combo?.19:-.19)
+       return
+     }
+     const kneel=drop?smooth(0,.52,drop):0
      const f=swingPhase(profile,elapsed,power)
      const strike=f<1?sin(PI*f)*(1-kneel):0,wind=strike?sin(PI*f*2)*strike:0,sideSwing=combo?1:-1
-     amount+=(clamp(v/3.5)-amount)*(1-Math.exp(-14*dt))
-     phase=(phase+dt*(6.4+v*1.19))%(2*PI)
-     const air=clamp(jump*6)
+     if(amount||v){
+       amount+=(clamp(v/3.5)-amount)*(1-Math.exp(-14*dt))
+       if(amount<.0001)amount=0
+       phase=(phase+dt*(6.4+v*1.19))%(2*PI)
+     }
+     const air=clamp(jump*6),grounded=1-air
      const gait=amount?sin(phase):0,sway=amount?cos(phase):0
      const reach=amount?sin(phase-.091):0,bend=amount?sin(phase-.28):0
      const knee=amount?cos(phase-.094):0,hip=amount?.75*gait+.055*sin(phase*2-.5):0
+     const rush=amount*clamp((v-2.6)/3.2)*grounded
+     const bounce=amount?cos(2*phase-.21):0
+     const rest=t+restOffset,breath=sin(rest*2.41)
+     const idle=(1-amount)*(1-strike)*(1-kneel)*grounded
+     const glance=idle?smooth(.41,.97,cos(rest*.81))*sin(rest*1.94)*idle:0
+     const shift=idle?.014*sin(rest*1.37):0
      stride[0]=sin(a);stride[1]=cos(a);stride[2]=amount*gait;stride[3]=1-collapse
-     body.position.y=.961+.009*sin(t*2.7)+amount*(.026+.024*cos(2*phase-.21))-.053*air-strike*.095-.431*kneel-.319*collapse
-     body.rotation.x=.142*amount+.08*air+strike*(bow?-.043:.155)-recoil*.57+.38*kneel+1.12*collapse
-     body.rotation.y=sway*amount*.087+wind*(bow?.68:1.04*sideSwing)
-     body.rotation.z=.029*gait*amount+.011*sin(1.43*t)*(1-amount)+sin(recoil*29)*recoil*.57+.12*kneel
+     body.position.x=shift-.029*amount*sway*grounded
+     body.position.y=.961+.009*breath+amount*(.026+.024*bounce)+.017*rush*bounce-.053*air-strike*.095-.431*kneel-.319*collapse
+     body.rotation.x=.142*amount+.046*rush+.08*air+strike*(bow?-.043:.155)-recoil*.57+.38*kneel+1.12*collapse+.016*idle*breath
+     body.rotation.y=sway*amount*.087+wind*(bow?.68:1.04*sideSwing)+.066*glance-.038*rush*gait
+     body.rotation.z=.029*gait*amount+shift+sin(recoil*29)*recoil*.57+.12*kneel-.026*rush*sway
      if(halo){halo.rotation.y=.54*t;halo.position.y=.48+.032*sin(2.4*t)}
-     head.rotation.z=-body.rotation.z*.48-.053*wind
-     head.rotation.y=.071*sin(t*1.27)+.036*sin(t*.71)-.051*amount*sway-.135*wind+.89*collapse
-     head.rotation.x=.026*sin(t*1.77)-.104*amount+.017*amount*cos(2*phase-.31)+.23*kneel-.37*collapse
+     head.rotation.z=-body.rotation.z*.48-.053*wind+.048*glance
+     head.rotation.y=.071*sin(rest*1.27)+.036*sin(rest*.71)-.051*amount*sway-.135*wind+.89*collapse+.215*glance
+     head.rotation.x=.026*sin(rest*1.77)-.104*amount+.017*amount*bounce+.23*kneel-.37*collapse-.041*rush
      wings?.forEach((wing,i)=>{
        const d=i?1:-1
        wing.rotation.z=d*(.049*sin(t*2.7)+.23*air+.19*strike-.24*kneel)
@@ -265,18 +297,22 @@ export function hero(s:Scene,mat:ShaderMaterial,shade:number,wp=0,armor=7,plumes
      })
      // Exact critically damped response. A long render frame cannot
      // destabilize the hem or kick it through the knees after a pause.
-     const drag=.312*amount+.14*strike+.173*air-.227*kneel
+     const drag=.312*amount+.089*rush+.14*strike+.173*air-.227*kneel
      const gap=billow-drag,step=velocity+11*gap,decay=Math.exp(-11*dt)
      billow=drag+(gap+step*dt)*decay
      velocity=(velocity-11*step*dt)*decay
-     twist+=(wind-twist)*(1-Math.exp(-8*dt))
-     cloak.rotation.x=billow+.061*sin(2*phase-.69)*amount+.026*sin(t*3)
-     train.rotation.set(.396*billow-.037*velocity+.061*sin(2*phase-1.42)*amount+.023*sin(t*2.3),.085*amount*cos(phase-.58)+.26*twist,.042*sin(t*2.3))
+     twist+=(wind+.12*rush*gait-twist)*(1-Math.exp(-8*dt))
+     const flutter=sin(rest*2.3)
+     cloak.rotation.x=billow+(amount?.061*sin(2*phase-.69)*amount:0)+.026*sin(rest*3)
+     cloak.rotation.y=-.065*twist-.027*glance
+     train.rotation.set(.396*billow-.037*velocity+(amount?.061*sin(2*phase-1.42)*amount:0)+.023*flutter,
+       (amount?.085*amount*cos(phase-.58):0)+.26*twist,.042*flutter+.056*rush*gait)
      cloak.position.z=-.048*amount-.06*air;cloak.rotation.z=.065*gait*amount-.14*twist-.08*wind
      for(const {side,arm,fore} of arms){
-       arm.rotation.x=side*amount*reach*.665-.035+.025*cos(t*1.76)*side*(1-amount)-.15*air
+       arm.rotation.x=side*(amount*.665+rush*.113)*reach-.035+.025*cos(rest*1.76)*side*(1-amount)-.15*air
        arm.rotation.z=side*(.167+.58*air+.06*amount+.22*kneel)
-       fore.rotation.x=-.212-amount*(.537+.199*side*bend)-.17*air
+       fore.rotation.z=0
+       fore.rotation.x=-.212-amount*(.537+.199*side*bend)-.17*air-.19*rush
        if(side>0){
          arm.rotation.x-=strike*(bow?1.29:staff?.95:1.46)+.41*wind
          arm.rotation.z+=.08+.39*strike+.26*wind
@@ -302,8 +338,9 @@ export function hero(s:Scene,mat:ShaderMaterial,shade:number,wp=0,armor=7,plumes
        held.rotation.set(.603-right.arm.rotation.x-right.fore.rotation.x+1.612*strike-.362*wind,.187+sideSwing*.517*strike,-.613+1.316*wind*sideSwing)
        body.rotation.y+=.313*wind
      }
+     const trail=strike?recovery(profile,elapsed,forgeRank)*(1-kneel):0
      if(aura){
-       const bloom=power*strike*strike
+       const bloom=power*strike*strike+.42*abs(trail)
        aura.rotation.y=t*1.96+bloom*2.7
        aura.scaling.set(1+.62*bloom,1+.046*sin(t*3)+.076*bloom,1+.62*bloom)
        if(twin){twin.rotation.y=-aura.rotation.y;twin.scaling.copyFrom(aura.scaling)}
@@ -723,13 +760,58 @@ export function hero(s:Scene,mat:ShaderMaterial,shade:number,wp=0,armor=7,plumes
            right.arm.rotation.z+=.21*load-.18*follow
            break
        }
+       if(trail){
+         // The grip returns first, then the wrist follows. No extra hit.
+         const side=trail*sideSwing
+         switch(family){
+           case 'heavy':right.fore.rotation.x+=.26*trail;held.rotation.x-=.62*trail;break
+           case 'thrust':right.arm.rotation.x+=.21*trail;held.rotation.y+=.31*side;break
+           case 'dual':held.rotation.z+=.88*side;if(offhand)offhand.rotation.z-=.69*side;break
+           case 'release':right.fore.rotation.x+=.22*trail;held.rotation.x-=.46*trail;break
+           case 'music':left.fore.rotation.x+=.28*trail;held.rotation.z+=.18*trail;break
+           case 'focus':right.arm.rotation.z+=.21*trail;held.rotation.y+=.85*side;break
+           case 'blade':body.rotation.y-=.17*side;held.rotation.z+=.73*side;break
+         }
+       }
        head.rotation.y-=.36*clamp(body.rotation.y,-1,1)*strike
        head.rotation.x-=.42*body.rotation.x*strike
      }
+     // Acknowledge a visitor with the free hand. The other hand keeps
+     // its original grip. Shield bearers and dual wielders nod instead.
+     if(greeting){
+       const u=1-greeting/greetLength
+       const weight=smooth(0,.27,u)*(1-smooth(.62,1,u))*idle
+       const left=arms[0],nod=sin(PI*smooth(.06,.81,u))*weight
+       head.rotation.x+=.126*nod
+       head.rotation.y*=1-.88*weight
+       if(gesture===0||offhand||shield){
+         body.rotation.x+=.206*nod
+         body.position.y-=.028*nod
+         left.arm.rotation.x+=.16*weight
+       }else if(gesture===1){
+         const wave=sin(PI*u*5)
+         left.arm.rotation.x=mix(left.arm.rotation.x,-1.11,weight)
+         left.arm.rotation.z=mix(left.arm.rotation.z,-.65,weight)
+         left.fore.rotation.x=mix(left.fore.rotation.x,-1.89,weight)
+         left.fore.rotation.z=.36*wave*weight
+         head.rotation.z+=.082*weight
+       }else if(gesture===2){
+         body.rotation.y+=.294*weight
+         left.arm.rotation.z=mix(left.arm.rotation.z,-1,weight)
+         left.arm.rotation.x=mix(left.arm.rotation.x,-.35,weight)
+         left.fore.rotation.x=mix(left.fore.rotation.x,-1.03,weight)
+       }else{
+         left.arm.rotation.x=mix(left.arm.rotation.x,-.70,weight)
+         left.arm.rotation.z=mix(left.arm.rotation.z,.083,weight)
+         left.fore.rotation.x=mix(left.fore.rotation.x,-1.53,weight)
+         left.fore.rotation.z=.84*weight
+         body.rotation.x+=.087*nod
+       }
+     }
      for(const {side,thigh,calf} of legs){
        thigh.rotation.z=side*(.056-.044*amount+.17*strike+.08*collapse)
-       thigh.rotation.x=.114*side*(1-amount)*(1-drop)-strike*(side*.33+.14)+amount*(side*hip-.19)*(.99-air)+air*(side*.46-.61)-kneel*(side>0?1.18:.25)*(1-collapse)
-       calf.rotation.x=.07+.38*strike+amount*(.136+1.076*Math.max(0,side*knee)**2)*(1-air)+air*.92+kneel*(1.55-1.42*collapse)
+       thigh.rotation.x=.114*side*(1-amount)*(1-drop)-strike*(side*.33+.14)+(amount*(side*hip-.19)+.102*rush*side*gait)*grounded+air*(side*.46-.61)-kneel*(side>0?1.18:.25)*(1-collapse)
+       calf.rotation.x=.07+.38*strike+(amount*.136+(1.076*amount+.151*rush)*Math.max(0,side*knee)**2)*grounded+air*.92+kneel*(1.55-1.42*collapse)
      }
      animate()
    }
