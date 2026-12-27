@@ -9,6 +9,7 @@ const bundle=await build({stdin:{contents:`
  export {Vector3} from '@babylonjs/core/Maths/math.vector'
  export {ShaderMaterial} from '@babylonjs/core/Materials/shaderMaterial'
  export {hero} from './src/hero'
+ export {rememberMesh} from './src/geo'
  export {creature,effects} from './src/actors'
  export * from './src/kinetics'
 `,resolveDir:process.cwd()},platform:'node',bundle:true,format:'esm',write:false})
@@ -419,4 +420,25 @@ test('Отдача различает семейства и +0…+8, напра�
    assert.equal(h.figure.parent.position.z,0)
    h.dispose()
  }
+})
+
+test('Смена шаблона освобождает старую модель и сохраняет следующий живой клон',t=>{
+ const {scene,mat}=world(t),templates=new Map()
+ let active=hero(scene,mat,0,0)
+ lib.rememberMesh(templates,'figure',active.figure)
+ const shared=active.figure.geometry
+ for(let i=0;i<36;i++){
+   const next=hero(scene,mat,0,weapons[i],7,false,-1,0,0,false,i%9)
+   assert.equal(next.figure.geometry,shared)
+   lib.rememberMesh(templates,'figure',next.figure)
+   const prev=active
+   active=next
+   prev.dispose()
+   assert.equal(templates.size,1)
+   assert.equal(templates.get('figure'),active.figure)
+   assert.equal(active.figure.isDisposed(),false)
+ }
+ active.dispose()
+ assert.equal(templates.size,0)
+ assert.equal(scene.meshes.length,0)
 })

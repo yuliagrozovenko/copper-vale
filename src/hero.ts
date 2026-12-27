@@ -26,7 +26,7 @@ import {TransformNode} from '@babylonjs/core/Meshes/transformNode'
 import type {Mesh} from '@babylonjs/core/Meshes/mesh'
 import type {Scene} from '@babylonjs/core/scene'
 import type {ShaderMaterial} from '@babylonjs/core/Materials/shaderMaterial'
-import {Geo,PI,abs,cos,sin,clamp,smooth,vec,mix} from './geo'
+import {Geo,rememberMesh,PI,abs,cos,sin,clamp,smooth,vec,mix} from './geo'
 import {ground} from './land'
 import {insignia,robe,palette,portrait,cuirass,mantle,pauldron,gauntlet,greave} from './regalia'
 
@@ -48,7 +48,7 @@ export function hero(s:Scene,mat:ShaderMaterial,shade:number,wp=0,armor=7,plumes
    }else{
      build();m=g.make(name,s,mat);m.parent=group
    }
-   cache!.set(key,m)
+   rememberMesh(cache!,key,m)
    m.position.set(x,y,z)
    return m
  }
@@ -114,7 +114,7 @@ export function hero(s:Scene,mat:ShaderMaterial,shade:number,wp=0,armor=7,plumes
  }else{
    figure=g.make('Фигура',s,mat);figure.parent=body
  }
- cache.set(key,figure)
+ rememberMesh(cache,key,figure)
  const animate=rig(figure,joints,body)
  const halo=crown?piece(head,'Венец прилива',0,.485,0,()=>{
    for(let i=0;i<24;i++){

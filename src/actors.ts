@@ -37,7 +37,7 @@ import type {Scene} from '@babylonjs/core/scene'
 import type {ShaderMaterial} from '@babylonjs/core/Materials/shaderMaterial'
 import {TransformNode} from '@babylonjs/core/Meshes/transformNode'
 import {Vector3} from '@babylonjs/core/Maths/math.vector'
-import {Geo,tau,PI,sin,cos,atan2,clamp,tone,abs,min,max,vec,hypot} from './geo'
+import {Geo,rememberMesh,tau,PI,sin,cos,atan2,clamp,tone,abs,min,max,vec,hypot} from './geo'
 import {ground} from './land'
 import {weaponProfile,force,warningRadius} from './kinetics'
 import {createTrace} from './weaponTrace'
@@ -52,7 +52,7 @@ export function weapon(s:Scene,mat:ShaderMaterial,index:number){
  if(model&&!model.isDisposed()){
    const m=model.clone(model.name,null,true)
    m.position.setAll(0);m.rotation.setAll(0);m.scaling.setAll(1);m.setEnabled(true)
-   rack.set(index,m)
+   rememberMesh(rack,index,m)
    return m
  }
  const g=new Geo(),it=items[index],kind=it.kind
@@ -151,7 +151,7 @@ export function weapon(s:Scene,mat:ShaderMaterial,index:number){
    g.mode=4;g.ball(0,.133,0,.069,.083,.069,gem,7,4)
  }
  const result=g.make(it.name,s,mat)
- rack.set(index,result)
+ rememberMesh(rack,index,result)
  if(kind==='dagger')result.scaling.set(.88,.52,.86)
  return result
 }

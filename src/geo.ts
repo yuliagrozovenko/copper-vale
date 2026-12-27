@@ -11,6 +11,15 @@ import {Texture} from '@babylonjs/core/Materials/Textures/texture'
 import {Constants} from '@babylonjs/core/Engines/constants'
 import '@babylonjs/core/Engines/Extensions/engine.rawTexture'
 
+// The newest live clone is the next template. The scene may stay open
+// while hundreds of weapon, dye and glow combinations are previewed.
+export function rememberMesh<K>(templates:Map<K,Mesh>,key:K,mesh:Mesh){
+ templates.set(key,mesh)
+ mesh.onDisposeObservable.addOnce(disposed=>{
+   if(templates.get(key)===disposed)templates.delete(key)
+ })
+}
+
 export type P=[number,number,number]
 export const {sin,cos,hypot,sqrt,PI,abs,max,min,pow,atan2,exp}=Math, tau=2*PI
 export const clamp=(v:number,a=0,b=1)=>max(a,min(v,b))
