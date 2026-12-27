@@ -9,7 +9,7 @@ attribute vec2 normal;
 attribute vec4 color;
 uniform mat4 world,worldViewProjection;
 uniform mat4 jointPose[14];
-uniform vec3 eye;
+uniform vec3 eye,avatar;
 uniform float time;
 varying vec3 p,N,base,rest;
 uniform vec4 solar,climate;
@@ -57,6 +57,22 @@ void main(){
  // snow, leaves (separate cutout) and everything attached to the player.
  if(terrain&&(a.x+world[3].x< -85.&&a.z>8.||a.x+world[3].x>101.&&a.z>8.||a.z>47.||a.z< -34.&&abs(a.x)>28.)&&(mode==0.||mode==4.||mode==12.))creature=1.;
  if(mode==1.&&a.x< -80.)a.y+=.21*sin(a.x+a.z+time*1.14);
+ if(mode==25.&&a.z< -299.&&!terrain){
+    float j=floor(-a.z-299.5),wing=a.x,tail=a.z+300.+j;
+    float phase=j*2.39996+time*(.61+fract(j*.39)*.42)*climate.w;
+    float side=mod(j,2.)<.5?-1.:1.;
+    vec2 nest=vec2(side*(2.77+mod(j*1.73,3.8)),-8.17-mod(j*4.74,11.));
+    vec2 pos=nest+vec2(cos(phase)*.93,sin(phase*1.65)*1.17);
+    vec2 away=pos-avatar.xz;
+    float lift=1.-smoothstep(.0,5.3,dot(away,away));
+    float flap=.94*sin(time*17.*climate.w+j*4.);
+    vec2 axis=vec2(cos(phase),sin(phase));
+    pos+=axis*wing*cos(flap)+vec2(-axis.y,axis.x)*tail+away*lift*.5;
+    float h=1.58+.25*sin(phase*2.4)+abs(wing)*sin(flap)+.52*lift;
+    p=vec3(pos.x,h,pos.y);
+    N=vec3(0.,1.,0.);mode=4.;base=color.rgb*(.85+.15*sin(phase));
+    gl_Position=worldViewProjection*vec4(p,1.);return;
+ }
  if(mode>25.5){
     float j=mode-26.,angle=time*.147+j*.154;
     a.y=a.y*sin(time*5.+j*.7)+12.+j*.62+cos(time+j);
@@ -99,7 +115,14 @@ void main(){
  }
  if(mode==3.){
    float tip=clamp((color.g-.29)*3.2,0.,1.);
-   a.x+=tip*(.048+.073*climate.x)*sin(2.1*time+a.x*.92+a.z*.93+.27*sin(a.x*4.+time));
+   float gust=sin(2.1*time+a.x*.92+a.z*.93+.27*sin(a.x*4.+time));
+   a.x+=tip*(.048+.073*climate.x)*gust*climate.w;
+   if(terrain&&tip>0.){
+     vec2 d=a.xz+world[3].xz-avatar.xz;
+     float bend=tip*(1.-smoothstep(.015,.68,dot(d,d)))*climate.w;
+     a.xz+=d*bend*.52;
+     a.y-=.107*bend;
+   }
  }
  if(terrain&&mode==13.&&a.x>84.&&a.z< -30.)a.z+=.065*sin(time*2.9+a.x*5.+a.y*2.);
  if(mode==10.) a.y+=.061*sin(time*10.+a.x*13.+a.y*6.);
@@ -122,7 +145,12 @@ void main(){
    mode=mode==17.?4.:14.;
  }
  if(mode==15.)a.x+=.015*(1.-smoothstep(-.16,.19,a.y))*sin(time*2.58+a.z*6.);
- if(mode==11.) a.x+=(.102+.216*climate.x)*sin(time*1.63+a.x*.76+a.z*.61)*smoothstep(2.,11.,a.y);
+ if(mode==11.){
+    float bough=smoothstep(2.,11.,a.y)*climate.w;
+    float gust=sin(time*1.63+a.x*.76+a.z*.61);
+    a.x+=(.102+.216*climate.x)*gust*bough;
+    if(climate.z<.5)a.z+=.048*sin(time*2.71+a.z*2.6+a.y)*bough;
+ }
  if(mode==6.) a.z+=.044*sin(time*3.+a.x*2.)+.057*cos(time*2.7+a.y*1.13);
 
  vec3 local=vec3(normal,1.-dot(abs(normal),vec2(1.)));
@@ -767,13 +795,31 @@ ${area==='south'?` bool street=p.x>=77.91&&p.z< -30.&&p.z> -74.;
     float shimmer=pow(max(0.,a*1.23),14.);
     col=mix(vec3(.025,.485,.54),vec3(.20,.82,.77),b*.75+a*.28);
     col=mix(col,vec3(.72,.93,.91),.49*pow(1.+ray.y,3.)+smoothstep(.68,.76,a)*.57);
-      col*=1.-sh*.28;col+=vec3(.99,.88,.57)*shimmer*.64;
+    col*=1.-sh*.28;col+=vec3(.99,.88,.57)*shimmer*.64;
+    if(dist<22.&&climate.z<.5){
+      // Ripple normals break up the warm reflection and the cool sky.
+      vec2 wave=vec2(sin(q.x+q.y*.45+time*1.33),cos(q.y-time*1.7+a*2.));
+      vec3 reflected=reflect(ray,normalize(vec3(wave.x*.068,1.,wave.y*.12)));
+      float gleam=pow(max(0.,dot(reflected,sun)),76.);
+      float grazing=pow(clamp(1.+ray.y,0.,1.),4.);
+      col=mix(col,vec3(.52,.75,.93),.36*grazing);
+      col+=vec3(1.,.817,.52)*gleam*.9*(1.-night);
+      if(climate.x>.02){
+         vec2 cell=p.xz*1.76;
+         float k=fract(time*1.4+hash(floor(cell)));
+         float edge=abs(length(fract(cell)-.5)-k*.47);
+         col+=vec3(.28,.394,.43)*(1.-smoothstep(.016,.039,edge))*(1.-k)*climate.x;
+      }
+    }
  }else if(mode<2.5){
     float water=noise(vec2(p.x*3.+p.z*2.,p.y*.45+time*3.));
     col=mix(base,vec3(1.),water*water);
     if(p.x< -52.&&p.z<48.)col=vec3(1.4,.15,.02)+vec3(.75,.78,.09)*water*water;
  }else if(mode<3.5){
     col*=.81+.21*noise(p.xz*.87);
+    float backlight=max(0.,dot(-ray,sun));
+    col+=base*backlight*backlight*.27*(1.-night)*(1.-sh);
+    if(climate.z<.5&&dist<8.)col+=base*.058*sin(rest.y*53.+rest.x*21.);
  }else if(mode<4.5){
     col=base*1.18;
  }else if(mode<5.5){
@@ -1875,8 +1921,10 @@ ${area==='west'?` }else if(mode==21.&&p.x<=-277.98&&p.z>1.&&p.z<44.){
     }
     col*=mix(vec3(1.),vec3(.73,.82,1.),moon);
  }else if(mode>10.5){
-    float leaf=noise(p.xz*5.+p.y*4.);
-    if(climate.z<.5&&dist<21.)leaf+=.42*noise(p.xy*15.+p.z*6.);
+    // Leaf cut-outs stay anchored to the branch as it sways.
+    vec3 canopy=rest+vec3(p.x-rest.x,0.,p.z-rest.z)*step(1.,abs(p.x-rest.x)+abs(p.z-rest.z));
+    float leaf=noise(canopy.xz*5.+canopy.y*4.);
+    if(climate.z<.5&&dist<21.)leaf+=.42*noise(canopy.xy*15.+canopy.z*6.);
     else leaf+=.21;
     if(leaf<mix(.531,.659,thicket))discard;
     col*=.34+.81*leaf;

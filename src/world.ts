@@ -273,7 +273,7 @@ export function world(scene:Scene,smallShadows=false){
  const valleyDepth={}
  const shadows=(layer:Geo)=>bake(layer,scene,smallShadows?896:1408,144,12,-6,valleyDepth)
  const {mat,selectLandscape}=painter(scene,shadows(g))
- const all=g.tiles('Долина',scene,mat,13)
+ const all=g.tiles('Долина',scene,mat,14)
  // Horizontal distance to the actual footprint avoids counting the height
  // of a tree or spire as extra view distance. Cache immutable bounds.
  function patch(m:typeof all[number]){
@@ -307,6 +307,19 @@ export function world(scene:Scene,smallShadows=false){
    for(let j=0;j<65;j++){
     let x=r(-19,19),y=r(-1,10),z=r(-24,26),m=r(.015,.048)
     g.tri([x,y,z],[x-m,y+m*1.4,z+.01],[x+m,y+m*2,z+.02],pick([0xffcd39,0xff9729,0xffe682]))
+   }
+ }
+ // Butterfly wings share the existing air batch. Each group has a fixed
+ // centre packed in Z and a local coordinate along the wing in X.
+ g.mode=25
+ for(let j=0;j<(smallShadows?6:14);j++){
+   const tint=[0xff932d,0x71bfff,0xffd340,0xf67964][j%4]
+   for(const side of [-1,1]){
+     const p=(u:number,v:number)=>vec(u*side,0,-300-j+v)
+     g.tri(p(0,-.03),p(.102,.054),p(.074,.109),0x352843,tint,0xffe6aa)
+     g.tri(p(0,-.03),p(.074,.109),p(0,.055),0x332640,tint,0x362134)
+     g.tri(p(0,-.03),p(.084,-.074),p(.102,.054),0x352843,0x512455,tint)
+     g.tri(p(.074,.109),p(.111,.058),p(.102,.054),0x482039,0x241d35,0x2b2140)
    }
  }
  const meadowAir=g.make('Ласточки и лепестки',scene,mat)
@@ -442,6 +455,6 @@ export function world(scene:Scene,smallShadows=false){
    const center=x*x+z*z<40*40
    if(sails.isEnabled()!==center)sails.setEnabled(center)
    if(meadowAir.isEnabled()!==center)meadowAir.setEnabled(center)
-   if(center)sails.rotation.z=t*.39
+   if(center)sails.rotation.z=t*.39+.074*sin(t*.71)+.011*sin(t*1.56)
  }}
 }

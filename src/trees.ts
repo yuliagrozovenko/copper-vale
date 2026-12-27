@@ -1,4 +1,4 @@
-import {Geo,vec,cos,sin,tone,tau,blend,type P} from './geo'
+import {Geo,vec,cos,sin,tone,tau,blend,r as drawSample,type P} from './geo'
 
 // Use a separate deterministic seed so a quality change does not move trunks.
 export function broadleaf(g:Geo,x:number,y:number,z:number,h:number,color:number,low=false){
@@ -16,7 +16,13 @@ export function broadleaf(g:Geo,x:number,y:number,z:number,h:number,color:number
    g.mode=11
    for(let j=0;j<(low?2:3);j++){
      const t=a+j*(low?2.99:2.15),s=r*((low?.64:.53)+.22*rand())
-     g.ball(u+.46*r*cos(t),v+.26*j*r,w+.46*r*sin(t),s,s*.73,s,tone(color,.49),low?5:6,low?3:4,.27,tone(color,1.14+.26*rand()),j>0,true)
+     // The first lobe carries the outer contour. Its upper neighbours
+     // overlap it, so they need fewer latitude rings. Jittered soft
+     // ellipsoids consume 4*sides*bands global samples, preserve the
+     // exact world seed for the next tree and its collision footprint.
+     const sides=low?5:6,full=low?3:4,bands=j?full-1:full
+     g.ball(u+.46*r*cos(t),v+.26*j*r,w+.46*r*sin(t),s,s*(j?.805:.73),s,tone(color,.49),sides,bands,.27,tone(color,1.14+.26*rand()),j>0&&bands>2,true)
+     for(let k=4*sides*bands;k<4*sides*full;k++)drawSample()
    }
    for(let i=0;i<(low?15:62);i++){
      const t=rand()*tau,d=r*(.54+.71*rand()),k=(rand()-.44)*r
