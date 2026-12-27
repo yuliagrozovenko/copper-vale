@@ -19,7 +19,7 @@ import {companion} from './fox'
 import {rig} from './rig'
 import {feather} from './bestiary'
 import {weapon} from './actors'
-import {weaponProfile,force,swingPhase,recovery} from './kinetics'
+import {weaponProfile,force,swingPhase,recovery,impulse} from './kinetics'
 import {vambrace,clasps,looseStrands,brocade,silhouette} from './finery'
 import {items} from '../shared/rules.mjs'
 import {TransformNode} from '@babylonjs/core/Meshes/transformNode'
@@ -213,7 +213,7 @@ export function hero(s:Scene,mat:ShaderMaterial,shade:number,wp=0,armor=7,plumes
  let phase=0,amount=0,elapsed=2,recoil=0,drop=0,dead=false,combo=0,power=0
  const restOffset=(role<0?shade*2+look:role+17)*2.39996
  let floorX=NaN,floorZ=NaN,floor=0,forgeRank=0,nextFar=0,reduced=false
- let greeting=0,gesture=0,greetLength=1.36,occluded=false,hideWeapon=false
+ let quiet=false,greeting=0,gesture=0,greetLength=1.36,occluded=false,hideWeapon=false
  const stride=[0,1,0,1]
  return {root,figure,joints,held,offhand,stride,
    visible(v:boolean){
@@ -246,10 +246,11 @@ export function hero(s:Scene,mat:ShaderMaterial,shade:number,wp=0,armor=7,plumes
      greetLength=1.16+.065*(n%7)
      greeting=greetLength
    },
-   swing(special:boolean,forge=0,charged=false){
+   swing(special:boolean,forge=0,charged=false,reducedMotion=false){
      greeting=elapsed=0;combo=1-combo
-     forgeRank=forge
+     forgeRank=forge;quiet=reducedMotion
      power=force(profile,forge,special,charged)
+     return combo?1:-1
    },
    hurt(){recoil=.25;greeting=0},
    down(value:boolean){dead=value;if(value)greeting=0},
@@ -283,7 +284,7 @@ export function hero(s:Scene,mat:ShaderMaterial,shade:number,wp=0,armor=7,plumes
      }
      const kneel=drop?smooth(0,.52,drop):0
      const f=swingPhase(profile,elapsed,power)
-     const strike=f<1?sin(PI*f)*(1-kneel):0,wind=strike?sin(PI*f*2)*strike:0,sideSwing=combo?1:-1
+     const strike=f<1?sin(PI*f)*(1-kneel)*(quiet?.78:1):0,wind=strike?sin(PI*f*2)*strike*(quiet?.35:1):0,sideSwing=combo?1:-1
      if(amount||v){
        amount+=(clamp(v/3.5)-amount)*(1-Math.exp(-14*dt))
        if(amount<.0001)amount=0
@@ -357,9 +358,11 @@ export function hero(s:Scene,mat:ShaderMaterial,shade:number,wp=0,armor=7,plumes
        held.rotation.set(.603-right.arm.rotation.x-right.fore.rotation.x+1.612*strike-.362*wind,.187+sideSwing*.517*strike,-.613+1.316*wind*sideSwing)
        body.rotation.y+=.313*wind
      }
-     const trail=strike?recovery(profile,elapsed,forgeRank)*(1-kneel):0
+     const trail=strike&&!quiet?recovery(profile,elapsed,forgeRank)*(1-kneel):0
+     const kick=strike&&!quiet?impulse(profile,elapsed,forgeRank)*(1-kneel):0
+     body.position.z=0
      if(aura){
-       const bloom=power*strike*strike+.42*abs(trail)
+       const bloom=quiet?.14*strike:power*strike*strike+.42*abs(trail)+.34*kick
        aura.rotation.y=t*1.96+bloom*2.7
        aura.scaling.set(1+.62*bloom,1+.046*sin(t*3)+.076*bloom,1+.62*bloom)
        if(twin){twin.rotation.y=-aura.rotation.y;twin.scaling.copyFrom(aura.scaling)}
@@ -778,6 +781,35 @@ export function hero(s:Scene,mat:ShaderMaterial,shade:number,wp=0,armor=7,plumes
            held.rotation.z+=.55*sideSwing*(load-follow)
            right.arm.rotation.z+=.21*load-.18*follow
            break
+       }
+       if(kick){
+         // Move the torso, never the collision root. Capture the abrupt
+         // stop in the elbow before easing the weapon back to its guard.
+         switch(family){
+           case 'heavy':
+             body.position.z=.063*kick;body.position.y-=.036*kick
+             right.fore.rotation.x-=.244*kick;held.rotation.x+=.37*kick
+             break
+           case 'release':
+             body.position.z=-(bow?.037:.083)*kick
+             right.arm.rotation.x-=(bow?.091:.24)*kick
+             held.rotation.x-=.169*kick
+             break
+           case 'thrust':
+             body.position.z=.109*kick;left.arm.rotation.x+=.27*kick
+             break
+           case 'music':
+             body.position.z=.019*kick;left.fore.rotation.z+=.32*kick
+             break
+           case 'focus':
+             body.position.z=-.048*kick;held.rotation.z+=.26*kick*sideSwing
+             break
+           case 'blade':case 'dual':
+             body.position.z=.046*kick
+             right.fore.rotation.z-=.23*sideSwing*kick
+             if(family==='dual')left.fore.rotation.z+=.23*sideSwing*kick
+             break
+         }
        }
        if(trail){
          // The grip returns first, then the wrist follows. No extra hit.

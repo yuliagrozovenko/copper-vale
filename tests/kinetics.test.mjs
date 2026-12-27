@@ -323,3 +323,100 @@ test('В вертикальном кадре оружие NPC не загора�
  eldan.frameNPC(eye,focus)
  assert.ok(eldan.root.isEnabled()&&eldan.held.isEnabled())
 })
+
+test('След оружия отражает сторону удара, ранг и уровень, не зависит от шага кадра',t=>{
+ const {scene,mat,src,dst}=world(t),fx=effects(scene,mat)
+ function sample(id,rank,side,frames=1){
+   fx.clear()
+   fx.swing(src,dst,id,false,rank,false,false,false,side)
+   const dt=weaponProfile(id).contact/frames
+   for(let j=0;j<frames;j++)fx.update(dt,0,null,[])
+   const trace=scene.meshes.find(m=>m.metadata?.weaponTrace&&m.isEnabled())
+   assert.ok(trace&&!trace.isPickable)
+   const positions=trace.getVerticesData('position').slice()
+   assert.ok(positions.every(Number.isFinite))
+   return positions
+ }
+ const left=sample(0,8,-1),right=sample(0,8,1)
+ assert.notDeepEqual(left,right)
+ for(let j=0;j<60*3;j+=3)assert.ok(Math.abs(left[j]+right[j])<1e-5)
+ const replay=sample(0,8,1,13)
+ assert.ok(replay.every((n,i)=>Math.abs(n-right[i])<1e-5))
+ for(let i=0;i<=8;i++){
+   const points=sample(0,i,1)
+   const stars=points.subarray(60*3)
+   assert.ok(stars.subarray(12*i).every(n=>n===0))
+   for(let j=0;j<i;j++)assert.ok(stars[j*12+1]>0)
+ }
+ assert.notDeepEqual(sample(0,3,1),sample(5,3,1))
+ assert.equal(scene.meshes.filter(m=>m.metadata?.weaponTrace).length,1)
+ const families=new Set()
+ for(const id of weapons){
+   if(families.has(weaponProfile(id).family))continue
+   families.add(weaponProfile(id).family)
+   assert.notDeepEqual(sample(id,0,1),sample(id,8,1),items[id].name)
+ }
+})
+
+test('Остановка пробы убирает активные, отложенные эффекты и предупреждения только своей сцены',t=>{
+ const {scene,mat,src,dst}=world(t),fx=effects(scene,mat)
+ const live=()=>scene.meshes.filter(m=>m.isEnabled())
+ for(let i=0;i<20;i++)fx.swing(src,dst,0,true,8)
+ fx.swing(src,dst,1,true,8)
+ fx.update(.17,1,dst,[{kind:3,radius:5,inner:2,wind:1500,ax:0,az:0}],[{x:0,z:0,end:1600}],1000)
+ assert.equal(live().filter(m=>m.metadata?.weaponTrace).length,4)
+ assert.ok(live().some(m=>m.name==='Отсчёт удара'))
+ fx.clear()
+ assert.equal(live().length,0)
+ fx.update(.09,1,null,[])
+ assert.equal(live().length,0)
+ const other=effects(scene,mat)
+ other.swing(src,dst,0,false)
+ other.update(.22,1,null,[])
+ fx.clear()
+ assert.ok(live().length)
+ other.clear()
+ assert.equal(live().length,0)
+})
+
+test('Упрощение экономит буферы, уменьшенное движение оставляет отметку без вращения',t=>{
+ const {scene,mat,src,dst}=world(t),fx=effects(scene,mat)
+ const live=()=>scene.meshes.filter(m=>m.isEnabled())
+ fx.swing(src,dst,0,true,8,true,true)
+ fx.update(.23,0,null,[])
+ assert.ok(live().length)
+ fx.clear()
+ fx.swing(src,dst,1,true,8,true,false,true)
+ fx.update(weaponProfile(1).impact-.04,0,null,[])
+ assert.equal(live().length,0)
+ fx.update(.04,0,null,[])
+ assert.equal(live().length,1)
+ const frame=live()[0].computeWorldMatrix(true).m.slice()
+ fx.update(.05,0,null,[])
+ assert.deepEqual(live()[0].computeWorldMatrix(true).m,frame)
+ fx.update(.12,0,null,[])
+ assert.equal(live().length,0)
+ assert.ok(scene.meshes.every(m=>!m.metadata?.weaponTrace))
+})
+
+test('Отдача различает семейства и +0…+8, направление чередуется, корень остаётся на месте',t=>{
+ const {scene,mat}=world(t),seen=new Set()
+ for(const id of weapons){
+   const profile=weaponProfile(id)
+   if(seen.has(profile.family))continue
+   seen.add(profile.family)
+   const h=hero(scene,mat,0,id),age=profile.contact+.061
+   const response=new Set()
+   for(let rank=0;rank<=8;rank++){
+     assert.equal(h.swing(false,rank),rank%2?-1:1)
+     h.pose(3,-15,0,0,0,1,age)
+     assert.equal(h.root.position.z,-15)
+     response.add(h.figure.parent.position.z)
+   }
+   assert.equal(response.size,9,items[id].name)
+   h.swing(true,8,true,true)
+   h.pose(3,-15,0,0,0,1,age)
+   assert.equal(h.figure.parent.position.z,0)
+   h.dispose()
+ }
+})

@@ -431,7 +431,8 @@ async function start(){
      if(local)float(to,'Дух прилива','#94fff2')
    }else if(e.type==='cast'&&from&&to){
      if(local&&e.path!==0){heading=atan2(to.x-from.x,to.z-from.z);lockUntil=t+.42}
-     source?.swing(true,e.forge??0);fx.swing(from,to,e.weapon,true,e.forge??0,false,reduced||economy())
+     const side=source?.swing(true,e.forge??0,false,reduced)
+     fx.swing(from,to,e.weapon,true,e.forge??0,false,economy(),reduced,side)
      fx.magic(e.path===12||e.path===20||e.path===23||e.path===26||e.path===32?from:to,e.path);fx.wave(to,e.path===0?5:3.98,.14);fx.burst(to,.2)
      if(vol)playAt(from,()=>music.cast(e.path,e.weapon,vol,e.forge??0))
      if(local)note(classes[e.path].skill)
@@ -455,7 +456,8 @@ async function start(){
      if(e.charged){fx.wave(to,3.8,.14);fx.burst(to,.2);if(local)float(to,'+35%','#67ffdb')}
      if(vol)playAt(from,()=>music.swing(e.weapon,e.special,vol,e.forge??0,!!e.charged))
      if(local){heading=atan2(to.x-from.x,to.z-from.z);lockUntil=t+.3}
-     source?.swing(e.special,e.forge??0,!!e.charged);fx.swing(from,to,e.weapon,e.special,e.forge??0,!!e.charged,reduced||economy())
+     const side=source?.swing(e.special,e.forge??0,!!e.charged,reduced)
+     fx.swing(from,to,e.weapon,e.special,e.forge??0,!!e.charged,economy(),reduced,side)
    }else if(e.type==='hit'&&to){
      const remote=guests.get(e.target)?.model
      const victim=enemies.get(e.target)

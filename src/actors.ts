@@ -40,6 +40,7 @@ import {Vector3} from '@babylonjs/core/Maths/math.vector'
 import {Geo,tau,PI,sin,cos,atan2,clamp,tone,abs,min,max,vec,hypot} from './geo'
 import {ground} from './land'
 import {weaponProfile,force,warningRadius} from './kinetics'
+import {createTrace} from './weaponTrace'
 import {items,isBoss} from '../shared/rules.mjs'
 
 // Share weapon buffers across identical loadouts, including both daggers.
@@ -1645,6 +1646,16 @@ export function effects(s:Scene,mat:ShaderMaterial){
  const packs:Partial<Record<Effect,Mesh>>[]=[{},{},{},{},{}]
  const running=new Map<Mesh,{elapsed:number,span:number,draw:(obj:Mesh,k:number)=>void}>()
  const pools:Mesh[]=[]
+ const traces:ReturnType<typeof createTrace>[]=[]
+ let nextTrace=0
+ function clear(){
+   for(const mesh of running.keys())mesh.setEnabled(false)
+   running.clear()
+   target.setEnabled(false);shelter.setEnabled(false)
+   for(const field of pools)field.setEnabled(false)
+   for(const {mesh,ticks} of danger){mesh.setEnabled(false);ticks?.setEnabled(false)}
+   previousWarnings=nextTrace=0
+ }
  function fx(name:Effect,span:number,draw:(obj:typeof target,k:number)=>void,delay=0){
    g.mode=0
    const first=packs[0]
@@ -1675,7 +1686,7 @@ export function effects(s:Scene,mat:ShaderMaterial){
  function wave(pos:Vector3,r:number,delay=0){fx('wave',.44,(o,k)=>{
    o.position.set(pos.x,pos.y+.13+.354*k,pos.z);o.scaling.set(1+(r-1)*k,1,1+(r-1)*k)
  },delay)}
- return {burst,wave,
+ return {burst,wave,clear,
   magic(p:Vector3,path:number){
     const type=(['aegis','rain','ice','cut','surge','zenith','shard','orbit','cyclone','falcon','riposte','spring','dawn','song','charge','blast','rose','spirit','chains','haste','bulwark','packMark','echo','nova','flare','wisps','wings','lotus','powder','undertow','rakes','chords','pinions','bolts','bloom','harvest','calligraphy','carillon','sundering','inferno','whirl','silk','splinters','musicWave','oathCircle','cards','leaves','chime','sunburst','heavens','seaChains','nacreSong','wingrush','arrowRain','rally','omen','petals','moonbow','verdict','hymn','tracks','dreamcatcher','lunge','crescendo','turbine','plasma'] as const)[path]
     fx(type,type==='ice'?1.25:.81,(o,k)=>{
@@ -1763,13 +1774,31 @@ export function effects(s:Scene,mat:ShaderMaterial){
       o.position.set(x,y+.09+.102*sin(PI*k),z);o.scaling.set(r,1,r)
     })
   },
-  swing(src:Vector3,dst:Vector3,wp:number,special:boolean,forge=0,charged=false,economy=false){
+  swing(src:Vector3,dst:Vector3,wp:number,special:boolean,forge=0,charged=false,economy=false,reduced=false,side=1){
     const type=items[wp].kind
     const a=atan2(dst.x-src.x,dst.z-src.z)
     const profile=weaponProfile(wp),{family,contact}=profile
     const power=force(profile,forge,special,charged)
-    // One accent at most, in addition to the weapon's signature move.
-    if(!economy||charged){
+    if(reduced){
+      // A quiet confirmation at the shared impact time, no rotating trail.
+      const size=.23+.17*power
+      fx('impactShards',.145,o=>{
+        o.position.set(dst.x,dst.y+.8,dst.z);o.scaling.setAll(size);o.rotation.y=a
+      },profile.impact-.025)
+      return
+    }
+    const dynamic=!economy
+    if(dynamic){
+      let slot=traces.find(t=>!running.has(t.mesh))
+      if(!slot){
+        if(traces.length<4){slot=createTrace(s,mat);traces.push(slot)}
+        else slot=traces[nextTrace++%4]
+      }
+      slot.mesh.setEnabled(false)
+      running.set(slot.mesh,slot.prepare(src,dst,wp,forge,power,side,special))
+    }
+    // A trace replaces the casting accent on ordinary attacks.
+    if(charged||dynamic&&special){
       if(family==='heavy')fx('impactShards',.34,(o,k)=>{
         const radius=(.59+.47*power)*(.19+1.24*k)
         o.position.set(dst.x,dst.y+.08,dst.z)
@@ -1788,13 +1817,14 @@ export function effects(s:Scene,mat:ShaderMaterial){
           o.position.set(src.x,src.y+.66+.65*k,src.z)
           o.rotation.set(0,a+2.7*k,.19);o.scaling.set(r,r,r)
         },contact-.173)
-      }else if(power>=.93||special){
+      }
+    }
+    if((family==='blade'||family==='dual')&&(dynamic||charged)&&(power>=.93||special)){
         fx('slash',.255,(o,k)=>{
           const r=(.95+power)*sin(PI*k)
           o.position.set(src.x,src.y+.63+.77*k,src.z)
-          o.rotation.set(-.31,a-1.42+2.89*k,.63);o.scaling.set(r,.91,r)
+          o.rotation.set(-.31,a+side*(-1.42+2.89*k),.63*side);o.scaling.set(r,.91,r)
         },contact+.022)
-      }
     }
     if(type==='rotor'||type==='coil'){
      const ranged=type==='coil'
@@ -2038,9 +2068,9 @@ export function effects(s:Scene,mat:ShaderMaterial){
      if(type==='scythe'&&special)wave(src,5.2,.1)
      if(type==='trident'&&special)wave(src,5.35,.1)
      const span=family==='heavy'?.393:family==='dual'?.238:.309
-     fx('slash',span,(o,k)=>{
+     if(!dynamic)fx('slash',span,(o,k)=>{
        const tilt=family==='heavy'?.71:.23
-       o.position.set(src.x,src.y+1.29-.39*k,src.z);o.rotation.set(tilt*(k-.5),a+1.25-k*2.5,tilt*cos(PI*k))
+       o.position.set(src.x,src.y+1.29-.39*k,src.z);o.rotation.set(tilt*(k-.5),a+side*(1.25-k*2.5),side*tilt*cos(PI*k))
        o.scaling.setAll((special?3.08:1.88)*(.91+.15*power)*sin(PI*k))
      },contact-span*.5)
      if(type==='sabre'&&special)fx('cyclone',.54,(o,k)=>{o.position.copyFrom(src);o.rotation.y=k*8;o.scaling.set(3*k,sin(PI*k),3*k)})

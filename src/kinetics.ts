@@ -41,7 +41,7 @@ const profiles=items.map(item=>{
 })
 export const weaponProfile=(id:number)=>profiles[id]??profiles[0]
 export type Profile=ReturnType<typeof weaponProfile>
-const temperRank=(n:number)=>Number.isInteger(n)&&n>0&&n<=8?n/8:0
+export const temperRank=(n:number)=>Number.isInteger(n)&&n>0&&n<=8?n/8:0
 export function force(profile:Profile,forge:number,special:boolean,charged:boolean){
  const temper=temperRank(forge)
  return .62+.34*profile.level+.41*temper+(special?.21:0)+(charged?.29:0)
@@ -82,4 +82,18 @@ export function recovery(profile:Profile,elapsed:number,forge:number){
  const u=(elapsed-contact)/(duration-contact)
  const window=16*u*u*(1-u)*(1-u)
  return (.13+.36*level+.49*rank)*window*Math.sin(Math.PI*u*(1.46+.47*rank+.18*level))
+}
+
+// A short, smooth transfer of weight after release, distinct from the slower
+// wrist recovery. The end always fits inside the existing attack animation.
+export function impulse(profile:Profile,elapsed:number,forge:number){
+ const {contact,duration,level,family}=profile
+ const age=elapsed-contact
+ if(age<=0||elapsed>=duration)return 0
+ const rank=temperRank(forge)
+ const span=Math.min(duration-contact,(family==='heavy'?.242:family==='dual'?.139:.185)+level*.032+rank*.036)
+ if(age>=span)return 0
+ const u=age/span
+ const t=u<.29?u/.29:(1-u)/.71
+ return (.32+.26*level+.52*rank)*t*t*(3-2*t)
 }
