@@ -1,0 +1,59 @@
+import {items,moves,tempestArc,irisWave,dreamWave,organWave,moonVeil,siege,dragonBreath,undertow,conjunction,bloomStorm,stormRange,gambit} from '../shared/rules.mjs'
+
+// Shared by the rig and the effects. All times are visual, in seconds.
+// Individual grips and the shape of the weapon still belong to hero.ts.
+function style(kind:string,range:number){
+ switch(kind){
+   case 'hammer':case 'axe':case 'flail':case 'greatsword':case 'labrys':case 'pick':
+   case 'halberd':case 'mace':case 'anchor':case 'flamberge':case 'poleaxe':return 'heavy'
+   case 'trident':case 'lance':case 'rapier':case 'partisan':case 'estoc':return 'thrust'
+   case 'dagger':case 'sabre':case 'claws':case 'crescent':case 'kukri':case 'twinblade':return 'dual'
+   case 'bow':case 'warbow':case 'longbow':case 'yumi':case 'crossbow':
+   case 'pistol':case 'cannon':case 'harpoon':return 'release'
+   case 'harp':case 'violin':case 'lute':case 'lyre':case 'conch':case 'flute':
+   case 'bell':case 'horn':return 'music'
+   default:return range>7?'focus':'blade'
+ }
+}
+
+// Keep the contact time within a short, readable window, even on a
+// long recovery. An extra temper rank won't move the server hit frame.
+const contacts={heavy:.284,thrust:.201,dual:.167,release:.153,music:.221,focus:.197,blade:.223}
+const profiles=items.map(item=>{
+ const move=moves[item.kind as keyof typeof moves]??moves.sword
+ const family=style(item.kind,move.range)
+ const duration=Math.min(.76,move.delay*.00087)
+ return {family,duration,contact:Math.min(duration*.48,contacts[family]),level:Math.max(0,Math.min(1,(item.level-1)/31))}
+})
+export const weaponProfile=(id:number)=>profiles[id]??profiles[0]
+export type Profile=ReturnType<typeof weaponProfile>
+export function force(profile:Profile,forge:number,special:boolean,charged:boolean){
+ // Appearance IDs above 8 can occupy the glow slot in older snapshots.
+ const temper=forge>0&&forge<=8?forge/8:0
+ return .62+.34*profile.level+.41*temper+(special?.21:0)+(charged?.29:0)
+}
+
+// Match both halves at the same angular speed on contact. End with
+// zero velocity. Evaluate only during an attack, with no pose allocations.
+export function swingPhase(profile:Profile,elapsed:number,power:number){
+ const {contact,duration}=profile
+ if(elapsed>=duration)return 1
+ if(elapsed<=0)return 0
+ const early=elapsed<contact
+ const span=early?contact:duration-contact
+ const u=(early?elapsed:duration-elapsed)/span
+ const slope=span*Math.min(3/(duration-contact),5.1+power*1.25)
+ const f=.5*u*u*(3-slope+(slope-2)*u)
+ return early?f:1-f
+}
+
+// Some boss radii are pattern IDs passed to the terrain shader.
+// The outer line must match the playable area used by threat().
+export function warningRadius(m:{kind:number,radius:number}){
+ if(m.radius<30)return m.radius
+ if(tempestArc(m)||irisWave(m)||dreamWave(m)||organWave(m)||moonVeil(m)||siege(m))return 15
+ if(dragonBreath(m)||undertow(m)||conjunction(m))return 14
+ if(bloomStorm(m))return stormRange
+ if(gambit(m))return 0 // The chessboard has rectangular bounds.
+ return m.radius
+}

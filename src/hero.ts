@@ -19,6 +19,7 @@ import {companion} from './fox'
 import {rig} from './rig'
 import {feather} from './bestiary'
 import {weapon} from './actors'
+import {weaponProfile,force,swingPhase} from './kinetics'
 import {items} from '../shared/rules.mjs'
 import {TransformNode} from '@babylonjs/core/Meshes/transformNode'
 import type {Mesh} from '@babylonjs/core/Meshes/mesh'
@@ -215,41 +216,47 @@ export function hero(s:Scene,mat:ShaderMaterial,shade:number,wp=0,armor=7,plumes
  const shadowNode=new TransformNode('Тень',s)
  piece(shadowNode,'След',0,0,0,()=>{g.mode=7;g.ball(0,0,0,.31,.012,.2,0x604c40,12,2);g.mode=0})
  let billow=0,velocity=0,twist=0
- let phase=0,amount=0,elapsed=2,charge=false,recoil=0,drop=0,dead=false,combo=0
- const duration=bow?.61:dagger?.36:staff?.65:kind==='hammer'?.83:kind==='axe'?.77:.558
+ const profile=weaponProfile(wp),family=profile.family
+ let phase=0,amount=0,elapsed=2,recoil=0,drop=0,dead=false,combo=0,power=0
+ let floorX=NaN,floorZ=NaN,floor=0
  const stride=[0,1,0,1]
  return {root,figure,joints,held,offhand,stride,
    visible(v:boolean){if(v!==root.isEnabled()){root.setEnabled(v);shadowNode.setEnabled(v)}},
-   swing(special:boolean){elapsed=0;charge=special;combo=1-combo},
+   swing(special:boolean,forge=glow,charged=false){
+     elapsed=0;combo=1-combo
+     power=force(profile,forge,special,charged)
+   },
    hurt(){recoil=.25},
    down(value:boolean){dead=value},
    dispose(){root.dispose();shadowNode.dispose()},
    pose(x:number,z:number,a:number,jump:number,v:number,t:number,dt:number,distant=false){
-     const h=ground(x,z)
+     if(floorX!==x||floorZ!==z){floor=ground(x,z);floorX=x;floorZ=z}
      elapsed+=dt;recoil=Math.max(0,recoil-dt)
      drop=clamp(drop+(dead?1.03:-3.6)*dt)
      const kneel=smooth(0,.52,drop),collapse=smooth(.41,1,drop)
-     const raw=clamp(elapsed/duration)
-     const f=raw<.36?raw*.52:raw<.62?.1872+(raw-.36)*2.6:.8632+(raw-.62)*.36
-     const strike=sin(PI*f)*(1-kneel),wind=sin(PI*f*2)*strike,sideSwing=combo?1:-1
-     root.position.set(x,h+jump,z);root.rotation.y=a
-     shadowNode.position.set(x+.038,h+.032,z+.02)
+     root.position.set(x,floor+jump,z);root.rotation.y=a
+     shadowNode.position.set(x+.038,floor+.032,z+.02)
      shadowNode.scaling.set(1/(1+jump*.68),1,(1+collapse*2.7)/(1+jump*.68))
      const reduced=distant&&!dead&&!drop
      if(far.isEnabled()!==reduced){far.setEnabled(reduced);body.setEnabled(!reduced)}
      pet?.(x,z,a,jump,v,t,distant||dead)
      if(reduced){far.position.y=v>.14?.054*abs(sin(t*8)):.008*sin(t*3);return}
+     const f=swingPhase(profile,elapsed,power)
+     const strike=f<1?sin(PI*f)*(1-kneel):0,wind=strike?sin(PI*f*2)*strike:0,sideSwing=combo?1:-1
      amount+=(clamp(v/3.5)-amount)*(1-Math.exp(-14*dt))
      phase=(phase+dt*(6.4+v*1.19))%(2*PI)
      const air=clamp(jump*6)
-     stride[0]=sin(a);stride[1]=cos(a);stride[2]=amount*sin(phase);stride[3]=1-collapse
+     const gait=amount?sin(phase):0,sway=amount?cos(phase):0
+     const reach=amount?sin(phase-.091):0,bend=amount?sin(phase-.28):0
+     const knee=amount?cos(phase-.094):0,hip=amount?.75*gait+.055*sin(phase*2-.5):0
+     stride[0]=sin(a);stride[1]=cos(a);stride[2]=amount*gait;stride[3]=1-collapse
      body.position.y=.961+.009*sin(t*2.7)+amount*(.026+.024*cos(2*phase-.21))-.053*air-strike*.095-.431*kneel-.319*collapse
      body.rotation.x=.142*amount+.08*air+strike*(bow?-.043:.155)-recoil*.57+.38*kneel+1.12*collapse
-     body.rotation.y=cos(phase)*amount*.087+wind*(bow?.68:1.04*sideSwing)+(charge&&!bow&&!staff?2*PI*f:0)
-     body.rotation.z=.029*sin(phase)*amount+.011*sin(1.43*t)*(1-amount)+sin(recoil*29)*recoil*.57+.12*kneel
+     body.rotation.y=sway*amount*.087+wind*(bow?.68:1.04*sideSwing)
+     body.rotation.z=.029*gait*amount+.011*sin(1.43*t)*(1-amount)+sin(recoil*29)*recoil*.57+.12*kneel
      if(halo){halo.rotation.y=.54*t;halo.position.y=.48+.032*sin(2.4*t)}
      head.rotation.z=-body.rotation.z*.48-.053*wind
-     head.rotation.y=.071*sin(t*1.27)+.036*sin(t*.71)-.051*amount*cos(phase)-.135*wind+.89*collapse
+     head.rotation.y=.071*sin(t*1.27)+.036*sin(t*.71)-.051*amount*sway-.135*wind+.89*collapse
      head.rotation.x=.026*sin(t*1.77)-.104*amount+.017*amount*cos(2*phase-.31)+.23*kneel-.37*collapse
      wings?.forEach((wing,i)=>{
        const d=i?1:-1
@@ -265,11 +272,11 @@ export function hero(s:Scene,mat:ShaderMaterial,shade:number,wp=0,armor=7,plumes
      twist+=(wind-twist)*(1-Math.exp(-8*dt))
      cloak.rotation.x=billow+.061*sin(2*phase-.69)*amount+.026*sin(t*3)
      train.rotation.set(.396*billow-.037*velocity+.061*sin(2*phase-1.42)*amount+.023*sin(t*2.3),.085*amount*cos(phase-.58)+.26*twist,.042*sin(t*2.3))
-     cloak.position.z=-.048*amount-.06*air;cloak.rotation.z=.065*sin(phase)*amount-.14*twist-.08*wind
+     cloak.position.z=-.048*amount-.06*air;cloak.rotation.z=.065*gait*amount-.14*twist-.08*wind
      for(const {side,arm,fore} of arms){
-       arm.rotation.x=side*amount*sin(phase-.091)*.665-.035+.025*cos(t*1.76)*side*(1-amount)-.15*air
+       arm.rotation.x=side*amount*reach*.665-.035+.025*cos(t*1.76)*side*(1-amount)-.15*air
        arm.rotation.z=side*(.167+.58*air+.06*amount+.22*kneel)
-       fore.rotation.x=-.212-amount*(.537+.199*side*sin(phase-.28))-.17*air
+       fore.rotation.x=-.212-amount*(.537+.199*side*bend)-.17*air
        if(side>0){
          arm.rotation.x-=strike*(bow?1.29:staff?.95:1.46)+.41*wind
          arm.rotation.z+=.08+.39*strike+.26*wind
@@ -296,13 +303,14 @@ export function hero(s:Scene,mat:ShaderMaterial,shade:number,wp=0,armor=7,plumes
        body.rotation.y+=.313*wind
      }
      if(aura){
-       aura.rotation.y=t*1.96+strike*3
-       aura.scaling.set(1+.57*strike,1+.046*sin(t*3),1+.57*strike)
+       const bloom=power*strike*strike
+       aura.rotation.y=t*1.96+bloom*2.7
+       aura.scaling.set(1+.62*bloom,1+.046*sin(t*3)+.076*bloom,1+.62*bloom)
        if(twin){twin.rotation.y=-aura.rotation.y;twin.scaling.copyFrom(aura.scaling)}
      }
      if(kind==='rotor'||kind==='coil'){
        const right=arms[1],left=arms[0],ranged=kind==='coil'
-       right.arm.rotation.x=-.48+.38*wind-(ranged?.74:1.36)*strike+.247*amount*cos(phase)
+       right.arm.rotation.x=-.48+.38*wind-(ranged?.74:1.36)*strike+.247*amount*sway
        right.fore.rotation.x=-.857+.694*strike-.561*wind
        right.arm.rotation.z=.342+.62*wind-.266*strike
        left.arm.rotation.x-=ranged?1.07*strike:.381*wind
@@ -313,7 +321,7 @@ export function hero(s:Scene,mat:ShaderMaterial,shade:number,wp=0,armor=7,plumes
      if(kind==='estoc'||kind==='lute'){
        const right=arms[1],left=arms[0],playing=kind==='lute'
        if(playing){
-         right.arm.rotation.x=-.58-.113*wind+.083*amount*cos(phase)
+         right.arm.rotation.x=-.58-.113*wind+.083*amount*sway
          right.fore.rotation.x=-.754-.231*strike
          right.arm.rotation.z=.27
          left.arm.rotation.x=-.88+.261*wind
@@ -322,7 +330,7 @@ export function hero(s:Scene,mat:ShaderMaterial,shade:number,wp=0,armor=7,plumes
          body.rotation.y+=.231-.274*strike
          held.rotation.set(.198-right.arm.rotation.x-right.fore.rotation.x+.214*wind,.17+.092*strike,-.336-.144*strike)
        }else{
-         right.arm.rotation.x=-.518+.311*wind-1.11*strike+.209*amount*cos(phase)
+         right.arm.rotation.x=-.518+.311*wind-1.11*strike+.209*amount*sway
          right.fore.rotation.x=-.912+.781*strike-.521*wind
          right.arm.rotation.z=.373+.61*wind-.316*strike
          left.arm.rotation.z-=.349+.653*strike
@@ -333,7 +341,7 @@ export function hero(s:Scene,mat:ShaderMaterial,shade:number,wp=0,armor=7,plumes
      }
      if(kind==='sickle'||kind==='dreamorb'){
        const right=arms[1],left=arms[0],orb=kind==='dreamorb'
-       right.arm.rotation.x=-.44-1.42*wind-.74*strike+.239*amount*cos(phase)
+       right.arm.rotation.x=-.44-1.42*wind-.74*strike+.239*amount*sway
        right.fore.rotation.x=-.498-.49*wind-.206*strike
        right.arm.rotation.z=orb?.41:.52+.74*wind-.679*strike
        left.arm.rotation.x-=(orb?.42:.14)+.51*wind+.867*strike
@@ -344,7 +352,7 @@ export function hero(s:Scene,mat:ShaderMaterial,shade:number,wp=0,armor=7,plumes
      }
      if(kind==='poleaxe'||kind==='lyre'){
        const right=arms[1],left=arms[0],playing=kind==='lyre'
-       right.arm.rotation.x=(playing?-.53:-.44)-1.24*wind-.62*strike+.158*amount*cos(phase)
+       right.arm.rotation.x=(playing?-.53:-.44)-1.24*wind-.62*strike+.158*amount*sway
        right.fore.rotation.x=-.59-.25*wind+.276*strike
        right.arm.rotation.z=playing?.318:.411+.53*wind-.27*strike
        left.arm.rotation.x-=(playing?.79:.19)+.62*wind+.738*strike
@@ -355,7 +363,7 @@ export function hero(s:Scene,mat:ShaderMaterial,shade:number,wp=0,armor=7,plumes
      }
      if(kind==='naginata'){
        const right=arms[1],left=arms[0]
-       right.arm.rotation.x=-.465-1.11*wind-.82*strike+.147*amount*cos(phase)
+       right.arm.rotation.x=-.465-1.11*wind-.82*strike+.147*amount*sway
        right.fore.rotation.x=-.562-.41*wind+.342*strike
        right.arm.rotation.z=.401+.51*wind-.464*strike
        left.arm.rotation.x-=.562*wind+.824*strike
@@ -365,7 +373,7 @@ export function hero(s:Scene,mat:ShaderMaterial,shade:number,wp=0,armor=7,plumes
      }
      if(kind==='flamberge'){
        const right=arms[1],left=arms[0]
-       right.arm.rotation.x=-.377-.93*wind-1.09*strike+.158*amount*cos(phase)
+       right.arm.rotation.x=-.377-.93*wind-1.09*strike+.158*amount*sway
        right.fore.rotation.x=-.69-.31*wind+.462*strike
        right.arm.rotation.z=.31+.618*wind-.342*strike
        left.arm.rotation.x-=.4*wind+.704*strike
@@ -385,7 +393,7 @@ export function hero(s:Scene,mat:ShaderMaterial,shade:number,wp=0,armor=7,plumes
      }
      if(kind==='partisan'){
        const right=arms[1],left=arms[0]
-       right.arm.rotation.x=-.59-1.11*wind-.83*strike+.158*amount*cos(phase)
+       right.arm.rotation.x=-.59-1.11*wind-.83*strike+.158*amount*sway
        right.fore.rotation.x=-.88-.37*wind+.79*strike
        right.arm.rotation.z=.327+.85*wind-.52*strike
        left.arm.rotation.x-=.55*wind+.41*strike
@@ -397,7 +405,7 @@ export function hero(s:Scene,mat:ShaderMaterial,shade:number,wp=0,armor=7,plumes
      if(kind==='anchor'||kind==='conch'){
        const right=arms[1],left=arms[0],song=kind==='conch'
        const lift=sin(PI*strike)
-       right.arm.rotation.x=-.58-1.42*wind-(song?1.38:-.63)*strike+.164*amount*cos(phase)
+       right.arm.rotation.x=-.58-1.42*wind-(song?1.38:-.63)*strike+.164*amount*sway
        right.fore.rotation.x=-.84-.38*wind+(song?-.18:.671)*strike
        right.arm.rotation.z=.274+.87*wind-(song?.24:.93)*strike
        left.arm.rotation.x-=.33*wind+(song?1.33:.49)*strike
@@ -408,7 +416,7 @@ export function hero(s:Scene,mat:ShaderMaterial,shade:number,wp=0,armor=7,plumes
      }
      if(kind==='mace'||kind==='atlas'){
        const right=arms[1],left=arms[0],sky=kind==='atlas'
-       right.arm.rotation.x=-.58-1.42*wind-(sky?1.52:-.46)*strike+.164*amount*cos(phase)
+       right.arm.rotation.x=-.58-1.42*wind-(sky?1.52:-.46)*strike+.164*amount*sway
        right.fore.rotation.x=-.84-.38*wind+(sky?.19:.632)*strike
        right.arm.rotation.z=.342+1.092*wind-.16*strike
        left.arm.rotation.x-=.33*wind+(sky?1.23:.44)*strike
@@ -419,7 +427,7 @@ export function hero(s:Scene,mat:ShaderMaterial,shade:number,wp=0,armor=7,plumes
      }
      if(kind==='flute'||kind==='kukri'){
        const right=arms[1],left=arms[0],flute=kind==='flute'
-       right.arm.rotation.x=-.431-.626*wind-(flute?.44:1.04)*strike+.257*amount*cos(phase)
+       right.arm.rotation.x=-.431-.626*wind-(flute?.44:1.04)*strike+.257*amount*sway
        right.fore.rotation.x=-.956-.584*wind+(flute?-.966:.241)*strike
        right.arm.rotation.z=.297+(flute?-.322:.651)*wind-.092*strike
        left.arm.rotation.x-=.314*wind+.514*strike
@@ -430,7 +438,7 @@ export function hero(s:Scene,mat:ShaderMaterial,shade:number,wp=0,armor=7,plumes
      }
      if(kind==='halberd'||kind==='cards'){
        const right=arms[1],left=arms[0],pole=kind==='halberd'
-       right.arm.rotation.x=-.387-.87*wind-(pole?.702:1.034)*strike+.145*amount*cos(phase)
+       right.arm.rotation.x=-.387-.87*wind-(pole?.702:1.034)*strike+.145*amount*sway
        right.fore.rotation.x=-.827-.689*wind+.347*strike
        right.arm.rotation.z=.406+.624*wind-.38*strike
        left.arm.rotation.x-=.396*wind+.337*strike
@@ -442,7 +450,7 @@ export function hero(s:Scene,mat:ShaderMaterial,shade:number,wp=0,armor=7,plumes
      }
      if(kind==='pick'||kind==='horn'){
        const right=arms[1],axe=kind==='pick'
-       right.arm.rotation.x=-.376-(axe?1.39:.454)*wind-(axe?.481:.929)*strike+.145*amount*cos(phase)
+       right.arm.rotation.x=-.376-(axe?1.39:.454)*wind-(axe?.481:.929)*strike+.145*amount*sway
        right.fore.rotation.x=-.839-.661*wind+.353*strike
        right.arm.rotation.z=.39+.46*wind-.38*strike
        body.rotation.y+=.591*wind-(axe?.986:.23)*strike
@@ -453,7 +461,7 @@ export function hero(s:Scene,mat:ShaderMaterial,shade:number,wp=0,armor=7,plumes
      }
      if(kind==='twinblade'||kind==='shuttle'){
        const right=arms[1],twin=kind==='twinblade'
-       right.arm.rotation.x=-.381-.72*wind-.813*strike+.113*amount*cos(phase)
+       right.arm.rotation.x=-.381-.72*wind-.813*strike+.113*amount*sway
        right.fore.rotation.x=-.822-.38*wind+.406*strike
        right.arm.rotation.z=.51+.36*wind-.29*strike
        body.rotation.y+=.59*wind-(twin?1.06:.397)*strike
@@ -464,7 +472,7 @@ export function hero(s:Scene,mat:ShaderMaterial,shade:number,wp=0,armor=7,plumes
      }
      if(kind==='greatsword'||kind==='scepter'){
        const right=arms[1],blade=kind==='greatsword'
-       right.arm.rotation.x=-.324-.89*wind-.67*strike+.147*amount*cos(phase)
+       right.arm.rotation.x=-.324-.89*wind-.67*strike+.147*amount*sway
        right.fore.rotation.x=-.883-.48*wind+.315*strike
        right.arm.rotation.z=.347+.37*wind-.418*strike
        body.rotation.y+=.67*wind-(blade?.893:.36)*strike
@@ -475,7 +483,7 @@ export function hero(s:Scene,mat:ShaderMaterial,shade:number,wp=0,armor=7,plumes
      }
      if(kind==='bell'||kind==='brush'){
        const right=arms[1],heavy=kind==='bell'
-       right.arm.rotation.x=-.31-.91*strike-.78*wind+.093*amount*cos(phase)
+       right.arm.rotation.x=-.31-.91*strike-.78*wind+.093*amount*sway
        right.fore.rotation.x=-.877-.38*wind+.38*strike
        right.arm.rotation.z=.38+(heavy?.46:.93)*wind-.58*strike
        body.rotation.y+=.55*wind-.53*strike
@@ -483,7 +491,7 @@ export function hero(s:Scene,mat:ShaderMaterial,shade:number,wp=0,armor=7,plumes
      }
      if(kind==='bough'||kind==='boomerang'){
        const right=arms[1],blade=kind==='boomerang'
-       right.arm.rotation.x=-.25-.74*strike-.47*wind+.093*amount*cos(phase)
+       right.arm.rotation.x=-.25-.74*strike-.47*wind+.093*amount*sway
        right.fore.rotation.x=-.91-.33*wind+.17*strike
        right.arm.rotation.z=.453+(blade?.784:.21)*wind-.32*strike
        body.rotation.y+=.46*wind-.48*strike
@@ -492,7 +500,7 @@ export function hero(s:Scene,mat:ShaderMaterial,shade:number,wp=0,armor=7,plumes
      }
      if(kind==='aegis'||kind==='parasol'){
        const right=arms[1],bat=kind==='aegis'
-       right.arm.rotation.x=-.37-.724*strike-.197*wind+.11*amount*cos(phase)
+       right.arm.rotation.x=-.37-.724*strike-.197*wind+.11*amount*sway
        right.fore.rotation.x=-.84-.117*wind+.086*strike
        right.arm.rotation.z=bat?.288-.436*strike:.477+.181*wind
        body.rotation.y+=.326*wind
@@ -501,7 +509,7 @@ export function hero(s:Scene,mat:ShaderMaterial,shade:number,wp=0,armor=7,plumes
      if(kind==='pistol'){
        const right=arms[1]
        body.rotation.y+=.36*wind-.22*strike
-       right.arm.rotation.x=-.19-.86*strike-.471*wind+.19*amount*cos(phase)
+       right.arm.rotation.x=-.19-.86*strike-.471*wind+.19*amount*sway
        right.arm.rotation.z=.312-.26*strike
        right.fore.rotation.x=-.66+.153*sin(t*2)-.024*strike
        held.rotation.set(.58-right.arm.rotation.x-right.fore.rotation.x-.681*strike+.147*wind,-.33+.31*strike,-.06)
@@ -561,7 +569,7 @@ export function hero(s:Scene,mat:ShaderMaterial,shade:number,wp=0,armor=7,plumes
        right.arm.rotation.z+=.296*strike
        right.arm.rotation.x-=.887*wind
        held.rotation.set(.459+1.327*strike-right.arm.rotation.x-right.fore.rotation.x,.284*wind,-.68+.518*strike)
-       ball.rotation.set(-.42+.163*cos(3*t)+.47*amount*sin(phase)-2.51*strike,.66*wind,.767+.111*sin(2*t)+.961*wind*sideSwing)
+       ball.rotation.set(-.42+.163*cos(3*t)+.47*amount*gait-2.51*strike,.66*wind,.767+.111*sin(2*t)+.961*wind*sideSwing)
        body.rotation.y+=.448*sideSwing*wind
      }
      if(kind==='hourglass'){
@@ -643,7 +651,7 @@ export function hero(s:Scene,mat:ShaderMaterial,shade:number,wp=0,armor=7,plumes
      if(offhand)offhand.rotation.set(1.07+strike*1.7,.1,.88-strike-.6*wind)
      if(kind==='violin'&&offhand){
        const left=arms[0],right=arms[1]
-       right.arm.rotation.x=-.49-.74*strike+.097*amount*sin(phase)
+       right.arm.rotation.x=-.49-.74*strike+.097*amount*gait
        right.fore.rotation.x=-.45-.34*strike
        right.arm.rotation.z=.431-.246*strike
        held.rotation.set(.26-right.arm.rotation.x-right.fore.rotation.x+.74*strike,.51,-.22+1.36*strike)
@@ -663,10 +671,65 @@ export function hero(s:Scene,mat:ShaderMaterial,shade:number,wp=0,armor=7,plumes
          blade.rotation.set(.82-fore.rotation.x-arm.rotation.x+1.733*strike-.756*wind*side,side*(.51-1.64*strike),side*(-.898+.924*strike))
        }
      }
+     // Secondary motion layered on the weapon's grip. Keep the root and
+     // hit position fixed. Shoulder motion leads the wrist into the blow.
+     if(strike){
+       const left=arms[0],right=arms[1]
+       const push=power*strike*strike,load=power*Math.max(0,wind),follow=power*Math.max(0,-wind)
+       switch(family){
+         case 'heavy':
+           body.rotation.x+=.125*push-.21*load+.097*follow
+           body.position.y-=.036*push+.03*follow
+           left.arm.rotation.x-=.4*load+.19*push
+           right.arm.rotation.x-=.25*load
+           held.rotation.x+=.36*follow-.29*load
+           break
+         case 'thrust':
+           body.rotation.x+=.13*push-.11*load
+           right.arm.rotation.z-=.19*push
+           right.fore.rotation.x+=.27*push-.24*load
+           held.rotation.x-=.27*push-.24*load
+           left.arm.rotation.x+=.39*push
+           break
+         case 'dual':
+           body.rotation.z+=.12*sideSwing*(load-follow)
+           right.arm.rotation.x+=.37*(load-follow)
+           left.arm.rotation.x-=.37*(load-follow)
+           held.rotation.z+=.39*sideSwing*push
+           break
+         case 'release':{
+           const kick=follow*(kind==='cannon'?.36:bow?.105:.209)
+           body.rotation.x-=kick
+           left.fore.rotation.x-=.31*load-.24*follow
+           right.arm.rotation.x-=kick
+           held.rotation.x-=kick*.48
+           break
+         }
+         case 'music':
+           body.rotation.z+=.094*(load-follow)
+           left.fore.rotation.x+=.19*push*sin(PI*f*4)
+           held.rotation.z+=.17*(load-follow)
+           break
+         case 'focus':
+           left.arm.rotation.z-=.33*push
+           right.arm.rotation.x-=.29*load
+           body.rotation.x-=.155*load-.074*follow
+           held.rotation.y+=.51*push
+           break
+         case 'blade':
+           body.rotation.y+=.46*sideSwing*(load-follow)
+           body.rotation.z+=.097*sideSwing*push
+           held.rotation.z+=.55*sideSwing*(load-follow)
+           right.arm.rotation.z+=.21*load-.18*follow
+           break
+       }
+       head.rotation.y-=.36*clamp(body.rotation.y,-1,1)*strike
+       head.rotation.x-=.42*body.rotation.x*strike
+     }
      for(const {side,thigh,calf} of legs){
        thigh.rotation.z=side*(.056-.044*amount+.17*strike+.08*collapse)
-       thigh.rotation.x=.114*side*(1-amount)*(1-drop)-strike*(side*.33+.14)+amount*(side*(.75*sin(phase)+.055*sin(phase*2-.5))-.19)*(.99-air)+air*(side*.46-.61)-kneel*(side>0?1.18:.25)*(1-collapse)
-       calf.rotation.x=.07+.38*strike+amount*(.136+1.076*Math.max(0,side*cos(phase-.094))**2)*(1-air)+air*.92+kneel*(1.55-1.42*collapse)
+       thigh.rotation.x=.114*side*(1-amount)*(1-drop)-strike*(side*.33+.14)+amount*(side*hip-.19)*(.99-air)+air*(side*.46-.61)-kneel*(side>0?1.18:.25)*(1-collapse)
+       calf.rotation.x=.07+.38*strike+amount*(.136+1.076*Math.max(0,side*knee)**2)*(1-air)+air*.92+kneel*(1.55-1.42*collapse)
      }
      animate()
    }

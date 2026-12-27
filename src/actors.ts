@@ -39,6 +39,7 @@ import {TransformNode} from '@babylonjs/core/Meshes/transformNode'
 import {Vector3} from '@babylonjs/core/Maths/math.vector'
 import {Geo,tau,PI,sin,cos,atan2,clamp,tone,abs,min,max,vec,hypot} from './geo'
 import {ground} from './land'
+import {weaponProfile,force,warningRadius} from './kinetics'
 import {items,isBoss} from '../shared/rules.mjs'
 
 // Share weapon buffers across identical loadouts, including both daggers.
@@ -317,7 +318,8 @@ export function creature(s:Scene,mat:ShaderMaterial,m:MobState){
  g.mode=7;g.ball(0,0,0,.475,.014,.32,0x675240,10,2)
  const shadow=g.make('След',s,mat)
  const loc=new Vector3(m.x,ground(m.x,m.z),m.z)
- let health=m.hp,fall=0,stagger=0,appear=0,idleUntil=0
+ const phase=(Number(m.id.slice(1))||0)*2,lean=(k%3-1)*.067
+ let health=m.hp,fall=0,stagger=0,appear=0,idleUntil=0,deadline=0
  const height=[1.54,2.1,2.52,4.18,1.71,2.73,4.86,5.08,2.65,2.85,3.01,5.65,1.69,2.44,3.54,2.82,3.93,6.12,2.38,2.7,4.63,3.13,3.35,6.65,1.67,2.52,2.95,3.04,3.75,6.66,1.74,2.77,2.81,3.23,3.14,6.88,1.76,2.95,3.35,3.7,3.61,7.63,1.98,2.77,3.69,2.94,4.14,7.87,1.73,3.37,3.65,3.78,4.19,8.48,2.06,3.38,3.36,3.14,4.32,8.49,1.93,3.47,3.82,2.58,4.87,9.41,1.85,3.54,3.68,3.15,4.52,8.94,1.952,3.8,4.14,3.18,4.16,8.33,2.67,3.04,4.79,3.25,4.49,6.08,2.51,2.89,4.22,2.82,3.82,7.53,2.47,3.54,5.51,2.91,4.27,7.72,1.61,2.44,4.61,2.57,2.33,8.05,1.67,2.63,4.52,2.88,2.39,7.89,1.22,2.59,4.76,3.54,3.13,8.48,2.22,3.54,5.1,3.62,3.09,7.44,1.47,3.34,4.87,3.21,2.76,8.29,1.45,3.54,4.06,2.93,3.11,8.91,1.18,3.83,4.72,3.16,3.21,8.46,1.67,2.81,3.3,2.56,4.12,7.36,1.83,2.95,3.19,3.83,3.79,8.48,1.81,3.04,4.32,3.58,3.51,7.17,2.17,3.28,4.96,2.87,3.61,8.35,1.57,3.04,4.42,3.57,4.11,8.77,1.46,3.06,4.11,3.01,4.24,10.22,2.14,2.49,4.52,2.97,4.71,9.64,2.24,2.16,4.87,2.93,3.54,7.44][k]
  return {root,loc,height,dispose(){if(cache.get(k)?.body===torso)cache.delete(k);root.dispose();shadow.dispose()},update(p:MobState,time:number,dt:number,now:number,visible:boolean,distant=false){
    if(health>0&&p.hp<=0)fall=.54
@@ -327,23 +329,35 @@ export function creature(s:Scene,mat:ShaderMaterial,m:MobState){
    const enabled=visible&&(health>0||fall>0)
    if(enabled&&!root.isEnabled()){loc.x=p.x;loc.z=p.z}
    if(root.isEnabled()!==enabled){root.setEnabled(enabled);shadow.setEnabled(enabled)}
-   if(!enabled){idleUntil=0;return}
+   if(!enabled){idleUntil=deadline=0;return}
+   // A cancelled attack must never play its release. A completed one
+   // gets a short follow-through, even if the next snapshot clears wind.
+   if(!health||p.frozen&&p.frozen>now)deadline=0
+   else if(p.wind)deadline=p.wind
+   else if(now<deadline||now-deadline>260)deadline=0
+   const impact=deadline&&now>=deadline&&now-deadline<260?sin(PI*(now-deadline)/260):0
    // Throttle only stationary background creatures. Refresh on movement,
    // damage, a new target or a wind-up even if the previous pose is fresh.
-   if(distant&&!boss&&!p.wind&&!p.focus&&!fall&&!stagger&&!appear&&!p.frozen&&
+   if(distant&&!boss&&!p.wind&&!impact&&!p.focus&&!fall&&!stagger&&!appear&&!p.frozen&&
      abs(p.x-loc.x)<.001&&abs(p.z-loc.z)<.001){
      if(time<idleUntil)return
      idleUntil=time+.096
    }else idleUntil=0
-   const age=((p.frozen||0)>now?0:time)+Number(p.id.slice(1))*2
-   loc.x+=(p.x-loc.x)*min(1,dt*11);loc.z+=(p.z-loc.z)*min(1,dt*11);loc.y=ground(loc.x,loc.z)
-   const strike=p.wind?clamp(1-(p.wind-now)/(boss?1360:910)):0
+   const age=((p.frozen||0)>now?0:time)+phase
+   if(p.x!==loc.x||p.z!==loc.z||root.position.x!==loc.x||root.position.z!==loc.z){
+     loc.x+=abs(p.x-loc.x)<.0001?p.x-loc.x:(p.x-loc.x)*min(1,dt*11)
+     loc.z+=abs(p.z-loc.z)<.0001?p.z-loc.z:(p.z-loc.z)*min(1,dt*11)
+     loc.y=ground(loc.x,loc.z)
+   }
+   const charge=deadline?clamp(1-(deadline-now)/(boss?1360:910)):0
+   const strike=charge*charge*(3-2*charge)*(deadline<=now?clamp(1-(now-deadline)/127):1)
    if(halo){halo.setEnabled(k===7?!!p.shield:k===6||!!p.fury);halo.rotation.y=time*2.7;halo.scaling.setAll(.85+.07*sin(8*time))}
    const scale=size*(fall?fall/.54:1-appear/.38)
    root.scaling.setAll(scale);root.position.copyFrom(loc)
    shadow.position.set(loc.x,loc.y+.032,loc.z);shadow.scaling.setAll(scale)
    root.position.y+=k===1?1.27+sin(age*3.1)*.168:k===0?max(0,sin(age*3.7))*.168:.024*cos(age*3)
-   root.rotation.z=stagger*sin(stagger*29)+fall*2.6
+   root.rotation.x=0
+   root.rotation.z=stagger*sin(stagger*29)+fall*2.6+lean*(strike-impact)
    if(k===7){
      root.position.y+=.49+.132*sin(age*2.4)+strike*.55
      torso.rotation.x=.055*sin(age*2)-strike*.24
@@ -569,6 +583,11 @@ export function creature(s:Scene,mat:ShaderMaterial,m:MobState){
    if(k===4){root.position.y+=.046*abs(sin(age*12));root.rotation.x=strike*.28}
    if(k===5||k===6){root.position.y+=.147+.13*sin(age*2);root.rotation.x=-strike*.27}
    if(k===0){torso.scaling.y=1+.087*cos(age*7.4)+strike*.24;torso.scaling.x=1-.076*cos(age*7.4)}
+   if(strike||impact||stagger){
+     const flinch=stagger*sin(stagger*12)
+     root.rotation.x+=(boss?.093:.178)*impact-.084*strike-flinch
+     root.position.y-=size*(.061*impact+.026*strike)
+   }
    limbs.forEach((limb,index)=>{
      const d=index?1:-1
      if(k===19||k===21){limb.rotation.z=d*(age*.8+strike);limb.rotation.y=d*(.37+sin(age*1.1))}
@@ -880,15 +899,70 @@ export function effects(s:Scene,mat:ShaderMaterial){
  const shelter=build('Укрытие')
  circle(g,0xff4526,0,tau,.096,48,true);circle(g,0xffb352,0,tau,.018)
  const warning=build('Зона удара')
- const danger=Array.from({length:9},(_,i)=>i?warning.clone(warning.name,null,true):warning)
- for(const mesh of danger)mesh.setEnabled(false)
+ const danger=Array.from({length:9},(_,i)=>{
+   const mesh=i?warning.clone(warning.name,null,true):warning
+   mesh.setEnabled(false)
+   return {mesh,r:0,y:0,ticks:null as Mesh|null}
+ })
+ function countdown(){
+   for(let j=0;j<16;j++)circle(g,0xffd07b,j*tau/16,(j+.62)*tau/16,.034,3)
+   const mesh=build('Отсчёт удара')
+   mesh.metadata={fxInstance:true}
+   return mesh
+ }
+ let tickModel:Mesh|undefined,previousWarnings=0
  // Build each effect on its first cast, then reuse the mesh and at most
  // four overlapping copies. The shared builder is emptied by build().
+ function petals(color:number,points:number){
+   g.mode=4
+   for(let i=0;i<points;i++){
+     const a=tau*i/points,x=sin(a),z=cos(a),h=i%2?.54:.38
+     const foot=vec(.82*x,0,.82*z),tip=vec(x,h,z)
+     const edge=vec(x*.96+z*.074,h*.46,z*.96-x*.074)
+     const back=vec(x*.96-z*.074,h*.46,z*.96+x*.074)
+     g.tri(foot,edge,tip,color,0xfffcdd,color)
+     g.tri(foot,tip,back,color,0xfffcdd,color)
+     g.tri([x*.76,h+.025,z*.76],[x*.76+z*.048,h+.079,z*.76-x*.048],[x*.71,h+.172,z*.71],color,0xffffff,color)
+   }
+   return build('Отклик '+points)
+ }
+ const replies=['amber','azur','orchid','mint'] as const
  const recipes={
+  amber(){return petals(0xff9f35,6)},
+  azur(){return petals(0x5ebdff,8)},
+  orchid(){return petals(0xbf83ff,10)},
+  mint(){return petals(0x43feba,12)},
   slash(){
-   circle(g,0x9eeaff,-1.7,1.7,.109,24)
-   circle(g,0xfff4b4,-1.4,1.6,.049,22)
+   // Taper both ends of a curved, split blade trail in one draw.
+   g.mode=4
+   for(let band=0;band<2;band++){
+     const at=(u:number,inside:boolean)=>{
+       const a=3.13*(u-.5)+.28*band
+       const r=1-.172*band-(inside?(.127-.065*band)*sin(PI*u):0)
+       return vec(sin(a)*r,.083*sin(3.84*u)+band*.044,cos(a)*r)
+     }
+     for(let i=0;i<24;i++){
+       const u=i/24,v=(i+1)/24
+       g.quad(at(u,true),at(v,true),at(v,false),at(u,false),band?0xff9654:0x469bf2,0xfffbe6)
+     }
+   }
    return build('Взмах')
+  },
+  impactShards(){
+   g.mode=4
+   for(let i=0;i<18;i++){
+     const a=2.4*i,x=sin(a),z=cos(a),h=.39+.57*(i%4)
+     g.tri([x*.18,.023,z*.18],[x*.41+.064*z,.36*h,z*.41-.064*x],[x*.86,h,z*.86],0xff732c,0xffc550,0xffffda)
+   }
+   return build('Осколки удара')
+  },
+  lanceTrail(){
+   g.mode=4
+   for(let i=0;i<8;i++){
+     const a=tau*i/8,r=i%2?.68:.41,x=cos(a)*r,y=sin(a)*r
+     g.tri([x,y,.04],[x*.74-y*.068,y*.74+x*.068,.31],[0,0,i%2?.86:1],i%2?0x4ab7ff:0xffae51,0xfffcdb,0xb5ffff)
+   }
+   return build('Остриё света')
   },
   wave(){
    circle(g,0xffd66a,0,tau,.052)
@@ -1569,7 +1643,7 @@ export function effects(s:Scene,mat:ShaderMaterial){
  }
  type Effect=keyof typeof recipes
  const packs:Partial<Record<Effect,Mesh>>[]=[{},{},{},{},{}]
- const running=new Map<typeof target,{elapsed:number,span:number,draw:(k:number)=>void}>()
+ const running=new Map<Mesh,{elapsed:number,span:number,draw:(obj:Mesh,k:number)=>void}>()
  const pools:Mesh[]=[]
  function fx(name:Effect,span:number,draw:(obj:typeof target,k:number)=>void,delay=0){
    g.mode=0
@@ -1591,8 +1665,9 @@ export function effects(s:Scene,mat:ShaderMaterial){
      if(!running.has(slot)){item=slot;break}
      if(running.get(slot)!.elapsed>running.get(item)!.elapsed)item=slot
    }
-   item.setEnabled(false)
-   running.set(item,{elapsed:-delay,span,draw:k=>draw(item,k)})
+   if(item.isEnabled())item.setEnabled(false)
+   item.rotation.setAll(0);item.scaling.setAll(1)
+   running.set(item,{elapsed:-delay,span,draw})
  }
  function burst(pos:Vector3,delay=0){fx('sparks',.34,(o,k)=>{
    o.position.set(pos.x,pos.y+1+k*.34,pos.z);o.scaling.setAll(.18+1.23*sin(PI*k));o.rotation.y=k
@@ -1674,9 +1749,53 @@ export function effects(s:Scene,mat:ShaderMaterial){
     })
   },
   heal(pos:Vector3){fx('heal',.87,(o,k)=>{o.position.set(pos.x,pos.y+.2+2*k,pos.z);o.rotation.y=k*5;o.scaling.setAll(sin(PI*k)*1.32)})},
-  swing(src:Vector3,dst:Vector3,wp:number,special:boolean){
+  interact(pos:Vector3,seed:number,economy=false){
+    const {x,y,z}=pos,n=seed>>>0,angle=(n%360)*PI/180,turn=n&4?1:-1
+    const rise=.7+.11*(n%7),span=.51+.034*(n%6)
+    fx(replies[n%4],span,(o,k)=>{
+      const r=(.48+.38*k)*sin(PI*k)**.5
+      o.position.set(x,y+.13+rise*k,z)
+      o.rotation.set(.096*cos(angle),angle+turn*k*1.52,0)
+      o.scaling.set(r,r*(1.28-.47*k),r)
+    })
+    if(!economy)fx('wave',span*.74,(o,k)=>{
+      const r=.18+(.84+.036*(n%5))*(1-(1-k)**2)
+      o.position.set(x,y+.09+.102*sin(PI*k),z);o.scaling.set(r,1,r)
+    })
+  },
+  swing(src:Vector3,dst:Vector3,wp:number,special:boolean,forge=0,charged=false,economy=false){
     const type=items[wp].kind
     const a=atan2(dst.x-src.x,dst.z-src.z)
+    const profile=weaponProfile(wp),{family,contact}=profile
+    const power=force(profile,forge,special,charged)
+    // One accent at most, in addition to the weapon's signature move.
+    if(!economy||charged){
+      if(family==='heavy')fx('impactShards',.34,(o,k)=>{
+        const radius=(.59+.47*power)*(.19+1.24*k)
+        o.position.set(dst.x,dst.y+.08,dst.z)
+        o.rotation.y=a+k*.38;o.scaling.set(radius,power*.65*sin(PI*k),radius)
+      },contact-.04)
+      else if(family==='release'||family==='thrust'){
+        const reach=family==='thrust'?min(5.5,hypot(dst.x-src.x,dst.z-src.z)):.93
+        fx('lanceTrail',.212,(o,k)=>{
+          const w=(.38+.39*power)*sin(PI*k)
+          o.position.set(src.x,src.y+1.18,src.z)
+          o.rotation.set(0,a,k*1.06);o.scaling.set(w,w,reach*(.45+.68*k))
+        },contact-.088)
+      }else if(family==='music'||family==='focus'){
+        fx(family==='music'?'orchid':'mint',.368,(o,k)=>{
+          const r=(.41+.34*power)*sin(PI*k)
+          o.position.set(src.x,src.y+.66+.65*k,src.z)
+          o.rotation.set(0,a+2.7*k,.19);o.scaling.set(r,r,r)
+        },contact-.173)
+      }else if(power>=.93||special){
+        fx('slash',.255,(o,k)=>{
+          const r=(.95+power)*sin(PI*k)
+          o.position.set(src.x,src.y+.63+.77*k,src.z)
+          o.rotation.set(-.31,a-1.42+2.89*k,.63);o.scaling.set(r,.91,r)
+        },contact+.022)
+      }
+    }
     if(type==='rotor'||type==='coil'){
      const ranged=type==='coil'
      fx(ranged?'plasma':'turbine',ranged?.49:.38,(o,k)=>{
@@ -1785,7 +1904,7 @@ export function effects(s:Scene,mat:ShaderMaterial){
        o.rotation.set(0,.376*k,0);o.scaling.set(r,(special?2.7:1.09)*sin(PI*k),r)
      })
     }else if(type==='horn'){
-     for(let i=0;i<(special?3:1);i++)fx('musicWave',.366+.088*i,(o,k)=>{
+     for(let i=0;i<(special&&!economy?3:1);i++)fx('musicWave',.366+.088*i,(o,k)=>{
        Vector3.LerpToRef(src,dst,k,o.position);o.position.y+=1
        o.rotation.set(PI/2,a,0);o.scaling.setAll((special?2.45:.73)*sin(PI*k))
      })
@@ -1796,9 +1915,9 @@ export function effects(s:Scene,mat:ShaderMaterial){
        o.rotation.set(.043,8*k,.05);o.scaling.set((special?4.7:1.11)*sin(PI*k),1,(special?4.7:1.11)*sin(PI*k))
      })
     }else if(type==='shuttle'){
-     for(let i=0;i<(special?3:1);i++)fx('silk',.44+.082*i,(o,k)=>{
+     for(let i=0;i<(special&&!economy?3:1);i++)fx('silk',.44+.082*i,(o,k)=>{
        Vector3.LerpToRef(src,dst,k,o.position)
-       o.position.y+=.7+(special?2.16:.67)*sin(PI*k);o.position.x+=(i-1)*.91*sin(PI*k)
+       o.position.y+=.7+(special?2.16:.67)*sin(PI*k);o.position.x+=(special&&!economy?i-1:0)*.91*sin(PI*k)
        o.rotation.y=-7*k;o.scaling.setAll(.57*sin(PI*k))
      })
      if(special)wave(dst,5.8,.33)
@@ -1808,7 +1927,7 @@ export function effects(s:Scene,mat:ShaderMaterial){
        o.rotation.set(.12,6*k,.09);o.scaling.setAll((special?3.7:.91)*sin(PI*k))
      })
     }else if(type==='scepter'){
-     for(let i=0;i<(special?3:1);i++)fx('inferno',.41+.082*i,(o,k)=>{
+     for(let i=0;i<(special&&!economy?3:1);i++)fx('inferno',.41+.082*i,(o,k)=>{
        Vector3.LerpToRef(src,dst,k,o.position)
        o.position.y+=1+(special?3.2:.81)*sin(PI*k);o.position.x+=i*.41*sin(PI*k)
        o.rotation.y=-6*k;o.scaling.setAll(.57*sin(PI*k))
@@ -1866,7 +1985,7 @@ export function effects(s:Scene,mat:ShaderMaterial){
      },j*.052)
      if(special)wave(dst,4.87,.31)
     }else if(type==='mirror'){
-     for(let i=0;i<(special?3:1);i++)fx('lotus',.46,(o,k)=>{
+     for(let i=0;i<(special&&!economy?3:1);i++)fx('lotus',.46,(o,k)=>{
        Vector3.LerpToRef(src,dst,k,o.position)
        const spread=(i===1?1.46:i===2?-1.46:0)*sin(PI*k)
        o.position.y+=1.02+.72*sin(PI*k);o.position.x+=cos(a)*spread;o.position.z-=sin(a)*spread
@@ -1874,7 +1993,7 @@ export function effects(s:Scene,mat:ShaderMaterial){
      },i*.058)
      if(special)wave(dst,4.48,.31)
     }else if(type==='orb'){
-     for(let i=0;i<(special?3:1);i++)fx('orbit',.46,(o,k)=>{
+     for(let i=0;i<(special&&!economy?3:1);i++)fx('orbit',.46,(o,k)=>{
        Vector3.LerpToRef(src,dst,k,o.position)
        o.position.y+=1+sin(k*PI)*(1.26+.54*i)
        o.position.x+=cos(a)*sin(PI*k)*(i===1?1:i===2?-1:0)
@@ -1890,18 +2009,24 @@ export function effects(s:Scene,mat:ShaderMaterial){
      })
      if(special)wave(dst,3.6,.24)
     }else if(type==='lantern'||type==='orrery'||type==='warbow'||type==='hourglass'||type==='grimoire'||type==='cannon'||type==='bow'||type==='crossbow'||type==='fan'||type==='harp'||type==='staff'){
-     const arrow=type==='bow'||type==='warbow'
-     for(let i=0;i<(special&&arrow?3:1);i++){
-       fx(arrow?'arrow':'bolt',.29,(o,k)=>{
-         const arc=sin(k*PI)*(i===1?1:i===2?-1:0)
+     const arrow=type==='bow'||type==='warbow',triple=special&&arrow
+     const delay=contact-.024,flight=.29
+     const range=max(.01,hypot(dst.x-src.x,dst.z-src.z))
+     const pitch=-atan2(dst.y-src.y,range),lift=atan2(.32*PI,range)
+     const spread=triple?atan2(PI,range):0,x=cos(a),z=sin(a)
+     for(let i=0;i<(triple?3:1);i++){
+       const side=i===1?1:i===2?-1:0
+       fx(arrow?'arrow':'bolt',flight,(o,k)=>{
+         const arc=sin(k*PI),tangent=cos(k*PI)
          Vector3.LerpToRef(src,dst,k,o.position)
-         o.position.y+=1.24+.32*sin(k*PI);o.position.x+=arc*cos(a);o.position.z-=arc*sin(a)
-         o.rotation.y=a;o.rotation.x=-atan2(dst.y-src.y,hypot(dst.x-src.x,dst.z-src.z));o.scaling.setAll(special?1.5:1)
-       },.073*i+.085)
+         o.position.y+=1.24+.32*arc;o.position.x+=arc*side*x;o.position.z-=arc*side*z
+         o.rotation.set(pitch-lift*tangent,a+side*spread*tangent,0)
+         o.scaling.setAll((special?1.32:.91)+.15*power)
+       },.073*i+delay)
      }
-     if(type==='cannon')wave(dst,special?3.7:1.55,.283)
-     else if(special&&!arrow)wave(dst,3.8,.29)
-     if(type==='fan'&&special)fx('ice',.781,(o,k)=>{o.position.copyFrom(dst);o.scaling.set(2.07,sin(PI*k),2.07);o.rotation.y=k*1.7},.31)
+     if(type==='cannon')wave(dst,special?3.7:1.55,delay+flight)
+     else if(special&&!arrow)wave(dst,3.8,delay+flight)
+     if(type==='fan'&&special)fx('ice',.781,(o,k)=>{o.position.copyFrom(dst);o.scaling.set(2.07,sin(PI*k),2.07);o.rotation.y=k*1.7},delay+flight)
     }else{
      if(type==='bastard'&&special)wave(src,5.76,.11)
      if(type==='aegis'&&special)wave(src,5.7,.11)
@@ -1912,10 +2037,12 @@ export function effects(s:Scene,mat:ShaderMaterial){
      if(type==='katana'&&special)fx('riposte',.45,(o,k)=>{o.position.copyFrom(dst);o.rotation.y=a;o.scaling.setAll(sin(PI*k))},.153)
      if(type==='scythe'&&special)wave(src,5.2,.1)
      if(type==='trident'&&special)wave(src,5.35,.1)
-     fx('slash',.327,(o,k)=>{
-       o.position.set(src.x,src.y+1.17-.34*k,src.z);o.rotation.set(.22*(k-.5),a+1-k*2,.24*cos(PI*k))
-       o.scaling.setAll((special?3.5:2.11)*sin(2.94*k+.18))
-     })
+     const span=family==='heavy'?.393:family==='dual'?.238:.309
+     fx('slash',span,(o,k)=>{
+       const tilt=family==='heavy'?.71:.23
+       o.position.set(src.x,src.y+1.29-.39*k,src.z);o.rotation.set(tilt*(k-.5),a+1.25-k*2.5,tilt*cos(PI*k))
+       o.scaling.setAll((special?3.08:1.88)*(.91+.15*power)*sin(PI*k))
+     },contact-span*.5)
      if(type==='sabre'&&special)fx('cyclone',.54,(o,k)=>{o.position.copyFrom(src);o.rotation.y=k*8;o.scaling.set(3*k,sin(PI*k),3*k)})
      if(type==='crescent'||type==='dagger'||type==='sabre')fx('slash',.246,(o,k)=>{
        o.position.set(src.x,src.y+.66+.58*k,src.z);o.rotation.set(-.31,a-1+k*2,-.55)
@@ -1941,27 +2068,52 @@ export function effects(s:Scene,mat:ShaderMaterial){
     for(let [o,fx] of running){
       fx.elapsed+=dt
       if(fx.elapsed>=fx.span){o.setEnabled(false);running.delete(o)}
-      else if(fx.elapsed>=0){o.setEnabled(true);fx.draw(fx.elapsed/fx.span)}
+      else if(fx.elapsed>=0){if(!o.isEnabled())o.setEnabled(true);fx.draw(o,fx.elapsed/fx.span)}
     }
     target.setEnabled(!!selected)
     if(selected){target.position.set(selected.x,selected.y+.066,selected.z);target.rotation.y=t;target.scaling.setAll(.95+.059*sin(t*4))}
-    let i=0
-    shelter.setEnabled(false)
-    for(let enemy of targets)if(enemy.wind&&i<danger.length){
+    let i=0,covered=false
+    for(const enemy of targets){
+      if(i===danger.length)break
+      if(!enemy.wind||enemy.wind<=now)continue
+      const r=warningRadius(enemy),ax=enemy.ax,az=enemy.az
+      if(r<=0)continue
+      const slot=danger[i++],o=slot.mesh
+      if(!o.isEnabled())o.setEnabled(true)
+      if(slot.r!==r||o.position.x!==ax||o.position.z!==az){
+        // Fit the static slope once per footprint, not every frame.
+        slot.r=r;slot.y=ground(ax,az)
+        const dx=atan2(ground(ax+r,az)-ground(ax-r,az),2*r)
+        const dz=atan2(ground(ax,az+r)-ground(ax,az-r),2*r)
+        o.rotation.set(-dz,0,dx);o.scaling.set(r/cos(dx),1,r/cos(dz))
+      }
+      o.position.set(ax,slot.y+.129+.04*sin(t*16),az)
       if(enemy.inner){
-        shelter.setEnabled(true)
-        shelter.position.set(enemy.ax,ground(enemy.ax,enemy.az)+.105,enemy.az)
+        covered=true
+        shelter.position.set(ax,slot.y+.105,az)
         shelter.scaling.setAll(enemy.inner)
       }
-      const o=danger[i++];o.setEnabled(true);o.position.set(enemy.ax,ground(enemy.ax,enemy.az)+.084,enemy.az)
-      const r=enemy.radius,ax=enemy.ax,az=enemy.az
-      // Approximate the hillside under a telegraph so the downhill edge stays visible.
-      const dx=atan2(ground(ax+r,az)-ground(ax-r,az),2*r)
-      const dz=atan2(ground(ax,az+r)-ground(ax,az-r),2*r)
-      o.rotation.set(-dz,0,dx);o.scaling.set(r/cos(dx),1,r/cos(dz))
-      o.position.y+=.045+.04*sin(t*16)
+      const remaining=enemy.wind-now
+      if(remaining<900){
+        if(!slot.ticks){
+          slot.ticks=tickModel?tickModel.clone(tickModel.name,null,true):(tickModel=countdown())
+          slot.ticks.metadata={fxInstance:true}
+        }
+        const ticks=slot.ticks,ratio=1-(1-max(.42,(enemy.inner||0)/r))*remaining/900
+        if(!ticks.isEnabled())ticks.setEnabled(true)
+        ticks.rotation.copyFrom(o.rotation)
+        ticks.position.set(ax,o.position.y+.021,az)
+        ticks.scaling.set(o.scaling.x*ratio,1,o.scaling.z*ratio)
+      }else if(slot.ticks?.isEnabled())slot.ticks.setEnabled(false)
     }
-    for(;i<danger.length;i++)danger[i].setEnabled(false)
+    if(shelter.isEnabled()!==covered)shelter.setEnabled(covered)
+    const end=previousWarnings
+    previousWarnings=i
+    for(;i<end;i++){
+      const {mesh,ticks}=danger[i]
+      if(mesh.isEnabled())mesh.setEnabled(false)
+      if(ticks?.isEnabled())ticks.setEnabled(false)
+    }
   }
  }
 }
