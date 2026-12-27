@@ -1,11 +1,12 @@
 import {chargeSide,gems,npcs,regionAt} from '../shared/rules.mjs'
+import {lanterns,lanternMask} from '../shared/lanterns.mjs'
 import {dials,lenses} from '../shared/dawn.mjs'
 import {devices,complete,chapterStart,pendingDevice} from '../shared/tide.mjs'
 import {deviceProfiles} from './deviceProfiles'
 import {crystal,greeting,deviceSounds,mechanism,type Clip,type Material} from './foley'
 
 export type Arc={ax:number,az:number,radius:number}
-type Project=(dx:number,dz:number,angle:number,clip:Clip,delay:number,level:number,rate:number,priority:number,device?:number)=>void
+type Project=(dx:number,dz:number,angle:number,clip:Clip,delay:number,level:number,rate:number,priority:number,device?:number,lamp?:number)=>void
 
 // The camera faces (sin(angle), cos(angle)). Cap the stereo spread so a cue
 // is still audible with one earbud, and keep the player centred at zero range.
@@ -17,7 +18,7 @@ export function position(dx:number,dz:number,angle:number,out={pan:0,gain:0}){
 }
 
 type Point={
- x:number,z:number,radius:number,kind:'mill'|'gem'|'npc'|'device'|'water'|'fire'|'lens',
+ x:number,z:number,radius:number,kind:'mill'|'gem'|'npc'|'device'|'water'|'fire'|'lens'|'lantern',
  clip:Clip,index:number
 }
 // Register each point only in cells touched by its hearing radius. No work
@@ -36,7 +37,7 @@ function add(x:number,z:number,radius:number,kind:Point['kind'],clip:Clip,index=
 gems.forEach(([x,z],i)=>add(x,z,7,'gem','glass',i))
 npcs.forEach(({x,z},i)=>add(x,z,4.2,'npc',greeting[i],i))
 type Story={active:number,used?:boolean,beacon?:number}
-export type Progress={tide:Story&{stories?:Record<number,Story>}}
+export type Progress={lanterns?:number,tide:Story&{stories?:Record<number,Story>}}
 devices.forEach(({x,z},i)=>add(x,z,6,'device',deviceSounds[i].touch,i))
 // A repeatable quest can have a permanent completion bit and a live, partially
 // completed sequence. Active and paused sequences take precedence.
@@ -59,6 +60,10 @@ for(const d of [-1,1]){
 }
 for(let j=-9;j<=9;j++)if(Math.abs(j)%3===1)add(-56+2.3*j,125.6,9,'fire','embers')
 
+// Only lit lamps crackle. Their small hearing radius and low priority keep
+// the crystal by the meadow and combat events clear.
+lanterns.forEach(({x,z},i)=>add(x,z,2.88,'lantern','embers',i))
+
 export function nearest(x:number,z:number,found:readonly number[],progress?:Progress){
  const bucket=cells.get(key(cell(x),cell(z)))
  if(!bucket)return
@@ -66,9 +71,10 @@ export function nearest(x:number,z:number,found:readonly number[],progress?:Prog
  let best:Point|undefined,score=0
  for(const p of bucket){
    if(p.kind==='gem'&&found.includes(p.index))continue
+   if(p.kind==='lantern'&&(!(lanternMask(progress)&(1<<p.index))||best?.kind==='gem'))continue
    if(p.kind==='device'&&silenced(p.index,progress))continue
    const power=1-((x-p.x)**2+(z-p.z)**2)/(p.radius*p.radius)
-   const weight=p.kind==='device'&&target===devices[p.index]?2:p.kind==='gem'?1.5:p.kind==='mill'?1.2:p.kind==='npc'?.77:1
+   const weight=p.kind==='device'&&target===devices[p.index]?2:p.kind==='gem'?1.5:p.kind==='mill'?1.2:p.kind==='npc'?.77:p.kind==='lantern'?.52:1
    if(power*weight>score){best=p;score=power*weight}
  }
  return best
@@ -158,6 +164,9 @@ function pointSound(project:Project,p:Point,dx:number,dz:number,angle:number,lea
    case 'fire':send('embers',0,.185,rate);return 2.4
    case 'npc':send('cloth',0,.142,rate);send(p.clip,.091,.119,rate*.9);return 6.48
    case 'lens':send(p.clip,0,.156,rate);return 4.8
+   case 'lantern':
+     project(dx,dz,angle,p.clip,0,.148*gain,rate,0,undefined,p.index)
+     return 3.36+rate
    case 'device':mechanism(send,p.index,1,true);return deviceSounds[p.index].pulse
  }
 }

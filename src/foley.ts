@@ -4,7 +4,7 @@ import {classes,foes,isBoss,items,moves,npcs,regionAt} from '../shared/rules.mjs
 import {deviceProfiles,deviceIndex} from './deviceProfiles'
 import {weaponProfile,temperRank as forged,type Profile} from './kinetics'
 
-export type Material='grass'|'wood'|'stone'|'snow'|'sand'|'water'|'steel'|'cloth'|'glass'|'wind'|'surf'|'embers'|'drizzle'|'flurry'|'creak'|'leaves'|'stream'|'hollow'|'hide'
+export type Material='grass'|'wood'|'stone'|'snow'|'sand'|'water'|'steel'|'cloth'|'glass'|'wind'|'surf'|'embers'|'drizzle'|'flurry'|'creak'|'leaves'|'stream'|'hollow'|'hide'|'spark'
 export type Clip=number|Material
 export type Emit=(clip:Clip,delay:number,level:number,rate:number,priority:number)=>void
 export type EnemyPhase='slam'|'hit'|'fury'|'fall'|'wind'
@@ -18,7 +18,7 @@ const materials:Record<Material,readonly number[]>={
  wind:[1.64,.048,123,1.9,.05],surf:[1.81,.15,296,1.5,.14],embers:[1.21,.074,158,2.4,.62],
  drizzle:[1.85,.56,963,1.3,.46],flurry:[1.56,.23,118,1.4,.1],creak:[.61,.12,397,3.8,.22],
  leaves:[1.2,.36,721,2.2,.28],stream:[1.69,.34,634,1.5,.32],hollow:[1.53,.036,87,1.67,.09],
- hide:[.256,.43,169,17,.14]
+ hide:[.256,.43,169,17,.14],spark:[.45,.64,1429,7,.54]
 }
 export const sampleRate=22050
 export const textureRate=(kind:Material)=>materials[kind][0]>=1?14700:sampleRate
@@ -29,7 +29,7 @@ export function texture(kind:Material){
  const background=seconds>=1,creak=kind==='creak'
  const attack=background?.36:creak?.055:kind==='cloth'?.023:.0035
  let seed=127*hz,lp=0,air=0,v=0,body=0,peak=0,grain=0
- const loss=kind==='hide'?.984:creak?.992:kind==='glass'?.997:kind==='steel'?.994:kind==='wood'?.97:.922
+ const loss=kind==='spark'?.995:kind==='hide'?.984:creak?.992:kind==='glass'?.997:kind==='steel'?.994:kind==='wood'?.97:.922
  const k=2-2*Math.cos(Math.PI*2*hz/sampleRate)
  for(let i=0;i<data.length;i++){
    const t=i/sampleRate
@@ -38,13 +38,19 @@ export function texture(kind:Material){
    lp+=smoothing*(noise-lp)
    air+=.025*(lp-air)
    // Excite a damped body with the initial impact and add irregular grains.
-   const resonance=creak?k*(1+.44*t+.19*Math.sin(46*t)):kind==='hide'?k*(1+.87*Math.exp(-32*t)):k
+   const resonance=creak?k*(1+.44*t+.19*Math.sin(46*t)):
+     kind==='hide'?k*(1+.87*Math.exp(-32*t)):
+     kind==='spark'?k*(1-.56*t+.09*grain):k
    v=loss*v-resonance*body+(t<.012?.13:.003)*(lp-air)
    body+=v
    grain=noise>.989?1:grain*.966
    let contact=(lp-air)*(.25+grit*grain)+(background?.04:kind==='glass'||kind==='steel'?1.8:.17)*body
    if(creak)contact=(body*2+.11*lp)*(.68+.32*Math.sin(52*t))
    else if(kind==='hide')contact=body*.39+(lp-air)*.61*Math.exp(-77*t)
+   else if(kind==='spark'){
+     // Distinct, irregular glass flecks against the air escaping the lantern.
+     contact=body*.74+grain*(lp-air)*.51+noise*grain*grain*.28
+   }
    else if(kind==='embers')contact+=noise*grain*grain*.166
    else if(kind==='leaves')contact*=.65+.35*Math.cos(21*t+.43*Math.sin(13*t))
    else if(kind==='drizzle')contact+=(noise-lp)*grain*.38
@@ -243,7 +249,11 @@ export function cue(emit:Emit,type:string,seed=0){
 }
 
 export function surface(x:number,z:number):Material{
+ // The region label changes before the first and last planks. The deck
+ // geometry spans all three lantern pairs, including the two approaches.
+ if(Math.abs(x)<2.57&&z>=-6.5&&z<=12.5)return 'wood'
  const region=regionAt(x,z)
+ if(region==='Медный мост')return 'grass'
  if(/мост|пристань|гавань|порт|причал|верфь|дорога/i.test(region))return 'wood'
  if(/снег|зимы|инея|ледян/i.test(region))return 'snow'
  if(/оазис|миражей|караванный|базар|соляной/i.test(region))return 'sand'
@@ -252,21 +262,77 @@ export function surface(x:number,z:number):Material{
  return 'grass'
 }
 
-// Distance drives foot contacts. Standing against a wall, falling, and moving
-// between shrines cannot queue a burst of missed steps after the transition.
+// Left and right at each bridge pier, from the meadow to the castle.
+// Each housing has a different latch, pulse texture and diffuse afterglow.
+type Lantern=readonly [Material,number,Material,number,Material,number]
+const lamps:readonly Lantern[]=[
+ ['wood',1.18,'spark',.83,'embers',1.23],['water',.89,'glass',1.17,'stream',1.16],
+ ['grass',1.23,'spark',1.18,'hollow',1.29],['cloth',1.31,'steel',1.13,'leaves',.89],
+ ['stone',1.16,'glass',.79,'embers',1.37],['glass',1.21,'spark',.67,'hollow',1.26]
+]
+export function lantern(emit:Emit,id:number,rank=0,finale=false,economy=false){
+ const lamp=lamps[id]
+ if(!lamp)return
+ const [latch,click,pulse,flare,tail,decay]=lamp
+ const edge=forged(rank)
+ emit(latch,0,.411,click*(1-.076*edge),1)
+ emit(pulse,.14,finale?.76:.6,flare*(1+.24*edge)*(finale?.91:1),finale?3:2)
+ if(!economy)emit(finale?'spark':tail,finale?.31:.212,finale?.43:.187,
+   finale?1.38-.24*edge:decay*(1+.12*edge),finale?2:1)
+}
+
+// Precompute armour and scabbard materials once, off the animation path.
+const harness:Record<Profile['family'],readonly [Material,number]>={
+ heavy:['steel',.92],blade:['hide',.57],thrust:['wood',.66],dual:['steel',.34],
+ release:['wood',.46],focus:['cloth',.39],music:['hide',.43]
+}
+const armour=items.map((item,id)=>{
+ if(item.kind!=='armor')return
+ const plate=/латы|кираса|броня|кольчуга/i.test(item.name)
+ const shell=/панцирь|чешуя/i.test(item.name)
+ const material:Material=plate?'steel':shell?'hide':'cloth'
+ const load=(plate?.32:shell?.22:.09)+.58*limit((item.def??0)/52)
+ return {material,load,rate:variation(id)}
+})
+export function footstep(emit:Emit,x:number,z:number,contact:number,weapon=0,armor=7,rank=0,economy=false){
+ if(contact!==1&&contact!==-1&&contact!==2)return
+ const a=attacks[weapon]??attacks[0]!,suit=armour[armor]??armour[7]!
+ const [loop,grip]=harness[a.profile.family]
+ const edge=forged(rank),load=.48*suit.load+.31*grip+.21*a.weight
+ const landing=contact===2,left=contact===-1
+ const rate=(landing?.81:left?.985:1.074)*(1.04-.18*load+.036*edge)
+ // The sole strikes first. Belts and metal continue moving briefly after
+ // contact. In economy mode retain the weight cue in just the ground voice.
+ emit(surface(x,z),0,landing?.57+.11*load:.244+.074*load,rate,landing?2:1)
+ if(economy)return
+ if(left||landing)emit(suit.material,.022+.019*suit.load,landing?.207:.079+.04*suit.load,suit.rate*(1.06-.18*load),1)
+ if(!left)emit(loop,.047+.024*grip,landing?.163:.084+.024*edge,(1.08-.2*load+.31*edge)*a.response[3],1)
+}
+
+// A supplied contact is a pose event. Only legacy callers without a pose
+// marker use the distance accumulator. Never replay a missed step on resume.
 export function walker(emit:Emit){
- let px=NaN,pz=NaN,air=0,travel=0,heel=false
- return (x:number,z:number,jump:number,dt:number)=>{
+ let px=NaN,pz=NaN,air=0,travel=0,heel=false,last=0
+ return (x:number,z:number,jump:number,dt:number,economy=false,contact?:number,weapon=0,armor=7,rank=0)=>{
    const dx=x-px,dz=z-pz,d2=dx*dx+dz*dz
    px=x;pz=z
-   if(!Number.isFinite(d2)||!(dt>0)||dt>.25||d2>(dt*9+.18)**2){
-     travel=air=0
+   const marked=contact!==undefined
+   if(!(dt>0)||dt>(marked?.18:.25)||!Number.isFinite(x+z+jump)||
+     (Number.isFinite(d2)&&d2>(marked?2.56:(dt*9+.18)**2))){
+     last=travel=air=0
      return
    }
-   if(jump>.012){air=Math.max(air,jump);travel=0;return}
+   if(jump>(marked?.016:.012)){air=Math.max(air,jump);last=travel=0;return}
+   if(contact!==undefined){
+     air=travel=0
+     if(contact===last)return
+     last=contact
+     if(contact)footstep(emit,x,z,contact,weapon,armor,rank,economy)
+     return
+   }
    const landed=air>.18
-   air=0
-   if(!landed&&d2<.000001){travel=0;return}
+   air=last=0
+   if(!Number.isFinite(d2)||!landed&&d2<.000001){travel=0;return}
    const distance=Math.sqrt(d2)
    travel+=distance
    const stride=.73+.084*Math.min(7.25,distance/dt)

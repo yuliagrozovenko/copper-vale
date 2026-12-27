@@ -4,16 +4,17 @@ import {mkdir} from 'node:fs/promises'
 import {setImmediate} from 'node:timers/promises'
 import {build} from 'esbuild'
 import {classes,foes,forgeLevels,gems,items,moves,npcs,regionAt} from '../shared/rules.mjs'
+import {lanterns,allLights} from '../shared/lanterns.mjs'
 import {dials,lenses} from '../shared/dawn.mjs'
 import {devices,chapterStart,finishContract,tideProfile} from '../shared/tide.mjs'
 
 await mkdir('.dev',{recursive:true})
 await build({
- stdin:{contents:"export * from './src/sound'; export * from './src/foley'; export * from './src/soundscape'; export * from './src/deviceProfiles'; export {weaponProfile} from './src/kinetics'",resolveDir:process.cwd()},
+ stdin:{contents:"export * from './src/sound'; export * from './src/foley'; export * from './src/soundscape'; export * from './src/deviceProfiles'; export {weaponProfile} from './src/kinetics'; export {Footwork} from './src/footwork'",resolveDir:process.cwd()},
  platform:'node',bundle:true,format:'esm',outfile:'.dev/test-foley.mjs'
 })
 const audio=await import('../.dev/test-foley.mjs')
-const materials='grass wood stone snow sand water steel cloth glass wind surf embers drizzle flurry creak leaves stream hollow hide'.split(' ')
+const materials='grass wood stone snow sand water steel cloth glass wind surf embers drizzle flurry creak leaves stream hollow hide spark'.split(' ')
 function layers(action,...args){
  const events=[]
  audio[action]((clip,delay,level,rate,priority)=>{
@@ -509,5 +510,113 @@ test('При обновлении положения источника пере
  for(let i=0;i<500;i++){
    assert.equal(audio.position(7,3,i*.01,scratch),scratch)
    assert.deepEqual(scratch,audio.position(7,3,i*.01))
+ }
+})
+
+test('Метки позы заменяют расчёт шага по расстоянию и дают одно приземление на последнем кадре прыжка',()=>{
+ const events=[],walk=audio.walker((...args)=>events.push(args))
+ const pose=(z,mark,jump=0,dt=.1)=>walk(0,z,jump,dt,false,mark,207,206,8)
+ for(let i=0;i<15;i++)pose(i*.4,0)
+ assert.equal(events.length,0)
+ pose(5.85,-1);pose(6,-1);pose(6.32,0);pose(6.57,1)
+ assert.equal(events.length,4)
+ assert.equal(events[0][0],'wood')
+ assert.notEqual(events[0][3],events[2][3])
+ pose(7,-1,.45);pose(7.4,1,.3)
+ assert.equal(events.length,4)
+ pose(7.6,2,.014);pose(7.8,2,0)
+ assert.equal(events.length,7)
+ assert.ok(events[4][2]>events[0][2])
+ pose(8,1,0,0);pose(70,1);pose(70.25,0)
+ assert.equal(events.length,7)
+})
+test('Слышны границы настила, вес вооружения, закалка и материал каждой брони',()=>{
+ for(const z of [-6.5,-6,3,12.25,12.5])assert.equal(audio.surface(0,z),'wood')
+ assert.equal(audio.surface(0,-6.7),'grass')
+ assert.notEqual(audio.surface(-9,-5.7),'wood')
+ const step=(weapon,armor,rank,economy=false)=>layers('footstep',0,3,2,weapon,armor,rank,economy)
+ distinct(items.flatMap((it,id)=>it.kind==='armor'?[step(0,id,0)]:[]))
+ distinct(Array.from({length:9},(_,rank)=>step(207,206,rank)))
+ assert.notDeepEqual(step(0,7,0),step(207,7,0))
+ assert.deepEqual(step(207,206,8,true),step(207,206,8).slice(0,1))
+ assert.deepEqual(layers('footstep',0,0,0),[])
+})
+test('У каждого фонаря своя защёлка, вспышка на 140 мс и завершающий отклик',()=>{
+ distinct(lanterns.map(({index})=>layers('lantern',index,0,false)))
+ for(const {index} of lanterns){
+   distinct(Array.from({length:9},(_,n)=>layers('lantern',index,n,false)))
+   for(const finale of [false,true]){
+     const sounds=layers('lantern',index,8,finale)
+     assert.equal(sounds[1][1],.14)
+     assert.equal(sounds[2][1],finale?.31:.212)
+     assert.deepEqual(layers('lantern',index,8,finale,true),sounds.slice(0,2))
+   }
+ }
+ assert.deepEqual(layers('lantern',-1,0,false),[])
+ assert.deepEqual(layers('lantern',6,0,false),[])
+})
+test('Фонари потрескивают только после зажигания, кристалл важнее. Экономный режим отключает треск',()=>{
+ const found=gems.map((_,i)=>i)
+ for(const {x,z,index} of lanterns){
+   const progress={tide:tideProfile(),lanterns:0}
+   assert.notEqual(audio.nearest(x,z,found,progress)?.kind,'lantern')
+   progress.lanterns=1<<index
+   assert.equal(audio.nearest(x,z,found,progress)?.index,index)
+   assert.equal(audio.nearest(x,z,found,progress)?.kind,'lantern')
+   const sounds=[],outside=audio.landscape((...args)=>sounds.push(args))
+   for(let j=0;j<20;j++)outside(x,z,0,.1,true,'',found,undefined,progress)
+   assert.equal(sounds.length,0)
+   for(let j=0;j<5;j++)outside(x,z,0,.1,false,'',found,undefined,progress)
+   assert.equal(sounds[0][3],'embers')
+   assert.equal(sounds[0][7],0)
+   assert.equal(sounds[0][9],index)
+ }
+ const progress={tide:tideProfile(),lanterns:allLights}
+ assert.equal(audio.nearest(-2.35,-6.5,[],progress).kind,'gem')
+})
+test('Стерео фонарей, подавление дублей, бюджет и пауза сохраняют игровой приоритет',async t=>{
+ const {music,fire,active,contexts,knobs}=setup(t,{},true)
+ fire('pointerdown');await setImmediate()
+ music.terrain(0,3,0,.1,true,-1,207,206,8)
+ assert.equal(active().length,1)
+ music.environment(0,3,0,.1,true)
+ const ignite=(id,finale=false)=>music.lantern(id,lanterns[id].x,lanterns[id].z-3,0,8,finale)
+ contexts[0].currentTime=1
+ ignite(2);ignite(2)
+ assert.equal(active().length,2)
+ assert.equal(active()[1].schedule[0],contexts[0].currentTime+.14)
+ assert.ok(active()[1].next.next.next.pan.value<0)
+ ignite(3,true)
+ assert.equal(active().length,4)
+ assert.ok(active()[3].next.next.next.pan.value>0)
+ for(let i=0;i<6;i++)ignite(i)
+ assert.ok(active().length<=6)
+ music.pause(true);ignite(0)
+ assert.equal(active().length,0)
+ music.pause(false);ignite(0)
+ assert.equal(active().length,2)
+ knobs.effects.value='0';knobs.effects.oninput();ignite(4)
+ assert.equal(active().length,0)
+ music.dispose()
+})
+test('В пробежке и прыжке от 10 до 120 кадров/с звук следует за фактическим контактом стопы',()=>{
+ for(const fps of [10,15,20,30,60,120]){
+   const motion=new audio.Footwork(audio.weaponProfile(207))
+   motion.loadout(8,false)
+   const sounds=[],walk=audio.walker((...args)=>sounds.push(args))
+   let steps=0,landings=0
+   for(let frame=0;frame<5*fps;frame++){
+     const t=frame/fps,v=t>.2&&t<4.6?5.3:0
+     const z=-9+5.3*Math.max(0,Math.min(4.4,t-.2))
+     const jump=t>2&&t<2.77?.875*Math.sin(Math.PI*(t-2)/.77):0
+     motion.sample(0,z,jump,v,t,1/fps)
+     sounds.length=0
+     walk(0,z,jump,1/fps,false,motion.contact,207,206,8)
+     assert.equal(sounds.length>0,!!motion.contact)
+     if(motion.contact===2)landings++
+     else if(motion.contact)steps++
+   }
+   assert.equal(landings,1)
+   assert.ok(steps>0)
  }
 })
