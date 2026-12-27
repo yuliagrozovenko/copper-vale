@@ -9,11 +9,11 @@ type Project=(dx:number,dz:number,angle:number,clip:Clip,delay:number,level:numb
 
 // The camera faces (sin(angle), cos(angle)). Cap the stereo spread so a cue
 // is still audible with one earbud, and keep the player centred at zero range.
-export function position(dx:number,dz:number,angle:number){
+export function position(dx:number,dz:number,angle:number,out={pan:0,gain:0}){
  const d=Math.hypot(dx,dz)
- const pan=.82*(dx*Math.cos(angle)-dz*Math.sin(angle))/Math.max(.92,d)
- const gain=Math.min(1,Math.max(0,(32-d)/10))/(1+.056*Math.max(0,d-.8))
- return {pan,gain}
+ out.pan=.82*(dx*Math.cos(angle)-dz*Math.sin(angle))/Math.max(.92,d)
+ out.gain=Math.min(1,Math.max(0,(32-d)/10))/(1+.056*Math.max(0,d-.8))
+ return out
 }
 
 type Point={
@@ -142,16 +142,22 @@ export function landscape(project:Project){
      if(lead>.5)return
    }
    previous=p;quiet=1.28
-   const send=(clip:Clip,delay:number,level:number,rate:number)=>project(dx,dz,angle,clip,lead+delay,level*gain,rate,0,p.kind==='device'?p.index:undefined)
-   const rate=.83+.36*((p.index*73+37)%211)/211
-   switch(p.kind){
-     case 'gem':crystal(send,p.index,true);cooldown=3.55;break
-     case 'mill':send('creak',0,.31,.73);send('wood',.45,.17,.64);cooldown=Math.PI/(2*.39);break
-     case 'water':send(p.clip,0,.219,.92);send('water',.55,.137,1.14);cooldown=2.18;break
-     case 'fire':send('embers',0,.185,rate);cooldown=2.4;break
-     case 'npc':send('cloth',0,.142,rate);send(p.clip,.091,.119,rate*.9);cooldown=6.48;break
-     case 'lens':send(p.clip,0,.156,rate);cooldown=4.8;break
-     case 'device':mechanism(send,p.index,1,true);cooldown=deviceSounds[p.index].pulse-(synced?.5:0);break
-   }
+   cooldown=pointSound(project,p,dx,dz,angle,lead,gain)-(synced?.5:0)
+ }
+}
+
+// Capture a point only when it emits. The per-frame update has no callbacks
+// closing over the listener position or the current game time.
+function pointSound(project:Project,p:Point,dx:number,dz:number,angle:number,lead:number,gain:number){
+ const send=(clip:Clip,delay:number,level:number,rate:number)=>project(dx,dz,angle,clip,lead+delay,level*gain,rate,0,p.kind==='device'?p.index:undefined)
+ const rate=.83+.36*((p.index*73+37)%211)/211
+ switch(p.kind){
+   case 'gem':crystal(send,p.index,true);return 3.55
+   case 'mill':send('creak',0,.31,.73);send('wood',.45,.17,.64);return Math.PI/(2*.39)
+   case 'water':send(p.clip,0,.219,.92);send('water',.55,.137,1.14);return 2.18
+   case 'fire':send('embers',0,.185,rate);return 2.4
+   case 'npc':send('cloth',0,.142,rate);send(p.clip,.091,.119,rate*.9);return 6.48
+   case 'lens':send(p.clip,0,.156,rate);return 4.8
+   case 'device':mechanism(send,p.index,1,true);return deviceSounds[p.index].pulse
  }
 }

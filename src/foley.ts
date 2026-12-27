@@ -1,9 +1,10 @@
 // Combinations of the game's eleven recorded effects and short noise transients.
 // Sound descriptions are independent of Web Audio so the entire catalogue is testable.
-import {classes,foes,forgeLevels,isBoss,items,moves,npcs,regionAt} from '../shared/rules.mjs'
+import {classes,foes,isBoss,items,moves,npcs,regionAt} from '../shared/rules.mjs'
 import {deviceProfiles,deviceIndex} from './deviceProfiles'
+import {weaponProfile,temperRank as forged,type Profile} from './kinetics'
 
-export type Material='grass'|'wood'|'stone'|'snow'|'sand'|'water'|'steel'|'cloth'|'glass'|'wind'|'surf'|'embers'|'drizzle'|'flurry'|'creak'|'leaves'|'stream'|'hollow'
+export type Material='grass'|'wood'|'stone'|'snow'|'sand'|'water'|'steel'|'cloth'|'glass'|'wind'|'surf'|'embers'|'drizzle'|'flurry'|'creak'|'leaves'|'stream'|'hollow'|'hide'
 export type Clip=number|Material
 export type Emit=(clip:Clip,delay:number,level:number,rate:number,priority:number)=>void
 export type EnemyPhase='slam'|'hit'|'fury'|'fall'|'wind'
@@ -16,7 +17,8 @@ const materials:Record<Material,readonly number[]>={
  steel:[.31,.86,1537,21,.11],cloth:[.16,.22,167,19,.32],glass:[.44,.74,2141,14,.06],
  wind:[1.64,.048,123,1.9,.05],surf:[1.81,.15,296,1.5,.14],embers:[1.21,.074,158,2.4,.62],
  drizzle:[1.85,.56,963,1.3,.46],flurry:[1.56,.23,118,1.4,.1],creak:[.61,.12,397,3.8,.22],
- leaves:[1.2,.36,721,2.2,.28],stream:[1.69,.34,634,1.5,.32],hollow:[1.53,.036,87,1.67,.09]
+ leaves:[1.2,.36,721,2.2,.28],stream:[1.69,.34,634,1.5,.32],hollow:[1.53,.036,87,1.67,.09],
+ hide:[.256,.43,169,17,.14]
 }
 export const sampleRate=22050
 export const textureRate=(kind:Material)=>materials[kind][0]>=1?14700:sampleRate
@@ -27,7 +29,7 @@ export function texture(kind:Material){
  const background=seconds>=1,creak=kind==='creak'
  const attack=background?.36:creak?.055:kind==='cloth'?.023:.0035
  let seed=127*hz,lp=0,air=0,v=0,body=0,peak=0,grain=0
- const loss=creak?.992:kind==='glass'?.997:kind==='steel'?.994:kind==='wood'?.97:.922
+ const loss=kind==='hide'?.984:creak?.992:kind==='glass'?.997:kind==='steel'?.994:kind==='wood'?.97:.922
  const k=2-2*Math.cos(Math.PI*2*hz/sampleRate)
  for(let i=0;i<data.length;i++){
    const t=i/sampleRate
@@ -36,12 +38,13 @@ export function texture(kind:Material){
    lp+=smoothing*(noise-lp)
    air+=.025*(lp-air)
    // Excite a damped body with the initial impact and add irregular grains.
-   const resonance=creak?k*(1+.44*t+.19*Math.sin(46*t)):k
+   const resonance=creak?k*(1+.44*t+.19*Math.sin(46*t)):kind==='hide'?k*(1+.87*Math.exp(-32*t)):k
    v=loss*v-resonance*body+(t<.012?.13:.003)*(lp-air)
    body+=v
    grain=noise>.989?1:grain*.966
    let contact=(lp-air)*(.25+grit*grain)+(background?.04:kind==='glass'||kind==='steel'?1.8:.17)*body
    if(creak)contact=(body*2+.11*lp)*(.68+.32*Math.sin(52*t))
+   else if(kind==='hide')contact=body*.39+(lp-air)*.61*Math.exp(-77*t)
    else if(kind==='embers')contact+=noise*grain*grain*.166
    else if(kind==='leaves')contact*=.65+.35*Math.cos(21*t+.43*Math.sin(13*t))
    else if(kind==='drizzle')contact+=(noise-lp)*grain*.38
@@ -79,28 +82,58 @@ const weapons:Record<string,Strike>={
  lute:[9,1.16,7,161,1.28],rotor:[1,1.07,4,85,1.3],coil:[10,.89,8,88,.67]
 }
 const limit=(n:number)=>Math.max(0,Math.min(1,n))
-const forged=(n:number)=>Number.isFinite(n)?limit(n/forgeLevels.length):0
 const mass=(item:typeof items[number])=>.55*limit(item.level/32)+.45*limit((item.power||0)/324)
 const variation=(seed:number)=>.77+.47*((seed*73+37)%211)/211
 // Local actions play at .73, nearby ones at .52 or less. Keep the hero's
 // initial contact audible even when a group strikes on the same frame.
 const importance=(vol:number)=>vol>.52?3:2
+// Recovery textures follow the same seven movement families as the rig.
+// Each row holds a normal resonance, tempered one, charged one and target rate.
+const responses:Record<Profile['family'],readonly [Clip,Clip,Clip,number]>={
+ heavy:['stone','steel',7,.79],thrust:['steel','glass',6,1.19],
+ dual:[5,'steel','glass',1.31],blade:['steel','glass',10,1.03],
+ release:['wood','steel',5,1.18],focus:['cloth','glass',10,.94],
+ music:['glass',4,8,1.09]
+}
+// Resolve item stats once. The shared impact time never changes with rank.
+const attacks=items.map((item,id)=>{
+ const voice=weapons[item.kind]
+ if(!voice||!(item.kind in moves))return
+ const profile=weaponProfile(id)
+ const [clip,speed,second,ms,rate]=voice
+ const weight=mass(item)
+ const response=responses[profile.family]
+ const lead=profile.bolt?profile.release:0
+ const follow=profile.bolt?0:Math.min(ms*.001,profile.contact*.85)
+ return {clip,speed,second,rate,weight,response,profile,lead,follow}
+})
 export function strike(emit:Emit,id:number,strong:boolean,vol:number,forge=0,charged=false){
- const item=items[id]
- if(!item||!(item.kind in moves))return
- const profile=weapons[item.kind]
- if(!profile)return
- const [clip,speed,second,ms,rate]=profile
- const weight=mass(item),edge=forged(forge),heavy=strong||charged
- // More mass gives a deeper initial contact. Tempering makes the second
- // transient brighter and closer without raising the output gain.
- const shape=(1-.17*weight)*(heavy?.89:1)
+ const a=attacks[id]
+ if(!a)return
+ const {clip,speed,second,rate,weight,response,profile,lead,follow}=a
+ const edge=forged(forge),heavy=strong||charged
+ const shape=(1-.17*weight)*(heavy?.89:1)*(1+.054*edge)
  const priority=importance(vol)
- emit(clip,0,vol*.95,speed*shape,priority)
- emit(second,ms*.001*(1-.18*edge),vol*(heavy?.68:.49),rate*(1+.28*edge-.084*weight),priority-1)
+ // For a bolt the bowstring releases at the rig's release frame. Its quieter
+ // preparatory layer starts first. Other weapons accelerate into the swing.
+ emit(clip,lead,vol*.94,Math.max(.46,speed*shape),priority)
+ emit(second,follow*(1-.18*edge),vol*(heavy?.57:.44),rate*(1+.28*edge-.084*weight),priority-1)
  if(heavy||edge>=.5||weight>.72){
-   emit(charged?10:edge>=.75?'glass':heavy?7:'steel',.082+ms*.001,vol*(charged?.54:.32),.75+.48*edge+.12*weight,priority-1)
+   const resonant=charged?response[2]:edge>=.75?response[1]:response[0]
+   const recovery=profile.contact+.044+.052*weight-.024*edge
+   emit(resonant,recovery,vol*(charged?.45:heavy?.38:.29),response[3]*(.87+.34*edge-.083*profile.level),priority-1)
  }
+}
+
+// Use the same strike as combat. Only the practice dummy is specific to the
+// audition. No network request, combat event, progression or random damage.
+export function audition(emit:Emit,id:number,special:boolean,forge:number,charged:boolean){
+ const a=attacks[id]
+ if(!a)return
+ strike(emit,id,special,.73,forge,charged)
+ const {response,profile,weight}=a
+ const rate=response[3]*(1-.22*weight+.06*forged(forge))*(special?.91:1)
+ emit('hide',profile.impact,charged?.76:special?.68:.59,rate,3)
 }
 
 const skills=[
@@ -110,12 +143,12 @@ const skills=[
 export function cast(emit:Emit,path:number,weapon:number,vol:number,forge=0){
  const skill=classes[path]
  if(!skill)return
- const wielded=items[weapon]||items[skill.weapon]
- const [attack,rate,material,delay,timbre]=weapons[wielded.kind]||weapons[items[skill.weapon].kind]
- const priority=importance(vol)
- emit(skills[path],0,vol*.88,variation(path),priority)
- emit(attack,.081,vol*.59,rate*(1-.14*mass(wielded)),priority-1)
- emit(material,.085+delay*.001,vol*.51,timbre*(1+.28*forged(forge)),priority-1)
+ const a=attacks[weapon]||attacks[skill.weapon]
+ if(!a)return
+ const priority=importance(vol),edge=forged(forge)
+ emit(skills[path],0,vol*.88,variation(path)*(1+.05*edge),priority)
+ emit(a.clip,a.profile.bolt?a.lead:.081,vol*.59,a.speed*(1-.14*a.weight),priority-1)
+ emit(a.second,a.profile.contact+.045,vol*.51,a.rate*(1+.28*edge),priority-1)
 }
 
 // Align each six-enemy chapter with its existing visual bestiary. Creatures

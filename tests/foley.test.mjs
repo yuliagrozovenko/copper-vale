@@ -9,11 +9,11 @@ import {devices,chapterStart,finishContract,tideProfile} from '../shared/tide.mj
 
 await mkdir('.dev',{recursive:true})
 await build({
- stdin:{contents:"export * from './src/sound'; export * from './src/foley'; export * from './src/soundscape'; export * from './src/deviceProfiles'",resolveDir:process.cwd()},
+ stdin:{contents:"export * from './src/sound'; export * from './src/foley'; export * from './src/soundscape'; export * from './src/deviceProfiles'; export {weaponProfile} from './src/kinetics'",resolveDir:process.cwd()},
  platform:'node',bundle:true,format:'esm',outfile:'.dev/test-foley.mjs'
 })
 const audio=await import('../.dev/test-foley.mjs')
-const materials='grass wood stone snow sand water steel cloth glass wind surf embers drizzle flurry creak leaves stream hollow'.split(' ')
+const materials='grass wood stone snow sand water steel cloth glass wind surf embers drizzle flurry creak leaves stream hollow hide'.split(' ')
 function layers(action,...args){
  const events=[]
  audio[action]((clip,delay,level,rate,priority)=>{
@@ -419,4 +419,95 @@ test('Фоновый контакт выбранной цели совпадае
    }
    assert.ok(Math.abs(peaks[1]-peaks[0]-pulse)<1e-8)
  })
+})
+
+test('Проба повторяет боевой звук, цель откликается на кадре попадания для каждого оружия и ранга',()=>{
+ const families=new Set()
+ items.forEach((item,id)=>{
+   if(!(item.kind in moves)){
+     assert.deepEqual(layers('audition',id,true,8,true),[])
+     return
+   }
+   const p=audio.weaponProfile(id)
+   families.add(p.family)
+   for(let forge=0;forge<=forgeLevels.length;forge++){
+     for(const [special,charged] of [[false,false],[true,false],[true,true]]){
+       const preview=layers('audition',id,special,forge,charged)
+       assert.deepEqual(preview.slice(0,-1),layers('strike',id,special,.73,forge,charged))
+       assert.equal(preview.at(-1)[0],'hide')
+       assert.equal(preview.at(-1)[1],p.impact)
+       if(p.bolt)assert.equal(preview[0][1],p.release)
+       assert.ok(preview.length<=4)
+     }
+   }
+ })
+ assert.equal(families.size,7)
+ assert.deepEqual(layers('audition',-1,false,0,false),[])
+ for(const invalid of [-1,9,1.5,NaN])assert.deepEqual(
+   layers('audition',0,true,invalid,true),layers('audition',0,true,0,true)
+ )
+})
+test('Повторная проба заменяет только старую пробу. Выход не прерывает боевые звуки и музыку',async t=>{
+ const {music,fire,active,contexts,sources,requests}=setup(t)
+ fire('pointerdown');await setImmediate()
+ const song=sources.find(s=>s.loop)
+ contexts[0].currentTime=1.5
+ music.swing(0,false,.73)
+ const live=active()
+ music.audition(0,false,0,false)
+ const first=active().slice(live.length)
+ assert.equal(first.length,3)
+ assert.equal(first.at(-1).schedule[0],1.5+audio.weaponProfile(0).impact)
+ music.audition(207,true,8,true)
+ assert.ok(first.every(s=>s.stopped&&!s.next))
+ const second=active().slice(live.length)
+ assert.equal(second.length,4)
+ assert.equal(second.at(-1).schedule[0],1.5+audio.weaponProfile(207).impact)
+ assert.equal(first.at(-1).buffer,second.at(-1).buffer)
+ music.endAudition()
+ music.endAudition()
+ assert.deepEqual(active(),live)
+ assert.ok(second.every(s=>s.stopped&&!s.next))
+ assert.ok(!song.stopped)
+ assert.deepEqual(requests,['/fx03.mp3','/music03.mp3'])
+ music.dispose()
+})
+test('Проба соблюдает общий лимит, нулевую громкость и паузы, не вытесняет игровой звук',async t=>{
+ const {music,fire,active,knobs,doc}=setup(t,{},true)
+ const preview=()=>music.audition(207,true,8,true)
+ preview()
+ assert.equal(active().length,0)
+ fire('pointerdown');await setImmediate()
+ music.terrain(0,0,0,.1,true)
+ for(let i=0;i<4;i++)music.play(i)
+ const game=active()
+ for(let i=0;i<24;i++){
+   preview()
+   assert.ok(active().length<=6)
+   assert.ok(game.every(s=>!s.stopped))
+ }
+ music.play(9)
+ assert.ok(game.every(s=>!s.stopped))
+ assert.equal(active().length,6)
+ music.endAudition()
+ assert.deepEqual(active().slice(0,4),game)
+ assert.equal(active().length,5)
+ preview();music.pause(true);preview()
+ assert.equal(active().length,0)
+ music.pause(false);preview()
+ assert.equal(active().length,4)
+ doc.hidden=true;fire('visibilitychange');preview()
+ assert.equal(active().length,0)
+ doc.hidden=false;fire('visibilitychange')
+ assert.equal(active().length,0)
+ knobs.effects.value='0';knobs.effects.oninput();preview()
+ assert.equal(active().length,0)
+ music.dispose()
+})
+test('При обновлении положения источника переиспользуется буфер панорамы',()=>{
+ const scratch={pan:0,gain:0}
+ for(let i=0;i<500;i++){
+   assert.equal(audio.position(7,3,i*.01,scratch),scratch)
+   assert.deepEqual(scratch,audio.position(7,3,i*.01))
+ }
 })

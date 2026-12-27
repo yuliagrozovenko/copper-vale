@@ -8,7 +8,7 @@ import {deviceIndex} from './deviceProfiles'
 const lengths=[.28,.39,.94,.25,.63,.24,.59,.85,1.52,1.78,1.58]
 type Anchor={x:number,z:number,pan:number,gain:number}
 type Voice={
- source:AudioBufferSourceNode,gain:GainNode,clip:foley.Clip,at:number,end:number,priority:number,device?:number,
+ source:AudioBufferSourceNode,gain:GainNode,clip:foley.Clip,at:number,end:number,priority:number,device?:number,preview:boolean,
  space?:{anchor:Anchor,depth:GainNode,stereo?:StereoPannerNode}
 }
 export function sound(){
@@ -17,6 +17,7 @@ export function sound(){
  let master:GainNode,music:GainNode,fx:GainNode
  const knobs=['music','effects'].map(id=>document.getElementById(id) as HTMLInputElement)
  const pauses=new Set<string>(),voices=new Set<Voice>()
+ const projected={pan:0,gain:0}
  const textures=new Map<foley.Clip,AudioBuffer>()
  const lastDevice=new Float64Array(foley.deviceSounds.length).fill(-Infinity)
  const lastLevel=new Float64Array(lastDevice.length)
@@ -147,31 +148,38 @@ export function sound(){
  addEventListener('pageshow',show)
  document.addEventListener('visibilitychange',sync)
 
- function weakestVoice(){
+ function weakestVoice(previewOnly=false){
    let weakest:Voice|undefined
    for(const v of voices){
+     if(previewOnly&&!v.preview)continue
      if(!weakest||v.priority<weakest.priority||(v.priority===weakest.priority&&v.end<weakest.end))weakest=v
    }
    return weakest
  }
- function emit(clip:foley.Clip,delay:number,level:number,speed:number,priority:number,device?:number){
+ function emit(clip:foley.Clip,delay:number,level:number,speed:number,priority:number,device?:number,previewStart?:number){
    const c=ctx
    if(!c||!enabled()||level<=0||speed<=0||!Number.isFinite(delay+level+speed))return
    if(typeof clip==='number'&&(!bank||!lengths[clip]))return
-   if(focus&&!(focus.gain*level>.003))return
-   const at=c.currentTime+Math.max(0,delay)
+   const preview=previewStart!==undefined
+   if(!preview&&focus&&!(focus.gain*level>.003))return
+   const at=(previewStart??c.currentTime)+Math.max(0,delay)
    let ambience=0
    for(const v of voices){
      if(v.end<=c.currentTime){release(v);continue}
      if(!v.priority)ambience++
-     if(v.device===device&&v.clip===clip&&Math.abs(v.at-at)<.025&&v.priority>=priority&&
+     if(v.preview===preview&&v.device===device&&v.clip===clip&&Math.abs(v.at-at)<.025&&v.priority>=priority&&
        Math.abs((v.space?.anchor.pan??0)-(focus?.pan??0))<.32)return
    }
    if(!priority&&ambience>=(mobile?3:4))return
    if(voices.size>=budget){
-     const weakest=weakestVoice()!
-     if(weakest.priority>priority||(priority<2&&weakest.priority===priority))return
-     release(weakest)
+     const sample=priority>0&&weakestVoice(true)
+     if(sample&&(!preview||sample.priority<=priority))release(sample)
+     else{
+       if(preview)return
+       const weakest=weakestVoice()!
+       if(weakest.priority>priority||(priority<2&&weakest.priority===priority))return
+       release(weakest)
+     }
    }
    let buffer=bank,offset=0
    if(typeof clip==='number')offset=clip*1.8
@@ -196,8 +204,8 @@ export function sound(){
    gain.gain.setValueAtTime(amp,end-Math.min(.03,(end-at)*.3))
    gain.gain.linearRampToValueAtTime(0,end)
    source.connect(gain)
-   const voice:Voice={source,gain,clip,at,end,priority,device}
-   if(focus){
+   const voice:Voice={source,gain,clip,at,end,priority,device,preview}
+   if(!preview&&focus){
      const depth=c.createGain(),stereo=c.createStereoPanner?.()
      depth.gain.value=focus.gain
      gain.connect(depth)
@@ -214,9 +222,22 @@ export function sound(){
  // Scope a cue without leaking the previous emitter into UI or local sounds.
  function spatial(dx:number,dz:number,angle:number,callback:()=>void){
    const saved=focus
-   const {pan,gain}=position(dx,dz,angle)
+   const {pan,gain}=position(dx,dz,angle,projected)
    focus={x:listenerX+dx,z:listenerZ+dz,pan,gain}
    try{callback()}finally{focus=saved}
+ }
+ // A preview shares the mixer cap, but it never steals a live game voice.
+ // All layers use one timestamp, even when a material needs initial synthesis.
+ function endAudition(){
+   for(const v of voices)if(v.preview)release(v)
+ }
+ function audition(weapon:number,special:boolean,forge:number,charged:boolean){
+   endAudition()
+   if(!ctx||!enabled())return
+   const start=ctx.currentTime
+   foley.audition((clip,delay,level,rate,priority)=>{
+     emit(clip,delay,level,rate,priority,undefined,start)
+   },weapon,special,forge,charged)
  }
  const walk=foley.walker(emit)
  function device(quest:number,x:number,z:number,volume=1){
@@ -251,7 +272,7 @@ export function sound(){
        if(!v.space)continue
        if(!v.priority&&(silent||(v.device!==undefined&&silenced(v.device,progress)))){release(v);continue}
        const {anchor,depth,stereo}=v.space
-       const {pan,gain}=position(anchor.x-x,anchor.z-z,angle)
+       const {pan,gain}=position(anchor.x-x,anchor.z-z,angle,projected)
        if(!gain){release(v);continue}
        if(Math.abs(pan-anchor.pan)>.008){
          stereo?.pan.setTargetAtTime(pan,ctx.currentTime,.046)
@@ -273,7 +294,7 @@ export function sound(){
    walk(x,z,jump,dt)
  }
  return {
-   pause,dispose,terrain,spatial,environment,
+   pause,dispose,terrain,spatial,environment,audition,endAudition,
    play:(i:number,delay=0,volume=.73,speed=1)=>emit(i,delay,volume,speed,2),
    swing:(id:number,strong:boolean,vol:number,forge=0,charged=false)=>foley.strike(emit,id,strong,vol,forge,charged),
    cast:(path:number,weapon:number,vol:number,forge=0)=>foley.cast(emit,path,weapon,vol,forge),
