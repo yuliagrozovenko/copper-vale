@@ -14,7 +14,7 @@ import {play} from '../server.mjs'
 import {devices} from '../shared/tide.mjs'
 import {items} from '../shared/rules.mjs'
 import assert from 'node:assert/strict'
-const code=(await readFile('src/main.ts','utf8')).replace("import {Engine} from '@babylonjs/core/Engines/engine'","import {NullEngine} from '@babylonjs/core/Engines/nullEngine'").replace(/const engine=new Engine\(view,.*/, 'const engine=new NullEngine()').replace('engine.runRenderLoop(frame)','return {meter,recordFrame,music,fx,mechanisms,camera:()=>[angle,pitch,probeZoom,probeY],jumpSpeed:()=>vy,trail:()=>trailIndex,motion:()=>reduced,gesture:()=>[pressed.length,touches.size,zoom],inputs:()=>[stickX,stickY,held,economy()],engine,processFrame,move:(dx,dz)=>{x=dx;z=dz},frame,send,enqueue,openPanel,player,hero,cast,ui,s,getState:()=>state}').replace(/requestAnimationFrame\(\(\)=>setTimeout.*/,'export {start}')
+const code=(await readFile('src/main.ts','utf8')).replace("import {Engine} from '@babylonjs/core/Engines/engine'","import {NullEngine} from '@babylonjs/core/Engines/nullEngine'").replace(/const engine=new Engine\(view,.*/, 'const engine=new NullEngine()').replace('engine.runRenderLoop(frame)','return {atlas,meter,recordFrame,music,fx,mechanisms,camera:()=>[angle,pitch,probeZoom,probeY],jumpSpeed:()=>vy,trail:()=>trailIndex,motion:()=>reduced,gesture:()=>[pressed.length,touches.size,zoom],inputs:()=>[stickX,stickY,held,economy()],engine,processFrame,move:(dx,dz)=>{x=dx;z=dz},frame,send,enqueue,openPanel,player,hero,cast,ui,s,getState:()=>state}').replace(/requestAnimationFrame\(\(\)=>setTimeout.*/,'export {start}')
 await build({stdin:{loader:'ts',contents:code,resolveDir:process.cwd()+'/src'},platform:'node',bundle:true,format:'esm',outfile:out})
 const elements=new Map()
 const make=()=>({
@@ -57,6 +57,7 @@ assert.ok(!get('panel').open&&unit.meter.active)
 unit.recordFrame(2)
 unit.openPanel('options');unit.frame()
 assert.equal(unit.meter.remaining,12)
+assert.match(get('runReport').textContent,/Осталось 12 с/)
 get('panel').close()
 unit.recordFrame(4)
 for(let i=0;i<362;i++)unit.recordFrame(1/30)
@@ -70,6 +71,18 @@ assert.match(get('runReport').textContent,/60 FPS .*Прошлый замер .*
 unit.openPanel('atlas')
 assert.match(get('gemList').textContent,/Кристаллы 0 \/ 5/)
 assert.equal(get('mapView').width,process.argv[2]?1460:730)
+let paints=0
+const map=get('mapView'),context=map.getContext
+map.getContext=()=>{paints++;return context()}
+for(let i=0;i<5;i++)unit.atlas(true)
+assert.equal(paints,0)
+get('mapZoom').onclick()
+assert.equal(paints,1)
+get('mapZoom').onclick()
+unit.move(.1,-16);unit.atlas(true)
+assert.equal(paints,3)
+unit.move(0,-16)
+map.getContext=context
 get('gemTrail').onclick();assert.equal(unit.trail(),0)
 unit.move(38,12)
 unit.openPanel('atlas')

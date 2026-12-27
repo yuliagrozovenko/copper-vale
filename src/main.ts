@@ -125,13 +125,13 @@ async function start(){
  let previousRun='',runMode=''
  function cancelRun(){
    if(!meter.active)return
-   meter.stop();measureBtn.textContent='Начать замер'
+   meter.stop();measureBtn.setAttribute('aria-pressed','false');measureBtn.textContent='Начать замер'
    report.textContent='Замер остановлен. Повторите его в выбранном режиме.'
  }
  measureBtn.onclick=()=>{
    if(meter.active){cancelRun();return}
    runMode=(quality.value==='low'?'Экономная':quality.value==='high'?'Высокая':'Авто')+' · '+(limit.value==='auto'?'по экрану':limit.value+' FPS')
-   meter.begin()
+   meter.begin();measureBtn.setAttribute('aria-pressed','true')
    measureBtn.textContent='Остановить замер'
    report.textContent='Идёт замер. В меню он приостановлен.'
    panel.close()
@@ -145,7 +145,7 @@ async function start(){
    const net=solo?'':(r.latency===null?' Не было ответов сервера.':' Средний ответ сервера — '+Math.round(r.latency)+' мс.')+' Ошибок обмена — '+r.errors+'.'
    report.textContent=frame+'. '+detail+net+(previousRun?' Прошлый замер · '+previousRun+'.':'')
    previousRun=frame
-   measureBtn.textContent='Повторить замер'
+   measureBtn.setAttribute('aria-pressed','false');measureBtn.textContent='Повторить замер'
    note('Замер готов · '+Math.round(r.fps)+' FPS · Подробнее в настройках')
  }
  const limit=$<HTMLSelectElement>('frameLimit')
@@ -960,6 +960,7 @@ async function start(){
      }else music.cue('open')
    }else music.cue('open',id.length)
    if(id==='atlas')atlas()
+   if(id==='options'&&meter.active)report.textContent='Осталось '+meter.remaining+' с. Закройте меню, чтобы продолжить замер.'
    if(!panel.open)panel.showModal()
    panel.scrollTop=0
  }
@@ -1229,8 +1230,15 @@ async function start(){
  }
  let closeMap=mobile,lastAtlas=-1
  $('mapZoom').onclick=()=>{closeMap=!closeMap;atlas()}
- function atlas(){
+ // The terrain and all labels are already present in the visible canvas.
+ // Redraw when the world changes, and keep live interpolation on for parties.
+ let paintedAt=-1,paintedReply=-1,mapX=NaN,mapZ=NaN,mapAngle=NaN,mapTrail=-1,mapObjects=0,mapWidth=0,mapDpr=0
+ function atlas(refresh=false){
    lastAtlas=t
+   if(refresh&&t-paintedAt<1&&!guests.size&&!engaged.length&&previousReply===paintedReply&&obstacles.length===mapObjects&&
+      x===mapX&&z===mapZ&&angle===mapAngle&&trailIndex===mapTrail&&innerWidth===mapWidth&&devicePixelRatio===mapDpr)return
+   paintedAt=t;paintedReply=previousReply;mapX=x;mapZ=z;mapAngle=angle;mapTrail=trailIndex
+   mapObjects=obstacles.length;mapWidth=innerWidth;mapDpr=devicePixelRatio
    $('mapZoom').textContent=closeMap?'Весь мир':'Приблизить героя'
    $('mapZoom').setAttribute('aria-pressed',String(closeMap))
    $('mapPlace').textContent=regionAt(x,z)
@@ -1958,7 +1966,7 @@ async function start(){
     if(!mobile&&$('worldTime').textContent!==forecast)$('worldTime').textContent=forecast
     if($('weatherTime').textContent!==forecast)$('weatherTime').textContent=forecast
     if($('region').textContent!==region)$('region').textContent=region
-    if(panel.open&&!$('atlas').hidden&&t-lastAtlas>.2)atlas()
+    if(panel.open&&!$('atlas').hidden&&t-lastAtlas>.2)atlas(true)
    }
    const help=$('help'),opacity=hintAt&&t-hintAt<5?'0':'1'
    if(help.style.opacity!==opacity)help.style.opacity=opacity
