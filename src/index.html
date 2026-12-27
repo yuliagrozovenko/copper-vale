@@ -167,7 +167,7 @@
 <button id="back" hidden>Главное меню</button>
 <button id="exit" aria-label="Закрыть"><svg><use href="#close"/></svg></button>
 </div>
-<section id="menu" hidden><small class="caps">3.9 · ЖИВАЯ ДОЛИНА</small><h2>Долина медных вод</h2>
+<section id="menu" hidden><small class="caps">3.9.1 · ЖИВАЯ ДОЛИНА</small><h2>Долина медных вод</h2>
 <button id="nextQuest" data-tab="journal"><span>Текущее задание</span><strong id="nextTitle">Задания долины</strong><small id="nextStep">Открыть журнал</small></button>
 <button class="routeIndex" data-panel="routes"><svg><use href="#map"/></svg>Все маршруты и города</button>
 <div class="menuGrid">
@@ -307,6 +307,9 @@
 <div class="field">Детализация<select id="quality" aria-label="Детализация"><option value="auto">Авто</option><option value="low">Экономная</option><option value="high">Высокая</option></select></div>
 <div class="field">Предел кадров<select id="frameLimit" aria-label="Частота кадров"><option value="auto">По экрану</option><option value="30">30 FPS · экономия заряда</option><option value="45">45 FPS</option><option value="60">60 FPS</option></select></div>
 <small id="ping"></small><small id="performance">Измеряем частоту кадров…</small>
+<h3>Замер плавности</h3>
+<p id="runReport" class="fine" role="status">12 секунд игры без учёта меню и пауз. Сравните один и тот же маршрут при разной детализации. Данные остаются на устройстве до перезагрузки страницы.</p>
+<button id="measureRun" aria-describedby="runReport">Начать замер</button>
 </div>
 <div class="controlGroup"><h3>Мир и герой</h3>
 <div class="field">Освещение<select id="lighting" aria-label="Освещение"><option value="auto">Время мира · 16 мин</option><option value="dawn">Рассвет</option><option value="day">День</option><option value="sunset">Закат</option><option value="night">Ночь</option></select></div>

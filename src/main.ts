@@ -1,3 +1,4 @@
+import {performanceRun} from './performanceRun.mjs'
 import {frameBudget} from './frameBudget.mjs'
 import {warningRadius,weaponProfile} from './kinetics'
 import {commission,inAurora} from '../shared/aurora.mjs'
@@ -117,7 +118,34 @@ async function start(){
  combatDetail.value=setting('combatDetail','auto')
  combatDetail.onchange=()=>save('combatDetail',combatDetail.value)
  const economy=()=>combatDetail.value==='low'||combatDetail.value!=='high'&&(quality.value==='low'||res<.8||mobile)
- const budget=frameBudget()
+ const budget=frameBudget(),meter=performanceRun()
+ const measureBtn=$('measureRun'),report=$('runReport')
+ let previousRun='',runMode=''
+ function cancelRun(){
+   if(!meter.active)return
+   meter.stop();measureBtn.textContent='Начать замер'
+   report.textContent='Замер остановлен. Повторите его в выбранном режиме.'
+ }
+ measureBtn.onclick=()=>{
+   if(meter.active){cancelRun();return}
+   runMode=(quality.value==='low'?'Экономная':quality.value==='high'?'Высокая':'Авто')+' · '+(limit.value==='auto'?'по экрану':limit.value+' FPS')
+   meter.begin()
+   measureBtn.textContent='Остановить замер'
+   report.textContent='Идёт замер. В меню он приостановлен.'
+   panel.close()
+   note('Замер на 12 с · пробегите привычный маршрут')
+ }
+ function recordFrame(seconds:number){
+   const r=meter.sample(seconds)
+   if(!r)return
+   const frame=runMode+' · '+Math.round(r.fps)+' FPS · 95% кадров до '+(r.p95===1000?Math.ceil(r.worst):r.p95)+' мс'
+   const detail='Самый долгий кадр — '+Math.ceil(r.worst)+' мс. Дольше 50 мс — '+r.long+' из '+r.count+'.'
+   const net=solo?'':(r.latency===null?' Не было ответов сервера.':' Средний ответ сервера — '+Math.round(r.latency)+' мс.')+' Ошибок обмена — '+r.errors+'.'
+   report.textContent=frame+'. '+detail+net+(previousRun?' Прошлый замер · '+previousRun+'.':'')
+   previousRun=frame
+   measureBtn.textContent='Повторить замер'
+   note('Замер готов · '+Math.round(r.fps)+' FPS · Подробнее в настройках')
+ }
  const limit=$<HTMLSelectElement>('frameLimit')
  const setLimit=()=>{
    const value=Number(limit.value)
@@ -125,7 +153,7 @@ async function start(){
  }
  limit.value=setting('frameLimit','auto')
  setLimit()
- limit.onchange=()=>{setLimit();save('frameLimit',limit.value);budget.reset()}
+ limit.onchange=()=>{cancelRun();setLimit();save('frameLimit',limit.value);budget.reset()}
  const quality=$<HTMLSelectElement>('quality')
  quality.value=setting('quality','auto')
  let res=1
@@ -138,7 +166,7 @@ async function start(){
   cam.fov=innerWidth/innerHeight<.81?1.12:.94
  }
  resize();addEventListener('resize',resize)
- quality.onchange=()=>{save('quality',quality.value);res=1;resize()}
+ quality.onchange=()=>{cancelRun();save('quality',quality.value);res=1;resize()}
  const {mat,update}=world(s,quality.value==='low'||mobile&&quality.value==='auto')
  const sky=atmosphere(s,mat,mobile||quality.value==='low')
  const spawnColor=c
@@ -754,16 +782,19 @@ async function start(){
     const data:Snapshot=unpack(packet,state)
     const rtt=performance.now()-began
     latency=latency?.75*latency+.25*rtt:rtt
-    $('ping').textContent='Ответ сервера · '+Math.round(latency)+' мс'
+    const connection=solo?'Локальная игра':'Ответ сервера · '+Math.round(latency)+' мс'
+    if($('ping').textContent!==connection)$('ping').textContent=connection
     if(!data.id||!Array.isArray(data.others))throw Error('format')
     if(cmd&&queue[0]?.cmd===cmd)queue.shift()
     processFrame(data,cmd)
+    if(meter.active)meter.network(rtt)
     if(ad.open&&(!safeForBreak(data)||data.sandbox?.noAds))ad.close()
     if(data.intermission&&!breaksMuted()&&data.sandbox&&!data.sandbox.noAds&&!ad.open&&safeForBreak(data)&&!document.hidden){
       panel.close();showBreak(false)
     }
   }catch(err){
     if(ad.open)ad.close()
+    if(meter.active)meter.network(NaN)
     failures++
     connected=!!state&&performance.now()-previousReply<3500
     $('online').textContent=solo?'Ошибка сохранения':connected?'Повтор…':'Нет связи'
@@ -1000,7 +1031,7 @@ async function start(){
    keys.add(e.code)
  })
  addEventListener('keyup',e=>{keys.delete(e.code);if(e.code==='KeyF')held=false})
- addEventListener('blur',reset);document.addEventListener('visibilitychange',()=>{reset();budget.reset();tick=performance.now()})
+ addEventListener('blur',reset);document.addEventListener('visibilitychange',()=>{reset();budget.reset();meter.pause();tick=performance.now()})
  const stick=$('stick')
  function moveStick(e:PointerEvent){
    if(e.pointerId!==joy)return
@@ -1694,7 +1725,7 @@ async function start(){
    if(solo)window.valeSolo.visible()
  })
  if(solo){
-   window.valeSolo.onPause=paused=>{reset();music.pause(paused,'platform');budget.reset();tick=performance.now()}
+   window.valeSolo.onPause=paused=>{reset();music.pause(paused,'platform');budget.reset();meter.pause();tick=performance.now()}
    if(window.valeSolo.paused)window.valeSolo.onPause(true)
  }
  function frame(){
@@ -1915,9 +1946,11 @@ async function start(){
     if($('region').textContent!==region)$('region').textContent=region
     if(panel.open&&!$('atlas').hidden&&t-lastAtlas>.2)atlas()
    }
-   $('help').style.opacity=hintAt&&t-hintAt<5?'0':'1'
+   const help=$('help'),opacity=hintAt&&t-hintAt<5?'0':'1'
+   if(help.style.opacity!==opacity)help.style.opacity=opacity
    // Menus, system pauses and background tabs must not affect auto quality.
-   if(document.hidden||panel.open||ad.open||inspection){budget.reset();return}
+   if(document.hidden||panel.open||ad.open||inspection){budget.reset();meter.pause();return}
+   if(meter.active)recordFrame(seconds)
    const measure=budget.sample(seconds,engine.maxFPS,res)
    if(measure){
      $('performance').textContent=Math.round(measure.fps)+' FPS · '+engine.getRenderWidth()+' × '+engine.getRenderHeight()

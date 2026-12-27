@@ -13,7 +13,7 @@ import {localDB} from '../localdb.mjs'
 import {play} from '../server.mjs'
 import {items} from '../shared/rules.mjs'
 import assert from 'node:assert/strict'
-const code=(await readFile('src/main.ts','utf8')).replace("import {Engine} from '@babylonjs/core/Engines/engine'","import {NullEngine} from '@babylonjs/core/Engines/nullEngine'").replace(/const engine=new Engine\(view,.*/, 'const engine=new NullEngine()').replace('engine.runRenderLoop(frame)','return {music,fx,camera:()=>[angle,pitch,probeZoom,probeY],jumpSpeed:()=>vy,trail:()=>trailIndex,motion:()=>reduced,gesture:()=>[pressed.length,touches.size,zoom],inputs:()=>[stickX,stickY,held,economy()],engine,processFrame,move:(dx,dz)=>{x=dx;z=dz},frame,send,enqueue,openPanel,player,hero,cast,ui,s,getState:()=>state}').replace(/requestAnimationFrame\(\(\)=>setTimeout.*/,'export {start}')
+const code=(await readFile('src/main.ts','utf8')).replace("import {Engine} from '@babylonjs/core/Engines/engine'","import {NullEngine} from '@babylonjs/core/Engines/nullEngine'").replace(/const engine=new Engine\(view,.*/, 'const engine=new NullEngine()').replace('engine.runRenderLoop(frame)','return {meter,recordFrame,music,fx,camera:()=>[angle,pitch,probeZoom,probeY],jumpSpeed:()=>vy,trail:()=>trailIndex,motion:()=>reduced,gesture:()=>[pressed.length,touches.size,zoom],inputs:()=>[stickX,stickY,held,economy()],engine,processFrame,move:(dx,dz)=>{x=dx;z=dz},frame,send,enqueue,openPanel,player,hero,cast,ui,s,getState:()=>state}').replace(/requestAnimationFrame\(\(\)=>setTimeout.*/,'export {start}')
 await build({stdin:{loader:'ts',contents:code,resolveDir:process.cwd()+'/src'},platform:'node',bundle:true,format:'esm',outfile:out})
 const elements=new Map()
 const make=()=>({
@@ -49,6 +49,23 @@ for(const mode of ['reduce','full','auto']){
  get('motionMode').value=mode;get('motionMode').onchange()
  assert.equal(unit.motion(),mode==='reduce')
 }
+// The diagnostic loop closes the menu, ignores menu frames and can be
+// repeated at a second quality setting without combining both samples.
+unit.openPanel('options');get('measureRun').onclick()
+assert.ok(!get('panel').open&&unit.meter.active)
+unit.recordFrame(2)
+unit.openPanel('options');unit.frame()
+assert.equal(unit.meter.remaining,12)
+get('panel').close()
+unit.recordFrame(4)
+for(let i=0;i<362;i++)unit.recordFrame(1/30)
+assert.match(get('runReport').textContent,/30 FPS · 95% кадров до 34 мс/)
+unit.openPanel('options');get('measureRun').onclick()
+unit.openPanel('options');get('quality').onchange()
+assert.equal(unit.meter.active,false)
+get('measureRun').onclick()
+for(let i=0;i<723;i++)unit.recordFrame(1/60)
+assert.match(get('runReport').textContent,/60 FPS .*Прошлый замер .*30 FPS/)
 unit.openPanel('atlas')
 assert.match(get('gemList').textContent,/Кристаллы 0 \/ 5/)
 assert.equal(get('mapView').width,process.argv[2]?1460:730)
