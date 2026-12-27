@@ -1,13 +1,17 @@
 import {assetRoot} from './xsenplay'
 import * as foley from './foley'
+import {landscape,position,type Arc} from './soundscape'
 
 // The bank stores 11 recordings at 1.8 s intervals. Skip padding at the end of
 // each one so quiet slots don't occupy voices during a fight.
 const lengths=[.28,.39,.94,.25,.63,.24,.59,.85,1.52,1.78,1.58]
+type Anchor={x:number,z:number,pan:number,gain:number}
 type Voice={
- source:AudioBufferSourceNode,gain:GainNode,clip:foley.Clip,at:number,end:number,priority:number
+ source:AudioBufferSourceNode,gain:GainNode,clip:foley.Clip,at:number,end:number,priority:number,
+ space?:{anchor:Anchor,depth:GainNode,stereo?:StereoPannerNode}
 }
 export function sound(){
+ let focus:Anchor|undefined,listenerX=0,listenerZ=0,refresh=0,ambientActive=false
  let ctx:AudioContext|undefined,bank:AudioBuffer|undefined,track:AudioBufferSourceNode|undefined
  let master:GainNode,music:GainNode,fx:GainNode
  const knobs=['music','effects'].map(id=>document.getElementById(id) as HTMLInputElement)
@@ -25,10 +29,13 @@ export function sound(){
    voice.source.stop()
    voice.source.disconnect()
    voice.gain.disconnect()
+   voice.space?.stereo?.disconnect()
+   voice.space?.depth.disconnect()
  }
  function clear(){
    voices.forEach(release)
    walk(NaN,NaN,0,0)
+   outdoors(0,0,0,0,true)
  }
  async function load(c:AudioContext,name:'fx'|'music'){
    if(loading.has(name)||performance.now()<(retryAt.get(name)??0))return
@@ -147,11 +154,16 @@ export function sound(){
    const c=ctx
    if(!c||!enabled()||level<=0||speed<=0||!Number.isFinite(delay+level+speed))return
    if(typeof clip==='number'&&(!bank||!lengths[clip]))return
+   if(focus&&!(focus.gain*level>.003))return
    const at=c.currentTime+Math.max(0,delay)
+   let ambience=0
    for(const v of voices){
      if(v.end<=c.currentTime){release(v);continue}
-     if(v.clip===clip&&Math.abs(v.at-at)<.025&&v.priority>=priority)return
+     if(!v.priority)ambience++
+     if(v.clip===clip&&Math.abs(v.at-at)<.025&&v.priority>=priority&&
+       Math.abs((v.space?.anchor.pan??0)-(focus?.pan??0))<.32)return
    }
+   if(!priority&&ambience>=(mobile?3:4))return
    if(voices.size>=budget){
      const weakest=weakestVoice()!
      if(weakest.priority>priority||(priority<2&&weakest.priority===priority))return
@@ -163,7 +175,7 @@ export function sound(){
      buffer=textures.get(clip)
      if(!buffer){
        const data=foley.texture(clip)
-       buffer=c.createBuffer(1,data.length,foley.sampleRate)
+       buffer=c.createBuffer(1,data.length,foley.textureRate(clip))
        buffer.getChannelData(0).set(data)
        textures.set(clip,buffer)
      }
@@ -179,21 +191,69 @@ export function sound(){
    gain.gain.linearRampToValueAtTime(amp,at+Math.min(.003,(end-at)*.2))
    gain.gain.setValueAtTime(amp,end-Math.min(.03,(end-at)*.3))
    gain.gain.linearRampToValueAtTime(0,end)
-   source.connect(gain);gain.connect(fx)
-   const voice={source,gain,clip,at,end,priority}
+   source.connect(gain)
+   const voice:Voice={source,gain,clip,at,end,priority}
+   if(focus){
+     const depth=c.createGain(),stereo=c.createStereoPanner?.()
+     depth.gain.value=focus.gain
+     gain.connect(depth)
+     if(stereo){
+       stereo.pan.value=focus.pan
+       depth.connect(stereo);stereo.connect(fx)
+     }else depth.connect(fx)
+     voice.space={anchor:{...focus},depth,stereo}
+   }else gain.connect(fx)
    voices.add(voice)
    source.onended=()=>release(voice)
    source.start(at,offset,length)
  }
+ // Scope a cue without leaking the previous emitter into UI or local sounds.
+ function spatial(dx:number,dz:number,angle:number,callback:()=>void){
+   const saved=focus
+   const {pan,gain}=position(dx,dz,angle)
+   focus={x:listenerX+dx,z:listenerZ+dz,pan,gain}
+   try{callback()}finally{focus=saved}
+ }
  const walk=foley.walker(emit)
+ const outdoors=landscape((dx,dz,angle,clip,delay,level,rate)=>{
+   spatial(dx,dz,angle,()=>emit(clip,delay,level,rate,0))
+ })
+ function environment(x:number,z:number,angle:number,dt:number,economy:boolean,forecast='',found?:readonly number[],arc?:Arc){
+   if(!enabled()||!ctx||!Number.isFinite(x+z+angle))return
+   const moved=(listenerX-x)**2+(listenerZ-z)**2>64
+   listenerX=x;listenerZ=z
+   // Follow the camera continuously during a long sound without scheduling
+   // AudioParam updates on every render frame. Mono devices retain attenuation.
+   const silent=economy||!(dt>0)||moved
+   if(moved||(silent&&ambientActive)||(refresh-=dt)<=0){
+     refresh=.075
+     for(const v of voices){
+       if(!v.space)continue
+       if(!v.priority&&silent){release(v);continue}
+       const {anchor,depth,stereo}=v.space
+       const {pan,gain}=position(anchor.x-x,anchor.z-z,angle)
+       if(!gain){release(v);continue}
+       if(Math.abs(pan-anchor.pan)>.008){
+         stereo?.pan.setTargetAtTime(pan,ctx.currentTime,.046)
+         anchor.pan=pan
+       }
+       if(Math.abs(gain-anchor.gain)>.005){
+         depth.gain.setTargetAtTime(gain,ctx.currentTime,.046)
+         anchor.gain=gain
+       }
+     }
+   }
+   ambientActive=!economy&&dt>0
+   outdoors(x,z,angle,dt,economy,forecast,found,arc)
+ }
  function terrain(x:number,z:number,jump:number,dt:number,economy=false){
    if(!enabled())return
    budget=economy?6:mobile?8:12
    while(voices.size>budget)release(weakestVoice()!)
-   walk(x,z,jump,dt,economy)
+   walk(x,z,jump,dt)
  }
  return {
-   pause,dispose,terrain,
+   pause,dispose,terrain,spatial,environment,
    play:(i:number,delay=0,volume=.73,speed=1)=>emit(i,delay,volume,speed,2),
    swing:(id:number,strong:boolean,vol:number,forge=0,charged=false)=>foley.strike(emit,id,strong,vol,forge,charged),
    cast:(path:number,weapon:number,vol:number,forge=0)=>foley.cast(emit,path,weapon,vol,forge),

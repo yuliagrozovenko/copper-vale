@@ -3,7 +3,7 @@
 import {classes,foes,forgeLevels,isBoss,items,moves,npcs,regionAt} from '../shared/rules.mjs'
 import {devices} from '../shared/tide.mjs'
 
-type Material='grass'|'wood'|'stone'|'snow'|'sand'|'water'|'steel'|'cloth'|'glass'|'wind'|'surf'|'embers'
+export type Material='grass'|'wood'|'stone'|'snow'|'sand'|'water'|'steel'|'cloth'|'glass'|'wind'|'surf'|'embers'|'drizzle'|'flurry'|'creak'|'leaves'|'stream'|'hollow'
 export type Clip=number|Material
 export type Emit=(clip:Clip,delay:number,level:number,rate:number,priority:number)=>void
 export type EnemyPhase='slam'|'hit'|'fury'|'fall'|'wind'
@@ -14,16 +14,20 @@ const materials:Record<Material,readonly number[]>={
  grass:[.17,.54,174,16,.47],wood:[.21,.31,171,24,.04],stone:[.15,.42,342,36,.12],
  snow:[.24,.63,206,14,.62],sand:[.19,.34,123,17,.47],water:[.29,.53,557,12,.23],
  steel:[.31,.86,1537,21,.11],cloth:[.16,.22,167,19,.32],glass:[.44,.74,2141,14,.06],
- wind:[1.64,.048,123,1.9,.05],surf:[1.81,.15,296,1.5,.14],embers:[1.21,.074,158,2.4,.62]
+ wind:[1.64,.048,123,1.9,.05],surf:[1.81,.15,296,1.5,.14],embers:[1.21,.074,158,2.4,.62],
+ drizzle:[1.85,.56,963,1.3,.46],flurry:[1.56,.23,118,1.4,.1],creak:[.61,.12,397,3.8,.22],
+ leaves:[1.2,.36,721,2.2,.28],stream:[1.69,.34,634,1.5,.32],hollow:[1.53,.036,87,1.67,.09]
 }
 export const sampleRate=22050
+export const textureRate=(kind:Material)=>materials[kind][0]>=1?14700:sampleRate
 export function texture(kind:Material){
+ const sampleRate=textureRate(kind)
  const [seconds,smoothing,hz,decay,grit]=materials[kind]
  const data=new Float32Array(Math.round(sampleRate*seconds))
- const background=seconds>=1
- const attack=background?.36:kind==='cloth'?.023:.0035
+ const background=seconds>=1,creak=kind==='creak'
+ const attack=background?.36:creak?.055:kind==='cloth'?.023:.0035
  let seed=127*hz,lp=0,air=0,v=0,body=0,peak=0,grain=0
- const loss=kind==='glass'?.997:kind==='steel'?.994:kind==='wood'?.97:.922
+ const loss=creak?.992:kind==='glass'?.997:kind==='steel'?.994:kind==='wood'?.97:.922
  const k=2-2*Math.cos(Math.PI*2*hz/sampleRate)
  for(let i=0;i<data.length;i++){
    const t=i/sampleRate
@@ -32,10 +36,18 @@ export function texture(kind:Material){
    lp+=smoothing*(noise-lp)
    air+=.025*(lp-air)
    // Excite a damped body with the initial impact and add irregular grains.
-   v=loss*v-k*body+(t<.012?.13:.003)*(lp-air)
+   const resonance=creak?k*(1+.44*t+.19*Math.sin(46*t)):k
+   v=loss*v-resonance*body+(t<.012?.13:.003)*(lp-air)
    body+=v
    grain=noise>.989?1:grain*.966
-   const contact=(lp-air)*(.25+grit*grain)+(background?.04:kind==='glass'||kind==='steel'?1.8:.17)*body
+   let contact=(lp-air)*(.25+grit*grain)+(background?.04:kind==='glass'||kind==='steel'?1.8:.17)*body
+   if(creak)contact=(body*2+.11*lp)*(.68+.32*Math.sin(52*t))
+   else if(kind==='embers')contact+=noise*grain*grain*.166
+   else if(kind==='leaves')contact*=.65+.35*Math.cos(21*t+.43*Math.sin(13*t))
+   else if(kind==='drizzle')contact+=(noise-lp)*grain*.38
+   else if(kind==='stream')contact+=body*.64*grain
+   else if(kind==='flurry')contact=lp-.62*air
+   else if(kind==='hollow')contact=.44*contact+.31*air
    const env=Math.min(1,t/attack,(seconds-t)/(.25*seconds))*Math.exp(-t*decay)
    data[i]=contact*env
    peak=Math.max(peak,Math.abs(data[i]))
@@ -132,11 +144,11 @@ export function mob(emit:Emit,kind:number,vol:number,phase:EnemyPhase='slam'){
 }
 
 // Role and object type determine material. Resolve once, outside the render loop.
-const greeting=npcs.map(({role})=>/мастер|литей|механик|кузнец|капитан|рыцарь|гвард|адмирал|оружейн/i.test(role)?'steel':
+export const greeting=npcs.map(({role})=>/мастер|литей|механик|кузнец|капитан|рыцарь|гвард|адмирал|оружейн/i.test(role)?'steel':
  /лес|садов|прях|тра[вк]|почт|карт|летопис|масоч|вышив/i.test(role)?'cloth':
  /вод|ловец|мор|лод|риф|озер|прилив|пруд/i.test(role)?'water':
  /торгов|хозя|кораб|провод/i.test(role)?'wood':'glass')
-const objectSounds=devices.map(({name})=>/маяк|звон|колокол|чаш|струн|арф|гром|октав|дискант|флей|эхо|труб|терция|тенор|напев|лира|гул|бас/i.test(name)?8:
+export const objectSounds=devices.map(({name})=>/маяк|звон|колокол|чаш|струн|арф|гром|октав|дискант|флей|эхо|труб|терция|тенор|напев|лира|гул|бас/i.test(name)?8:
  /лент|лист|дерев|крона|росток|лепест|цветок|бутон|лили|семя|плод|роза/i.test(name)?'grass':
  /огонь|фонарь/i.test(name)?'embers':/мехи|ветер|туча|облако/i.test(name)?'wind':
  /камень|горы|дом|город/i.test(name)?'stone':/тетива/i.test(name)?3:
@@ -154,12 +166,24 @@ export function device(emit:Emit,quest:number,x:number,z:number){
  emit(objectSounds[i],0,.69,variation(i),3)
  emit(objectSounds[i]==='steel'?6:4,.091+.021*(i%5),.42,variation(quest)*.96,2)
 }
+// The quiet orbit and pickup share a timbre, even before the pickup response
+// comes back from the server. Keep these profiles in the order of rules.gems.
+const shards:readonly [number,Material,number,number][]=[
+ [.89,'grass',.09,1.29],[1.35,'water',.137,.94],[.71,'steel',.063,.78],
+ [1.13,'wood',.095,1.41],[1.57,'cloth',.16,1.03]
+]
+export function crystal(emit:Emit,id:number,quiet=false){
+ const [rate,accent,delay,speed]=shards[id]||shards[0]
+ emit('glass',0,quiet?.239:.68,rate,quiet?0:2)
+ emit(accent,delay,quiet?.123:.36,speed,quiet?0:2)
+}
 const cues:Record<string,readonly [Clip,number,number]>={
- lens:['glass',.69,1.06],light:[8,.59,1.47],gem:['glass',.68,1.39],loot:[5,.61,1.11],forge:[6,.69,.76],equip:['steel',.69,1.17],
+ lens:['glass',.69,1.06],light:[8,.59,1.47],loot:[5,.61,1.11],forge:[6,.69,.76],equip:['steel',.69,1.17],
  portal:[10,.49,.79],open:['cloth',.51,.91],back:['cloth',.39,1.39],quest:[8,.46,1.26],
  sell:[5,.6,1.35],potion:['water',.68,.78],buy:[5,.51,1.49],revive:[4,.57,.79]
 }
 export function cue(emit:Emit,type:string,seed=0){
+ if(type==='gem')return crystal(emit,seed)
  if(!Object.hasOwn(cues,type))return
  const [sample,level,rate]=cues[type]
  emit(sample,0,level,rate*variation(Math.abs(seed)),type==='open'||type==='back'?1:2)
@@ -175,27 +199,16 @@ export function surface(x:number,z:number):Material{
  return 'grass'
 }
 
-const ambience=(x:number,z:number):Material=>{
- const place=regionAt(x,z)
- if(/огонь|кузниц|горнило|лавов|багряная|цитадель/i.test(place))return 'embers'
- if(/вод|озеро|берег|гавань|прилив|отлива|левиафана|кораллов|порт|грот|брод|верфь|заводь/i.test(place))return 'surf'
- return 'wind'
-}
-
 // Distance drives foot contacts. Standing against a wall, falling, and moving
 // between shrines cannot queue a burst of missed steps after the transition.
 export function walker(emit:Emit){
- let px=NaN,pz=NaN,air=0,travel=0,heel=false,breeze=2,ambientTick=0
- return (x:number,z:number,jump:number,dt:number,economy=false)=>{
+ let px=NaN,pz=NaN,air=0,travel=0,heel=false
+ return (x:number,z:number,jump:number,dt:number)=>{
    const dx=x-px,dz=z-pz,d2=dx*dx+dz*dz
    px=x;pz=z
    if(!Number.isFinite(d2)||!(dt>0)||dt>.25||d2>(dt*9+.18)**2){
-     travel=air=0;breeze=2
+     travel=air=0
      return
-   }
-   if(!economy&&(breeze-=dt)<=0){
-     emit(ambience(x,z),0,.136,.93+(ambientTick%3)*.07,0)
-     breeze=5.8+(++ambientTick%5)*.753
    }
    if(jump>.012){air=Math.max(air,jump);travel=0;return}
    const landed=air>.18

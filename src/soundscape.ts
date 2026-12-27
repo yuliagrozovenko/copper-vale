@@ -1,0 +1,134 @@
+import {chargeSide,gems,npcs,regionAt} from '../shared/rules.mjs'
+import {dials,lenses} from '../shared/dawn.mjs'
+import {devices} from '../shared/tide.mjs'
+import {crystal,greeting,objectSounds,type Clip,type Material} from './foley'
+
+export type Arc={ax:number,az:number,radius:number}
+type Project=(dx:number,dz:number,angle:number,clip:Clip,delay:number,level:number,rate:number)=>void
+
+// The camera faces (sin(angle), cos(angle)). Cap the stereo spread so a cue
+// is still audible with one earbud, and keep the player centred at zero range.
+export function position(dx:number,dz:number,angle:number){
+ const d=Math.hypot(dx,dz)
+ const pan=.82*(dx*Math.cos(angle)-dz*Math.sin(angle))/Math.max(.92,d)
+ const gain=Math.min(1,Math.max(0,(32-d)/10))/(1+.056*Math.max(0,d-.8))
+ return {pan,gain}
+}
+
+type Point={
+ x:number,z:number,radius:number,kind:'mill'|'gem'|'npc'|'device'|'water'|'fire'|'lens',
+ clip:Clip,index:number
+}
+// Register each point only in cells touched by its hearing radius. No work
+// scales with the total number of NPCs or mechanisms during a frame.
+const cells=new Map<number,Point[]>()
+const cell=(v:number)=>Math.floor(v/12)
+const key=(a:number,b:number)=>a*65536+b
+function add(x:number,z:number,radius:number,kind:Point['kind'],clip:Clip,index=0){
+ const point={x,z,radius,kind,clip,index}
+ for(let i=cell(x-radius);i<=cell(x+radius);i++)for(let j=cell(z-radius);j<=cell(z+radius);j++){
+   const k=key(i,j),bucket=cells.get(k)
+   if(bucket)bucket.push(point)
+   else cells.set(k,[point])
+ }
+}
+gems.forEach(([x,z],i)=>add(x,z,7,'gem','glass',i))
+npcs.forEach(({x,z},i)=>add(x,z,4.2,'npc',greeting[i],i))
+devices.forEach(({x,z},i)=>add(x,z,6,'device',objectSounds[i],i))
+lenses.forEach(({x,z},i)=>add(x,z,5,'lens','glass',i))
+dials.forEach(({x,z},i)=>add(x,z,5,'lens','steel',i+3))
+// Match the sails, waterfall, fountain, vault torches and furnace on the map.
+add(-15,11.37,13,'mill','creak')
+add(16,8.2,12,'water','surf')
+add(105,-51,9,'water','stream')
+for(const d of [-1,1]){
+ for(let x=-60;x>-78;x-=5)add(x,-19+4.75*d,6,'fire','embers')
+ for(let j=0;j<5;j++)add(-56+d*2.46,82+1.6*j,4,'fire','embers')
+}
+for(let j=-9;j<=9;j++)if(Math.abs(j)%3===1)add(-56+2.3*j,125.6,9,'fire','embers')
+
+export function nearest(x:number,z:number,found:readonly number[]){
+ const bucket=cells.get(key(cell(x),cell(z)))
+ if(!bucket)return
+ let best:Point|undefined,score=0
+ for(const p of bucket){
+   if(p.kind==='gem'&&found.includes(p.index))continue
+   const power=1-((x-p.x)**2+(z-p.z)**2)/(p.radius*p.radius)
+   const weight=p.kind==='gem'?1.5:p.kind==='mill'?1.2:p.kind==='npc'?.77:1
+   if(power*weight>score){best=p;score=power*weight}
+ }
+ return best
+}
+
+function bed(name:string,forecast:string,x:number,z:number):Material{
+ if(forecast.includes('Дождь'))return 'drizzle'
+ if(forecast.includes('Снег'))return 'flurry'
+ if(forecast.includes('Под водой'))return 'stream'
+ if(/кузниц|горнило|лавов|багряная|цитадель/i.test(name))return 'embers'
+ if(forecast.includes('Под сводами')||/зал |склеп|храм|собор|пещер|башн|аббатство|дворец/i.test(name))return 'hollow'
+ if(x>=-25&&x<=24&&z>=-6.5&&z<=12.5)return 'stream'
+ if(/вод|озеро|берег|гавань|прилив|отлива|левиафана|кораллов|порт|грот|брод|верфь|заводь|причал/i.test(name))return 'surf'
+ if(/сад|бор|лес|чаща|роща|дубрав|террас|оранжерея|луг/i.test(name))return 'leaves'
+ return 'wind'
+}
+const empty:readonly number[]=[]
+export function landscape(project:Project){
+ let x0=NaN,z0=NaN,scan=0,cooldown=0,quiet=0,breeze=0,blink=0,cycle=0,lastArc=0
+ let previous:Point|undefined
+ return (x:number,z:number,angle:number,dt:number,economy:boolean,forecast='',found:readonly number[]=empty,arc?:Arc)=>{
+   if(!(dt>0)||dt>.25||economy||!Number.isFinite(x+z+angle)){
+     x0=NaN
+     return
+   }
+   if(!Number.isFinite(x0)||(x-x0)**2+(z-z0)**2>64){
+     cooldown=quiet=0;scan=.11;breeze=.8;lastArc=0;previous=undefined
+   }
+   x0=x;z0=z
+   // The two safe beacons swap roles. Sound only the nearest one and give it
+   // precedence over decorative effects for the duration of a storm warning.
+   if(arc){
+     if(arc.radius!==lastArc||(blink-=dt)<=0){
+       const gold=chargeSide(arc,x)===1
+       project(arc.ax+(x<arc.ax?-5:5)-x,arc.az-4-z,angle,gold?'steel':'glass',0,.32,gold?.73:1.28)
+       blink=1.36;lastArc=arc.radius
+     }
+     return
+   }
+   lastArc=0
+   if((breeze-=dt)<=0){
+     const name=regionAt(x,z),clip=bed(name,forecast,x,z)
+     let seed=0
+     for(let i=0;i<name.length;i++)seed=(seed*31+name.charCodeAt(i))%997
+     const precipitation=clip==='drizzle'||clip==='flurry',fog=forecast.includes('Туман')
+     const rate=(.86+.21*seed/997+.023*(cycle%3))*(fog?.8:1)
+     const dir=seed+cycle++*2.38
+     project(4*Math.sin(dir),4*Math.cos(dir),angle,clip,0,precipitation?.149:fog?.084:.124,rate)
+     breeze=precipitation?(clip==='drizzle'?1.46:1.23)/rate:2.52+(seed%19)*.089
+   }
+   cooldown-=dt;quiet-=dt
+   if((scan-=dt)>0)return
+   scan=.21
+   const p=nearest(x,z,found)
+   if(!p){previous=undefined;return}
+   // Hysteresis prevents a fast turn between two adjacent props from causing
+   // a chorus of notifications. The mill cadence follows its four sails.
+   if(quiet>0||(p===previous&&cooldown>0))return
+   const dx=p.x-x,dz=p.z-z
+   const gain=1-(dx*dx+dz*dz)/(p.radius*p.radius)
+   if(gain<.18)return
+   previous=p;quiet=1.28
+   const send=(clip:Clip,delay:number,level:number,rate:number)=>project(dx,dz,angle,clip,delay,level*gain,rate)
+   const rate=.83+.36*((p.index*73+37)%211)/211
+   switch(p.kind){
+     case 'gem':crystal(send,p.index,true);cooldown=3.55;break
+     case 'mill':send('creak',0,.31,.73);send('wood',.45,.17,.64);cooldown=Math.PI/(2*.39);break
+     case 'water':send(p.clip,0,.219,.92);send('water',.55,.137,1.14);cooldown=2.18;break
+     case 'fire':send('embers',0,.185,rate);cooldown=2.4;break
+     case 'npc':send('cloth',0,.142,rate);send(p.clip,.091,.119,rate*.9);cooldown=6.48;break
+     case 'lens':send(p.clip,0,.156,rate);cooldown=4.8;break
+     case 'device':send(p.clip,0,.169,rate)
+       if(p.clip==='steel'||p.clip==='wood')send('creak',.138,.108,rate)
+       cooldown=3.87
+   }
+ }
+}

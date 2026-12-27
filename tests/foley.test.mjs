@@ -9,11 +9,11 @@ import {devices} from '../shared/tide.mjs'
 
 await mkdir('.dev',{recursive:true})
 await build({
- stdin:{contents:"export * from './src/sound'; export * from './src/foley'",resolveDir:process.cwd()},
+ stdin:{contents:"export * from './src/sound'; export * from './src/foley'; export * from './src/soundscape'",resolveDir:process.cwd()},
  platform:'node',bundle:true,format:'esm',outfile:'.dev/test-foley.mjs'
 })
 const audio=await import('../.dev/test-foley.mjs')
-const materials='grass wood stone snow sand water steel cloth glass wind surf embers'.split(' ')
+const materials='grass wood stone snow sand water steel cloth glass wind surf embers drizzle flurry creak leaves stream hollow'.split(' ')
 function layers(action,...args){
  const events=[]
  audio[action]((clip,delay,level,rate,priority)=>{
@@ -87,9 +87,12 @@ test('Ходьба различает грунт, паузу, телепорт �
  walk(1,4.6,0,.1,true)
  assert.equal(events.length,4)
  assert.ok(events[3][2]>events[1][2])
- for(let i=0;i<25;i++)walk(1,4.6,0,.1)
+ const outside=audio.landscape((...args)=>events.push(args))
+ for(let i=0;i<50;i++)outside(1,4.6,0,.1,true)
+ assert.equal(events.length,4)
+ for(let i=0;i<25;i++)outside(1,4.6,0,.1,false)
  assert.equal(events.length,5)
- assert.equal(events.at(-1)[0],'wind')
+ assert.equal(events.at(-1)[3],'stream')
 })
 
 // Simulate the Web Audio lifecycle without a sound card, network or browser.
@@ -110,6 +113,7 @@ function setup(t,values={},mobile=false){
    async close(){this.state='closed'}
    async decodeAudioData(){return {duration:19.8}}
    createGain(){return {...node(),gain:param()}}
+   createStereoPanner(){return {...node(),pan:param()}}
    createDynamicsCompressor(){return {...node(),threshold:param(),knee:param(),ratio:param(),attack:param(),release:param()}}
    createBuffer(_,size,rate){return {duration:size/rate,getChannelData:()=>new Float32Array(size)}}
    createBufferSource(){
@@ -191,5 +195,82 @@ test('Мобильный лимит действует при массовом �
  await setImmediate()
  assert.equal(storage.get('vale.music'),'29')
  assert.deepEqual(requests,['/fx03.mp3','/music03.mp3'])
+ music.dispose()
+})
+
+test('Панорама поворачивается вместе с камерой. Моно сохраняет затухание, меню остаётся по центру',async t=>{
+ const {position}=audio
+ assert.deepEqual(position(0,0,0),{pan:0,gain:1})
+ assert.ok(position(3,0,0).pan>.8)
+ assert.ok(position(3,0,Math.PI).pan<-.8)
+ assert.ok(position(0,3,Math.PI/2).pan<-.8)
+ assert.ok(position(0,3,0).gain>position(0,14,0).gain)
+ assert.equal(position(34,0,0).gain,0)
+ const {music,fire,active,contexts}=setup(t)
+ fire('pointerdown');await setImmediate()
+ music.environment(-15,12,0,.1,false)
+ music.spatial(4,0,0,()=>music.cue('gem',0))
+ assert.equal(active().length,2)
+ const stereo=active().map(s=>s.next.next.next)
+ assert.ok(stereo.every(n=>n.pan.value>0))
+ music.environment(-15,12,Math.PI,.1,false)
+ assert.ok(stereo.every(n=>n.pan.value<0))
+ assert.throws(()=>music.spatial(3,2,1,()=>{throw Error('interrupted')}))
+ music.cue('open')
+ assert.equal(active().at(-1).next.next.next.pan,undefined)
+ contexts[0].createStereoPanner=undefined
+ music.spatial(11,0,0,()=>music.cue('portal'))
+ assert.equal(active().at(-1).next.next.gain.value,position(11,0,0).gain)
+ music.dispose()
+ assert.ok(stereo.every(n=>!n.next))
+})
+test('Каждый кристалл узнаваем при приближении и сборе. У взятого кристалла нет источника',()=>{
+ const sounds=gems.map(([x,z],i)=>{
+   const p=audio.nearest(x,z,[])
+   assert.equal(p.kind,'gem')
+   assert.equal(p.index,i)
+   assert.notEqual(audio.nearest(x,z,[i])?.kind,'gem')
+   const orbit=layers('crystal',i,true),collected=layers('cue','gem',i)
+   assert.equal(orbit[0][3],collected[0][3])
+   assert.ok(orbit[0][2]<collected[0][2])
+   return orbit
+ })
+ distinct(sounds)
+})
+test('Фон соответствует местности, осадкам, мельнице, факелам и смене маяков',()=>{
+ function local(x,z,forecast='',arc){
+   const heard=[],outside=audio.landscape((...args)=>heard.push(args))
+   for(let i=0;i<14;i++)outside(x,z,0,.1,false,forecast,[],arc)
+   return heard.map(a=>a[3])
+ }
+ assert.ok(local(-15,12).includes('creak'))
+ assert.ok(local(16,8).includes('surf'))
+ assert.ok(local(105,-51).includes('stream'))
+ assert.ok(local(-60,-14.25).includes('embers'))
+ assert.ok(local(0,-16).includes('leaves'))
+ assert.ok(local(0,-16,'12:00 · Дождь').includes('drizzle'))
+ assert.ok(local(0,-16,'12:00 · Снег').includes('flurry'))
+ assert.ok(local(0,-16,'12:00 · Под сводами').includes('hollow'))
+ for(const radius of [50,51]){
+   assert.deepEqual(local(341,30,'',{ax:346,az:34,radius}),[radius===50?'steel':'glass'])
+   assert.deepEqual(local(351,30,'',{ax:346,az:34,radius}),[radius===50?'glass':'steel'])
+ }
+})
+test('Смена режима, скрытие вкладки и нулевая громкость прекращают фон без повторных звуков',async t=>{
+ const {music,fire,active,knobs,doc}=setup(t,{},true)
+ fire('pointerdown');await setImmediate()
+ const run=()=>{for(let i=0;i<80;i++)music.environment(-15,12,0,.1,false,'12:00 · Дождь')}
+ run()
+ assert.ok(active().length>0&&active().length<=3)
+ music.environment(-15,12,0,.1,true)
+ assert.equal(active().length,0)
+ run()
+ doc.hidden=true;fire('visibilitychange');run()
+ assert.equal(active().length,0)
+ doc.hidden=false;fire('visibilitychange')
+ assert.equal(active().length,0)
+ run()
+ knobs.effects.value='0';knobs.effects.oninput();run()
+ assert.equal(active().length,0)
  music.dispose()
 })
