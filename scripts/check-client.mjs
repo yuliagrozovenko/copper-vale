@@ -12,17 +12,17 @@ const out=join(dir,'client.mjs')
 import {localDB} from '../localdb.mjs'
 import {play} from '../server.mjs'
 import assert from 'node:assert/strict'
-const code=(await readFile('src/main.ts','utf8')).replace("import {Engine} from '@babylonjs/core/Engines/engine'","import {NullEngine} from '@babylonjs/core/Engines/nullEngine'").replace(/const engine=new Engine\(view,.*/, 'const engine=new NullEngine()').replace('engine.runRenderLoop(frame)','return {inputs:()=>[stickX,stickY,held,economy()],engine,processFrame,move:(dx,dz)=>{x=dx;z=dz},frame,send,enqueue,openPanel,player,hero,cast,ui,s,getState:()=>state}').replace(/requestAnimationFrame\(\(\)=>setTimeout.*/,'export {start}')
+const code=(await readFile('src/main.ts','utf8')).replace("import {Engine} from '@babylonjs/core/Engines/engine'","import {NullEngine} from '@babylonjs/core/Engines/nullEngine'").replace(/const engine=new Engine\(view,.*/, 'const engine=new NullEngine()').replace('engine.runRenderLoop(frame)','return {trail:()=>trailIndex,motion:()=>reduced,gesture:()=>[pressed.length,touches.size,zoom],inputs:()=>[stickX,stickY,held,economy()],engine,processFrame,move:(dx,dz)=>{x=dx;z=dz},frame,send,enqueue,openPanel,player,hero,cast,ui,s,getState:()=>state}').replace(/requestAnimationFrame\(\(\)=>setTimeout.*/,'export {start}')
 await build({stdin:{loader:'ts',contents:code,resolveDir:process.cwd()+'/src'},platform:'node',bundle:true,format:'esm',outfile:out})
 const elements=new Map()
 const make=()=>({
-  style:{setProperty(){}},dataset:{},children:[],classList:{add(){},remove(){},toggle(){}},setPointerCapture(){},addEventListener(ev,cb){if(ev==='click')this[ev]=cb},appendChild(o){elements.set(o.id,o);this.children.push(o)},append(){},querySelector(){return {setAttribute(){}}},querySelectorAll(){return []},setAttribute(){},remove(){},showModal(){this.open=true},close(){this.open=false},replaceChildren(){},getContext(){return new Proxy({},{get:()=>()=>{}})}
+  value:'',textContent:'',style:{setProperty(){}},dataset:{},children:[],classList:{add(){},remove(){},toggle(){}},setPointerCapture(){},addEventListener(ev,cb){if(ev==='click')this[ev]=cb},appendChild(o){elements.set(o.id,o);this.children.push(o)},append(){},querySelector(){return {setAttribute(){}}},querySelectorAll(){return []},setAttribute(){},remove(){},showModal(){this.open=true},close(){this.open=false},replaceChildren(){},getContext(){return new Proxy({},{get:()=>()=>{}})}
 })
 const html=await readFile('src/index.html','utf8')
 for(let [,id] of html.matchAll(/ id="([^"]+)"/g))elements.set(id,make())
 global.document={body:make(),hidden:false,getElementById:id=>{if(id==='riftTime')return make();if(!elements.has(id))throw Error('Missing '+id);return elements.get(id)},querySelectorAll:()=>[],addEventListener(){},createElement:make,createTextNode:make}
 global.location=new URL('https://unit-test/?r=valley')
-global.matchMedia=()=>({matches:!process.argv[2]})
+global.matchMedia=q=>({matches:q==='(pointer:coarse)'&&!process.argv[2]})
 global.window=global;global.innerWidth=process.argv[2]?1440:390;global.innerHeight=process.argv[2]?900:844;global.devicePixelRatio=2;const handlers={};global.addEventListener=(ev,cb)=>handlers[ev]=cb
 let tm=100000;const sandbox=new Map(),db=localDB()
 global.fetch=async (url,args)=>play(new Request('https://unit-test'+url,args),db,tm,sandbox)
@@ -40,8 +40,35 @@ const pause=async()=>{await new Promise(r=>setTimeout(r,70));unit.frame();await 
 const get=id=>elements.get(id)
 // Independent pointer IDs must survive simultaneous movement, attack
 // and system cancellation with the joystick on either side of the screen.
+for(const size of ['large','xl','normal']){
+ get('touchSize').value=size;get('touchSize').onchange()
+ assert.equal(document.body.dataset.touchSize,size)
+}
+for(const mode of ['reduce','full','auto']){
+ get('motionMode').value=mode;get('motionMode').onchange()
+ assert.equal(unit.motion(),mode==='reduce')
+}
+unit.openPanel('atlas')
+assert.match(get('gemList').textContent,/Кристаллы 0 \/ 5/)
+assert.equal(get('mapView').width,process.argv[2]?1460:730)
+get('gemTrail').onclick();assert.equal(unit.trail(),0)
+unit.openPanel('atlas')
+get('gemTrail').onclick();assert.equal(unit.trail(),-1)
 const stick=get('stick'),attack=get('attack')
 const touch=(pointerId,clientX,clientY)=>({button:0,pointerId,clientX,clientY,preventDefault(){}})
+const view=get('view')
+view.onpointerdown(touch(4,100,100))
+view.onpointermove(touch(4,160,100))
+view.onpointermove(touch(4,100,100))
+assert.equal(unit.gesture()[0],0)
+const initialZoom=unit.gesture()[2]
+view.onpointerdown(touch(5,220,100))
+view.onpointerdown(touch(6,250,100))
+assert.equal(unit.gesture()[1],2)
+view.onpointermove(touch(5,262,100))
+assert.ok(unit.gesture()[2]<initialZoom)
+view.onpointercancel(touch(4,100,100));view.onlostpointercapture(touch(5,262,100))
+assert.deepEqual(unit.gesture().slice(0,2),[0,0])
 for(const mirrored of [true,false]){
  get('leftHand').onclick()
  assert.equal(get('leftHand').textContent,mirrored?'Вкл.':'Выкл.')
@@ -104,6 +131,8 @@ assert.equal(unit.getState().x,346)
 await talk('contract',180)
 console.log('accept',unit.getState().message,unit.getState().x,unit.getState().z,unit.getState().profile.tide.active)
 assert.equal(unit.getState().profile.tide.active,180)
+unit.openPanel('atlas')
+assert.equal(get('gemTrail').disabled,true)
 unit.openPanel('support')
 get('tryStyle').onclick()
 assert.equal(get('tryName').textContent,'Хвост кометы')

@@ -9,7 +9,7 @@ import {routePage,breaksMuted,muteBreaks,skipRepeat} from './voyage'
 import {complete,trackedJob,strikesNeeded,foxColor,current,contracts,pendingDevice,deviceHere} from '../shared/tide.mjs'
 import {safeForBreak} from '../shared/store.mjs'
 import {unpack} from '../shared/wire.mjs'
-import {placeCrystals} from './relics'
+import {nearestStone,placeCrystals,stones,trailMarker} from './relics'
 import {Engine} from '@babylonjs/core/Engines/engine'
 import {Scene} from '@babylonjs/core/scene'
 import {FreeCamera} from '@babylonjs/core/Cameras/freeCamera'
@@ -69,6 +69,7 @@ async function start(){
  $('adMute').onclick=()=>{muteBreaks(true);ad.close()}
  n=parseInt(key.slice(0,4),16)%names.length
  const engine=new Engine(view,true,{stencil:false,adaptToDeviceRatio:false,preserveDrawingBuffer:false,powerPreference:'high-performance'})
+ engine.renderEvenInBackground=false
  const s=new Scene(engine),cam=new FreeCamera('Камера',new Vector3(0,3,-22),s)
  cam.inputs.clear();cam.minZ=.065;cam.maxZ=275;cam.fov=.94
  s.activeCamera=cam;s.skipPointerMovePicking=true
@@ -87,6 +88,22 @@ async function start(){
  layout.value=setting('thumbLayout','weapon')
  applyLayout()
  layout.onchange=()=>{applyLayout();save('thumbLayout',layout.value)}
+ const touchSize=$<HTMLSelectElement>('touchSize'),motionMode=$<HTMLSelectElement>('motionMode')
+ const systemMotion=matchMedia('(prefers-reduced-motion: reduce)')
+ let reduced=false
+ const applyPreferences=()=>{
+   reduced=motionMode.value==='reduce'||motionMode.value!=='full'&&systemMotion.matches
+   document.body.classList.toggle('reducedMotion',reduced)
+   document.body.dataset.motionMode=motionMode.value
+   document.body.dataset.touchSize=touchSize.value
+ }
+ for(const field of [touchSize,motionMode]){
+   const key=field===touchSize?'touchSize':'motionMode'
+   field.value=setting(key,field===touchSize?'normal':'auto')
+   field.onchange=()=>{reset();save(key,field.value);applyPreferences()}
+ }
+ systemMotion.addEventListener?.('change',applyPreferences)
+ applyPreferences()
  const leftHand=$<HTMLButtonElement>('leftHand')
  let mirrored=setting('leftHand','0')==='1'
  function handLayout(){
@@ -126,7 +143,21 @@ async function start(){
  const sky=atmosphere(s,mat,mobile||quality.value==='low')
  const spawnColor=c
  let player=hero(s,mat,c)
- const relics=placeCrystals(s,mat)
+ const relics=placeCrystals(s,mat),gemGuide=trailMarker(s,mat)
+ let following=false,trailIndex=-1
+ const inMeadow=()=>Math.abs(x)<25&&z>=-31&&z<=32
+ function updateTrail(){
+   const list=state?.profile.gems
+   trailIndex=list&&following&&inMeadow()?nearestStone(x,z,list):-1
+   if(list?.length===relics.length)following=false
+ }
+ const trailButton=$<HTMLButtonElement>('gemTrail')
+ trailButton.onclick=()=>{
+   if(!state||!inMeadow()||state.profile.gems.length===relics.length)return
+   following=!following;updateTrail();panel.close()
+   if(trailIndex>=0)note(stones[trailIndex].name+' · следуйте за золотыми стрелками')
+   else note('Поиск кристаллов выключен')
+ }
  type Guest={model:ReturnType<typeof hero>,p:Packet,goal:Packet,tag:HTMLElement,last:number,dx:number,dz:number}
  const guests=new Map<string,Guest>()
  const fx=effects(s,mat)
@@ -241,7 +272,8 @@ async function start(){
    const bar=document.createElement('b');bar.style.width=clamp(hp/maxHP)*100+'%';el.append(bar)
  }
  const float=(p:Vector3,txt:string,color:string)=>{
-    const at=Vector3.Project(p.add(new Vector3(0,1.63,0)),Matrix.Identity(),s.getTransformMatrix(),cam.viewport.toGlobal(innerWidth,innerHeight))
+    markerAnchor.copyFrom(p);markerAnchor.y+=1.63
+    const at=Vector3.ProjectToRef(markerAnchor,identity,s.getTransformMatrix(),viewport,projected)
     if(at.z<0||at.z>1)return
     const el=document.createElement('b');el.className='float';el.textContent=txt;el.style.color=color
     el.style.left=at.x+'px';el.style.top=at.y+'px'
@@ -252,10 +284,14 @@ async function start(){
    const source=local?player:guests.get(e.source)?.model
    const dist=from?hypot(x-from.x,z-from.z):99
    const vol=local||mine?.73:max(0,.52-dist/27)
+   const playAt=(at:Vector3|undefined,fn:()=>void)=>{
+     if(at)music.spatial(at.x-x,at.z-z,angle,fn)
+     else fn()
+   }
    if(e.type==='device'&&local){
      const at=new Vector3(e.x,ground(e.x,e.z),e.z)
      fx.magic(at,e.index>=180?65:e.index>=174?63:e.index>=168?61:e.index>=162?59:e.index>=156?57:e.index>=150?55:e.index>=144?53:e.index>=138?51:e.index>=132?49:e.index>=126?47:e.index>=120?45:e.index>=114?43:e.index>=108?41:e.index>=102?39:e.index>=96?36:e.index>=90?34:e.index>=84?33:e.index>=78?31:e.index>=72?29:e.index>=66?27:e.index>=60?25:e.index>=54?23:e.index>=48?21:e.index>=42?19:e.index>=36?17:e.index>=30?15:e.index>=24?13:e.index>=18?11:e.index>=12?9:e.index>=6?7:4);fx.wave(at,3.8)
-     music.device(e.index,e.x,e.z)
+     playAt(at,()=>music.device(e.index,e.x,e.z))
      fx.interact(at,e.index,economy())
    }else if(e.type==='caravan'&&local){
      clearAim();reset();panel.close()
@@ -272,7 +308,9 @@ async function start(){
      angle=heading=v=jump=vy=velX=velZ=0;pitch=.1
      music.cue('portal',e.index??0);reward(e.x<20?'Поговорите с Ивеной':regionAt(e.x,e.z))
    }else if((e.type==='lens'||e.type==='light')&&local){
-     music.cue(e.type,e.index);fx.wave(player.root.position.clone(),1.9)
+     const item=(e.type==='lens'?lenses:dials)[e.index]
+     if(item)music.spatial(item.x-x,item.z-z,angle,()=>music.cue(e.type,e.index))
+     fx.wave(player.root.position.clone(),1.9)
      reward((e.type==='lens'?'Линза · ':'Светило · ')+(e.type==='lens'?lenses:dials)[e.index].name)
    }else if(e.type==='arrive'&&local){
      clearAim()
@@ -347,9 +385,9 @@ async function start(){
      if(local)float(to,'Дух прилива','#94fff2')
    }else if(e.type==='cast'&&from&&to){
      if(local&&e.path!==0){heading=atan2(to.x-from.x,to.z-from.z);lockUntil=t+.42}
-     source?.swing(true,e.forge??0);fx.swing(from,to,e.weapon,true,e.forge??0,false,economy())
+     source?.swing(true,e.forge??0);fx.swing(from,to,e.weapon,true,e.forge??0,false,reduced||economy())
      fx.magic(e.path===12||e.path===20||e.path===23||e.path===26||e.path===32?from:to,e.path);fx.wave(to,e.path===0?5:3.98,.14);fx.burst(to,.2)
-     if(vol)music.cast(e.path,e.weapon,vol,e.forge??0)
+     if(vol)playAt(from,()=>music.cast(e.path,e.weapon,vol,e.forge??0))
      if(local)note(classes[e.path].skill)
    }else if(e.type==='drop'&&local){
      reward((e.item>=20?'В рюкзаке':rarity[tier(e.item)])+' · '+items[e.item].name)
@@ -369,13 +407,13 @@ async function start(){
    }else if(e.type==='swing'&&from&&to){
      if(e.shell){fx.wave(to,1.56,.22);if(local)float(to,'+60%','#9cfaff')}
      if(e.charged){fx.wave(to,3.8,.14);fx.burst(to,.2);if(local)float(to,'+35%','#67ffdb')}
-     if(vol)music.swing(e.weapon,e.special,vol,e.forge??0,!!e.charged)
+     if(vol)playAt(from,()=>music.swing(e.weapon,e.special,vol,e.forge??0,!!e.charged))
      if(local){heading=atan2(to.x-from.x,to.z-from.z);lockUntil=t+.3}
-     source?.swing(e.special,e.forge??0,!!e.charged);fx.swing(from,to,e.weapon,e.special,e.forge??0,!!e.charged,economy())
+     source?.swing(e.special,e.forge??0,!!e.charged);fx.swing(from,to,e.weapon,e.special,e.forge??0,!!e.charged,reduced||economy())
    }else if(e.type==='hit'&&to){
      const remote=guests.get(e.target)?.model
      const victim=enemies.get(e.target)
-     if(vol&&victim)music.mob(victim.q.kind,vol,'hit')
+     if(vol&&victim)playAt(to,()=>music.mob(victim.q.kind,vol,'hit'))
      else if(vol)music.play(source?0:7,source?.root&&from&&Vector3.Distance(from,to)>4?.26:.13,vol*.54,.91+Math.random()*.2)
      if(mine){player.hurt();shake=.15}else remote?.hurt()
      if(!mine&&!local&&!remote)return
@@ -383,12 +421,12 @@ async function start(){
      fx.burst(to,source?.root&&from&&Vector3.Distance(from,to)>4?.26:.104)
    }else if(e.type==='fall'&&to){
      const victim=enemies.get(e.target)
-     if(victim&&vol)music.mob(victim.q.kind,vol,'fall')
+     if(victim&&vol)playAt(to,()=>music.mob(victim.q.kind,vol,'fall'))
    }else if(e.type==='heal'&&to){
      if(vol)music.play(8,0,vol);fx.heal(to);float(to,(e.fox?'Лисёнок +':'+')+e.points,'#8effb7')
    }else if(e.type==='slam'){
      const kind=enemies.get(e.source)?.q.kind||0
-     if(vol)music.mob(kind,vol)
+     if(vol)playAt(from,()=>music.mob(kind,vol))
      const impact=new Vector3(e.x,ground(e.x,e.z),e.z)
      const extent=warningRadius({kind,radius:e.radius})
      if(extent>0)fx.wave(impact,extent)
@@ -543,13 +581,19 @@ async function start(){
      float(to,'Золотая дуга · −3 с','#ffdb71')
    }else if(e.type==='fury'&&from&&hypot(from.x-x,from.z-z)<17){
      const angry=enemies.get(e.source)
-     if(angry&&vol)music.mob(angry.q.kind,vol,'fury')
+     if(angry&&vol)playAt(from,()=>music.mob(angry.q.kind,vol,'fury'))
      fx.burst(from);fx.wave(from,4.6);note(enemies.get(e.source)?.q.kind===197?'Керн ускоряет грозу':enemies.get(e.source)?.q.kind===191?'Вейр ускоряет ритм':enemies.get(e.source)?.q.kind===185?'Альвар в ярости · ищите свет':enemies.get(e.source)?.q.kind===179?'Аурель в ярости · смена дорожек быстрее':enemies.get(e.source)?.q.kind===173?'Хосико в ярости · завеса движется быстрее':enemies.get(e.source)?.q.kind===167?'Малрик в ярости · залпы ускорились':enemies.get(e.source)?.q.kind===161?'Астрагор в ярости · берегитесь огня':enemies.get(e.source)?.q.kind===155?'Нерей в ярости · волны ускоряются':enemies.get(e.source)?.q.kind===149?'Раэн в ярости · затмение ускоряется':enemies.get(e.source)?.q.kind===143?'Тёрн в ярости · успейте принести свет!':enemies.get(e.source)?.q.kind===137?'Аурекс в ярости · шагайте быстрее!':enemies.get(e.source)?.q.kind===131?'Иргард в ярости · буря ускоряется!':enemies.get(e.source)?.q.kind===125?'Ярость Арвена · быстрее в круг!':enemies.get(e.source)?.q.kind===119?'Громар в ярости · плавка ускоряется!':enemies.get(e.source)?.q.kind===113?'Ярость Сэйрина · волны ускоряются!':enemies.get(e.source)?.q.kind===107?'Ярость Эрдана · готовьтесь прыгать раньше!':enemies.get(e.source)?.q.kind===101?'Ярость Ориона · вихри погаснут быстрее!':enemies.get(e.source)?.q.kind===95?'Ярость Изольды · ищите свет быстрее!':enemies.get(e.source)?.q.kind===89?'Ворн в ярости · маяк понадобится раньше!':enemies.get(e.source)?.q.kind===83?'Ярость Нимеи · укрытия меняются быстрее!':enemies.get(e.source)?.q.kind===77?'Каэн в коконе · нанесите три удара!':enemies.get(e.source)?.q.kind===71?'Ярость Веспера · кометы падают быстрее!':enemies.get(e.source)?.q.kind===65?'Ярость Альдрена · к золотому знамени, затем прочь от короля!':enemies.get(e.source)?.q.kind===59?'Ярость Архонта · после кольца отбегите от центра':enemies.get(e.source)?.q.kind===53?'Ярость Левиафана · берегитесь двойной волны':enemies.get(e.source)?.q.kind===47?'Ярость Эйрона · следите за второй меткой':enemies.get(e.source)?.q.kind===41?'Ярость Ортана · прервите замах заряженным приёмом':enemies.get(e.source)?.q.kind===35?'Рэйн в ярости! Уходите от двойного залпа':enemies.get(e.source)?.q.kind===29?'Азхар ускоряет огненные вспышки!':enemies.get(e.source)?.q.kind===23?'Астраэль ускоряет удары!':enemies.get(e.source)?.q.kind===17?'Келтар ускоряет удары!':enemies.get(e.source)?.q.kind===11?'Гнев Арктура · в кольце ищите бирюзовый центр!':'Ярость короны · берегитесь второй волны!')
    }else if(e.type==='loot'&&local){
      reward('+'+e.xp+' опыта  ·  +'+e.coins+' монет'+(e.ore?'  ·  +'+e.ore+' руды':''))
      if(e.up){music.play(8);note('Новый уровень  ·  '+e.up);fx.wave(player.root.position.clone(),3.7);fx.heal(player.root.position.clone())}
    }else if(e.type==='gem'&&mine){
-     music.cue('gem',e.index);reward('Кристалл найден');fx.wave(player.root.position.clone(),1.7)
+     const gem=relics[e.index]
+     if(gem){
+       music.spatial(gem.xx-x,gem.zz-z,angle,()=>music.cue('gem',e.index))
+       reward(stones[e.index].name+' · '+state!.profile.gems.length+' / '+relics.length)
+       if(!reduced)fx.interact(gem.base.position.clone(),e.index,economy())
+     }
+     fx.wave(player.root.position.clone(),1.7)
    }else if(e.type==='duel'&&(local||mine)){
      note('Дуэль принята! Приготовьтесь');panel.close();selected=state!.duel
    }else if(e.type==='end'&&(local||mine)){
@@ -597,7 +641,7 @@ async function start(){
    player.down(!data.hp)
    if(!data.hp){clearAim();reset()}
    if(inspection&&(!data.hp||data.duel||old&&data.hp<old.hp))inspect(false)
-   if(data.dead&&!old?.dead){pitch=.58;angle=heading+1.12;panel.close()}
+   if(data.dead&&!old?.dead){if(!reduced){pitch=.58;angle=heading+1.12}panel.close()}
    if(old&&data.hostile>data.now&&old.hostile<=old.now){
      const opp=data.others.find(q=>q.id===data.attacker)
      if(opp)note(nick(opp.n,opp.id)+' атакует · выберите цель прицелом')
@@ -648,13 +692,14 @@ async function start(){
        enemies.set(q.id,{model:creature(s,mat,q),tag,q})
      }else{
        if(q.wind>data.now&&q.wind!==previous.q.wind&&distanceSq<14*14)
-         music.mob(q.kind,.58-Math.sqrt(distanceSq)*.033,'wind')
+         music.spatial(q.x-x,q.z-z,angle,()=>music.mob(q.kind,.58-Math.sqrt(distanceSq)*.033,'wind'))
        previous.q=q
      }
    }
    for(let [i,g] of relics.entries()){
-     g.found=data.profile.gems.includes(i);g.gem.setEnabled(!g.found)
+     g.setFound(data.profile.gems.includes(i),t,!!old&&!reduced&&(g.xx-x)**2+(g.zz-z)**2<12)
    }
+   updateTrail()
    if(data.message)note(data.message)
    for(let e of data.events)if(e.num>after&&data.now-e.t<2600&&(old||data.now===e.t))event(e)
    after=data.ordinal
@@ -854,9 +899,10 @@ async function start(){
        if(d<best){best=d;index=i}
      }
      if(index>=0){
-       music.npc(index)
-       const {npc}=locals[index]
-       fx.interact(new Vector3(npc.x,ground(npc.x,npc.z),npc.z),index,economy())
+       const {npc,model}=locals[index]
+       if(!reduced)model?.greet(index)
+       music.spatial(npc.x-x,npc.z-z,angle,()=>music.npc(index))
+       if(!reduced)fx.interact(new Vector3(npc.x,ground(npc.x,npc.z),npc.z),index,economy())
      }else music.cue('open')
    }else music.cue('open',id.length)
    if(id==='atlas')atlas()
@@ -1012,14 +1058,25 @@ async function start(){
    $('faceZoom').textContent=portraitView?'В полный рост':'Лицо'
  }
  $('endInspect').onclick=()=>inspect(false)
- const setZoom=(value:number)=>{zoom=clamp(value,3,9);($('zoom') as HTMLInputElement).value=String(zoom);save('zoom',String(zoom))}
- setZoom(zoom)
+ // Pinching can produce several pointer events per frame. Persist only
+ // the final value and flush it if the tab closes during a gesture.
+ const zoomSlider=$<HTMLInputElement>('zoom')
+ let zoomTimer=0
+ const flushZoom=()=>{clearTimeout(zoomTimer);zoomTimer=0;save('zoom',String(zoom))}
+ const setZoom=(value:number)=>{
+   const next=clamp(value,3,9)
+   if(next===zoom)return
+   zoom=next;zoomSlider.value=String(zoom)
+   clearTimeout(zoomTimer);zoomTimer=window.setTimeout(flushZoom,230)
+ }
+ addEventListener('pagehide',()=>{if(zoomTimer)flushZoom()})
+ zoomSlider.value=String(zoom)
  $('zoom').oninput=e=>setZoom(Number((e.target as HTMLInputElement).value))
  view.oncontextmenu=e=>e.preventDefault()
  view.onwheel=e=>{e.preventDefault();setZoom(zoom+e.deltaY*.004)}
  let pressed:number[]=[]
  view.onpointerup=e=>{
-   if(pressed.length<2||touches.size!==1||hypot(pressed[0]-e.clientX,pressed[1]-e.clientY)>9||panel.open)return
+   if(!touches.has(e.pointerId)||pressed.length<2||touches.size!==1||hypot(pressed[0]-e.clientX,pressed[1]-e.clientY)>9||panel.open)return
    if(inspection||state?.dead)return
    if(!state?.duel)for(const [id,obj] of guests){
      if(obj.tag.hidden||!obj.goal.hp||allied(state!,obj.goal))continue
@@ -1046,19 +1103,26 @@ async function start(){
    }
    if(id||state?.duel){clearAim();selected=id;fight()}
  }
- view.onpointerdown=e=>{pressed=touches.size?[]:[e.clientX,e.clientY];view.setPointerCapture(e.pointerId);touches.set(e.pointerId,[e.clientX,e.clientY])}
+ view.onpointerdown=e=>{
+   if(touches.size>=2||panel.open||ad.open)return
+   pressed=touches.size||e.button!==0?[]:[e.clientX,e.clientY]
+   view.setPointerCapture(e.pointerId);touches.set(e.pointerId,[e.clientX,e.clientY])
+ }
  view.onpointercancel=e=>{if(touches.delete(e.pointerId))pressed=[]}
  view.onlostpointercapture=e=>{touches.delete(e.pointerId)}
  view.onpointermove=e=>{
    let prev=touches.get(e.pointerId);if(!prev)return
    let dx=e.clientX-prev[0],dy=e.clientY-prev[1]
    if(touches.size===1){
+     // A swipe which returns to its origin must never become an attack.
+     if(pressed.length&&hypot(e.clientX-pressed[0],e.clientY-pressed[1])>9)pressed=[]
      angle=norm(angle+dx*(mobile?.007:.0045));pitch=clamp(pitch+dy*.004,-.105,1.08)
    }else{
-    let [a,b]=Array.from(touches.entries()).find(([id])=>id!==e.pointerId)![1]
+    const it=touches.values(),first=it.next().value!
+    const [a,b]=prev===first?it.next().value!:first
     setZoom(zoom+(hypot(prev[0]-a,prev[1]-b)-hypot(e.clientX-a,e.clientY-b))*.019)
    }
-   touches.set(e.pointerId,[e.clientX,e.clientY])
+   prev[0]=e.clientX;prev[1]=e.clientY
  }
  $('home').onclick=()=>{if(!state?.duel){enqueue('home');panel.close()}else note('Сначала завершите дуэль')}
  function home(){clearAim();x=0;z=-16;angle=heading=v=jump=vy=velX=velZ=0;pitch=-.023;setZoom(6.85);panel.close()}
@@ -1111,11 +1175,26 @@ async function start(){
    $('mapZoom').textContent=closeMap?'Весь мир':'Приблизить героя'
    $('mapZoom').setAttribute('aria-pressed',String(closeMap))
    $('mapPlace').textContent=regionAt(x,z)
-   const ctx=$<HTMLCanvasElement>('mapView').getContext('2d')!
+   const found=state?.profile.gems||[],closest=nearestStone(x,z,found)
+   const detail=closest<0?'Собраны все кристаллы':!inMeadow()?'Вернитесь в долину у Медного моста':
+     'Ближайший · '+stones[closest].name+' · '+Math.ceil(hypot(relics[closest].xx-x,relics[closest].zz-z))+' м'
+   const progress='Кристаллы '+found.length+' / '+relics.length+' · '+detail
+   if($('gemList').textContent!==progress)$('gemList').textContent=progress
+   trailButton.disabled=!state||closest<0||!inMeadow()
+   trailButton.setAttribute('aria-pressed',String(following))
+   const instruction=following?'Скрыть путь к кристаллу':'Показать путь к кристаллу'
+   if(trailButton.textContent!==instruction)trailButton.textContent=instruction
+   // Scale the raster to the available CSS width on a phone. Keep a single
+   // coordinate system for terrain, text, quests and hero positions.
+   const canvas=$<HTMLCanvasElement>('mapView')
+   const factor=mobile?clamp(Math.round(innerWidth*Math.min(devicePixelRatio,2)/146)/10,.5,1):1
+   const width=Math.round(1460*factor),height=Math.round(1220*factor)
+   if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height}
+   const ctx=canvas.getContext('2d')!
    const scale=closeMap?16:1.98
    const tx=closeMap?730-clamp(x,-310,358)*scale:683
    const ty=closeMap?610+clamp(z,-110,110)*scale:610
-   ctx.setTransform(scale,0,0,-scale,tx,ty)
+   ctx.setTransform(scale*factor,0,0,-scale*factor,tx*factor,ty*factor)
    const visible=(u:number,v:number,pad=4)=>abs(tx+scale*u-730)<730+pad*scale&&abs(ty-scale*v-610)<610+pad*scale
    ctx.fillStyle='#49664e';ctx.fillRect(-350,-311,750,622)
    ctx.fillStyle='#728454';ctx.beginPath();ctx.ellipse(0,-1,27.4,31.8,0,0,tau);ctx.fill()
@@ -1284,15 +1363,26 @@ async function start(){
      if(d.step===2)star(dials[d.count].x,dials[d.count].z)
    }
    for(const [i,npc] of npcs.entries()){
+     if(!visible(npc.x,npc.z))continue
      if(profile&&inAurora(x,z)&&commission(profile)?.id===i)star(npc.x,npc.z)
      else if(route){if(!mechanism&&route.npc===i&&(!active||profile!.tide.count===route.need))star(npc.x,npc.z);else marker(npc.x,npc.z,'#64ddbd',1.23)}
      else if(dawn){if(i===dawnSpeaker(profile)&&!dawnHunting(profile))star(npc.x,npc.z);else marker(npc.x,npc.z,'#64ddbd',1.23)}
      else if(profile&&i===jobNPC(profile)&&(!profile.accepted||profile.count>=story!.need))star(npc.x,npc.z)
      else marker(npc.x,npc.z,'#64ddbd',1.23)
    }
-   for(let g of relics)if(!g.found){if(!route&&!dawn&&!story&&q?.stat==='shards')star(g.xx,g.zz);else marker(g.xx,g.zz,'#983cde',.98)}
+   for(const [i,g] of relics.entries())if(!g.found){
+     if(i===trailIndex||!route&&!dawn&&!story&&q?.stat==='shards')star(g.xx,g.zz)
+     else if(visible(g.xx,g.zz)){
+       const r=closeMap?.68:2.35
+       ctx.fillStyle='#'+stones[i].color.toString(16).padStart(6,'0')
+       ctx.beginPath();ctx.moveTo(g.xx,g.zz+r*1.35);ctx.lineTo(g.xx+r,g.zz)
+       ctx.lineTo(g.xx,g.zz-r*1.35);ctx.lineTo(g.xx-r,g.zz);ctx.closePath()
+       ctx.fill();ctx.strokeStyle='#fff4bf';ctx.lineWidth=1.5/scale;ctx.stroke()
+     }
+   }
    if(state)for(const field of [state.mobs,state.moon.actors])for(const m of field)if(m.hp){
      const goal=route?active&&profile!.tide.count<route.need&&route.kind===m.kind:dawn?dawnHunting(profile)&&dawnStep(profile)?.kind===m.kind:story?profile?.accepted&&profile.count<story.need&&story.kind===m.kind:q?.stat==='f'+m.kind
+     if(!visible(m.x,m.z))continue
      if(goal)star(m.x,m.z)
      else marker(m.x,m.z,'#c14737',isBoss(m.kind)?1.35:.79)
    }
@@ -1306,7 +1396,7 @@ async function start(){
    for(let q of guests.values())marker(q.p.x,q.p.z,'#16e1ff',1)
    ctx.save();ctx.translate(x,z);ctx.rotate(-angle);ctx.beginPath();ctx.moveTo(0,2.4);ctx.lineTo(1.3,-1.2);ctx.lineTo(0,-.7);ctx.lineTo(-1.3,-1.2);ctx.closePath()
    ctx.strokeStyle='#522d15';ctx.lineWidth=.33;ctx.fillStyle='#ffdc59';ctx.stroke();ctx.fill();ctx.restore()
-   ctx.resetTransform();ctx.textAlign='center';ctx.font='700 31px alegreya';ctx.fillStyle='white';ctx.lineWidth=6;ctx.strokeStyle='#2135359c'
+   ctx.setTransform(factor,0,0,factor,0,0);ctx.textAlign='center';ctx.font='700 31px alegreya';ctx.fillStyle='white';ctx.lineWidth=6;ctx.strokeStyle='#2135359c'
    if(closeMap)ctx.font='700 47px alegreya'
    const label=(title:string,px:number,py:number)=>{
      const u=tx+(px-486)*scale/5.74,v=ty+(py-285)*scale/5.74
@@ -1607,7 +1697,10 @@ async function start(){
    }
    if(held&&t>repeatAt){repeatAt=t+.126;fight(false,true)}
    for(let rest=delta;rest>0;rest-=.016)step(min(rest,.016))
-   music.terrain(x,z,jump,!state?.hp||inspection||panel.open||ad.open||document.hidden?0:delta,economy())
+   const audioStep=!state?.hp||inspection||panel.open||ad.open||document.hidden?0:delta
+   const quietAmbience=quality.value==='low'||res<.8
+   music.terrain(x,z,jump,audioStep,quietAmbience)
+   let activeArc:MobState|undefined
    player.pose(x,z,heading,jump,v,t,delta)
    for(let q of guests.values()){
     const k=1-exp(-delta*15),p=q.p,d=q.goal
@@ -1694,6 +1787,7 @@ async function start(){
      const haven=x>=278&&z>20&&z<=41&&warnings.find(q=>dreamWave(q)&&q.wind>serverNow&&hypot(q.ax-x,q.az-z)<15)
      const fan=x<=-278&&z>20&&z<=41&&warnings.find(q=>irisWave(q)&&q.wind>serverNow&&hypot(q.ax-x,q.az-z)<15)
      const arc=x>=326&&z>20&&z<=41&&warnings.find(q=>tempestArc(q)&&q.wind>serverNow&&hypot(q.ax-x,q.az-z)<15)
+     activeArc=arc||undefined
      const eclipse=arc||fan||haven||organ||veil||siegeShot||breath||surge||alignment||seed||board||iceStorm||garden||molten||gaze||tremor||gust||verse||z< -84&&abs(x)<=18&&warnings.find(q=>(q.kind===83||q.kind===80)&&q.inner&&q.wind>serverNow)
      shelterHint(eclipse&&!state.duel&&state.hp?eclipse:undefined,serverNow)
      const kraken=x< -87&&z< -31?engaged.find(q=>q.kind===89):undefined
@@ -1735,18 +1829,17 @@ async function start(){
    radius=viewDistance
    if(!inspection)target.y=min(target.y,h+max(1.15,.42*radius)+jump*.4)
    eye.set(x-ex*radius,target.y+ey*radius,z-ez*radius)
-   if(shake>0){eye.y+=shake*sin(102*t)*.49;shake=max(0,shake-delta)}
+   if(shake>0){if(!reduced)eye.y+=shake*sin(102*t)*.49;shake=max(0,shake-delta)}
    cam.position.copyFrom(eye);cam.setTarget(target)
    const lean=quality.value==='low'||quality.value==='auto'&&(mobile||res<.8)
-   const forecast=sky(serverNow,x,z,lighting.value,weather.value,lean)
+   const forecast=sky(serverNow,x,z,lighting.value,weather.value,lean,reduced)
+   music.environment(x,z,angle,audioStep,quietAmbience,forecast,state?.profile.gems,activeArc)
    mat.setVector3('eye',eye);mat.setVector3('avatar',player.root.position)
    mat.setVector4('stride',stride.set(player.stride[0],player.stride[1],player.stride[2],player.stride[3]));mat.setFloat('time',t)
    update(t,x,z,quality.value==='low'||res<.8,state?.profile.dawn,state?.profile.tide,
      zone.z===21&&zone.w>0?Object.assign(standard,{x:zone.x,z:zone.y}):undefined)
-   for(let g of relics){
-     if(g.found)continue
-     g.gem.position.y=1.25+.13*sin(t*2.7+g.xx);g.gem.rotation.y=t*1.6
-   }
+   for(const g of relics)g.update(t,x,z,lean,reduced)
+   gemGuide(t,x,z,!state?.hp||battle||inspection||panel.open||ad.open||!inMeadow()?-1:trailIndex,reduced)
    s.render()
    if(viewport.width!==innerWidth||viewport.height!==innerHeight)viewport=cam.viewport.toGlobal(innerWidth,innerHeight)
    let talk='',nearest=4.33
@@ -1793,6 +1886,7 @@ async function start(){
    })
    }
    if(t-openedAt>.088){
+    if(following)updateTrail()
     openedAt=t;ui.timers(serverNow,!!pvp);compass()
     for(const action of ['cast','special'])$(action).classList.toggle('buffered',pending?.skill===action)
     const region=regionAt(x,z)

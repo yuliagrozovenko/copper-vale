@@ -23,7 +23,7 @@ export function atmosphere(s:Scene,mat:ShaderMaterial,low:boolean){
  }
  let drops:ReturnType<typeof field>|undefined
  let last=0,current=weatherAt(0)
- return (now:number,x:number,z:number,lighting:string,weather:string,lean=low)=>{
+ return (now:number,x:number,z:number,lighting:string,weather:string,lean=low,reduced=false)=>{
    if(lean!==low){
      low=lean;last=0
      drops?.dispose();drops=undefined;seed=5479
@@ -34,8 +34,8 @@ export function atmosphere(s:Scene,mat:ShaderMaterial,low:boolean){
      const {height,angle,night,amber,fog,rain,snow}=current
      mat.setFloat('night',night)
      mat.setVector4('solar',sun.set(Math.cos(angle),height,amber,fog))
-     mat.setVector4('climate',climate.set(rain,snow,low?1:0,1))
-     const show=rain+snow>.02
+     mat.setVector4('climate',climate.set(rain,snow,low?1:0,reduced?0:1))
+     const show=!reduced&&rain+snow>.02
      if(show&&!drops)drops=field()
      if(drops&&drops.isEnabled()!==show)drops.setEnabled(show)
    }
