@@ -197,6 +197,8 @@ async function start(){
  const enemies=new Map<string,{model:ReturnType<typeof creature>,q:MobState,tag:HTMLElement}>()
  let connected=false,joined=false,requesting=false,lastNet=-10000,failures=0,after=0
  let tracked=-1
+ // Quest givers change with the authoritative profile, not camera movement.
+ const speakers=new Set<number>()
  let state:Snapshot|undefined,offset=0,selected='',held=false,repeatAt=0,lockUntil=0,shake=0
  let openedAt=0,pvp='',pending:{skill:string,until:number}|undefined
  let smoothX=0,smoothZ=0
@@ -298,11 +300,18 @@ async function start(){
    if(id===state?.id)return player.root.position
    return guests.get(id)?.model.root.position||enemies.get(id)?.model.loc
  }
+ const labels=new WeakMap<HTMLElement,{title:HTMLElement,bar:HTMLElement,who:string,classes:string,hp:number,maxHP:number}>()
  function label(el:HTMLElement,who:string,hp:number,maxHP:number,classes:string){
-   const sig=who+hp+maxHP+classes
-   if(el.dataset.state===sig)return
-   el.dataset.state=sig;el.className='tag '+classes;el.textContent=who
-   const bar=document.createElement('b');bar.style.width=clamp(hp/maxHP)*100+'%';el.append(bar)
+   let last=labels.get(el)
+   if(!last){
+     last={title:document.createElement('span'),bar:document.createElement('b'),who:'',classes:'',hp:-1,maxHP:-1}
+     labels.set(el,last);el.append(last.title,last.bar)
+   }
+   if(last.classes!==classes){last.classes=classes;el.className='tag '+classes}
+   if(last.who!==who){last.who=who;last.title.textContent=who}
+   if(last.hp!==hp||last.maxHP!==maxHP){
+     last.hp=hp;last.maxHP=maxHP;last.bar.style.width=clamp(hp/maxHP)*100+'%'
+   }
  }
  const float=(p:Vector3,txt:string,color:string)=>{
     markerAnchor.copyFrom(p);markerAnchor.y+=1.63
@@ -665,6 +674,10 @@ async function start(){
    offset=!old||abs(estimate-offset)>450?estimate:offset*.82+estimate*.18
    previousReply=received
    state=data;tracked=trackedJob(data)
+   speakers.clear()
+   speakers.add(commission(data.profile)?.id??-1)
+   speakers.add(jobNPC(data.profile));speakers.add(dawnSpeaker(data.profile))
+   if(contracts[tracked]&&!pendingDevice(data.profile))speakers.add(contracts[tracked].npc)
    const targetDevice=pendingDevice(data.profile)
    currentDevice=targetDevice?deviceIndex(targetDevice.quest,targetDevice.x,targetDevice.z):-1
    // Play feedback only for a confirmed state transition, including retries.
@@ -1303,12 +1316,21 @@ async function start(){
    btn.classList.toggle('active',i===c);btn.setAttribute('aria-pressed',String(i===c))
    btn.onclick=()=>{c=i;save('cape',String(i));changeCape()};$('swatches').appendChild(btn)
  })
- const ticks:HTMLElement[]=[]
- for(let i=0;i<72;i++){
-    const tick=document.createElement(i%9?'i':'b')
-    if(i%9)tick.style.height=i%3?'4px':'8px'
-    else tick.textContent=['С','СВ','В','ЮВ','Ю','ЮЗ','З','СЗ'][i/9]
-    $('ruler').appendChild(tick);ticks.push(tick)
+ // Lay out a full turn plus both sides of the wrap once. During a pan
+ // translate the entire scale. Narrow screens never mount hidden ticks.
+ const ruler=$('ruler')
+ function drawHeading(a:number){
+   if(!ruler.children.length){
+     const names=['С','СВ','В','ЮВ','Ю','ЮЗ','З','СЗ']
+     for(let i=-50;i<=50;i++){
+       const tick=document.createElement(i%9?'i':'b')
+       if(i%9)tick.style.height=i%3?'4px':'8px'
+       else tick.textContent=names[(i/9+8)%8]
+       tick.style.left=(i*tau/72*175)+'px'
+       ruler.appendChild(tick)
+     }
+   }
+   ruler.style.transform='translateX('+(-norm(a)*175)+'px)'
  }
  let closeMap=mobile,lastAtlas=-1
  $('mapZoom').onclick=()=>{closeMap=!closeMap;atlas()}
@@ -2011,8 +2033,7 @@ async function start(){
      if(!model||d>15||!model.root.isEnabled()){if(!tag.hidden)tag.hidden=true;continue}
      markerAnchor.copyFrom(model.root.position);markerAnchor.y+=2.18
      if(projectTag(tag)){
-       const quest=state&&(i===commission(state.profile)?.id||i===jobNPC(state.profile)||i===dawnSpeaker(state.profile)||i===contracts[tracked]?.npc&&!pendingDevice(state.profile))
-       const title=(quest?'✦ ':'')+npc.name
+       const title=speakers.has(i)?'✦ '+npc.name:npc.name
        if(tag.textContent!==title){tag.className='tag npc';tag.textContent=title}
      }
    }
@@ -2026,26 +2047,22 @@ async function start(){
    }
    for(const [id,obj] of enemies){
      const {model,q,tag}=obj
-     const show=q.hp>0&&hypot(q.x-x,q.z-z)<(q.kind===3||q.kind>=6?21:13)&&!state?.duel
+     const show=q.hp>0&&(q.x-x)**2+(q.z-z)**2<(q.kind===3||q.kind>=6?21:13)**2&&!state?.duel
      if(!show){if(!tag.hidden)tag.hidden=true;continue}
      markerAnchor.copyFrom(model.loc);markerAnchor.y+=model.height+.22
      if(!projectTag(tag))continue
      const info=foes[q.kind]
      const level=moonKind(q.kind)?'':' · '+info.level
-     label(tag,(q.shield?'Щит':q.wind&&tempestArc(q)?'Грозовой фронт':q.wind&&irisWave(q)?'Роза ветров':q.wind&&dreamWave(q)?'Полночь':q.wind&&organWave(q)?'Реквием':q.wind&&moonVeil(q)?'Завеса':q.wind&&siege(q)?'Залп':q.wind&&dragonBreath(q)?'Выдох':q.wind&&undertow(q)?'Отлив':q.wind&&conjunction(q)?'Затмение':q.wind&&bloomStorm(q)?'Гнев корней':q.wind&&gambit(q)?'Королевский гамбит':q.wind&&polarStorm(q)?'Белая буря':q.wind&&peacockEye(q)?(q.radius===27?'Первый круг':'Второй круг'):q.wind&&smelting(q)?(q.facets===2?'Удар по ядру':'Приём по ядру'):q.wind&&q.facets?'Разбейте грани · '+q.facets:(q.open||0)>serverNow?'Уязвимость +35%':q.wind?monsterSkill[q.kind]:(q.frozen||0)>clock()?'Лёд':info.name)+level+((q.markEnd||0)>serverNow?' ◆×'+q.marks:'')+(selected===id?'   '+q.hp+' HP':''),q.hp,q.max||info.hp,'enemy'+(selected===id?' selected':'')+(q.wind?' warning':''))
+     label(tag,(q.shield?'Щит':q.wind&&tempestArc(q)?'Грозовой фронт':q.wind&&irisWave(q)?'Роза ветров':q.wind&&dreamWave(q)?'Полночь':q.wind&&organWave(q)?'Реквием':q.wind&&moonVeil(q)?'Завеса':q.wind&&siege(q)?'Залп':q.wind&&dragonBreath(q)?'Выдох':q.wind&&undertow(q)?'Отлив':q.wind&&conjunction(q)?'Затмение':q.wind&&bloomStorm(q)?'Гнев корней':q.wind&&gambit(q)?'Королевский гамбит':q.wind&&polarStorm(q)?'Белая буря':q.wind&&peacockEye(q)?(q.radius===27?'Первый круг':'Второй круг'):q.wind&&smelting(q)?(q.facets===2?'Удар по ядру':'Приём по ядру'):q.wind&&q.facets?'Разбейте грани · '+q.facets:(q.open||0)>serverNow?'Уязвимость +35%':q.wind?monsterSkill[q.kind]:(q.frozen||0)>serverNow?'Лёд':info.name)+level+((q.markEnd||0)>serverNow?' ◆×'+q.marks:'')+(selected===id?'   '+q.hp+' HP':''),q.hp,q.max||info.hp,'enemy'+(selected===id?' selected':'')+(q.wind?' warning':''))
    }
    for(let q of guests.values()){
-     if(!q.model.root.isEnabled()){q.tag.hidden=true;continue}
+     if(!q.model.root.isEnabled()){if(!q.tag.hidden)q.tag.hidden=true;continue}
      markerAnchor.copyFrom(q.model.root.position);markerAnchor.y+=2.36
      projectTag(q.tag)
    }
    if(abs(angle-prevAngle)>.0005&&innerWidth>800){
     prevAngle=angle
-    ticks.forEach((el,i)=>{
-     let pos=norm(i*tau/72-angle)*175
-     el.hidden=abs(pos)>200
-     if(!el.hidden)el.style.left=pos+'px'
-   })
+    drawHeading(angle)
    }
    if(t-openedAt>.088){
     if(following)updateTrail()

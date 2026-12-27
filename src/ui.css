@@ -24,7 +24,7 @@ nav{top:calc(var(--top) + 4px);right:var(--right);gap:12px}
 @media(hover:hover){.round:hover,#quest:hover{background:#264c58;box-shadow:0 0 12px #fff0b586;border-color:#fff8ce}.primary:hover{filter:brightness(1.1)}}
 #compass{top:calc(var(--top) - 2px);left:50%;transform:translateX(-50%);width:clamp(200px,23vw,370px);height:57px;pointer-events:none;mask-image:linear-gradient(to right,transparent,#000 17%,#000 83%,transparent);overflow:hidden}
 #ruler{position:absolute;top:0;left:50%;height:34px;white-space:nowrap;font-size:15px}
-#ruler:before{content:'';position:absolute;bottom:2px;height:1px;left:-600px;width:1200px;background:#fff2d6ad;box-shadow:0 1px 3px #11253291}
+#ruler:before{content:'';position:absolute;bottom:2px;height:1px;left:-790px;width:1580px;background:#fff2d6ad;box-shadow:0 1px 3px #11253291}
 #ruler b{position:absolute;translate:-50%;font-weight:600;top:0}
 #ruler i{position:absolute;bottom:3px;width:1px;background:#fff3d3;box-shadow:0 1px 3px #14233a93}
 #needle{position:absolute;top:26px;left:50%;translate:-50%;width:11px;height:11px;background:#ffe69d;border:1px solid #f9d488;rotate:45deg;box-shadow:0 0 0 2px #14284191,0 0 10px #fcbd68}

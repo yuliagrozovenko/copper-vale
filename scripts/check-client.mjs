@@ -14,7 +14,7 @@ import {play} from '../server.mjs'
 import {devices} from '../shared/tide.mjs'
 import {items,moves} from '../shared/rules.mjs'
 import assert from 'node:assert/strict'
-const code=(await readFile('src/main.ts','utf8')).replace("import {Engine} from '@babylonjs/core/Engines/engine'","import {NullEngine} from '@babylonjs/core/Engines/nullEngine'").replace(/const engine=new Engine\(view,.*/, 'const engine=new NullEngine()').replace('engine.runRenderLoop(frame)','return {atlas,meter,recordFrame,music,fx,mechanisms,trial:()=>practice,scenes:()=>engine.scenes.length,queued:()=>queue.map(q=>q.cmd.type),camera:()=>[angle,pitch,probeZoom,probeY],jumpSpeed:()=>vy,trail:()=>trailIndex,motion:()=>reduced,gesture:()=>[pressed.length,touches.size,zoom],inputs:()=>[stickX,stickY,held,economy()],engine,processFrame,move:(dx,dz)=>{x=dx;z=dz},frame,send,enqueue,openPanel,player,hero,cast,ui,s,getState:()=>state}').replace(/requestAnimationFrame\(\(\)=>setTimeout.*/,'export {start}')
+const code=(await readFile('src/main.ts','utf8')).replace("import {Engine} from '@babylonjs/core/Engines/engine'","import {NullEngine} from '@babylonjs/core/Engines/nullEngine'").replace(/const engine=new Engine\(view,.*/, 'const engine=new NullEngine()').replace('engine.runRenderLoop(frame)','return {atlas,meter,recordFrame,music,fx,label,drawHeading,speakers,mechanisms,trial:()=>practice,scenes:()=>engine.scenes.length,queued:()=>queue.map(q=>q.cmd.type),camera:()=>[angle,pitch,probeZoom,probeY],jumpSpeed:()=>vy,trail:()=>trailIndex,motion:()=>reduced,gesture:()=>[pressed.length,touches.size,zoom],inputs:()=>[stickX,stickY,held,economy()],engine,processFrame,move:(dx,dz)=>{x=dx;z=dz},frame,send,enqueue,openPanel,player,hero,cast,ui,s,getState:()=>state}').replace(/requestAnimationFrame\(\(\)=>setTimeout.*/,'export {start}')
 await build({stdin:{loader:'ts',contents:code,resolveDir:process.cwd()+'/src'},platform:'node',bundle:true,format:'esm',outfile:out})
 const elements=new Map()
 const make=(tag='',id='')=>{
@@ -61,6 +61,32 @@ const unit=await app.start()
 await unit.send()
 for(let i=0;i<6;i++)unit.frame()
 assert.equal(unit.getState().mobs.length,338)
+{
+ const ruler=elements.get('ruler')
+ assert.equal(ruler.children.length,innerWidth<=800?0:101)
+ if(innerWidth>800){
+   const ticks=[...ruler.children]
+   for(const a of [-Math.PI,-Math.PI/2,0,Math.PI/2,Math.PI,3*Math.PI,Math.PI*2]){
+     unit.drawHeading(a)
+     const dx=parseFloat(ruler.style.transform.slice(11))
+     const at=ticks.find(tick=>Math.abs(parseFloat(tick.style.left)+dx)<1e-4)
+     assert.equal(at.textContent,['С','В','Ю','З'][(Math.round(a/(Math.PI/2))+8)%4])
+     assert.equal(ruler.children.length,101)
+   }
+ }
+ const tag=make()
+ unit.label(tag,'Воин',1,23,'enemy')
+ const [title,bar]=tag.children
+ // 1/23 and 12/3 used to have the same concatenated cache key.
+ unit.label(tag,'Воин',12,3,'enemy')
+ assert.equal(bar.style.width,'100%')
+ unit.label(tag,'Воин · 9 HP',9,18,'enemy selected')
+ assert.equal(tag.children.length,2)
+ assert.equal(tag.children[1],bar)
+ assert.equal(bar.style.width,'50%')
+ assert.equal(title.textContent,'Воин · 9 HP')
+ assert.equal(tag.className,'tag enemy selected')
+}
 for(let id of ['menu','journal','chat','school','forge','bag','friends','options','account','atlas','market','dialogue','dawn','tide','support']){
  unit.openPanel(id);unit.frame()
 }
