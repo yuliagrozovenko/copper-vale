@@ -215,8 +215,8 @@ export function sound(){
    try{callback()}finally{focus=saved}
  }
  const walk=foley.walker(emit)
- const outdoors=landscape((dx,dz,angle,clip,delay,level,rate)=>{
-   spatial(dx,dz,angle,()=>emit(clip,delay,level,rate,0))
+ const outdoors=landscape((dx,dz,angle,clip,delay,level,rate,priority)=>{
+   spatial(dx,dz,angle,()=>emit(clip,delay,level,rate,priority))
  })
  function environment(x:number,z:number,angle:number,dt:number,economy:boolean,forecast='',found?:readonly number[],arc?:Arc){
    if(!enabled()||!ctx||!Number.isFinite(x+z+angle))return
@@ -257,7 +257,7 @@ export function sound(){
    play:(i:number,delay=0,volume=.73,speed=1)=>emit(i,delay,volume,speed,2),
    swing:(id:number,strong:boolean,vol:number,forge=0,charged=false)=>foley.strike(emit,id,strong,vol,forge,charged),
    cast:(path:number,weapon:number,vol:number,forge=0)=>foley.cast(emit,path,weapon,vol,forge),
-   mob:(kind:number,vol:number,phase:foley.EnemyPhase='slam')=>foley.mob(emit,kind,vol,phase),
+   mob:(kind:number,vol:number,phase:foley.EnemyPhase='slam',delay?:number)=>foley.mob(emit,kind,vol,phase,delay),
    npc:(index:number)=>foley.npc(emit,index),
    device:(quest:number,x:number,z:number)=>foley.device(emit,quest,x,z),
    cue:(type:string,seed=0)=>foley.cue(emit,type,seed)

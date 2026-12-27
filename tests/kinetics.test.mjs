@@ -287,3 +287,18 @@ test('Все NPC могут приветствовать игрока с соб�
  }
  assert.equal(scene.meshes.length,0)
 })
+
+test('Попадание следует за первым снарядом или моментом контакта, в том числе у возвратного оружия',()=>{
+ for(const id of weapons){
+   const {contact,impact,bolt,release,flight}=weaponProfile(id)
+   assert.ok(impact>0&&impact<.7,items[id].kind)
+   if(bolt)assert.equal(impact,contact-.024+.29)
+   if(!flight)assert.equal(impact,contact)
+   if(['disc','boomerang'].includes(items[id].kind))assert.equal(impact,flight/2)
+   if(flight)assert.ok(impact<=release+flight)
+ }
+ const at=kind=>weaponProfile(items.findIndex(i=>i.kind===kind)).impact
+ assert.equal(at('pistol'),.28)
+ assert.equal(at('boomerang'),.32)
+ assert.ok(at('bow')>at('sword'))
+})

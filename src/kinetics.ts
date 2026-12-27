@@ -19,11 +19,25 @@ function style(kind:string,range:number){
 // Keep the contact time within a short, readable window, even on a
 // long recovery. An extra temper rank won't move the server hit frame.
 const contacts={heavy:.284,thrust:.201,dual:.167,release:.153,music:.221,focus:.197,blade:.223}
+// The primary missile and the victim's flash and sound share a clock.
+// Returning discs reach the target halfway through their animation.
+const travel:Record<string,number>={
+ coil:.49,lute:.64,dreamorb:.61,lyre:.57,yumi:.46,censer:.46,longbow:.44,conch:.56,
+ flute:.53,cards:.48,horn:.366,shuttle:.44,scepter:.41,brush:.38,boomerang:.64,
+ bough:.41,parasol:.37,violin:.51,pistol:.28,harpoon:.49,mirror:.46,orb:.46,disc:.59
+}
+const bolts=new Set(['lantern','orrery','warbow','hourglass','grimoire','cannon','bow','crossbow','fan','harp','staff'])
 const profiles=items.map(item=>{
  const move=moves[item.kind as keyof typeof moves]??moves.sword
  const family=style(item.kind,move.range)
  const duration=Math.min(.76,move.delay*.00087)
- return {family,duration,contact:Math.min(duration*.48,contacts[family]),level:Math.max(0,Math.min(1,(item.level-1)/31))}
+ const contact=Math.min(duration*.48,contacts[family])
+ const bolt=bolts.has(item.kind)
+ const flight=bolt?.29:travel[item.kind]??0
+ const release=bolt?contact-.024:0
+ const returns=item.kind==='boomerang'||item.kind==='disc'
+ const impact=flight?release+flight*(returns?.5:1):contact
+ return {family,duration,contact,impact,bolt,release,flight,level:Math.max(0,Math.min(1,(item.level-1)/31))}
 })
 export const weaponProfile=(id:number)=>profiles[id]??profiles[0]
 export type Profile=ReturnType<typeof weaponProfile>

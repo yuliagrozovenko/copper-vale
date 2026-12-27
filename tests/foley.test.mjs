@@ -274,3 +274,47 @@ test('Смена режима, скрытие вкладки и нулевая �
  assert.equal(active().length,0)
  music.dispose()
 })
+
+test('Сигнал маяка Керна вытесняет слабый эффект при лимите 6, но соблюдает паузу и мьют',async t=>{
+ const arc={ax:346,az:34,radius:50}
+ const events=[],scene=audio.landscape((...args)=>events.push(args))
+ scene(341,30,0,0,true,'',[],arc)
+ assert.equal(events.length,0)
+ for(let i=0;i<10;i++)scene(341,30,0,.1,true,'',[],arc)
+ assert.equal(events.length,1)
+ assert.equal(events[0][3],'steel')
+ assert.equal(events[0][7],2)
+ const {music,fire,active,knobs}=setup(t,{},true)
+ fire('pointerdown');await setImmediate()
+ music.terrain(341,30,0,.1,true)
+ for(let i=0;i<6;i++)music.mob(1,.31,'hit',.05+i*.04)
+ const full=active()
+ assert.equal(full.length,6)
+ const warning=()=>music.environment(341,30,0,.1,true,'',[],arc)
+ warning()
+ assert.equal(active().length,6)
+ assert.equal(full.filter(s=>s.stopped).length,1)
+ assert.equal(active().at(-1).playbackRate.value,.73)
+ music.pause(true);warning()
+ assert.equal(active().length,0)
+ music.pause(false);warning()
+ assert.equal(active().length,1)
+ knobs.effects.value='0';knobs.effects.oninput();warning()
+ assert.equal(active().length,0)
+ music.dispose()
+})
+
+test('Удар и гибель следуют за визуальным попаданием, включая дальний удар и нулевую задержку',async t=>{
+ for(const delay of [undefined,0,.104,.26]){
+   assert.equal(layers('mob',197,.73,'hit',delay)[0][1],delay??.104)
+   assert.equal(layers('mob',197,.73,'fall',delay)[0][1],(delay??0)+.02)
+   assert.deepEqual(layers('mob',197,.73,'wind',delay),layers('mob',197,.73,'wind'))
+ }
+ const {music,fire,active,contexts}=setup(t)
+ fire('keydown');await setImmediate()
+ contexts[0].currentTime=4
+ music.mob(197,.73,'hit',.26)
+ music.mob(197,.73,'fall',.26)
+ assert.deepEqual(active().map(s=>s.schedule[0]),[4.26,4.28])
+ music.dispose()
+})

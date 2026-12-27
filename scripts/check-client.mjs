@@ -11,8 +11,9 @@ process.on('exit',()=>rmSync(dir,{recursive:true,force:true}))
 const out=join(dir,'client.mjs')
 import {localDB} from '../localdb.mjs'
 import {play} from '../server.mjs'
+import {items} from '../shared/rules.mjs'
 import assert from 'node:assert/strict'
-const code=(await readFile('src/main.ts','utf8')).replace("import {Engine} from '@babylonjs/core/Engines/engine'","import {NullEngine} from '@babylonjs/core/Engines/nullEngine'").replace(/const engine=new Engine\(view,.*/, 'const engine=new NullEngine()').replace('engine.runRenderLoop(frame)','return {camera:()=>[angle,pitch,probeZoom,probeY],jumpSpeed:()=>vy,trail:()=>trailIndex,motion:()=>reduced,gesture:()=>[pressed.length,touches.size,zoom],inputs:()=>[stickX,stickY,held,economy()],engine,processFrame,move:(dx,dz)=>{x=dx;z=dz},frame,send,enqueue,openPanel,player,hero,cast,ui,s,getState:()=>state}').replace(/requestAnimationFrame\(\(\)=>setTimeout.*/,'export {start}')
+const code=(await readFile('src/main.ts','utf8')).replace("import {Engine} from '@babylonjs/core/Engines/engine'","import {NullEngine} from '@babylonjs/core/Engines/nullEngine'").replace(/const engine=new Engine\(view,.*/, 'const engine=new NullEngine()').replace('engine.runRenderLoop(frame)','return {music,fx,camera:()=>[angle,pitch,probeZoom,probeY],jumpSpeed:()=>vy,trail:()=>trailIndex,motion:()=>reduced,gesture:()=>[pressed.length,touches.size,zoom],inputs:()=>[stickX,stickY,held,economy()],engine,processFrame,move:(dx,dz)=>{x=dx;z=dz},frame,send,enqueue,openPanel,player,hero,cast,ui,s,getState:()=>state}').replace(/requestAnimationFrame\(\(\)=>setTimeout.*/,'export {start}')
 await build({stdin:{loader:'ts',contents:code,resolveDir:process.cwd()+'/src'},platform:'node',bundle:true,format:'esm',outfile:out})
 const elements=new Map()
 const make=()=>({
@@ -190,5 +191,16 @@ assert.ok(Math.abs(unit.camera()[3]-camera[3])<.9)
 unit.processFrame({...packet,hp:1,dead:0,events:[{num:packet.ordinal+1,t:packet.now,type:'revive',target:packet.id}]})
 unit.frame()
 assert.deepEqual(unit.camera().slice(0,3),camera.slice(0,3))
+// Deliver actual client events in the same snapshot. A later damage
+// tick from the same player must not inherit the previous projectile.
+const sparks=[],impacts=[]
+unit.music.mob=(_kind,_vol,phase,delay)=>impacts.push([phase,delay])
+unit.fx.burst=(_where,delay)=>sparks.push(delay)
+const contact={source:packet.id,target:kern.id,t:packet.now-1,points:9}
+const weapon=items.findIndex(i=>i.kind==='boomerang')
+const events=['swing','hit','fall','hit'].map((type,i)=>({...contact,type,weapon,num:packet.ordinal+i+2,t:contact.t+(i===3?1:0)}))
+unit.processFrame({...packet,events,ordinal:events.at(-1).num})
+assert.deepEqual(impacts,[['hit',.32],['fall',.32],['hit',.104]])
+assert.deepEqual(sparks,[.32,.104])
 console.log('Керн · OK',innerWidth)
 process.exit(0)

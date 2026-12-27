@@ -1798,7 +1798,7 @@ export function effects(s:Scene,mat:ShaderMaterial){
     }
     if(type==='rotor'||type==='coil'){
      const ranged=type==='coil'
-     fx(ranged?'plasma':'turbine',ranged?.49:.38,(o,k)=>{
+     fx(ranged?'plasma':'turbine',ranged?profile.flight:.38,(o,k)=>{
        Vector3.LerpToRef(src,dst,k,o.position)
        const r=(special?2.16:.685)*sin(PI*k)
        o.position.y+=ranged?.44+.63*sin(PI*k):.073
@@ -1807,7 +1807,7 @@ export function effects(s:Scene,mat:ShaderMaterial){
      if(special)wave(ranged?dst:src,ranged?6.4:6.9,.39)
     }else if(type==='estoc'||type==='lute'){
      const ranged=type==='lute'
-     fx(ranged?'crescendo':'lunge',ranged?.64:.42,(o,k)=>{
+     fx(ranged?'crescendo':'lunge',ranged?profile.flight:.42,(o,k)=>{
        Vector3.LerpToRef(src,dst,k,o.position)
        const r=(special?2.16:.685)*sin(PI*k)
        o.position.y+=ranged?.45+1.24*sin(PI*k):.073
@@ -1816,7 +1816,7 @@ export function effects(s:Scene,mat:ShaderMaterial){
      if(special)wave(ranged?dst:src,ranged?6.3:6.7,.39)
     }else if(type==='sickle'||type==='dreamorb'){
      const ranged=type==='dreamorb'
-     fx(ranged?'dreamcatcher':'tracks',ranged?.61:.38,(o,k)=>{
+     fx(ranged?'dreamcatcher':'tracks',ranged?profile.flight:.38,(o,k)=>{
        Vector3.LerpToRef(src,dst,k,o.position)
        const r=(special?2.16:.685)*sin(PI*k)
        o.position.y+=ranged?.46+1.35*sin(PI*k):.073
@@ -1825,7 +1825,7 @@ export function effects(s:Scene,mat:ShaderMaterial){
      if(special)wave(ranged?dst:src,ranged?6.25:7.25,.39)
     }else if(type==='poleaxe'||type==='lyre'){
      const ranged=type==='lyre'
-     fx(ranged?'hymn':'verdict',ranged?.57:.42,(o,k)=>{
+     fx(ranged?'hymn':'verdict',ranged?profile.flight:.42,(o,k)=>{
        Vector3.LerpToRef(src,dst,k,o.position)
        const r=(special?2.16:.71)*sin(PI*k)
        o.position.y+=ranged?.45+1.15*sin(PI*k):.09
@@ -1834,7 +1834,7 @@ export function effects(s:Scene,mat:ShaderMaterial){
      if(special)wave(ranged?dst:src,ranged?6.1:7.6,.38)
     }else if(type==='naginata'||type==='yumi'){
      const ranged=type==='yumi'
-     fx(ranged?'moonbow':'petals',ranged?.46:.39,(o,k)=>{
+     fx(ranged?'moonbow':'petals',ranged?profile.flight:.39,(o,k)=>{
        Vector3.LerpToRef(src,dst,k,o.position)
        const r=(special?2.16:.71)*sin(PI*k)
        o.position.y+=ranged?.51+1.72*sin(PI*k):.09
@@ -1843,7 +1843,7 @@ export function effects(s:Scene,mat:ShaderMaterial){
      if(special)wave(ranged?dst:src,ranged?5.9:7.4,.38)
     }else if(type==='flamberge'||type==='censer'){
      const ranged=type==='censer'
-     fx(ranged?'omen':'rally',ranged?.46:.39,(o,k)=>{
+     fx(ranged?'omen':'rally',ranged?profile.flight:.39,(o,k)=>{
        Vector3.LerpToRef(src,dst,k,o.position)
        const r=(special?2.08:.62)*sin(PI*k)
        o.position.y+=ranged?.44+1.6*sin(PI*k):.09
@@ -1852,7 +1852,7 @@ export function effects(s:Scene,mat:ShaderMaterial){
      if(special)wave(ranged?dst:src,ranged?5.8:7.1,.38)
     }else if(type==='partisan'||type==='longbow'){
      const ranged=type==='longbow'
-     fx(ranged?'arrowRain':'wingrush',ranged?.44:.37,(o,k)=>{
+     fx(ranged?'arrowRain':'wingrush',ranged?profile.flight:.37,(o,k)=>{
        Vector3.LerpToRef(src,dst,k,o.position)
        const r=(special?1.87:.53)*sin(PI*k)
        o.position.y+=ranged?.6+1.91*sin(PI*k):.14
@@ -1861,7 +1861,7 @@ export function effects(s:Scene,mat:ShaderMaterial){
      if(special)wave(ranged?dst:src,ranged?5.6:6.7,.32)
     }else if(type==='anchor'||type==='conch'){
      const ranged=type==='conch'
-     fx(ranged?'nacreSong':'seaChains',.56,(o,k)=>{
+     fx(ranged?'nacreSong':'seaChains',ranged?profile.flight:.56,(o,k)=>{
        if(ranged)Vector3.LerpToRef(src,dst,k,o.position)
        else o.position.copyFrom(special?src:dst)
        const r=(special?2.75:.79)*sin(PI*k)
@@ -1879,14 +1879,14 @@ export function effects(s:Scene,mat:ShaderMaterial){
      })
      if(special)wave(ranged?dst:src,ranged?6.1:5.8,.46)
     }else if(type==='flute'||type==='kukri'){
-     fx(type==='kukri'?'leaves':'chime',.53,(o,k)=>{
+     fx(type==='kukri'?'leaves':'chime',type==='kukri'?.53:profile.flight,(o,k)=>{
        Vector3.LerpToRef(src,dst,k,o.position)
        const r=(special?2.45:.66)*sin(PI*k)
        o.rotation.set(.09,7*k,0);o.scaling.set(r,r*.8,r)
      })
      if(special)wave(type==='flute'?dst:src,5.7,.4)
     }else if(type==='cards'){
-     fx('cards',.48,(o,k)=>{
+     fx('cards',profile.flight,(o,k)=>{
        Vector3.LerpToRef(src,dst,k,o.position);o.position.y+=.38+sin(PI*k)*.4
        o.rotation.set(0,6*k,.27);o.scaling.setAll((special?2.36:.77)*sin(PI*k))
      })
@@ -1904,7 +1904,7 @@ export function effects(s:Scene,mat:ShaderMaterial){
        o.rotation.set(0,.376*k,0);o.scaling.set(r,(special?2.7:1.09)*sin(PI*k),r)
      })
     }else if(type==='horn'){
-     for(let i=0;i<(special&&!economy?3:1);i++)fx('musicWave',.366+.088*i,(o,k)=>{
+     for(let i=0;i<(special&&!economy?3:1);i++)fx('musicWave',profile.flight+.088*i,(o,k)=>{
        Vector3.LerpToRef(src,dst,k,o.position);o.position.y+=1
        o.rotation.set(PI/2,a,0);o.scaling.setAll((special?2.45:.73)*sin(PI*k))
      })
@@ -1915,7 +1915,7 @@ export function effects(s:Scene,mat:ShaderMaterial){
        o.rotation.set(.043,8*k,.05);o.scaling.set((special?4.7:1.11)*sin(PI*k),1,(special?4.7:1.11)*sin(PI*k))
      })
     }else if(type==='shuttle'){
-     for(let i=0;i<(special&&!economy?3:1);i++)fx('silk',.44+.082*i,(o,k)=>{
+     for(let i=0;i<(special&&!economy?3:1);i++)fx('silk',profile.flight+.082*i,(o,k)=>{
        Vector3.LerpToRef(src,dst,k,o.position)
        o.position.y+=.7+(special?2.16:.67)*sin(PI*k);o.position.x+=(special&&!economy?i-1:0)*.91*sin(PI*k)
        o.rotation.y=-7*k;o.scaling.setAll(.57*sin(PI*k))
@@ -1927,14 +1927,14 @@ export function effects(s:Scene,mat:ShaderMaterial){
        o.rotation.set(.12,6*k,.09);o.scaling.setAll((special?3.7:.91)*sin(PI*k))
      })
     }else if(type==='scepter'){
-     for(let i=0;i<(special&&!economy?3:1);i++)fx('inferno',.41+.082*i,(o,k)=>{
+     for(let i=0;i<(special&&!economy?3:1);i++)fx('inferno',profile.flight+.082*i,(o,k)=>{
        Vector3.LerpToRef(src,dst,k,o.position)
        o.position.y+=1+(special?3.2:.81)*sin(PI*k);o.position.x+=i*.41*sin(PI*k)
        o.rotation.y=-6*k;o.scaling.setAll(.57*sin(PI*k))
      })
      if(special)wave(dst,5.6,.33)
     }else if(type==='brush'){
-     fx('calligraphy',.38,(o,k)=>{
+     fx('calligraphy',profile.flight,(o,k)=>{
        Vector3.LerpToRef(src,dst,k,o.position)
        o.position.y+=1.17+.54*sin(PI*k);o.rotation.set(1.42,0,-12*k);o.scaling.setAll(.59*sin(PI*k))
      })
@@ -1946,7 +1946,7 @@ export function effects(s:Scene,mat:ShaderMaterial){
        o.rotation.y=5*k;o.scaling.setAll(.91*sin(k*PI))
      })
     }else if(type==='boomerang'){
-     fx('harvest',.64,(o,k)=>{
+     fx('harvest',profile.flight,(o,k)=>{
        Vector3.LerpToRef(src,dst,1-abs(2*k-1),o.position)
        const bend=sin(tau*k)*(special?1.26:.51)
        o.position.x+=cos(a)*bend;o.position.z-=sin(a)*bend
@@ -1954,20 +1954,20 @@ export function effects(s:Scene,mat:ShaderMaterial){
        o.rotation.set(.17,32*k,.24);o.scaling.setAll(special?1.33:.86)
      })
     }else if(type==='bough'){
-     fx('bloom',.41,(o,k)=>{
+     fx('bloom',profile.flight,(o,k)=>{
        Vector3.LerpToRef(src,dst,k,o.position);o.position.y+=.91+.6*sin(PI*k)
        o.rotation.y=6*k;o.scaling.setAll(.57*sin(k*PI))
      })
      if(special)wave(dst,5.7,.18)
     }else if(type==='parasol'){
-     fx('bolts',.37,(o,k)=>{
+     fx('bolts',profile.flight,(o,k)=>{
        Vector3.LerpToRef(src,dst,k,o.position);o.position.y+=1.46+sin(k*PI)*.57
        o.rotation.set(PI/2,a,k*PI)
        o.scaling.set(.68,.42*sin(k*PI),.68)
      })
      if(special)wave(dst,5.65,.23)
     }else if(type==='violin'){
-     fx('chords',.51,(o,k)=>{
+     fx('chords',profile.flight,(o,k)=>{
        Vector3.LerpToRef(src,dst,k,o.position);o.position.y+=1
        o.rotation.set(PI/2,a,k*PI)
        o.scaling.setAll((special?.56:.26)*sin(k*PI))
@@ -1975,7 +1975,7 @@ export function effects(s:Scene,mat:ShaderMaterial){
      if(special)wave(dst,5.78,.31)
     }else if(type==='pistol'||type==='harpoon'){
      const shot=type==='pistol'
-     for(let j=0;j<(shot&&special?3:1);j++)fx(shot?'powder':'undertow',shot?.28:.49,(o,k)=>{
+     for(let j=0;j<(shot&&special?3:1);j++)fx(shot?'powder':'undertow',profile.flight,(o,k)=>{
        Vector3.LerpToRef(src,dst,k,o.position)
        const spread=(j===1?.83:j===2?-.83:0)*sin(PI*k)
        o.position.x+=cos(a)*spread;o.position.z-=sin(a)*spread
@@ -1985,7 +1985,7 @@ export function effects(s:Scene,mat:ShaderMaterial){
      },j*.052)
      if(special)wave(dst,4.87,.31)
     }else if(type==='mirror'){
-     for(let i=0;i<(special&&!economy?3:1);i++)fx('lotus',.46,(o,k)=>{
+     for(let i=0;i<(special&&!economy?3:1);i++)fx('lotus',profile.flight,(o,k)=>{
        Vector3.LerpToRef(src,dst,k,o.position)
        const spread=(i===1?1.46:i===2?-1.46:0)*sin(PI*k)
        o.position.y+=1.02+.72*sin(PI*k);o.position.x+=cos(a)*spread;o.position.z-=sin(a)*spread
@@ -1993,7 +1993,7 @@ export function effects(s:Scene,mat:ShaderMaterial){
      },i*.058)
      if(special)wave(dst,4.48,.31)
     }else if(type==='orb'){
-     for(let i=0;i<(special&&!economy?3:1);i++)fx('orbit',.46,(o,k)=>{
+     for(let i=0;i<(special&&!economy?3:1);i++)fx('orbit',profile.flight,(o,k)=>{
        Vector3.LerpToRef(src,dst,k,o.position)
        o.position.y+=1+sin(k*PI)*(1.26+.54*i)
        o.position.x+=cos(a)*sin(PI*k)*(i===1?1:i===2?-1:0)
@@ -2002,15 +2002,15 @@ export function effects(s:Scene,mat:ShaderMaterial){
      },i*.062)
      if(special)wave(dst,3.9,.37)
     }else if(type==='disc'){
-     fx('zenith',.59,(o,k)=>{
+     fx('zenith',profile.flight,(o,k)=>{
        Vector3.LerpToRef(src,dst,1-abs(2*k-1),o.position)
        o.position.y+=1.2;o.position.x+=cos(a)*sin(tau*k)*.83;o.position.z-=sin(a)*sin(tau*k)*.83
        o.rotation.set(.3,k*12,0);o.scaling.setAll(special?.74:.39)
      })
      if(special)wave(dst,3.6,.24)
-    }else if(type==='lantern'||type==='orrery'||type==='warbow'||type==='hourglass'||type==='grimoire'||type==='cannon'||type==='bow'||type==='crossbow'||type==='fan'||type==='harp'||type==='staff'){
+    }else if(profile.bolt){
      const arrow=type==='bow'||type==='warbow',triple=special&&arrow
-     const delay=contact-.024,flight=.29
+     const {release:delay,flight}=profile
      const range=max(.01,hypot(dst.x-src.x,dst.z-src.z))
      const pitch=-atan2(dst.y-src.y,range),lift=atan2(.32*PI,range)
      const spread=triple?atan2(PI,range):0,x=cos(a),z=sin(a)

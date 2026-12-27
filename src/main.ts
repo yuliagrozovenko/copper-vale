@@ -1,5 +1,5 @@
 import {frameBudget} from './frameBudget.mjs'
-import {warningRadius} from './kinetics'
+import {warningRadius,weaponProfile} from './kinetics'
 import {commission,inAurora} from '../shared/aurora.mjs'
 import {atmosphere} from './sky'
 import {dawnStep,dawnHunting,dawnSpeaker,dials,lenses,atDial,moonKind} from '../shared/dawn.mjs'
@@ -279,8 +279,16 @@ async function start(){
     el.style.left=at.x+'px';el.style.top=at.y+'px'
     $('labels').appendChild(el);setTimeout(()=>el.remove(),980)
  }
+ // Associate only events from the same authoritative action in this
+ // snapshot. Poison, environmental hits and later ticks have no wind-up.
+ const strikes=new Map<string,BattleEvent>()
+ function hitDelay(e:BattleEvent){
+   const attack=strikes.get(e.source)
+   return attack&&attack.t===e.t?weaponProfile(attack.weapon).impact:.104
+ }
  function event(e:BattleEvent){
    const id=state!.id,local=e.source===id,mine=e.target===id,from=position(e.source)?.clone(),to=position(e.target)?.clone()
+   if(e.type==='swing'||e.type==='cast')strikes.set(e.source,e)
    const source=local?player:guests.get(e.source)?.model
    const dist=from?hypot(x-from.x,z-from.z):99
    const vol=local||mine?.73:max(0,.52-dist/27)
@@ -413,21 +421,23 @@ async function start(){
    }else if(e.type==='hit'&&to){
      const remote=guests.get(e.target)?.model
      const victim=enemies.get(e.target)
-     if(vol&&victim)playAt(to,()=>music.mob(victim.q.kind,vol,'hit'))
-     else if(vol)music.play(source?0:7,source?.root&&from&&Vector3.Distance(from,to)>4?.26:.13,vol*.54,.91+Math.random()*.2)
+     const delay=hitDelay(e)
+     if(vol&&victim)playAt(to,()=>music.mob(victim.q.kind,vol,'hit',delay))
+     else if(vol)playAt(to,()=>music.play(source?0:7,delay,vol*.54,.91+Math.random()*.2))
      if(mine){player.hurt();shake=.15}else remote?.hurt()
      if(!mine&&!local&&!remote)return
      if(mine||local)float(to,'−'+e.points,mine?'#ff8b76':'#fff4ad')
-     fx.burst(to,source?.root&&from&&Vector3.Distance(from,to)>4?.26:.104)
+     fx.burst(to,delay)
    }else if(e.type==='fall'&&to){
      const victim=enemies.get(e.target)
-     if(victim&&vol)playAt(to,()=>music.mob(victim.q.kind,vol,'fall'))
+     if(victim&&vol)playAt(to,()=>music.mob(victim.q.kind,vol,'fall',hitDelay(e)))
    }else if(e.type==='heal'&&to){
      if(vol)music.play(8,0,vol);fx.heal(to);float(to,(e.fox?'Лисёнок +':'+')+e.points,'#8effb7')
    }else if(e.type==='slam'){
      const kind=enemies.get(e.source)?.q.kind||0
-     if(vol)playAt(from,()=>music.mob(kind,vol))
      const impact=new Vector3(e.x,ground(e.x,e.z),e.z)
+     const volume=mine?.73:max(0,.52-hypot(x-e.x,z-e.z)/27)
+     if(volume)playAt(impact,()=>music.mob(kind,volume))
      const extent=warningRadius({kind,radius:e.radius})
      if(extent>0)fx.wave(impact,extent)
      if(kind===7&&e.radius<10)fx.magic(impact,2)
@@ -452,7 +462,7 @@ async function start(){
      const at=e.type==='goldArc'||e.type==='blueArc'?from:to
      fx.magic(at,blue?65:64)
      if(e.type==='overload'||e.type==='blueArc')fx.wave(at,4.1)
-     music.play(blue?8:4,0,vol,blue?1.32:1.09)
+     playAt(at,()=>music.play(blue?8:4,0,vol,blue?1.32:1.09))
      if(local||e.type==='overload')note(e.type==='goldArc'?'Молния · следующий удар ×2':e.type==='blueArc'?'Маяк · лечение 28%':e.type==='overload'?'Два маяка · урон +35%':e.type==='turbine'?'Турбина · +'+(e.points||1)*60+'%':e.type==='detonate'?'Разряд · лечение 14%':'Молния · удар ×2')
    }else if((e.type==='downbeat'||e.type==='coda'||e.type==='lunge'||e.type==='crescendo'||e.type==='stance')&&from&&to&&vol){
      const big=e.type==='coda'||e.type==='crescendo'
@@ -701,6 +711,7 @@ async function start(){
    }
    updateTrail()
    if(data.message)note(data.message)
+   if(strikes.size)strikes.clear()
    for(let e of data.events)if(e.num>after&&data.now-e.t<2600&&(old||data.now===e.t))event(e)
    after=data.ordinal
    updateAim();ui.update(data,n)

@@ -128,14 +128,14 @@ const creatures=[
  1,6,9,4,7,10,1,8,7,9,6,4,9,4,7,6,8,10,1,9,7,8,6,10,6,9,7,4,1,8,1,7,6,8,4,9,
  4,9,1,7,6,8,4,1,6,7,1,9,4,6,1,8,4,10
 ]
-export function mob(emit:Emit,kind:number,vol:number,phase:EnemyPhase='slam'){
+export function mob(emit:Emit,kind:number,vol:number,phase:EnemyPhase='slam',delay?:number){
  if(!foes[kind])return
  const boss=isBoss(kind)||kind===7
  const rate=variation(kind)*(boss?.8:1)
  const impact=creatures[kind],priority=importance(vol)
- if(phase==='hit')emit(impact===1?'steel':0,.042,vol*.53,rate*1.17,priority-1)
+ if(phase==='hit')emit(impact===1?'steel':0,delay??.104,vol*.53,rate*1.17,priority-1)
  else if(phase==='wind')emit(impact,.02,vol*.43,rate*.84,priority-1)
- else if(phase==='fall')emit(boss?2:6,.02,vol*.73,rate*.83,priority-1)
+ else if(phase==='fall')emit(boss?2:6,(delay??0)+.02,vol*.73,rate*.83,priority-1)
  else if(phase==='fury')emit(9,0,vol*.84,rate*.82,priority)
  else{
    emit(impact,0,vol*.84,rate,boss?priority:priority-1)

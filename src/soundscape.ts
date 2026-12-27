@@ -4,7 +4,7 @@ import {devices} from '../shared/tide.mjs'
 import {crystal,greeting,objectSounds,type Clip,type Material} from './foley'
 
 export type Arc={ax:number,az:number,radius:number}
-type Project=(dx:number,dz:number,angle:number,clip:Clip,delay:number,level:number,rate:number)=>void
+type Project=(dx:number,dz:number,angle:number,clip:Clip,delay:number,level:number,rate:number,priority:number)=>void
 
 // The camera faces (sin(angle), cos(angle)). Cap the stereo spread so a cue
 // is still audible with one earbud, and keep the player centred at zero range.
@@ -76,7 +76,7 @@ export function landscape(project:Project){
  let x0=NaN,z0=NaN,scan=0,cooldown=0,quiet=0,breeze=0,blink=0,cycle=0,lastArc=0
  let previous:Point|undefined
  return (x:number,z:number,angle:number,dt:number,economy:boolean,forecast='',found:readonly number[]=empty,arc?:Arc)=>{
-   if(!(dt>0)||dt>.25||economy||!Number.isFinite(x+z+angle)){
+   if(!(dt>0)||dt>.25||!Number.isFinite(x+z+angle)){
      x0=NaN
      return
    }
@@ -89,12 +89,13 @@ export function landscape(project:Project){
    if(arc){
      if(arc.radius!==lastArc||(blink-=dt)<=0){
        const gold=chargeSide(arc,x)===1
-       project(arc.ax+(x<arc.ax?-5:5)-x,arc.az-4-z,angle,gold?'steel':'glass',0,.32,gold?.73:1.28)
+       project(arc.ax+(x<arc.ax?-5:5)-x,arc.az-4-z,angle,gold?'steel':'glass',0,.32,gold?.73:1.28,2)
        blink=1.36;lastArc=arc.radius
      }
      return
    }
    lastArc=0
+   if(economy){x0=NaN;return}
    if((breeze-=dt)<=0){
      const name=regionAt(x,z),clip=bed(name,forecast,x,z)
      let seed=0
@@ -102,7 +103,7 @@ export function landscape(project:Project){
      const precipitation=clip==='drizzle'||clip==='flurry',fog=forecast.includes('Туман')
      const rate=(.86+.21*seed/997+.023*(cycle%3))*(fog?.8:1)
      const dir=seed+cycle++*2.38
-     project(4*Math.sin(dir),4*Math.cos(dir),angle,clip,0,precipitation?.149:fog?.084:.124,rate)
+     project(4*Math.sin(dir),4*Math.cos(dir),angle,clip,0,precipitation?.149:fog?.084:.124,rate,0)
      breeze=precipitation?(clip==='drizzle'?1.46:1.23)/rate:2.52+(seed%19)*.089
    }
    cooldown-=dt;quiet-=dt
@@ -117,7 +118,7 @@ export function landscape(project:Project){
    const gain=1-(dx*dx+dz*dz)/(p.radius*p.radius)
    if(gain<.18)return
    previous=p;quiet=1.28
-   const send=(clip:Clip,delay:number,level:number,rate:number)=>project(dx,dz,angle,clip,delay,level*gain,rate)
+   const send=(clip:Clip,delay:number,level:number,rate:number)=>project(dx,dz,angle,clip,delay,level*gain,rate,0)
    const rate=.83+.36*((p.index*73+37)%211)/211
    switch(p.kind){
      case 'gem':crystal(send,p.index,true);cooldown=3.55;break
