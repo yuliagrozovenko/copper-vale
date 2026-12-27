@@ -206,6 +206,7 @@ export function practiceHall(engine:Engine,p:Profile,shade:number){
        const flash=reaction*max(0,1-age*7)
        target.rotation.z=-.24*reaction*sin(24*age)
        mat.setFloat('flash',flash);mat.setFloat('time',reduced?0:now)
+       actor.loadout(rank,reduced)
        actor.pose(from.x,from.z,PI/2,0,0,now,dt)
        fx.update(dt,now,null,empty)
        scene.render()

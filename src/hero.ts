@@ -19,6 +19,7 @@ import {companion} from './fox'
 import {rig} from './rig'
 import {feather} from './bestiary'
 import {weapon} from './actors'
+import {Footwork} from './footwork'
 import {weaponProfile,force,swingPhase,recovery,impulse} from './kinetics'
 import {vambrace,clasps,looseStrands,brocade,silhouette} from './finery'
 import {items} from '../shared/rules.mjs'
@@ -210,15 +211,18 @@ export function hero(s:Scene,mat:ShaderMaterial,shade:number,wp=0,armor=7,plumes
  piece(shadowNode,'След',0,0,0,()=>{g.mode=7;g.ball(0,0,0,.31,.012,.2,0x604c40,12,2);g.mode=0})
  let billow=0,velocity=0,twist=0
  const profile=weaponProfile(wp),family=profile.family
- let phase=0,amount=0,elapsed=2,recoil=0,drop=0,dead=false,combo=0,power=0
+ const steps=new Footwork(profile)
+ let elapsed=2,recoil=0,drop=0,dead=false,combo=0,power=0
  const restOffset=(role<0?shade*2+look:role+17)*2.39996
  let floorX=NaN,floorZ=NaN,floor=0,forgeRank=0,nextFar=0,reduced=false
  let quiet=false,greeting=0,gesture=0,greetLength=1.36,occluded=false,hideWeapon=false
  const stride=[0,1,0,1]
  return {root,figure,joints,held,offhand,stride,
+   get contact(){return steps.contact},
+   loadout(rank:number,reducedMotion:boolean){steps.loadout(rank,reducedMotion)},
    visible(v:boolean){
      if(v!==root.isEnabled()){root.setEnabled(v);shadowNode.setEnabled(v)}
-     if(!v){greeting=nextFar=0}
+     if(!v){greeting=nextFar=0;steps.reset()}
    },
    // Only friendly NPCs may yield the line of sight. A blade can cross
    // the screen even when its owner stands well outside the centre line.
@@ -253,7 +257,7 @@ export function hero(s:Scene,mat:ShaderMaterial,shade:number,wp=0,armor=7,plumes
      return combo?1:-1
    },
    hurt(){recoil=.25;greeting=0},
-   down(value:boolean){dead=value;if(value)greeting=0},
+   down(value:boolean){dead=value;if(value){greeting=0;steps.reset()}},
    dispose(){root.dispose();shadowNode.dispose()},
    pose(x:number,z:number,a:number,jump:number,v:number,t:number,dt:number,distant=false){
      if(floorX!==x||floorZ!==z){floor=ground(x,z);floorX=x;floorZ=z}
@@ -261,7 +265,7 @@ export function hero(s:Scene,mat:ShaderMaterial,shade:number,wp=0,armor=7,plumes
      drop=clamp(drop+(dead?1.03:-3.6)*dt)
      const farNow=distant&&!dead&&!drop
      if(farNow!==reduced){
-       reduced=farNow;nextFar=0
+       reduced=farNow;nextFar=0;steps.reset()
        far.setEnabled(reduced);body.setEnabled(!reduced)
      }
      if(greeting)greeting=farNow?0:Math.max(0,greeting-dt)
@@ -282,34 +286,36 @@ export function hero(s:Scene,mat:ShaderMaterial,shade:number,wp=0,armor=7,plumes
        far.rotation.y=hit*(combo?.19:-.19)
        return
      }
+     if(!dead&&!drop&&role<0)steps.sample(x,z,jump,v,t,dt)
+     const {phase,amount,land,stop,settle,lead,plant}=steps
      const kneel=drop?smooth(0,.52,drop):0
      const f=swingPhase(profile,elapsed,power)
      const strike=f<1?sin(PI*f)*(1-kneel)*(quiet?.78:1):0,wind=strike?sin(PI*f*2)*strike*(quiet?.35:1):0,sideSwing=combo?1:-1
-     if(amount||v){
-       amount+=(clamp(v/3.5)-amount)*(1-Math.exp(-14*dt))
-       if(amount<.0001)amount=0
-       phase=(phase+dt*(6.4+v*1.19))%(2*PI)
-     }
-     const air=clamp(jump*6),grounded=1-air
+     const air=smooth(.016,.39,jump),grounded=1-air
+     const pressure=(land+.58*stop)*(1-.68*strike)
+     const swingWeight=(steps.mass-.75)*amount*grounded*(1-strike)*(steps.reduced?.32:1)
+     const balance=(stop*.105+land*.204-settle*.068)*(1-.87*strike)
      const gait=amount?sin(phase):0,sway=amount?cos(phase):0
      const reach=amount?sin(phase-.091):0,bend=amount?sin(phase-.28):0
      const knee=amount?cos(phase-.094):0,hip=amount?.75*gait+.055*sin(phase*2-.5):0
      const rush=amount*clamp((v-2.6)/3.2)*grounded
-     const bounce=amount?cos(2*phase-.21):0
+     const bounce=amount?-cos(2*phase-.09):0
+     const strideLength=.311+.163*clamp((v-2.6)/4.65)
+     const offset=amount?gait*strideLength:0
      const rest=t+restOffset,breath=sin(rest*2.41)
      const idle=(1-amount)*(1-strike)*(1-kneel)*grounded
      const glance=idle?smooth(.41,.97,cos(rest*.81))*sin(rest*1.94)*idle:0
      const shift=idle?.014*sin(rest*1.37):0
-     stride[0]=sin(a);stride[1]=cos(a);stride[2]=amount*gait;stride[3]=1-collapse
-     body.position.x=shift-.029*amount*sway*grounded
-     body.position.y=.961+.009*breath+amount*(.026+.024*bounce)+.017*rush*bounce-.053*air-strike*.095-.431*kneel-.319*collapse
-     body.rotation.x=.142*amount+.046*rush+.08*air+strike*(bow?-.043:.155)-recoil*.57+.38*kneel+1.12*collapse+.016*idle*breath
+     stride[0]=sin(a);stride[1]=cos(a);stride[2]=-amount*offset/.391;stride[3]=1-collapse
+     body.position.x=shift+.031*amount*sway*grounded+.038*stop*lead
+     body.position.y=.961+.009*breath+amount*(-.055+.039*bounce)+.014*rush*bounce-.053*air-strike*.095-.431*kneel-.319*collapse-.137*pressure-.024*swingWeight-.048*amount*plant
+     body.rotation.x=.142*amount+.046*rush+.08*air+strike*(bow?-.043:.155)-recoil*.57+.38*kneel+1.12*collapse+.016*idle*breath+balance+.076*swingWeight
      body.rotation.y=sway*amount*.087+wind*(bow?.68:1.04*sideSwing)+.066*glance-.038*rush*gait
-     body.rotation.z=.029*gait*amount+shift+sin(recoil*29)*recoil*.57+.12*kneel-.026*rush*sway
+     body.rotation.z=.029*gait*amount+shift+sin(recoil*29)*recoil*.57+.12*kneel-.026*rush*sway-.053*stop*lead
      if(halo){halo.rotation.y=.54*t;halo.position.y=.48+.032*sin(2.4*t)}
      head.rotation.z=-body.rotation.z*.48-.053*wind+.048*glance
      head.rotation.y=.071*sin(rest*1.27)+.036*sin(rest*.71)-.051*amount*sway-.135*wind+.89*collapse+.215*glance
-     head.rotation.x=.026*sin(rest*1.77)-.104*amount+.017*amount*bounce+.23*kneel-.37*collapse-.041*rush
+     head.rotation.x=.026*sin(rest*1.77)-.104*amount+.017*amount*bounce+.23*kneel-.37*collapse-.041*rush-.54*balance
      wings?.forEach((wing,i)=>{
        const d=i?1:-1
        wing.rotation.z=d*(.049*sin(t*2.7)+.23*air+.19*strike-.24*kneel)
@@ -317,7 +323,7 @@ export function hero(s:Scene,mat:ShaderMaterial,shade:number,wp=0,armor=7,plumes
      })
      // Exact critically damped response. A long render frame cannot
      // destabilize the hem or kick it through the knees after a pause.
-     const drag=.312*amount+.089*rush+.14*strike+.173*air-.227*kneel
+     const drag=.312*amount+.089*rush+.14*strike+.173*air-.227*kneel+.087*swingWeight+.118*stop-.145*land+.16*settle
      const gap=billow-drag,step=velocity+11*gap,decay=Math.exp(-11*dt)
      billow=drag+(gap+step*dt)*decay
      velocity=(velocity-11*step*dt)*decay
@@ -827,6 +833,21 @@ export function hero(s:Scene,mat:ShaderMaterial,shade:number,wp=0,armor=7,plumes
        head.rotation.y-=.36*clamp(body.rotation.y,-1,1)*strike
        head.rotation.x-=.42*body.rotation.x*strike
      }
+     if(pressure||settle||swingWeight){
+       // The centre of mass continues forward after the feet have stopped.
+       // Fade the upper-body response while a weapon action owns the grip.
+       const free=(1-strike)*(1-kneel)
+       const lag=(.23*land-.15*settle-.17*stop)*free
+       body.position.z+=(.065*stop+.029*land-.023*settle)*free
+       arms[0].arm.rotation.x-=.33*stop*free+.13*swingWeight
+       arms[0].arm.rotation.z-=.36*pressure*free
+       arms[1].arm.rotation.x+=lag+.23*swingWeight
+       arms[1].arm.rotation.z+=.175*pressure*free
+       arms[1].fore.rotation.x-=.20*swingWeight+.24*pressure*free
+       held.rotation.x+=lag*(family==='heavy'?1.5:family==='dual'?.68:1)
+       held.rotation.z+=.13*stop*lead*free
+       if(offhand)offhand.rotation.x+=lag*.72
+     }
      // Acknowledge a visitor with the free hand. The other hand keeps
      // its original grip. Shield bearers and dual wielders nod instead.
      if(greeting){
@@ -859,10 +880,30 @@ export function hero(s:Scene,mat:ShaderMaterial,shade:number,wp=0,armor=7,plumes
          body.rotation.x+=.087*nod
        }
      }
+     // Solve the two rigid links in the sagittal plane only while a foot
+     // can bear weight. Keep the existing attack, airborne and fall poses.
+     const support=grounded*(1-kneel)*(1-strike)*clamp(amount*2.7+pressure*5+plant)
      for(const {side,thigh,calf} of legs){
        thigh.rotation.z=side*(.056-.044*amount+.17*strike+.08*collapse)
        thigh.rotation.x=.114*side*(1-amount)*(1-drop)-strike*(side*.33+.14)+(amount*(side*hip-.19)+.102*rush*side*gait)*grounded+air*(side*.46-.61)-kneel*(side>0?1.18:.25)*(1-collapse)
        calf.rotation.x=.07+.38*strike+(amount*.136+(1.076*amount+.151*rush)*Math.max(0,side*knee)**2)*grounded+air*.92+kneel*(1.55-1.42*collapse)
+       if(support){
+         const roll=amount*(1-.63*clamp(land))*(1-plant)
+         const lift=roll*(.244+.072*rush)*smooth(.78,-1,side*sway)*(1+.29*side*gait)
+         const forward=-side*offset*roll+side*lead*(.089*stop+.067*land)-body.position.z
+         const down=Math.max(.31,body.position.y+side*.1*body.rotation.z-.007-lift)
+         // The boot and shin are one rigid part. As the foot rolls, shift
+         // its support from heel to toe instead of solving for a bare ankle.
+         const flat=.506+Math.sqrt(Math.max(0,.443*.443-forward*forward))
+         const toe=forward<0?.217:mix(-.12,.217,smooth(-.027,.007,flat-down))
+         const shin2=.506*.506+toe*toe,reach=forward+toe
+         const length2=reach*reach+down*down
+         const kneeAngle=Math.acos(clamp((length2-.443*.443-shin2)/(2*.443*Math.sqrt(shin2)),-1,1))+Math.atan2(toe,.506)
+         const hipAngle=-Math.atan2(reach,down)-Math.acos(clamp((length2+.443*.443-shin2)/(2*.443*Math.sqrt(length2)),-1,1))
+         thigh.rotation.x=mix(thigh.rotation.x,hipAngle-body.rotation.x,support)
+         calf.rotation.x=mix(calf.rotation.x,Math.max(0,kneeAngle),support)
+         thigh.rotation.z+=side*.098*pressure*support
+       }
      }
      animate()
    }

@@ -442,3 +442,138 @@ test('Смена шаблона освобождает старую модель
  assert.equal(templates.size,0)
  assert.equal(scene.meshes.length,0)
 })
+
+// Check boot clearance in the posed skeleton, rather than evaluating a
+// second copy of the contact algorithm in the test.
+function sole(h,side){
+ const world=h.joints.find(j=>j.name==='Поножа'+side).computeWorldMatrix(true)
+ const y=z=>Vector3.TransformCoordinates(new Vector3(0,-.506,z),world).y
+ return Math.min(y(-.12),y(.217))-h.root.position.y
+}
+
+test('Касания стоп чередуются и совпадают по времени при 15, 30, 60 и 120 кадрах в секунду',t=>{
+ const {scene,mat}=world(t)
+ for(const speed of [4.15,7.25]){
+   let reference
+   for(const fps of [120,60,30,15]){
+     const h=hero(scene,mat,0,3),steps=[],dt=1/fps
+     h.pose(0,-16,0,0,0,0,0)
+     for(let frame=1;frame<=fps*3;frame++){
+       const time=frame*dt
+       h.loadout(8,false)
+       h.pose(0,-16+time*speed,0,0,speed,time,dt)
+       if(!h.contact)continue
+       assert.ok(h.contact===1||h.contact===-1)
+       assert.notEqual(h.contact,steps.at(-1)?.side)
+       assert.ok(Math.abs(sole(h,h.contact))<.055,'При касании ботинок должен быть у земли')
+       steps.push({time,side:h.contact})
+     }
+     assert.ok(steps.length>=10&&steps.length<=15)
+     if(!reference)reference=steps
+     assert.equal(steps.length,reference.length)
+     steps.forEach((s,i)=>{
+       assert.equal(s.side,reference[i].side)
+       assert.ok(Math.abs(s.time-reference[i].time)<=dt+1e-6)
+     })
+     h.dispose()
+   }
+ }
+})
+
+test('У прыжка одно приземление без шагов в воздухе и повторного сигнала при торможении',t=>{
+ const {scene,mat}=world(t)
+ for(const fps of [15,30,60,120]){
+   const h=hero(scene,mat,1,0),dt=1/fps
+   h.loadout(7,false)
+   h.pose(0,-16,0,0,0,0,0)
+   let landings=0
+   for(let frame=1;frame<=fps*2;frame++){
+     const time=frame*dt,height=Math.max(0,6.1*time-8.6*time*time)
+     h.pose(0,-16+Math.min(time,.7)*4.15,0,height,height?4.15:0,time,dt)
+     if(h.contact){
+       assert.equal(h.contact,2)
+       assert.ok(height<=.016&&Math.abs(time-6.1/8.6)<=dt)
+       assert.ok(Math.abs(sole(h,1))<.055&&Math.abs(sole(h,-1))<.055)
+       landings++
+     }
+   }
+   assert.equal(landings,1)
+   assert.ok(h.figure.parent.position.y>.93)
+   assert.equal(h.contact,0)
+   h.dispose()
+ }
+})
+
+test('Пауза, загрузка в воздухе, телепорт, гибель и бег на месте не создают ложных звуков',t=>{
+ const {scene,mat}=world(t)
+ const h=hero(scene,mat,2)
+ let t0=0
+ function silent(jump=0,dt=.016,x=0,speed=0,far=false){
+   h.pose(x,-16,0,jump,speed,t0+=dt,dt,far)
+   assert.equal(h.contact,0)
+ }
+ silent(.8);silent(.34);silent()
+ silent(.014);silent()
+ silent(.58);silent(0,2.4)
+ silent(.37);silent(0,.016,24)
+ silent(.49);h.down(true);silent()
+ h.down(false);silent(0,1)
+ silent(.7);silent(.21,.016,0,0,true);silent()
+ silent(.62);h.visible(false);h.visible(true);silent()
+ for(let i=0;i<60;i++)silent(0,.016,0,4.15)
+ for(let i=0;i<60;i++){h.loadout(i%9,!!(i%2));silent()}
+ silent(0,0)
+ h.dispose()
+})
+
+test('Вес при приземлении зависит от типа, уровня и закалки. Уменьшение движения сохраняет сигнал',t=>{
+ const {scene,mat}=world(t)
+ function drop(id,rank,reduced=false){
+   const h=hero(scene,mat,0,id)
+   h.loadout(rank,reduced)
+   h.pose(0,-16,0,0,0,0,0)
+   h.pose(0,-16,0,1.08,0,.1,.1)
+   h.pose(0,-16,0,.22,0,.2,.1)
+   h.pose(0,-16,0,0,0,.3,.1)
+   assert.equal(h.contact,2)
+   const root=h.root.position.asArray()
+   h.pose(0,-16,0,0,0,.393,.093)
+   assert.equal(h.contact,0)
+   assert.deepEqual(h.root.position.asArray(),root)
+   const y=h.figure.parent.position.y
+   assert.ok(h.figure.metadata.palette.every(Number.isFinite))
+   h.dispose()
+   return y
+ }
+ assert.ok(drop(5,0)<drop(0,0))
+ assert.ok(drop(3,0)<drop(0,0))
+ assert.ok(drop(3,8,true)>drop(3,8))
+ let prev=drop(0,0)
+ for(let i=1;i<=8;i++){
+   const current=drop(0,i)
+   assert.ok(current<prev)
+   prev=current
+ }
+})
+
+test('После отпускания движения корпус и руки гасят инерцию, атака в этот момент завершается',t=>{
+ const {scene,mat}=world(t),h=hero(scene,mat,2)
+ h.loadout(5,false)
+ for(let i=0;i<61;i++)h.pose(0,-16+i*.1,0,0,6,i/60,1/60)
+ const root=h.root.position.asArray(),pose=h.figure.metadata.palette.slice()
+ for(let i=1;i<=6;i++){
+   h.pose(0,-10,0,0,0,1+i/60,1/60)
+   assert.equal(h.contact,0)
+   assert.deepEqual(h.root.position.asArray(),root)
+ }
+ assert.ok(h.figure.parent.position.z>.04)
+ assert.notDeepEqual(h.figure.metadata.palette,pose)
+ h.swing(true,5)
+ h.pose(0,-10,0,0,0,1.2,.1)
+ assert.ok(h.figure.metadata.palette.every(Number.isFinite))
+ h.pose(0,-10,0,0,0,2.2,1)
+ assert.equal(h.figure.parent.position.z,0)
+ assert.ok(h.figure.parent.position.y>.93)
+ assert.equal(h.contact,0)
+ h.dispose()
+})
