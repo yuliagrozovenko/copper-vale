@@ -1,3 +1,4 @@
+import {frameBudget} from './frameBudget.mjs'
 import {warningRadius} from './kinetics'
 import {commission,inAurora} from '../shared/aurora.mjs'
 import {atmosphere} from './sky'
@@ -99,6 +100,7 @@ async function start(){
  combatDetail.value=setting('combatDetail','auto')
  combatDetail.onchange=()=>save('combatDetail',combatDetail.value)
  const economy=()=>combatDetail.value==='low'||combatDetail.value!=='high'&&(quality.value==='low'||res<.8||mobile)
+ const budget=frameBudget()
  const limit=$<HTMLSelectElement>('frameLimit')
  const setLimit=()=>{
    const value=Number(limit.value)
@@ -106,11 +108,12 @@ async function start(){
  }
  limit.value=setting('frameLimit','auto')
  setLimit()
- limit.onchange=()=>{setLimit();save('frameLimit',limit.value);frames=total=0}
+ limit.onchange=()=>{setLimit();save('frameLimit',limit.value);budget.reset()}
  const quality=$<HTMLSelectElement>('quality')
  quality.value=setting('quality','auto')
  let res=1
  function resize(){
+  budget.reset()
   let px=innerWidth*innerHeight
   const factor=quality.value==='high'?min(2,devicePixelRatio):quality.value==='low'?.72:min(devicePixelRatio,mobile?1.44:1.28)
   engine.setHardwareScalingLevel(1/(min(factor,Math.sqrt((quality.value==='high'?4000000:mobile?1030000:2100000)/px))*res))
@@ -936,7 +939,7 @@ async function start(){
    keys.add(e.code)
  })
  addEventListener('keyup',e=>{keys.delete(e.code);if(e.code==='KeyF')held=false})
- addEventListener('blur',reset);document.addEventListener('visibilitychange',reset)
+ addEventListener('blur',reset);document.addEventListener('visibilitychange',()=>{reset();budget.reset();tick=performance.now()})
  const stick=$('stick')
  function moveStick(e:PointerEvent){
    if(e.pointerId!==joy)return
@@ -1577,7 +1580,7 @@ async function start(){
  // A stationary camera sees the same ground and blockers until its pose,
  // requested zoom, or the set of loaded obstacles changes.
  let probeX=NaN,probeZ=NaN,probeY=NaN,probeAngle=NaN,probePitch=NaN,probeZoom=0,probeCount=-1,clearance=0
- let tick=performance.now(),frames=0,total=0
+ let tick=performance.now()
  // A frame can finish while WebGL is still compiling the terrain shader.
  mat.onBindObservable.addOnce(()=>{
    $('loading').style.opacity='0'
@@ -1585,7 +1588,7 @@ async function start(){
    if(solo)window.valeSolo.visible()
  })
  if(solo){
-   window.valeSolo.onPause=paused=>{reset();music.pause(paused,'platform');tick=performance.now()}
+   window.valeSolo.onPause=paused=>{reset();music.pause(paused,'platform');budget.reset();tick=performance.now()}
    if(window.valeSolo.paused)window.valeSolo.onPause(true)
  }
  function frame(){
@@ -1593,7 +1596,7 @@ async function start(){
      if(window.valeSolo.paused)return
      window.valeSolo.playing(!panel.open&&!inspection&&!state?.dead)
    }
-   let now=performance.now(),delta=min(.12,(now-tick)*.001);tick=now
+   const now=performance.now(),seconds=(now-tick)*.001,delta=min(.12,seconds);tick=now
    t+=delta
    if(pending&&state){
      if(clock()>pending.until)pending=undefined
@@ -1734,7 +1737,8 @@ async function start(){
    eye.set(x-ex*radius,target.y+ey*radius,z-ez*radius)
    if(shake>0){eye.y+=shake*sin(102*t)*.49;shake=max(0,shake-delta)}
    cam.position.copyFrom(eye);cam.setTarget(target)
-   const forecast=sky(serverNow,x,z,lighting.value,weather.value)
+   const lean=quality.value==='low'||quality.value==='auto'&&(mobile||res<.8)
+   const forecast=sky(serverNow,x,z,lighting.value,weather.value,lean)
    mat.setVector3('eye',eye);mat.setVector3('avatar',player.root.position)
    mat.setVector4('stride',stride.set(player.stride[0],player.stride[1],player.stride[2],player.stride[3]));mat.setFloat('time',t)
    update(t,x,z,quality.value==='low'||res<.8,state?.profile.dawn,state?.profile.tide,
@@ -1798,18 +1802,12 @@ async function start(){
     if(panel.open&&!$('atlas').hidden&&t-lastAtlas>.2)atlas()
    }
    $('help').style.opacity=hintAt&&t-hintAt<5?'0':'1'
-   if(delta>.001)total+=delta
-   frames++
-   if(total>=3){
-     const fps=frames/total
-     $('performance').textContent=Math.round(fps)+' FPS · '+engine.getRenderWidth()+' × '+engine.getRenderHeight()
-     if(quality.value==='auto'&&!document.hidden){
-       // Lower caps should not prevent automatic resolution from recovering.
-       const recover=min(51,(engine.maxFPS||60)*.96)
-       const next=clamp(fps<26?res*.84:fps>recover?res*1.04:res,.58,1)
-       if(next!==res){res=next;resize()}
-     }
-     total=frames=0
+   // Menus, system pauses and background tabs must not affect auto quality.
+   if(document.hidden||panel.open||ad.open||inspection){budget.reset();return}
+   const measure=budget.sample(seconds,engine.maxFPS,res)
+   if(measure){
+     $('performance').textContent=Math.round(measure.fps)+' FPS · '+engine.getRenderWidth()+' × '+engine.getRenderHeight()
+     if(quality.value==='auto'&&measure.next!==res){res=measure.next;resize()}
    }
  }
  engine.runRenderLoop(frame)
