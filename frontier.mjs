@@ -102,10 +102,10 @@ export function fieldAttack(w,a,t,id,emit,hit){
    if(p.path===0)a.guard=now+5000
    if(p.path===2)b.slow=now+1550
    if(p.path===3&&b.hp<cap(b.profile)*.5)rate*=2
-   emit(w,'cast',a.id,p.path===0?a.id:b.id,{path:p.path,weapon:school.weapon})
+   emit(w,'cast',a.id,p.path===0?a.id:b.id,{path:p.path,weapon:p.weapon,forge:p.forge[p.weapon]||0})
  }else{
    if(special){a.cd.special=now+skills.special;tideHit(a,cap,emit,w)}
-   emit(w,'swing',a.id,b.id,{weapon:p.weapon,special})
+   emit(w,'swing',a.id,b.id,{weapon:p.weapon,forge:p.forge[p.weapon]||0,special})
  }
  // A high-level opponent cannot one-shot a fresh hero. Armour still applies.
  hit(w,a,b,Math.min(cap(b.profile)*(cast?.46:special?.36:.22),power(p)*rate*.78))

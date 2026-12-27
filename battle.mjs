@@ -849,7 +849,7 @@ function command(w,a,cmd,pass,craft,forgePass,goldFox,wardrobe,storm,pearl,plans
    const near=candidates.filter(b=>attackable(b)&&(p.path===3||p.path===5||p.path===6||p.path===9||p.path===10||p.path===16||p.path===17||p.path>=18?b===target:close(b,center)<=(p.path===0?5:4)))
    a.shelter=0;a.battle=now;a.cd.cast=now+school.cd;a.cd.attack=now+530;a.mana-=30
    if(!p.path)a.guard=now+5000
-   emit(w,'cast',a.id,center.id,{path:p.path,weapon:school.weapon})
+   emit(w,'cast',a.id,center.id,{path:p.path,weapon:p.weapon,forge:p.forge[p.weapon]||0})
    if(near.length&&p.path===4){
      const old=a.hp;a.hp=min(cap(p),a.hp+round(cap(p)*.18))
      if(a.hp>old)emit(w,'heal',a.id,a.id,{points:a.hp-old})
@@ -1187,7 +1187,7 @@ function command(w,a,cmd,pass,craft,forgePass,goldFox,wardrobe,storm,pearl,plans
    if(!a.duel&&!special&&p.path===16&&a.roses>0&&a.roseEnd>now){
      a.roses--;restore(w,a,.08,emit)
    }
-   emit(w,'swing',a.id,b.id,{special,weapon:p.weapon,...(shell?{shell:true}:{}),...(charged?{charged:true}:{})})
+   emit(w,'swing',a.id,b.id,{special,weapon:p.weapon,forge:p.forge[p.weapon]||0,...(shell?{shell:true}:{}),...(charged?{charged:true}:{})})
    const targets=special&&!a.duel&&weapon.kind==='boomerang'
      ?field.filter(q=>attackable(q)&&onFlight(a,b,q,mv.radius))
      :(special&&mv.radius&&!a.duel)?field.filter(q=>attackable(q)&&close(q,weapon.kind==='staff'||weapon.kind==='disc'||weapon.kind==='orb'||weapon.kind==='crossbow'||weapon.kind==='fan'||weapon.kind==='harp'||weapon.kind==='cannon'||weapon.kind==='grimoire'||weapon.kind==='hourglass'||weapon.kind==='warbow'||weapon.kind==='orrery'||weapon.kind==='lantern'||weapon.kind==='mirror'||weapon.kind==='pistol'||weapon.kind==='harpoon'||weapon.kind==='violin'||weapon.kind==='parasol'||weapon.kind==='bough'||weapon.kind==='brush'||weapon.kind==='scepter'||weapon.kind==='shuttle'||weapon.kind==='horn'||weapon.kind==='cards'||weapon.kind==='flute'||weapon.kind==='atlas'||weapon.kind==='conch'||weapon.kind==='longbow'||weapon.kind==='censer'||weapon.kind==='yumi'||weapon.kind==='lyre'||weapon.kind==='dreamorb'||weapon.kind==='lute'||weapon.kind==='coil'?b:a)<=mv.radius+.5):[b]
