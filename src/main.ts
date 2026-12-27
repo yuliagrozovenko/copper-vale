@@ -153,7 +153,7 @@ async function start(){
  }
  const trailButton=$<HTMLButtonElement>('gemTrail')
  trailButton.onclick=()=>{
-   if(!state||!inMeadow()||state.profile.gems.length===relics.length)return
+   if(!state||!following&&(!inMeadow()||state.profile.gems.length===relics.length))return
    following=!following;updateTrail();panel.close()
    if(trailIndex>=0)note(stones[trailIndex].name+' · следуйте за золотыми стрелками')
    else note('Поиск кристаллов выключен')
@@ -603,7 +603,7 @@ async function start(){
      if(local&&e.pvp){clearAim();reward('Победа в открытом бою')}
    }else if(e.type==='revive'&&to){
      fx.heal(to);fx.wave(to,2.4)
-     if(mine){music.cue('revive');clearAim();angle=heading=v=jump=vy=velX=velZ=0;pitch=.12}
+     if(mine){music.cue('revive');clearAim();heading=v=jump=vy=velX=velZ=0;if(!reduced){angle=0;pitch=.12}}
    }
  }
  function processFrame(data:Snapshot,cmd?:Cmd){
@@ -932,6 +932,10 @@ async function start(){
    if(e.metaKey||e.ctrlKey||e.altKey||e.repeat)return
    if(inspection){if(e.code==='Escape'||e.code==='KeyI')inspect(false);return}
    if(state?.dead)return
+   // Shift+Tab enters keyboard navigation from the world. Once a control
+   // has focus, let the browser navigate and activate it normally.
+   if(e.code==='Tab'&&e.shiftKey)return
+   if((e.code==='Tab'||e.code==='Space'||e.code==='Enter')&&(e.target as Element|null)?.matches?.('button,a,input,select,textarea'))return
    if(e.code==='KeyG'){cyclePlayer();return}
    if(e.code==='KeyX'||(e.code==='Escape'&&pvp)){clearAim();return}
    if(e.code==='Escape'){e.preventDefault();openPanel('menu');return}
@@ -1007,6 +1011,7 @@ async function start(){
  stick.onpointerup=stick.onpointercancel=stick.onlostpointercapture=releaseStick
  $('sprint').onclick=()=>{sprint=!sprint;$('sprint').classList.toggle('active',sprint)}
  $('leap').onpointerdown=e=>{e.preventDefault();doJump()}
+ $('leap').onclick=e=>{if(e.detail===0)doJump()}
  // This fitting room changes only the local mesh. The profile, equipment
  // and packets for the other players always describe the actual owner.
  const styles=Object.entries(weaponGlows).map(([id,glow])=>({
@@ -1180,7 +1185,7 @@ async function start(){
      'Ближайший · '+stones[closest].name+' · '+Math.ceil(hypot(relics[closest].xx-x,relics[closest].zz-z))+' м'
    const progress='Кристаллы '+found.length+' / '+relics.length+' · '+detail
    if($('gemList').textContent!==progress)$('gemList').textContent=progress
-   trailButton.disabled=!state||closest<0||!inMeadow()
+   trailButton.disabled=!state||!following&&(closest<0||!inMeadow())
    trailButton.setAttribute('aria-pressed',String(following))
    const instruction=following?'Скрыть путь к кристаллу':'Показать путь к кристаллу'
    if(trailButton.textContent!==instruction)trailButton.textContent=instruction
@@ -1810,9 +1815,10 @@ async function start(){
    }
    const h=ground(x,z)
    target.set(x,h+min(2.24,1.27+.148*zoom)+jump*.4,z)
-   const distance=state?.dead?3.7:inspection?(portraitView?max(1.05,.59*innerHeight/innerWidth):innerWidth<innerHeight?max(3.35,1.86*innerHeight/innerWidth):2.73):zoom
+   const deathView=state?.dead&&!reduced
+   const distance=deathView?3.7:inspection?(portraitView?max(1.05,.59*innerHeight/innerWidth):innerWidth<innerHeight?max(3.35,1.86*innerHeight/innerWidth):2.73):zoom
    if(inspection)target.y=h+(portraitView?1.589:1.04)
-   if(state?.dead)target.y=h+.06
+   if(deathView)target.y=h+.06
    let radius=distance
    const ex=sin(angle)*cos(pitch),ez=cos(angle)*cos(pitch),ey=sin(pitch)
    if(probeX!==x||probeZ!==z||probeY!==target.y||probeAngle!==angle||probePitch!==pitch||probeZoom!==distance||probeCount!==obstacles.length){
