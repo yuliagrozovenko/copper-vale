@@ -45,6 +45,17 @@ global.HTMLSelectElement=class {static [Symbol.hasInstance](node){return node?.t
 global.HTMLInputElement=class {static [Symbol.hasInstance](node){return node?.tagName==='INPUT'}}
 const html=await readFile('src/index.html','utf8')
 for(const [,tag,id] of html.matchAll(/<([a-zA-Z0-9]+)\b[^>]*? id="([^"]+)"/g))elements.set(id,make(tag,id))
+// Bind the actual panel sections. A no-op querySelectorAll hid bugs where
+// two panes stayed open, or a stale expedition card survived navigation.
+const sections=Array.from(html.matchAll(/<section id="([^"]+)" hidden>([\s\S]*?)<\/section>/g),([,id,body])=>{
+ const el=elements.get(id),title=body.match(/<h2>([^<]+)<\/h2>/)?.[1]
+ el.hidden=true
+ el.querySelector=selector=>selector==='h2'&&title?{textContent:title}:null
+ el.route=body.match(/<div id="(\w*Route|route)"><\/div>/)?.[1]
+ return el
+})
+const panel=elements.get('panel')
+panel.querySelectorAll=selector=>selector==='section'?sections:[]
 global.document={body:make(),hidden:false,getElementById:id=>{if(id==='riftTime')return make();if(!elements.has(id))throw Error('Missing '+id);return elements.get(id)},querySelectorAll:()=>[],addEventListener(){},createElement:make,createTextNode:make}
 global.location=new URL('https://unit-test/?r=valley')
 global.matchMedia=q=>({matches:q==='(pointer:coarse)'&&!process.argv[2]})
@@ -87,10 +98,26 @@ assert.equal(unit.getState().mobs.length,338)
  assert.equal(title.textContent,'Воин · 9 HP')
  assert.equal(tag.className,'tag enemy selected')
 }
-for(let id of ['menu','journal','chat','school','forge','bag','friends','options','account','atlas','market','dialogue','dawn','tide','support']){
+assert.equal(sections.length,48)
+for(const section of sections){
+ const {id,route}=section
+ if(route)elements.get(route).innerHTML=''
+ panel.scrollTop=555
  unit.openPanel(id);unit.frame()
+ assert.ok(panel.open,id)
+ assert.deepEqual(sections.filter(el=>!el.hidden).map(el=>el.id),[id])
+ assert.equal(panel.scrollTop,0,id)
+ assert.equal(elements.get('back').hidden,id==='menu',id)
+ assert.equal(panel.getAttribute('aria-label'),section.querySelector('h2')?.textContent||'Игровое меню',id)
+ if(route){
+   const content=elements.get(route).innerHTML
+   assert.ok(content.length>120,id+' пустой маршрут')
+   assert.doesNotMatch(content,/undefined|NaN|\[object Object\]/,id)
+   for(const [,next] of content.matchAll(/data-tab="([^"]+)"/g))assert.ok(sections.some(el=>el.id===next),id+' → '+next)
+ }
 }
-elements.get('panel').close()
+console.log('Проверены все разделы',sections.length,innerWidth)
+panel.close()
 
 const pause=async()=>{await new Promise(r=>setTimeout(r,70));unit.frame();await new Promise(r=>setTimeout(r,85))}
 const get=id=>elements.get(id)
