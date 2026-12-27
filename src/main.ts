@@ -1,3 +1,5 @@
+import {practiceHall} from './practice'
+import {power} from '../shared/rules.mjs'
 import {performanceRun} from './performanceRun.mjs'
 import {deviceMotion} from './deviceMotion'
 import {deviceIndex} from './deviceProfiles'
@@ -987,7 +989,14 @@ async function start(){
    if(ad.open)return
    if(panel.open){if(e.target instanceof HTMLInputElement||e.target instanceof HTMLSelectElement)return;if(['KeyM','KeyJ','KeyI','KeyP','KeyL','KeyB','KeyN','KeyO','KeyU','KeyY','KeyZ','Minus','Equal','Backquote','BracketLeft','BracketRight','Semicolon','Quote','Slash','Backslash','Period','Comma','Digit1','Digit2','Digit3','Digit4','Digit5','Digit6','Digit7','Digit8','Digit9','Digit0'].includes(e.code))panel.close();return}
    if(e.metaKey||e.ctrlKey||e.altKey||e.repeat)return
-   if(inspection){if(e.code==='Escape'||e.code==='KeyI')inspect(false);return}
+   if(inspection){
+     if(e.code==='Escape'||e.code==='KeyI')inspect(false)
+     else if(practice&&!(e.target instanceof HTMLSelectElement)){
+       if(e.code==='KeyF'||e.code==='KeyE')strike(e.code==='KeyE')
+       else if(e.code==='ArrowLeft'||e.code==='ArrowRight'){e.preventDefault();cycleWeapon(e.code==='ArrowLeft'?-1:1)}
+     }
+     return
+   }
    if(state?.dead)return
    // Shift+Tab enters keyboard navigation from the world. Once a control
    // has focus, let the browser navigate and activate it normally.
@@ -1083,6 +1092,73 @@ async function start(){
    $('tryQuest').textContent='Бесплатно за задание «'+style.quest+'»'
    changeCape()
  }
+ let practice:ReturnType<typeof practiceHall>|undefined
+ let traySize:ResizeObserver|undefined
+ const tray=$('practiceTray'),selector=$<HTMLSelectElement>('practiceName'),rank=$<HTMLSelectElement>('practiceRank')
+ const weapons:number[]=[]
+ function frameHall(){
+   if(!practice)return
+   const rect=tray.getBoundingClientRect?.()
+   const side=innerHeight<=520&&innerWidth>innerHeight
+   practice.resize(innerWidth,innerHeight,side&&rect?.left?rect.left:innerWidth,!side&&rect?.top?rect.top:innerHeight)
+ }
+ addEventListener('resize',frameHall)
+ function showGear(){
+   if(!practice||!state)return
+   const id=practice.weapon,p=state.profile
+   const damage=power({...p,weapon:id,forge:{...p.forge,[id]:practice.rank}})
+   selector.value=String(id);rank.value=String(practice.rank)
+   $('practiceIndex').textContent=(weapons.indexOf(id)+1)+' / '+weapons.length
+   $('practiceStats').textContent='Ур. '+items[id].level+' · Удар '+damage+' · '+move(id).name
+   $('practiceCharge').setAttribute('aria-pressed',String(practice.charged))
+ }
+ function equipTrial(id:number){
+   if(!practice||!weapons.includes(id)||practice.weapon===id)return
+   music.endAudition();practice.equip(id);showGear()
+ }
+ function cycleWeapon(step:number){
+   if(practice)equipTrial(weapons[(weapons.indexOf(practice.weapon)+step+weapons.length)%weapons.length])
+ }
+ function strike(special:boolean){
+   if(practice?.strike(special,reduced,economy()))music.audition(practice.weapon,special,practice.rank,practice.charged)
+ }
+ $('prevWeapon').onclick=()=>cycleWeapon(-1)
+ $('nextWeapon').onclick=()=>cycleWeapon(1)
+ selector.onchange=()=>equipTrial(+selector.value)
+ rank.onchange=()=>{
+   if(!practice||!Number.isInteger(+rank.value)||+rank.value<0||+rank.value>8)return
+   if(practice.rank!==+rank.value){music.endAudition();practice.rank=+rank.value;showGear()}
+ }
+ $('practiceHit').onclick=()=>strike(false)
+ $('practiceSkill').onclick=()=>strike(true)
+ $('practiceCharge').onclick=()=>{if(practice){practice.charged=!practice.charged;showGear()}}
+ function closePractice(){
+   if(!practice)return
+   traySize?.disconnect();traySize=undefined
+   tray.hidden=true;$('showcase').classList.remove('training')
+   music.endAudition();practice.dispose();practice=undefined
+   fx.clear();budget.reset();meter.pause();reset()
+ }
+ $('testGear').onclick=$('tryWeapon').onclick=()=>{
+   if(!state?.hp||state.duel||practice||fitting>=0)return
+   if(!inspection)inspect(true)
+   reset();v=velX=velZ=0
+   try{
+     if(!weapons.length)for(let id=0;id<items.length;id++)if(move(id)){
+       const opt=document.createElement('option')
+       opt.value=String(id);opt.textContent=items[id].name;selector.appendChild(opt);weapons.push(id)
+     }
+     practice=practiceHall(engine,state.profile,c)
+     fx.clear();music.environment(x,z,angle,0,true)
+     tray.hidden=false;$('showcase').classList.add('training')
+     showGear();frameHall()
+     if(typeof ResizeObserver!=='undefined'){traySize=new ResizeObserver(frameHall);traySize.observe(tray)}
+     $('practiceHit').focus?.({preventScroll:true})
+   }catch(error){hallError(error)}
+ }
+ function hallError(error:unknown){
+   inspect(false);console.warn('Оружейная',error);note('Не удалось открыть тренировочный зал')
+ }
  let savedView=[0,0]
  function inspect(enable:boolean){
    if(enable){
@@ -1091,7 +1167,8 @@ async function start(){
      savedView=[angle,pitch];angle=norm(heading+PI);pitch=.06
      clearAim();panel.close();reset()
    }else{
-     [angle,pitch]=savedView
+     closePractice()
+     ;[angle,pitch]=savedView
      if(fitting>=0){fitting=-1;changeCape();player.down(!state?.hp)}
    }
    const trying=fitting>=0
@@ -1135,7 +1212,7 @@ async function start(){
  zoomSlider.value=String(zoom)
  $('zoom').oninput=e=>setZoom(Number((e.target as HTMLInputElement).value))
  view.oncontextmenu=e=>e.preventDefault()
- view.onwheel=e=>{e.preventDefault();setZoom(zoom+e.deltaY*.004)}
+ view.onwheel=e=>{e.preventDefault();if(practice)practice.zoom(e.deltaY*.0007);else setZoom(zoom+e.deltaY*.004)}
  let pressed:number[]=[]
  view.onpointerup=e=>{
    if(!touches.has(e.pointerId)||pressed.length<2||touches.size!==1||hypot(pressed[0]-e.clientX,pressed[1]-e.clientY)>9||panel.open)return
@@ -1178,11 +1255,14 @@ async function start(){
    if(touches.size===1){
      // A swipe which returns to its origin must never become an attack.
      if(pressed.length&&hypot(e.clientX-pressed[0],e.clientY-pressed[1])>9)pressed=[]
-     angle=norm(angle+dx*(mobile?.007:.0045));pitch=clamp(pitch+dy*.004,-.105,1.08)
+     if(practice)practice.turn(dx*.005,dy*.004)
+     else{angle=norm(angle+dx*(mobile?.007:.0045));pitch=clamp(pitch+dy*.004,-.105,1.08)}
    }else{
     const it=touches.values(),first=it.next().value!
     const [a,b]=prev===first?it.next().value!:first
-    setZoom(zoom+(hypot(prev[0]-a,prev[1]-b)-hypot(e.clientX-a,e.clientY-b))*.019)
+    const pinch=hypot(prev[0]-a,prev[1]-b)-hypot(e.clientX-a,e.clientY-b)
+    if(practice)practice.zoom(pinch*.0025)
+    else setZoom(zoom+pinch*.019)
    }
    prev[0]=e.clientX;prev[1]=e.clientY
  }
@@ -1757,6 +1837,13 @@ async function start(){
    }
    const now=performance.now(),seconds=(now-tick)*.001,delta=min(.12,seconds);tick=now
    t+=delta
+   if(practice){
+     // Stay connected and vulnerable. Only the small indoor scene draws.
+     const pace=failures?min(3200,135*2**min(5,failures-1)):queue.length?0:state&&state.hostile>clock()?110:390
+     if(now-lastNet>pace&&!requesting)void send()
+     try{practice?.render(delta,reduced)}catch(error){hallError(error)}
+     return
+   }
    if(pending&&state){
      if(clock()>pending.until)pending=undefined
      else if(max(state.cd.attack,state.cd[pending.skill]||0)<=clock()){

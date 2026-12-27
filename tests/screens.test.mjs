@@ -342,3 +342,48 @@ test('Джойстик, навыки, блок и разговор не пере
    }
  }
 })
+
+test('Пробный удар открывается из кузницы и осмотра, элементы тренировки отделены от игровых команд',async()=>{
+ const showcase=html.split('<div id="showcase"')[1].split('<div id="hotbar">')[0]
+ const tray=showcase.split('<div id="practiceTray"')[1].split('<button id="endInspect"')[0]
+ assert.match(sections.get('forge'),/id="tryWeapon" aria-controls="practiceTray".*Пробный удар/)
+ assert.match(sections.get('forge'),/id="tryForge"/)
+ assert.match(showcase,/id="testGear" aria-controls="practiceTray".*Пробный удар/)
+ assert.match(tray,/role="region" aria-label="Пробный удар".*hidden>/)
+ assert.match(tray,/id="practiceNotice">Без затрат · Мир не на паузе/)
+ assert.match(tray,/<select id="practiceName" aria-label="Выбрать оружие" aria-describedby="practiceStats"/)
+ assert.match(tray,/id="practiceStats" role="status" aria-atomic="true"/)
+ assert.match(tray,/id="practiceIndex"/)
+ assert.deepEqual(values(tray,/<button id="([^"]+)"/g),['prevWeapon','nextWeapon','practiceCharge','practiceHit','practiceSkill'])
+ assert.match(tray,/id="practiceCharge" aria-pressed="false">Заряд/)
+ for(const id of ['prevWeapon','nextWeapon'])assert.ok(tray.includes('id="'+id+'" aria-label='))
+ assert.deepEqual(values(tray.split('id="practiceRank"')[1],/<option value="(\d+)"/g),Array.from({length:9},(_,i)=>String(i)))
+ assert.doesNotMatch(tray,/data-(?:cmd|tab|panel)=/)
+ const css=await readFile('src/ui.css','utf8')
+ assert.match(css,/#showcase\.training :is\(#suitTitle,#lookBar,#tryTitle,#testGear\),#showcase\.fitting #testGear\{display:none\}/)
+ assert.match(css,/#practiceTray\{[^}]*pointer-events:auto;overflow:auto/)
+ assert.match(css,/#practiceTray :is\(button,select\)\{\s*min-height:44px;min-width:44px/)
+ assert.doesNotMatch(css,/#showcase>div\{max-width:/)
+})
+
+test('У тренировки остаётся место для героя и отдельного выхода при горизонтальном и вертикальном экране',()=>{
+ // CSS dimensions in the safe rectangle, without assuming the length of a weapon name.
+ for(const [w,h,l,r,t,b] of [
+   [280,568,8,8,10,14],[320,480,8,8,10,14],[375,667,8,8,10,14],[390,844,8,8,59,34],
+   [375,342,8,8,10,14],[480,320,44,44,8,20],[568,320,44,44,8,20],[844,390,59,59,8,34],
+   [1024,768,26,26,22,25],[1440,900,26,26,22,25]
+ ]){
+   const side=w>h&&h<=520,width=w-l-r,height=h-t-b
+   const tray=side?Math.min(Math.max(204,Math.min(286,.39*w)),width-110):Math.min(720,width)
+   const columns=side||w<=520?2:4
+   const inner=tray-(columns===2?18:32)
+   const label=w<=374||side?44:126
+   const other=(inner-label-(columns-1)*7)/(columns-1)
+   const selector=side||w<=374?inner:inner-88-3*(columns===2?5:8)
+   const free=side?width-tray:height*(w<=374?.4:w<=520?.45:.5)
+   const size=w+'×'+h
+   assert.ok(free>= (side?110:46),size+' · выход')
+   assert.ok(selector>=150,size+' · выбор оружия')
+   assert.ok(other>=44,size+' · действие')
+ }
+})

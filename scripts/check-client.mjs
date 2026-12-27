@@ -12,22 +12,50 @@ const out=join(dir,'client.mjs')
 import {localDB} from '../localdb.mjs'
 import {play} from '../server.mjs'
 import {devices} from '../shared/tide.mjs'
-import {items} from '../shared/rules.mjs'
+import {items,moves} from '../shared/rules.mjs'
 import assert from 'node:assert/strict'
-const code=(await readFile('src/main.ts','utf8')).replace("import {Engine} from '@babylonjs/core/Engines/engine'","import {NullEngine} from '@babylonjs/core/Engines/nullEngine'").replace(/const engine=new Engine\(view,.*/, 'const engine=new NullEngine()').replace('engine.runRenderLoop(frame)','return {atlas,meter,recordFrame,music,fx,mechanisms,camera:()=>[angle,pitch,probeZoom,probeY],jumpSpeed:()=>vy,trail:()=>trailIndex,motion:()=>reduced,gesture:()=>[pressed.length,touches.size,zoom],inputs:()=>[stickX,stickY,held,economy()],engine,processFrame,move:(dx,dz)=>{x=dx;z=dz},frame,send,enqueue,openPanel,player,hero,cast,ui,s,getState:()=>state}').replace(/requestAnimationFrame\(\(\)=>setTimeout.*/,'export {start}')
+const code=(await readFile('src/main.ts','utf8')).replace("import {Engine} from '@babylonjs/core/Engines/engine'","import {NullEngine} from '@babylonjs/core/Engines/nullEngine'").replace(/const engine=new Engine\(view,.*/, 'const engine=new NullEngine()').replace('engine.runRenderLoop(frame)','return {atlas,meter,recordFrame,music,fx,mechanisms,trial:()=>practice,scenes:()=>engine.scenes.length,queued:()=>queue.map(q=>q.cmd.type),camera:()=>[angle,pitch,probeZoom,probeY],jumpSpeed:()=>vy,trail:()=>trailIndex,motion:()=>reduced,gesture:()=>[pressed.length,touches.size,zoom],inputs:()=>[stickX,stickY,held,economy()],engine,processFrame,move:(dx,dz)=>{x=dx;z=dz},frame,send,enqueue,openPanel,player,hero,cast,ui,s,getState:()=>state}').replace(/requestAnimationFrame\(\(\)=>setTimeout.*/,'export {start}')
 await build({stdin:{loader:'ts',contents:code,resolveDir:process.cwd()+'/src'},platform:'node',bundle:true,format:'esm',outfile:out})
 const elements=new Map()
-const make=()=>({
-  value:'',textContent:'',style:{setProperty(){}},dataset:{},children:[],classList:{add(){},remove(){},toggle(){}},setPointerCapture(){},addEventListener(ev,cb){if(ev==='click')this[ev]=cb},appendChild(o){elements.set(o.id,o);this.children.push(o)},append(){},querySelector(){return {setAttribute(){}}},querySelectorAll(){return []},setAttribute(){},remove(){},showModal(){this.open=true},close(){this.open=false},replaceChildren(){},getContext(){return new Proxy({},{get:()=>()=>{}})}
-})
+const make=(tag='',id='')=>{
+ const classes=new Set(),attributes=new Map()
+ return {
+  id,tagName:String(tag).toUpperCase(),value:'',textContent:'',style:{setProperty(){}},dataset:{},children:[],
+  classList:{
+   add(name){classes.add(name)},remove(name){classes.delete(name)},contains:name=>classes.has(name),
+   toggle(name,value=!classes.has(name)){if(value)classes.add(name);else classes.delete(name);return value}
+  },
+  setPointerCapture(){},addEventListener(ev,cb){if(ev==='click')this[ev]=cb},
+  appendChild(o){if(o.id)elements.set(o.id,o);this.children.push(o);return o},
+  append(...nodes){this.children.push(...nodes)},replaceChildren(...nodes){this.children=nodes},
+  get options(){return this.children},add(o){this.appendChild(o)},
+  setAttribute(name,value){attributes.set(name,String(value))},getAttribute(name){return attributes.get(name)??null},
+  focus(){document.activeElement=this},blur(){document.activeElement=document.body},
+  matches(selectors){return selectors.split(',').includes(tag)},closest(){return null},
+  querySelector(){return {setAttribute(){}}},querySelectorAll(){return []},
+  getBoundingClientRect(){
+    const width=Math.min(720,innerWidth-24),height=innerWidth<520?220:160
+    const left=(innerWidth-width)/2,top=innerHeight-height-16
+    return {width,height,left,top,right:left+width,bottom:top+height}
+  },
+  remove(){},showModal(){this.open=true},close(){this.open=false},getContext(){return new Proxy({},{get:()=>()=>{}})}
+ }
+}
+global.HTMLSelectElement=class {static [Symbol.hasInstance](node){return node?.tagName==='SELECT'}}
+global.HTMLInputElement=class {static [Symbol.hasInstance](node){return node?.tagName==='INPUT'}}
 const html=await readFile('src/index.html','utf8')
-for(let [,id] of html.matchAll(/ id="([^"]+)"/g))elements.set(id,make())
+for(const [,tag,id] of html.matchAll(/<([a-zA-Z0-9]+)\b[^>]*? id="([^"]+)"/g))elements.set(id,make(tag,id))
 global.document={body:make(),hidden:false,getElementById:id=>{if(id==='riftTime')return make();if(!elements.has(id))throw Error('Missing '+id);return elements.get(id)},querySelectorAll:()=>[],addEventListener(){},createElement:make,createTextNode:make}
 global.location=new URL('https://unit-test/?r=valley')
 global.matchMedia=q=>({matches:q==='(pointer:coarse)'&&!process.argv[2]})
 global.window=global;global.innerWidth=process.argv[2]?1440:390;global.innerHeight=process.argv[2]?900:844;global.devicePixelRatio=2;const handlers={};global.addEventListener=(ev,cb)=>handlers[ev]=cb
 let tm=100000;const sandbox=new Map(),db=localDB()
-global.fetch=async (url,args)=>play(new Request('https://unit-test'+url,args),db,tm,sandbox)
+const sent=[]
+global.fetch=async (url,args)=>{
+ const {cmd}=JSON.parse(args.body)
+ if(cmd)sent.push(cmd.type)
+ return play(new Request('https://unit-test'+url,args),db,tm,sandbox)
+}
 const app=await import(pathToFileURL(out).href)
 const unit=await app.start()
 await unit.send()
@@ -97,6 +125,125 @@ const key=(code,target,shiftKey=false)=>{
  handlers.keydown({code,target,shiftKey,preventDefault(){consumed=true}})
  return consumed
 }
+// Use the real input handlers and the real training scene. The temporary
+// loadout is deliberately different from both the owner and the trial pick.
+{
+ const original=unit.getState(),snapshot=structuredClone(original)
+ const equipped=snapshot.profile.weapon
+ snapshot.profile.forge[equipped]=3
+ unit.processFrame(snapshot)
+ const before=structuredClone(snapshot.profile),baseline=unit.scenes(),network=sent.length
+ const weapons=items.flatMap((item,i)=>moves[item.kind]?[i]:[])
+ const chooser=get('practiceName'),rank=get('practiceRank'),charge=get('practiceCharge')
+ const opened=()=>{
+   const trial=unit.trial()
+   assert.ok(trial&&get('showcase').classList.contains('training'))
+   assert.equal(get('practiceTray').hidden,false)
+   assert.equal(get('panel').open,false)
+   assert.equal(unit.scenes(),baseline+1)
+   assert.equal(trial.weapon,equipped)
+   assert.equal(trial.rank,3)
+   assert.equal(trial.charged,false)
+   assert.equal(+rank.value,3)
+   assert.equal(+chooser.value,equipped)
+   assert.equal(document.activeElement,get('practiceHit'))
+   assert.deepEqual(chooser.options.map(opt=>+opt.value),weapons)
+   assert.ok(chooser.options.every(opt=>opt.textContent===items[+opt.value].name))
+   assert.equal(charge.getAttribute('aria-pressed'),'false')
+   return trial
+ }
+ const closed=trial=>{
+   assert.equal(unit.trial(),undefined)
+   assert.equal(get('practiceTray').hidden,true)
+   assert.ok(trial.scene.isDisposed)
+   assert.equal(unit.scenes(),baseline)
+   assert.deepEqual(unit.getState().profile,before)
+   assert.deepEqual(unit.queued(),[])
+   assert.deepEqual(sent.slice(network),[])
+ }
+
+ unit.openPanel('forge')
+ get('tryWeapon').onclick()
+ const trial=opened()
+ unit.frame()
+ // The camera must reserve height for the bottom tray and width for a
+ // side tray. An orientation change must not recreate the preview scene.
+ const tray=get('practiceTray'),bounds=tray.getBoundingClientRect
+ const resize=trial.resize,fit=[]
+ trial.resize=function(...args){fit.push(args);resize.apply(this,args)}
+ const width=innerWidth,height=innerHeight
+ global.innerWidth=844;global.innerHeight=390
+ tray.getBoundingClientRect=()=>({left:499,top:45,width:286,height:300})
+ handlers.resize()
+ global.innerWidth=width;global.innerHeight=height
+ tray.getBoundingClientRect=bounds
+ handlers.resize()
+ assert.deepEqual(fit,[[844,390,499,390],[width,height,width,bounds().top]])
+ assert.equal(unit.trial(),trial)
+ assert.equal(unit.scenes(),baseline+1)
+ const initialStats=get('practiceStats').textContent
+ // Observe only accepted swings. Call through to the animated model, then
+ // advance the local scene past its cooldown without advancing world time.
+ const strike=trial.strike,swings=[]
+ trial.strike=function(...args){
+   const accepted=strike.apply(this,args)
+   if(accepted)swings.push(args[0])
+   return accepted
+ }
+ assert.equal(key('ArrowRight',chooser),false)
+ assert.equal(key('ArrowLeft',rank),false)
+ key('KeyF',chooser)
+ assert.deepEqual(swings,[])
+ assert.equal(trial.weapon,equipped)
+ rank.value='8';rank.onchange()
+ assert.notEqual(get('practiceStats').textContent,initialStats)
+ assert.equal(trial.rank,8)
+ charge.onclick()
+ assert.equal(trial.charged,true)
+ assert.equal(charge.getAttribute('aria-pressed'),'true')
+ get('practiceHit').onclick()
+ trial.render(2,false)
+ get('practiceSkill').onclick()
+ assert.deepEqual(swings,[false,true])
+ get('nextWeapon').onclick()
+ assert.notEqual(trial.weapon,equipped)
+ assert.equal(trial.rank,8)
+ get('prevWeapon').onclick()
+ assert.equal(trial.weapon,equipped)
+ const last=weapons.at(-1)
+ chooser.value=String(last);chooser.onchange()
+ assert.equal(trial.weapon,last)
+ assert.equal(get('practiceIndex').textContent,weapons.length+' / '+weapons.length)
+ assert.ok(get('practiceStats').textContent.includes(moves[items[last].kind].name))
+ assert.equal(trial.rank,8)
+ key('ArrowLeft',document.body)
+ assert.notEqual(trial.weapon,last)
+ key('ArrowRight',document.body)
+ assert.equal(trial.weapon,last)
+ key('KeyF',document.body)
+ trial.render(2,false)
+ key('KeyE',document.body)
+ assert.deepEqual(swings,[false,true,false,true])
+ assert.deepEqual(unit.getState().profile,before)
+ assert.deepEqual(unit.queued(),[])
+ key('Escape',document.body)
+ closed(trial)
+
+ unit.openPanel('bag');get('inspect').onclick()
+ assert.equal(unit.trial(),undefined)
+ get('testGear').onclick()
+ const again=opened()
+ assert.notEqual(again,trial)
+ get('endInspect').onclick()
+ closed(again)
+ unit.openPanel('forge');get('tryWeapon').onclick()
+ const interrupted=opened()
+ unit.processFrame({...snapshot,hp:snapshot.hp-1})
+ closed(interrupted)
+ unit.processFrame(original)
+ console.log('Пробный удар · OK',innerWidth)
+}
+
 for(const code of ['Space','Enter','Tab'])assert.equal(key(code,{matches:()=>true}),false)
 assert.equal(key('Tab',document.body,true),false)
 assert.equal(key('Tab',document.body),true)

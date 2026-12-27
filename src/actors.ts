@@ -890,7 +890,7 @@ export function creature(s:Scene,mat:ShaderMaterial,m:MobState){
 }
 
 // A bounded set of reusable meshes for combat. Only overlapping effects need additional instances.
-export function effects(s:Scene,mat:ShaderMaterial){
+export function effects(s:Scene,mat:ShaderMaterial,closeUp=false){
  const g=new Geo()
  function build(name:string){
    const mesh=g.make(name,s,mat);mesh.setEnabled(false);return mesh
@@ -1678,6 +1678,12 @@ export function effects(s:Scene,mat:ShaderMaterial){
    }
    if(item.isEnabled())item.setEnabled(false)
    item.rotation.setAll(0);item.scaling.setAll(1)
+   // Broad world-space spells can otherwise engulf a close inspection camera.
+   // Preserve the projectile path, impact time and the weapon-length trace.
+   if(closeUp&&name!=='arrow'&&name!=='bolt'&&name!=='lanceTrail'&&name!=='impactShards'){
+     const animate=draw,scale=name==='sparks'||name==='slash'?.69:name==='wave'?.29:.43
+     draw=(o,k)=>{animate(o,k);o.scaling.scaleInPlace(scale)}
+   }
    running.set(item,{elapsed:-delay,span,draw})
  }
  function burst(pos:Vector3,delay=0){fx('sparks',.34,(o,k)=>{

@@ -322,6 +322,12 @@ a.primary{display:grid;place-items:center;text-decoration:none;padding:7px 12px}
 #chatList p{margin:0 0 6px;font-size:15px;color:#e3e3da}
 #chatList button{padding:0;text-align:left;color:#e3be7b}
 #sendChat{display:grid;grid-template-columns:96px minmax(0,1fr) 44px;gap:7px;margin:9px 0}
+#sendChat :is(select,input,button){min-height:44px}
+@media(max-width:359px){
+ #sendChat{grid-template-columns:84px minmax(0,1fr) 44px;gap:4px}
+ #sendChat #channel{padding-inline:2px}
+ #panel:has(#chat:not([hidden])){padding-inline:10px}
+}
 #sendChat button{background:#a1773c;color:white}
 #phrase{min-width:0;background:#05091591;border:1px solid #bdab8b80;padding:10px 8px;cursor:text;user-select:text;font-size:16px}
 .pic.epic{border-color:#d092ff;background:radial-gradient(ellipse at bottom,#7f3b92,#2a1c3e)}
@@ -525,7 +531,6 @@ body:has(#death:not([hidden]))>:is(header,nav,#talk,#tracker,#moonGate,#victory,
  #death{align-content:center;justify-items:end;padding:8px var(--right)}
  .graveCard{width:min(46vw,310px);padding:11px}
  #showcase{flex-direction:row;text-align:left;align-items:flex-end}
- #showcase>div{max-width:32vw}
  #showcase h2{font-size:21px}
  .mobile #parry{bottom:calc(var(--bot) + 8px * var(--touch-scale));--edge:166px}
  .mobile #parry span{display:none}
@@ -811,7 +816,7 @@ body:not(.mobile) #panel :is(#thumbChoice,#handChoice,#sizeChoice){display:none}
 .classTabs button{flex:1 1 0;min-height:44px;font-size:14px;padding:7px 4px;line-height:1.18}
 .classTabs [aria-pressed=true]{color:#091d26;background:#f3d9a3}
 #classCount{font-size:14px;color:#dccea9}
-#showcase.fitting>div:first-child,#showcase.fitting #lookName{display:none}
+#showcase.fitting #suitTitle,#showcase.fitting #lookName{display:none}
 #tryTitle{max-width:min(86vw,410px);text-shadow:0 2px 5px #0e1128}
 #tryStyle,#tryForge{margin-bottom:14px;min-height:46px}
 .dawnBanner.furnaceBanner{min-height:144px;background:linear-gradient(90deg,#26162afc,#3c1b29ce 36%,#28051410 88%),url(/furnace.webp) center 42%/cover;color:#ffefc3;border-color:#ffc17fc9;text-shadow:0 2px 6px #240a12}
@@ -1084,4 +1089,124 @@ body.reducedMotion button:active{scale:1}
  #panel .classTabs button{padding-inline:6px;font-size:14px;flex:1}
  #panel .classTabs button:first-child{flex:0 0 52px}
  #panel .menuGrid button{min-height:48px}
+}
+
+/* Fitting room and weapon preview. Keep the canvas exposed outside the controls. */
+.forgePreview{display:grid;grid-template-columns:2fr 3fr;gap:8px;margin-bottom:14px}
+.forgePreview #tryForge,#testGear{
+ color:#ffdfaa;background:linear-gradient(115deg,#244051f7,#122032fb);
+ border:1px solid #d5b07899;border-radius:4px
+}
+.forgePreview button,#testGear{padding:9px 12px;line-height:1.28}
+.forgePreview #tryWeapon,.forgePreview #tryForge,#testGear{
+ display:flex;align-items:center;justify-content:center;gap:9px;min-height:46px;margin:0
+}
+#tryWeapon svg,#testGear svg,#practiceTray svg{stroke:none;width:25px;height:25px}
+#testGear{pointer-events:auto;margin-top:8px}
+#suitTitle,#tryTitle{overflow-wrap:anywhere;max-width:min(420px,calc(100vw - var(--left) - var(--right) - 116px))}
+#showcase.training :is(#suitTitle,#lookBar,#tryTitle,#testGear),#showcase.fitting #testGear{display:none}
+#showcase.training #endInspect{position:absolute;left:var(--left);top:var(--top)}
+#showcase.training{
+ background:linear-gradient(0deg,#070e19bc,transparent 36%);
+ --space-x:calc(100vw - var(--left) - var(--right));
+ --space-y:calc(100vh - var(--top) - var(--bot))
+}
+@supports(height:100dvh){
+ #showcase.training{--space-y:calc(100dvh - var(--top) - var(--bot))}
+}
+#practiceTray{
+ position:absolute;bottom:var(--bot);left:var(--left);right:var(--right);margin-inline:auto;
+ width:min(720px,var(--space-x));max-width:none;max-height:calc(var(--space-y) * .5);
+ pointer-events:auto;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;
+ display:grid;grid-template-columns:44px minmax(0,1fr) minmax(0,1fr) 44px;
+ grid-template-areas:"title title notice notice" "prev name name next" "stats stats stats stats" "tools tools tools tools";
+ gap:6px 8px;align-items:center;text-align:left;overflow-wrap:anywhere;
+ padding:11px 15px 13px;border:1px solid #cea66a;border-radius:9px;
+ background:radial-gradient(ellipse at 18% 0%,#25485a82,transparent 64%),linear-gradient(145deg,#132233fb,#0a121efc);
+ box-shadow:inset 0 0 0 3px #101a26,inset 0 0 0 4px #f0c47e3b,0 8px 26px #01081199
+}
+#practiceTray,#practiceTray *{touch-action:pan-y}
+#practiceTray :is(button,select){
+ min-height:44px;min-width:44px;padding:4px 8px;font-size:16px;line-height:1.2;
+ color:#ffebbe;border-radius:5px;border:1px solid #ddbd836e;background-color:#172c3c;
+ display:flex;justify-content:center;align-items:center;gap:6px
+}
+#practiceTray select{display:block;width:100%;text-overflow:ellipsis;color-scheme:dark;cursor:pointer}
+#practiceTray option{background:#102131;color:#fff4d6;font:16px manrope,sans-serif}
+.practiceHeading{grid-area:title;display:flex;align-items:center;gap:2px 10px;flex-wrap:wrap}
+#practiceTray .practiceHeading small{font-size:12px;letter-spacing:.1em;text-transform:uppercase;font-weight:800;color:#ffdc94}
+#practiceTray #practiceIndex{font-size:13px;font-variant-numeric:tabular-nums;color:#dbf0ee;white-space:nowrap}
+#practiceTray #practiceNotice{grid-area:notice;text-align:right;font-size:13px;color:#a6e3d6}
+#prevWeapon{grid-area:prev}
+#nextWeapon{grid-area:next}
+#practiceTray :is(#prevWeapon,#nextWeapon){font:700 29px/1 alegreya,serif;padding:0 0 4px}
+#practiceTray #practiceName{
+ grid-area:name;min-width:0;font:700 22px/1.1 alegreya,Georgia,serif;text-align:center;
+ background-color:#0a1826;border-color:#c49c597d
+}
+#practiceStats{grid-area:stats;margin:0;text-align:center;line-height:1.4;font-size:14px;color:#d4e5ee;font-variant-numeric:tabular-nums}
+.practiceTools{grid-area:tools;display:grid;grid-template-columns:minmax(144px,1.3fr) repeat(3,minmax(0,1fr));gap:7px;align-items:stretch}
+.practiceTools label{display:flex;min-width:0;align-items:center;justify-content:space-between;gap:5px;color:#e3ddcf;font-size:14px}
+#practiceTray #practiceRank{width:62px;padding:4px}
+#practiceTray #practiceHit{background:linear-gradient(#2c6980,#183b54);border-color:#a6deea99;color:#e8ffff}
+#practiceTray #practiceSkill{background:linear-gradient(#8e4528,#532b32);border-color:#f6bf7d;color:#fff1cf}
+#practiceCharge:before{content:'';width:9px;height:9px;transform:rotate(45deg);border:1px solid #ccaf84;background:#111b26}
+#practiceTray #practiceCharge[aria-pressed=true]{color:#24190e;background:linear-gradient(#ffe8ac,#dc9e50);border-color:#ffedbb}
+#practiceCharge[aria-pressed=true]:before{background:#204659;border-color:#102639;box-shadow:0 0 0 2px #fff0bc99}
+#practiceTray :is(select,button):focus-visible{outline:2px solid #fff3ae;outline-offset:1px}
+@media(hover:hover){
+ #practiceTray button:enabled:hover,#testGear:hover,.forgePreview #tryForge:hover{border-color:#ffe8b1;filter:brightness(1.13)}
+}
+@media(max-width:620px){
+ #suitTitle,#tryTitle{max-width:100%;align-self:center}
+ #testGear{margin-inline:auto}
+ #showcase:not(.training) #endInspect{position:absolute;top:var(--top);right:var(--right)}
+ #lookBar{left:calc((100vw + var(--left) - var(--right)) / 2)}
+}
+@media(max-width:520px),(max-height:520px) and (orientation:landscape){
+ .forgePreview{grid-template-columns:1fr}
+ #practiceTray{padding:8px;gap:5px;max-height:calc(var(--space-y) * .55)}
+ #practiceTray #practiceStats{font-size:13px;line-height:1.32}
+ #practiceTray .practiceTools{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+ .practiceTools label,#practiceTray :is(#practiceHit,#practiceSkill,#practiceCharge){font-size:14px;padding-inline:4px}
+ #practiceTray .practiceHeading small{font-size:11px;letter-spacing:.04em}
+ #practiceTray #practiceNotice{font-size:12px}
+ #practiceTray #practiceName{font-size:18px}
+}
+@media(max-width:374px){
+ .practiceTools label{padding:0;font-size:12px}
+ #practiceTray #practiceRank{width:55px}
+ #practiceTray #practiceName{font-size:17px;padding:4px}
+ #practiceTray{
+   max-height:calc(var(--space-y) * .6);
+   grid-template-areas:"prev title title next" "name name name name" "stats stats stats stats" "tools tools tools tools" "notice notice notice notice"
+ }
+ #practiceTray .practiceHeading{justify-content:center;text-align:center}
+ #practiceTray #practiceNotice{text-align:center}
+}
+@media(max-height:520px) and (orientation:landscape){
+ #showcase{flex-direction:row}
+ #showcase.training{background:linear-gradient(270deg,#070e19ae,transparent 49%)}
+ #practiceTray{
+   top:var(--top);left:auto;margin-block:auto;height:fit-content;
+   width:min(clamp(204px,39vw,286px),calc(var(--space-x) - 110px));max-height:var(--space-y);
+   grid-template-areas:"prev title title next" "name name name name" "stats stats stats stats" "tools tools tools tools" "notice notice notice notice"
+ }
+ #practiceTray .practiceHeading{justify-content:center;text-align:center}
+ #practiceTray #practiceNotice{text-align:center}
+ #practiceTray .practiceTools label{padding:0;flex-direction:column;gap:0;justify-content:center;font-size:12px}
+ #practiceTray #practiceRank{width:100%;text-align:center}
+ #practiceTray #practiceCharge{align-self:end}
+ #practiceTray #practiceName{font-size:17px}
+ #practiceTray svg{display:none}
+ #lookBar{left:var(--left);transform:none;top:var(--top);max-width:calc(100vw - var(--left) - var(--right) - 102px)}
+ #lookBar b{min-width:0;overflow-wrap:anywhere}
+ #lookBar #faceZoom{padding:4px 7px;max-width:90px}
+ #showcase:not(.training) #endInspect{position:absolute;top:var(--top);right:var(--right)}
+ #showcase:not(.training) :is(#suitTitle,#tryTitle){
+   max-width:min(43vw,345px);align-self:flex-end;text-align:left;
+   max-height:calc(100dvh - var(--top) - var(--bot) - 62px);overflow:auto;pointer-events:auto
+ }
+ #suitTitle,#suitTitle *,#tryTitle,#tryTitle *{touch-action:pan-y}
+ #testGear{margin:6px 0 0}
 }

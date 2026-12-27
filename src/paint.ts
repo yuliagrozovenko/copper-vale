@@ -2,7 +2,7 @@ import {ShaderMaterial} from '@babylonjs/core/Materials/shaderMaterial'
 import type {Scene} from '@babylonjs/core/scene'
 import type {RawTexture} from '@babylonjs/core/Materials/Textures/rawTexture'
 import type {AbstractMesh} from '@babylonjs/core/Meshes/abstractMesh'
-const vertexSource=`
+export const vertexSource=`
 precision highp float;
 attribute vec3 position;
 attribute vec2 normal;

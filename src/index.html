@@ -147,7 +147,29 @@
 <button id="aimPlayer" title="Выбрать игрока (G)" aria-label="Выбрать игрока для PvP" hidden><svg><use href="#i-aim"/></svg><span>PvP</span></button>
 <div id="aim" hidden><div><strong id="aimName"></strong><small id="aimRange"></small><i><b id="aimLife"></b></i></div><button id="clearAim" aria-label="Снять цель (X)"><svg><use href="#close"/></svg></button></div>
 <div id="death" role="dialog" aria-labelledby="fallenTitle" hidden><div class="graveCard"><small>ДУША ПОКИДАЕТ ТЕЛО</small><h2 id="fallenTitle">Герой пал</h2><p id="lastHit"></p><p>Снаряжение и опыт сохранены</p><div class="actions"><button id="returnHome">Южный луг</button><button id="returnNear">Ближайший алтарь</button></div><small id="revival"></small></div></div>
-<div id="showcase" hidden><div><small>СНАРЯЖЕНИЕ</small><h2 id="suitName"></h2><span id="suitStats"></span></div><div id="tryTitle" hidden><small>ПРИМЕРКА · БЕЗ ПОКУПКИ</small><h2 id="tryName"></h2><span id="tryQuest"></span></div><nav id="lookBar" aria-label="Облик героя"><button id="prevLook" aria-label="Предыдущий облик">‹</button><b id="lookName"></b><b id="tryIndex" hidden></b><button id="nextLook" aria-label="Следующий облик">›</button><button id="faceZoom">Лицо</button></nav><button id="endInspect">К игре</button></div>
+<div id="showcase" hidden>
+<div id="suitTitle"><small>СНАРЯЖЕНИЕ</small><h2 id="suitName"></h2><span id="suitStats"></span>
+<button id="testGear" aria-controls="practiceTray"><svg aria-hidden="true"><use href="#i-cross"/></svg>Пробный удар</button></div>
+<div id="tryTitle" aria-live="polite" hidden><small>ПРИМЕРКА · БЕЗ ПОКУПКИ</small><h2 id="tryName"></h2><span id="tryQuest"></span></div>
+<nav id="lookBar" aria-label="Облик героя"><button id="prevLook" aria-label="Предыдущий облик">‹</button><b id="lookName"></b><b id="tryIndex" hidden></b><button id="nextLook" aria-label="Следующий облик">›</button><button id="faceZoom">Лицо</button></nav>
+<div id="practiceTray" role="region" aria-label="Пробный удар" aria-describedby="practiceNotice" hidden>
+<div class="practiceHeading"><small>Пробный удар</small><span id="practiceIndex"></span></div>
+<span id="practiceNotice">Без затрат · Мир не на паузе</span>
+<button id="prevWeapon" aria-label="Предыдущее оружие" aria-controls="practiceName">‹</button>
+<select id="practiceName" aria-label="Выбрать оружие" aria-describedby="practiceStats"></select>
+<button id="nextWeapon" aria-label="Следующее оружие" aria-controls="practiceName">›</button>
+<p id="practiceStats" role="status" aria-atomic="true"></p>
+<div class="practiceTools">
+<label for="practiceRank">Закалка<select id="practiceRank" aria-label="Уровень закалки" aria-controls="practiceStats">
+<option value="0">+0</option><option value="1">+1</option><option value="2">+2</option><option value="3">+3</option><option value="4">+4</option><option value="5">+5</option><option value="6">+6</option><option value="7">+7</option><option value="8">+8</option>
+</select></label>
+<button id="practiceCharge" aria-pressed="false">Заряд</button>
+<button id="practiceHit"><svg aria-hidden="true"><use href="#i-sword"/></svg>Удар</button>
+<button id="practiceSkill"><svg aria-hidden="true"><use href="#i-skill"/></svg>Приём</button>
+</div>
+</div>
+<button id="endInspect">К игре</button>
+</div>
 <div id="hotbar">
 <button class="slot" id="swap" aria-label="Сменить оружие" title="Сменить оружие (Q)"><svg><use href="#i-bow"/></svg><kbd>Q</kbd></button>
 <button class="slot" id="attack" aria-label="Атака" title="Атака (F)"><svg><use href="#i-sword"/></svg><b></b><span id="shellCount"></span><kbd>F</kbd></button>
@@ -168,7 +190,7 @@
 <button id="back" hidden>Главное меню</button>
 <button id="exit" aria-label="Закрыть"><svg><use href="#close"/></svg></button>
 </div>
-<section id="menu" hidden><small class="caps">3.9.1 · ЖИВАЯ ДОЛИНА</small><h2>Долина медных вод</h2>
+<section id="menu" hidden><small class="caps">3.9.2 · ЖИВАЯ ДОЛИНА</small><h2>Долина медных вод</h2>
 <button id="nextQuest" data-tab="journal"><span>Текущее задание</span><strong id="nextTitle">Задания долины</strong><small id="nextStep">Открыть журнал</small></button>
 <button class="routeIndex" data-panel="routes"><svg><use href="#map"/></svg>Все маршруты и города</button>
 <div class="menuGrid">
@@ -276,7 +298,10 @@
 <form id="sendChat"><select id="channel" aria-label="Канал"><option value="chat">Мир</option><option value="groupchat">Группа</option></select><input id="phrase" type="text" enterkeyhint="send" maxlength="120" autocomplete="off" placeholder="Написать…" aria-label="Сообщение"><button type="submit" aria-label="Отправить">➤</button></form>
 <p class="fine">Сообщения видны 3 минуты. Нажмите на имя, чтобы скрыть автора до перезагрузки. Не сообщайте личные данные.</p></section>
 <section id="bag" hidden><h2>Рюкзак</h2><button class="primary" id="inspect">Осмотреть героя в 3D</button><div class="actions"><button data-tab="school">Классы и умения</button><button data-tab="account">Аккаунт</button></div><div class="actions" id="plumes"></div><div id="inventory"></div></section>
-<section id="forge" hidden><h2>Кузница</h2><button class="primary" id="tryForge">Примерить эффекты оружия в 3D</button><div id="store"></div></section>
+<section id="forge" hidden><h2>Кузница</h2><div class="forgePreview">
+<button class="primary" id="tryWeapon" aria-controls="practiceTray"><svg aria-hidden="true"><use href="#i-cross"/></svg>Пробный удар</button>
+<button id="tryForge">Примерить эффекты оружия в 3D</button>
+</div><div id="store"></div></section>
 <section id="journal" hidden><h2>Задания</h2><div class="actions routeTabs"><button data-tab="routes">Все маршруты и города</button><button data-tab="zephyr">Небесный караван</button></div><div id="dawnJournal"></div><div id="campaign"></div><h3>Испытания долины</h3><div id="quests"></div></section>
 <section id="friends" hidden><h2>Отряд и дуэли</h2>
 <p>Отправьте другу ссылку. Открыв её, он появится в этом же мире у моста.</p>
