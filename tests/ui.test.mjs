@@ -1,16 +1,15 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {build} from 'esbuild'
-import {readFile,mkdir} from 'node:fs/promises'
+import {readFile} from 'node:fs/promises'
 import {simulate,createRealm} from '../battle.mjs'
 
 test('Панель героя обрабатывает сетевой снимок, команды рюкзака, журнал, дуэль и босса',async t=>{
- await mkdir('.dev',{recursive:true})
- await build({entryPoints:['src/interface.ts'],platform:'node',bundle:true,format:'esm',outfile:'.dev/test-ui.mjs'})
- const {gameUI}=await import('../.dev/test-ui.mjs')
+ const {outputFiles}=await build({entryPoints:['src/interface.ts'],platform:'node',bundle:true,format:'esm',write:false})
+ const {gameUI}=await import('data:text/javascript;base64,'+Buffer.from(outputFiles[0].contents).toString('base64'))
  const html=await readFile('src/index.html','utf8')
  const nodes=new Map()
- const stub=()=>({style:{},dataset:{},setAttribute(name,value){this[name]=value},classList:{toggle(){}},querySelector:()=>({setAttribute(){}}),addEventListener(evt,cb){this[evt]=cb},appendChild(o){nodes.set(o.id,o)}})
+ const stub=()=>({value:'',querySelectorAll:()=>[],style:{},dataset:{},setAttribute(name,value){this[name]=value},classList:{toggle(){}},querySelector:()=>({setAttribute(){}}),addEventListener(evt,cb){this[evt]=cb},appendChild(o){nodes.set(o.id,o)}})
  for(let [,id] of html.matchAll(/ id="([^"]+)"/g)){
   assert.ok(!nodes.has(id),'Duplicate '+id)
   nodes.set(id,stub())

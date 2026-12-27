@@ -1,5 +1,5 @@
 import {merit,trackedJob,contracts,complete,perfectWindow,strikesNeeded,current,temperings,pendingDevice} from '../shared/tide.mjs'
-import {toggleFirstClear,muteBreaks,routeTitle,crownButton,stormButton,wardrobe,foxButton,sailingObjective,forgePlan,smith} from './voyage'
+import {toggleFirstClear,muteBreaks,routePage,routeTitle,crownButton,stormButton,wardrobe,foxButton,sailingObjective,forgePlan,smith} from './voyage'
 import {dawnStep,dawnHunting} from '../shared/dawn.mjs'
 import {trackDawn,objective,trophyButton} from './dawn'
 import {safeForBreak} from '../shared/store.mjs'
@@ -99,11 +99,64 @@ function fraction(p:Profile){
  let lv=level(p.xp)
  return lv===thresholds.length?100:(p.xp-thresholds[lv-1])/(thresholds[lv]-thresholds[lv-1])*100
 }
+function setText(node:Element,value:string){
+ if(node.textContent!==value)node.textContent=value
+}
+
+// Some mobile browsers pan the visual viewport instead of resizing the page for a keyboard.
+function fitKeyboard(panel:HTMLDialogElement){
+ const viewport=globalThis.visualViewport
+ if(!viewport)return
+ const fit=()=>{
+   const field=document.activeElement
+   const typing=panel.open&&field instanceof HTMLInputElement&&['search','text'].includes(field.type)
+   const visible=typing&&(viewport.height<innerHeight-60||viewport.height<440)
+   panel.classList.toggle('typing',visible)
+   if(!visible)return
+   panel.style.setProperty('--visible-height',Math.floor(viewport.height)+'px')
+   panel.style.setProperty('--visible-top',Math.round(viewport.offsetTop)+'px')
+   const rect=field.getBoundingClientRect()
+   const top=viewport.offsetTop+64,bottom=viewport.offsetTop+viewport.height-16
+   if(rect.bottom>bottom)panel.scrollTop+=rect.bottom-bottom
+   else if(rect.top<top)panel.scrollTop-=top-rect.top
+ }
+ const schedule=()=>{
+   if(!pending)pending=requestAnimationFrame(()=>{pending=0;fit()})
+ }
+ let pending=0
+ panel.addEventListener('focusin',schedule)
+ panel.addEventListener('focusout',schedule)
+ viewport.addEventListener('resize',schedule)
+ viewport.addEventListener('scroll',schedule)
+}
+
+function routeFilter(){
+ const input=$<HTMLInputElement>('routeSearch'),clear=$('clearRoutes')
+ const normalize=(text:string)=>text.trim().toLowerCase().replaceAll('ё','е')
+ const cards=Array.from($('routes').querySelectorAll<HTMLButtonElement>('[data-panel]'),
+   button=>({button,name:normalize(button.textContent||'')}))
+ const update=()=>{
+   const term=normalize(input.value)
+   let found=0
+   for(const {button,name} of cards){
+     button.hidden=!name.includes(term)
+     if(!button.hidden)found++
+   }
+   clear.hidden=!input.value
+   $('routeCount').textContent=found?'Доступно · '+found+' из '+cards.length:'Ничего не найдено. Измените запрос или сбросьте поиск.'
+ }
+ input.oninput=update
+ clear.onclick=()=>{input.value='';update();input.focus()}
+ update()
+}
+
 export function gameUI(send:(t:string,arg:string|number)=>void,open:(id:string)=>void,previewPause=()=>{}){
  let data:Snapshot|undefined,me=0,stamp='',pane='',key=''
  const strikes:MobState[]=[]
  const panel=$<HTMLDialogElement>('panel')
- const el=document.createElement('div');el.id='panelMsg';panel.appendChild(el)
+ const el=document.createElement('div');el.id='panelMsg';el.setAttribute('role','status');panel.appendChild(el)
+ fitKeyboard(panel)
+ routeFilter()
  const messages=messenger(send,nick)
  $('returnHome').onclick=()=>send('respawn',0)
  $('returnNear').onclick=()=>send('respawn',1)
@@ -129,8 +182,19 @@ export function gameUI(send:(t:string,arg:string|number)=>void,open:(id:string)=
  function refresh(force=false){
    const f=data
    if(!f)return
+   if(pane==='menu'){
+     const index=trackedJob(f)
+     const tab=inAurora(f.x,f.z)?'aurora':index>=0?routePage(index):trackDawn(f)?'dawn':'journal'
+     const next=$('nextQuest')
+     if(next.dataset.tab!==tab)next.dataset.tab=tab
+     setText($('nextTitle'),$('questTitle').textContent||'Задания долины')
+     setText($('nextStep'),$('objective').textContent||'Открыть журнал')
+     return
+   }
+   // Static panels and chat have no inventory or party markup to rebuild.
+   if(!pane||pane==='atlas'||pane==='options'||pane==='routes'||pane==='chat')return
    const p=f.profile
-   const signature=JSON.stringify([pane==='support'&&!!f.sandbox&&safeForBreak(f),f.sandbox,f.moon.phase,f.moon.mode,f.moon.ready>f.now,onMoon(f.x,f.z),f.revision||p,f.hp,f.duel,f.invite,f.sale,f.group,f.ask,f.member,f.others.map(a=>[a.id,a.n,a.duel,a.lv,a.sale,a.group])])
+   const signature=JSON.stringify([pane==='support'&&!!f.sandbox&&safeForBreak(f),f.sandbox,f.moon.phase,f.moon.mode,f.moon.ready>f.now,onMoon(f.x,f.z),f.revision||p,f.hp,f.duel,f.invite,f.sale,f.group,f.ask,f.member,f.others.map(a=>[a.id,a.n,a.path,a.duel,a.lv,a.sale,a.group])])
    if(!force&&signature===key)return
    key=signature
    extraPane(pane,f,nick)
@@ -220,29 +284,35 @@ export function gameUI(send:(t:string,arg:string|number)=>void,open:(id:string)=
      if(m.wind&&m.threatens!==false&&threat(m,f.x,f.z))strikes.push(m)
    }
    messages(f,panel.open&&pane==='chat')
-   $('mp').style.width=f.mana+'%'
-   $('mp').parentElement?.setAttribute('title',f.mana+' / 100 маны')
+   const mp=$('mp')
+   if(mp.style.width!==f.mana+'%'){
+     mp.style.width=f.mana+'%'
+     mp.parentElement?.setAttribute('title',f.mana+' / 100 маны')
+   }
    const index=trackedJob(f),route=contracts[index]
    const dawn=!route&&trackDawn(f)
-   if(route)$('objective').textContent=sailingObjective(f,index)
-   else if(dawn||jobs[f.profile.story])$('objective').textContent=dawn?objective(f):mission(f)
+   const inCity=inAurora(f.x,f.z)
+   if(!inCity){
+     if(route)setText($('objective'),sailingObjective(f,index))
+     else if(dawn||jobs[f.profile.story])setText($('objective'),dawn?objective(f):mission(f))
+   }
    const status=f.shelter>f.now?'Защита · '+Math.ceil((f.shelter-f.now)/1000)+' с':f.hostile>f.now?'PvP · '+Math.ceil((f.hostile-f.now)/1000)+' с':f.guard>f.now?'Бастион':f.slow>f.now?'Замедление':f.burn>f.now?'Горение':''
-   $('ailment').textContent=status
-   $('cast').title=classes[f.profile.path].skill+' (C)'
+   setText($('ailment'),status)
    const ready=f.profile.path===10&&(f.counter||0)>f.now
-   $('skillHud').textContent=ready?'Ответ ×2':classes[f.profile.path].skill
+   setText($('skillHud'),ready?'Ответ ×2':classes[f.profile.path].skill)
    $('cast').classList.toggle('counter',ready)
    $('cast').classList.toggle('empty',f.mana<30)
-   $('cast').style.setProperty?.('--class','#'+classes[f.profile.path].color.toString(16))
-   const p=f.profile,q=tasks[p.quest],done=progress(p,q),sig=JSON.stringify([f.revision||p,f.hp,n,f.invite,f.duel,f.dead,dawn,index,inAurora(f.x,f.z)])
+   const p=f.profile,q=tasks[p.quest],done=progress(p,q),sig=JSON.stringify([f.revision||p,f.hp,n,f.invite,f.duel,f.dead,dawn,index,inCity])
    if(stamp!==sig){
      stamp=sig
+     $('cast').title=classes[p.path].skill+' (C)'
+     $('cast').style.setProperty?.('--class','#'+classes[p.path].color.toString(16).padStart(6,'0'))
      $('heroName').textContent=names[n];$('level').textContent=String(level(p.xp))
      $('life').textContent=f.hp+' / '+cap(p);$('hp').style.width=f.hp/cap(p)*100+'%'
      $('xp').style.width=fraction(p)+'%'
-     $('storyTag').textContent=route?routeTitle(index):dawn?'УГАСШЕЕ СОЛНЦЕ':'ПЕПЕЛ КОРОНЫ'
+     setText($('storyTag'),route?routeTitle(index):dawn?'УГАСШЕЕ СОЛНЦЕ':'ПЕПЕЛ КОРОНЫ')
      $('tracker').classList.toggle('dawn',dawn);$('tracker').classList.toggle('atSea',!!route)
-     $('questTitle').textContent=route?route.name:dawn?dawnStep(p)!.name:jobs[p.story]?.name||q.name
+     setText($('questTitle'),route?route.name:dawn?dawnStep(p)!.name:jobs[p.story]?.name||q.name)
      if(!route&&!dawn&&!jobs[p.story])$('objective').textContent=done===q.need?'Забрать награду':q.text+' · '+done+' / '+q.need
      $('tracker').classList.toggle('ready',route?p.tide.count===route.need&&!pendingDevice(p):dawn?p.dawn.active&&!dawnHunting(p):jobs[p.story]?p.accepted&&p.count>=jobs[p.story].need:done===q.need)
      $('score').textContent=p.gems.length+' / 5'
@@ -336,11 +406,11 @@ export function gameUI(send:(t:string,arg:string|number)=>void,open:(id:string)=
      }
      $('boss').classList.toggle('warning',!!boss.wind)
    }
-   if(inAurora(f.x,f.z)){
+   if(inCity){
      const job=commission(p),target=job&&citizens[job.id-37]
-     $('storyTag').textContent='АУРЕЛИЯ　·　ГИЛЬДИЯ'
-     $('questTitle').textContent=job?job.text:'Торговая площадь'
-     $('objective').textContent=job?target.name+' · '+Math.round(Math.hypot(target.x-f.x,target.z-f.z))+' м':'Лавки и торги игроков'
+     setText($('storyTag'),'АУРЕЛИЯ　·　ГИЛЬДИЯ')
+     setText($('questTitle'),job?job.text:'Торговая площадь')
+     setText($('objective'),job?target.name+' · '+Math.round(Math.hypot(target.x-f.x,target.z-f.z))+' м':'Лавки и торги игроков')
      $('tracker').classList.toggle('ready',!!job&&merchantAt(f,job.id))
    }
    if(panel.open){
@@ -348,7 +418,7 @@ export function gameUI(send:(t:string,arg:string|number)=>void,open:(id:string)=
      refresh()
    }
  }
- const cds=['attack','special','cast','heal'].map(id=>({id,el:$(id).querySelector('b')!}))
+ const cds=['attack','special','cast','heal'].map(id=>({id,slot:$(id),el:$(id).querySelector('b')!,angle:-1}))
  function timers(now:number,pvp=false){
    if(!data)return
    const f=data
@@ -366,7 +436,7 @@ export function gameUI(send:(t:string,arg:string|number)=>void,open:(id:string)=
    if(r.phase&&$('moonTimer').textContent!==live)$('moonTimer').textContent=live
    if(panel.open&&pane==='rift'&&(r.phase||r.ready>f.now)){
       const line=$('riftTime')
-      if(line)line.textContent=(r.phase?'До конца боя · ':'До следующего боя · ')+stamp
+      if(line)setText(line,(r.phase?'До конца боя · ':'До следующего боя · ')+stamp)
    }
    if(pane==='dialogue'&&panel.open&&f.profile.restUntil){
      const meal=panel.querySelector<HTMLButtonElement>('[data-cmd="rest"]')
@@ -395,12 +465,12 @@ export function gameUI(send:(t:string,arg:string|number)=>void,open:(id:string)=
    }
    const danger=incoming!==Infinity
    const guard=$<HTMLButtonElement>('parry')
-   guard.hidden=!danger
+   if(guard.hidden!==!danger)guard.hidden=!danger
    if(danger){
      const cd=beacon?0:sec(f.cd.parry||0)
      const move=beacon?'beacon':'parry'
      if(guard.dataset.move!==move)guard.dataset.move=move
-     guard.disabled=!!cd
+     if(guard.disabled!==!!cd)guard.disabled=!!cd
      const exact=!cd&&incoming-now<=(storm?1000:beacon?1250:perfectWindow(f.profile))
      guard.classList.toggle('perfect',exact)
      const text=beacon?(exact?'Зажечь маяк':'Маяк · '+((incoming-now)*.001).toFixed(1)+' с'):cd?'Блок · '+cd+' с':exact?(storm?'Отразить!':'Точный блок'):'Блок'
@@ -409,17 +479,25 @@ export function gameUI(send:(t:string,arg:string|number)=>void,open:(id:string)=
    }
    if(f.duel){
      const q=f.others.find(o=>o.id===f.duel)
-     $('rival').textContent='⚔ '+(q?names[q.n]+' · '+q.hp+' HP':'Дуэль')+' · '+sec(f.limit)+' с'
+     setText($('rival'),'⚔ '+(q?names[q.n]+' · '+q.hp+' HP':'Дуэль')+' · '+sec(f.limit)+' с')
    }
    if(f.dead){
      const wait=(f.grave?.at||0)+standDelay-now
-     for(const id of ['returnHome','returnNear'])$<HTMLButtonElement>(id).disabled=wait>0
-     $('revival').textContent=wait>0?'Возрождение доступно через '+Math.ceil(wait/1000)+' с':'Автовозврат на луг через '+sec(f.dead)+' с'
+     for(const id of ['returnHome','returnNear']){
+       const button=$<HTMLButtonElement>(id)
+       if(button.disabled!==(wait>0))button.disabled=wait>0
+     }
+     setText($('revival'),wait>0?'Возрождение доступно через '+Math.ceil(wait/1000)+' с':'Автовозврат на луг через '+sec(f.dead)+' с')
    }
-   for(let {id,el} of cds){
+   for(const cd of cds){
+     const {id,el,slot}=cd
      const d=(f.cd[id]||0)-now
      const span=id==='cast'?classes[f.profile.path].cd:id==='special'?skills.special:id==='heal'?skills.heal:move(f.profile.weapon).delay
-     $(id).style.setProperty?.('--rest',Math.round(Math.max(0,Math.min(1,d/span))*360)+'deg')
+     const angle=Math.round(Math.max(0,Math.min(1,d/span))*360)
+     if(cd.angle!==angle){
+       cd.angle=angle
+       slot.style.setProperty?.('--rest',angle+'deg')
+     }
      const val=d>0?(d<1000?(d*.001).toFixed(1):String(Math.ceil(d/1000))):''
      if(el.textContent!==val)el.textContent=val
    }

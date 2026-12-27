@@ -37,7 +37,7 @@ kbd{font:inherit;font-weight:600;font-size:13px;border:1px solid #fff7daaa;backg
 kbd:last-of-type,#help svg{margin-right:5px}
 #help svg{width:20px;filter:drop-shadow(0 1px 2px #121d26)}
 .touch,.mobile #help{display:none}
-#stick{width:120px;height:120px;bottom:calc(var(--bot) + 6px);--edge:12px;border:1.5px solid #ffefceba;background:#0d233651;border-radius:50%;box-shadow:inset 0 0 0 7px #fff4,0 1px 6px #172e4450}
+#stick{--diameter:120px;--rise:6px;--edge:12px;border:1.5px solid #ffefceba;background:#0d233651;border-radius:50%;box-shadow:inset 0 0 0 7px #fff4,0 1px 6px #172e4450}
 #thumb{position:absolute;inset:28%;border:1.5px solid #ffdfa3;background:#162941a8;box-shadow:inset 0 0 0 4px #f4cb854d,0 3px 8px #08233f47;border-radius:50%}
 #leap{bottom:calc(var(--bot) + 7px);right:var(--right);width:78px;height:78px}
 #leap svg{width:36px;height:36px}
@@ -82,7 +82,7 @@ select{background:#0d2736;color:#ffe4ad;border-radius:6px;padding:6px}input[type
  nav{gap:7px;top:var(--top)}.round{height:41px;width:41px}nav svg{width:21px;height:21px}
  .seal{width:46px;height:46px}header{gap:7px}h1{font-size:21px}#status{font-size:12px;margin-top:3px}
  .mobile #quest{top:calc(var(--top) + 56px)}#quest{font-size:13px;min-height:34px;padding:2px 11px 2px 6px;gap:5px}#quest svg{height:25px;width:22px}
- #help div:last-child{display:none}#compass{left:54%;width:160px}#stick{width:105px;height:105px}#leap{width:70px;height:70px}
+ #help div:last-child{display:none}#compass{left:54%;width:160px}#stick{--diameter:105px;}#leap{width:70px;height:70px}
 }
 @media(max-width:650px){#compass,#help{display:none}#note{top:23%;font-size:13px}}
 @media(max-width:490px){.seal{width:38px;height:38px}h1{font-size:clamp(16px,4.7vw,21px);letter-spacing:0}nav{gap:5px}nav .round{height:36px;width:36px}header{gap:4px}#status{font-size:11px}#quest{top:calc(var(--top) + 50px)!important}}
@@ -212,21 +212,33 @@ button:disabled{opacity:.6;cursor:default}
 }
 .mobile #help,.mobile #hotbar:before,.mobile #hotbar kbd,.mobile #quest{display:none}
 .mobile #hotbar{display:contents}
-/* Place controls from their own safe edge. Keep skill positions independent of thumbLayout. */
+/* Scale the distance between targets with the buttons so the touch areas stay disjoint. */
+.mobile{--touch-scale:1}
+.mobile[data-touch-size=large]{--touch-scale:1.10}
+.mobile[data-touch-size=xl]{--touch-scale:1.18}
+@media(max-width:319px),(max-height:335px){
+ .mobile[data-touch-size=large]{--touch-scale:1.04}
+ .mobile[data-touch-size=xl]{--touch-scale:1.08}
+}
+body.mobile :is(#hotbar #attack,#hotbar .slot,#stick,#leap,#sprint){
+ width:calc(var(--diameter) * var(--touch-scale));
+ height:calc(var(--diameter) * var(--touch-scale));
+ bottom:calc(var(--bot) + var(--rise) * var(--touch-scale))
+}
 .mobile #stick,.mobile #sprint,.mobile.leftHand #hotbar .slot,.mobile.leftHand #leap,.mobile.leftHand #parry{
- left:calc(var(--left) + var(--edge));right:auto
+ left:calc(var(--left) + var(--edge) * var(--touch-scale));right:auto
 }
 .mobile #hotbar .slot,.mobile #leap,.mobile #parry,.mobile.leftHand #stick,.mobile.leftHand #sprint{
- right:calc(var(--right) + var(--edge));left:auto
+ right:calc(var(--right) + var(--edge) * var(--touch-scale));left:auto
 }
-.mobile #hotbar .slot,.mobile #leap,.mobile #sprint{position:fixed;height:55px;width:55px;border-radius:50%;padding:0}
-.mobile #hotbar #attack{--edge:10px;bottom:calc(var(--bot) + 13px);width:80px;height:80px}
-.mobile #hotbar [data-slot=special]{--edge:5px;bottom:calc(var(--bot) + 101px);width:62px;height:62px}
-.mobile #hotbar [data-slot=heal]{--edge:79px;bottom:calc(var(--bot) + 125px);height:46px;width:46px}
-.mobile #hotbar #swap{--edge:122px;bottom:calc(var(--bot) + 72px);width:45px;height:45px}
-.mobile #leap{--edge:100px;bottom:calc(var(--bot) + 5px)}
+.mobile #hotbar .slot,.mobile #leap,.mobile #sprint{position:fixed;--diameter:55px;border-radius:50%;padding:0}
+.mobile #hotbar #attack{--edge:10px;--rise:13px;--diameter:80px}
+.mobile #hotbar [data-slot=special]{--edge:5px;--rise:101px;--diameter:62px;}
+.mobile #hotbar [data-slot=heal]{--edge:79px;--rise:125px;--diameter:46px}
+.mobile #hotbar #swap{--edge:122px;--rise:72px;--diameter:45px;}
+.mobile #leap{--edge:100px;--rise:5px}
 .mobile #leap svg{width:29px;height:29px}
-.mobile #sprint{--edge:52px;bottom:calc(var(--bot) + 140px);width:45px;height:45px}
+.mobile #sprint{--edge:52px;--rise:140px;--diameter:45px;}
 .mobile #flasks{bottom:0;right:3px}
 @media(max-width:560px){
  :root{--top:max(10px,env(safe-area-inset-top));--left:max(8px,env(safe-area-inset-left));--right:max(8px,env(safe-area-inset-right))}
@@ -241,13 +253,13 @@ button:disabled{opacity:.6;cursor:default}
  .tabs{gap:10px}.tabs button{font-size:14px}
  dialog{padding:22px 17px 17px}dialog h2{font-size:25px}
  .statline,.chapter{padding:10px}
- .mobile #hotbar #attack{height:70px;width:70px}
+ .mobile #hotbar #attack{--diameter:70px}
  .mobile #leap{--edge:88px}
- #stick{width:99px;height:99px;--edge:8px}
+ #stick{--diameter:99px;--edge:8px}
 }
 @media(max-height:440px){
  #tracker small{display:none}#tracker{top:calc(var(--top) + 62px)}
- .mobile #sprint{--edge:129px;bottom:calc(var(--bot) + 72px)}
+ .mobile #sprint{--edge:129px;--rise:72px}
  #announcements{top:calc(var(--top) + 48px)}
  #note{top:12%;font-size:13px}
 }
@@ -319,8 +331,8 @@ a.primary{display:grid;place-items:center;text-decoration:none;padding:7px 12px}
 #mapPlace{align-self:center;font:700 18px alegreya,serif;color:#f2d9a8}
 #panel:has(#atlas:not([hidden])){width:min(835px,96vw)}
 .mobile #hotbar .slot{border-radius:50%}
-.mobile #hotbar [data-slot=cast]{--edge:139px;bottom:calc(var(--bot) + 132px);height:54px;width:54px}
-.mobile #talk{bottom:calc(var(--bot) + 55px)}
+.mobile #hotbar [data-slot=cast]{--edge:139px;--rise:132px;--diameter:54px}
+.mobile #talk{bottom:calc(var(--bot) + 55px * var(--touch-scale))}
 @media(max-width:1090px){#compass{display:none}}
 @media(max-width:800px),(max-height:550px){
  #tracker{top:calc(var(--top) + 76px);max-width:260px}
@@ -345,7 +357,7 @@ a.primary{display:grid;place-items:center;text-decoration:none;padding:7px 12px}
  :root{--top:max(8px,env(safe-area-inset-top));--bot:max(10px,env(safe-area-inset-bottom))}
  #tracker{top:calc(var(--top) + 67px)}
  #tracker small{display:none}
- .mobile #talk{bottom:calc(var(--bot) + 21px);font-size:15px;padding:5px 12px}
+ .mobile #talk{bottom:calc(var(--bot) + 21px * var(--touch-scale));font-size:15px;padding:5px 12px}
  .menuGrid button{min-height:47px;padding:4px 12px}
  #boss{top:calc(var(--top) + 89px)}
 }
@@ -387,7 +399,7 @@ a.primary{display:grid;place-items:center;text-decoration:none;padding:7px 12px}
 #parry{position:fixed;bottom:calc(var(--bot) + 103px);left:50%;translate:-50%;display:flex;align-items:center;gap:8px;min-height:51px;border-radius:4px;border:1px solid #ffdc96;background:#241727e8;box-shadow:0 0 14px #eb643299;color:#ffe9a9;padding:5px 14px}
 #parry svg{height:30px;width:30px}
 #parry:disabled{box-shadow:none;background:#172031d9;opacity:.94;border-color:#94bad3}
-.mobile #parry{--edge:0px;bottom:calc(var(--bot) + 192px);translate:none}
+.mobile #parry{--edge:0px;bottom:calc(var(--bot) + 192px * var(--touch-scale));min-height:calc(44px * var(--touch-scale));translate:none}
 .mobile #parry kbd{display:none}
 @media(min-width:510px){.runeRow{grid-template-columns:46px 1fr auto}.runeRow .actions{grid-column:auto}.runeRow .actions button{white-space:nowrap}}
 @media(max-width:930px),(max-height:550px){
@@ -410,7 +422,7 @@ a.primary{display:grid;place-items:center;text-decoration:none;padding:7px 12px}
  #moonGate{width:46px;top:calc(var(--top) + 53px);padding:4px}
  #moonGate span{display:none}
  #boss.lunar{top:calc(var(--top) + 48px)}
- .mobile #parry{padding:3px 8px;min-height:44px}
+ .mobile #parry{padding:3px 8px}
 }
 .contribution{display:grid;grid-template-columns:110px 1fr 50px;align-items:center;margin-top:8px;font-size:14px;gap:8px}
 .contribution span:last-child{text-align:right}
@@ -435,7 +447,7 @@ a.primary{display:grid;place-items:center;text-decoration:none;padding:7px 12px}
  #victory{top:calc(var(--top) + 61px)}
 }
 @media(max-width:620px){
- #tracker{max-width:calc(100vw - var(--left) - var(--right) - 148px)}
+ #tracker{max-width:calc(100vw - var(--left) - var(--right) - 148px);overflow-wrap:anywhere}
  #victory{max-width:calc(100vw - var(--left) - var(--right) - 148px)}
 }
 /* Open world combat */
@@ -493,15 +505,15 @@ body.viewing>:not(#view,#skyline,#showcase,#note),body:has(#death:not([hidden]))
  body:has(#aim:not([hidden])) #boss.lunar{top:calc(var(--top) + 146px);width:calc(100vw - 132px)}
  #showcase{flex-direction:column-reverse;align-items:center;text-align:center}
  #endInspect{align-self:flex-end}
- .mobile #hotbar [data-slot=special]{height:58px;width:58px;bottom:calc(var(--bot) + 96px)}
- .mobile #hotbar [data-slot=cast]{height:54px;width:54px;--edge:133px;bottom:calc(var(--bot) + 125px)}
- .mobile #hotbar [data-slot=heal]{bottom:calc(var(--bot) + 116px)}
- .mobile #hotbar #swap{--edge:96px;bottom:calc(var(--bot) + 63px)}
- .mobile #leap{height:50px;width:50px}
+ .mobile #hotbar [data-slot=special]{--diameter:58px;--rise:96px}
+ .mobile #hotbar [data-slot=cast]{--diameter:54px;--edge:133px;--rise:125px}
+ .mobile #hotbar [data-slot=heal]{--rise:116px}
+ .mobile #hotbar #swap{--edge:96px;--rise:63px}
+ .mobile #leap{--diameter:50px}
 }
 @media(max-width:369px){
  .mobile #sprint{--edge:25px}
- .mobile #hotbar [data-slot=cast]{--edge:126px;width:49px;height:49px}
+ .mobile #hotbar [data-slot=cast]{--edge:126px;--diameter:49px;}
  .mobile #hotbar [data-slot=heal]{--edge:73px}
  #aim strong{font-size:14px}
 }
@@ -514,7 +526,7 @@ body.viewing>:not(#view,#skyline,#showcase,#note),body:has(#death:not([hidden]))
  #showcase{flex-direction:row;text-align:left;align-items:flex-end}
  #showcase>div{max-width:32vw}
  #showcase h2{font-size:21px}
- .mobile #parry{bottom:calc(var(--bot) + 8px);--edge:166px}
+ .mobile #parry{bottom:calc(var(--bot) + 8px * var(--touch-scale));--edge:166px}
  .mobile #parry span{display:none}
 }
 
@@ -732,7 +744,7 @@ body.viewing>:not(#view,#skyline,#showcase,#note),body:has(#death:not([hidden]))
 #lessons .violin .portraitArt{object-position:50% 30%}
 @media(max-width:680px){.dawnBanner.crimsonBanner{min-height:108px;font-size:22px}}
 .dawnBanner.skyBanner{min-height:144px;background:linear-gradient(90deg,#0b2746fa,#16365cc9 39%,#24699119 85%),url(/skywhale.webp) center 38%/cover;color:#ffefbd;border-color:#95def2b8;text-shadow:0 2px 6px #021128}
-body:not(.mobile) :is(#thumbChoice,#handChoice){display:none}
+body:not(.mobile) #panel :is(#thumbChoice,#handChoice,#sizeChoice){display:none}
 .dawnBanner.zephyrBanner{min-height:150px;background:linear-gradient(87deg,#041c29fa,#0a3043ad 43%,#8d301409 82%),url(/zephyr.webp) center 44%/cover}
 #zephyr .tideCard,.inn.zephyr{background:linear-gradient(136deg,#193c49,#15202d 70%);border-color:#a4f3ea99}
 #lessons .aeronaut .portraitArt,#lessons .fulgur .portraitArt{object-position:50% 30%}
@@ -886,7 +898,6 @@ body>nav .round,.badge,#moonGate,#tracker,#invite button,#surrender{min-height:4
  #panel .field input[type=range]{min-width:112px;flex-grow:1}
  #panel .menuGrid{margin:10px 0}
  #panel .menuGrid button{padding:7px;min-height:48px}
- #menu .zephyrBanner{min-height:97px}
  #panel .travelGrid button{font-size:17px}
  #panel .chapter .money{white-space:normal}
  #invite{width:min(315px,calc(100vw - var(--left) - var(--right)))}
@@ -911,37 +922,106 @@ body>nav .round,.badge,#moonGate,#tracker,#invite button,#surrender{min-height:4
 @media(max-height:500px){
  #panel .panelBar{margin-bottom:6px}
  #chatList{min-height:70px;height:30dvh}
- #menu .zephyrBanner{min-height:72px}
  #panel .menuGrid button{min-height:44px}
 }
 @media(prefers-reduced-motion:reduce){
- dialog[open],#death{animation:none}
+ body:not([data-motion-mode=full]) :is(dialog[open],#death){animation:none}
 }
 
 /* The interaction prompt shares the lower strip with the two thumb zones. */
 .mobile #talk{
  --move-gap:142px;--strike-gap:202px;
- left:calc(var(--left) + var(--move-gap));right:calc(var(--right) + var(--strike-gap));
+ --move-reserve:calc(var(--move-gap) * var(--touch-scale));--strike-reserve:calc(var(--strike-gap) * var(--touch-scale));
+ left:calc(var(--left) + var(--move-reserve));right:calc(var(--right) + var(--strike-reserve));
  margin-inline:auto;translate:none;width:max-content;white-space:normal;
- max-width:calc(100vw - var(--left) - var(--right) - var(--move-gap) - var(--strike-gap));
+ max-width:calc(100vw - var(--left) - var(--right) - var(--move-reserve) - var(--strike-reserve));
  padding-inline:10px;overflow-wrap:anywhere;min-height:44px
 }
-.mobile.leftHand #talk{left:calc(var(--left) + var(--strike-gap));right:calc(var(--right) + var(--move-gap))}
+.mobile.leftHand #talk{left:calc(var(--left) + var(--strike-reserve));right:calc(var(--right) + var(--move-reserve))}
 @media(max-width:620px) and (min-height:501px),(max-width:479px){
- .mobile #talk{--move-gap:0px;--strike-gap:0px;bottom:calc(var(--bot) + 205px)}
+ .mobile #talk{--move-gap:0px;--strike-gap:0px;bottom:calc(var(--bot) + 205px * var(--touch-scale))}
  .mobile #talk:has(~ #parry:not([hidden])){--strike-gap:112px}
- .mobile #parry{--edge:0px;bottom:calc(var(--bot) + 192px);width:106px;justify-content:center;padding:5px;font-size:14px}
+ .mobile #parry{--edge:0px;bottom:calc(var(--bot) + 192px * var(--touch-scale));width:106px;justify-content:center;padding:5px;font-size:14px}
  .mobile #parry svg{display:none}
  .mobile #parry span{display:inline;white-space:normal}
  #moonGate{top:calc(var(--top) + 100px)}
  #aimPlayer{top:calc(var(--top) + 153px);right:var(--right)}
 }
 @media(min-width:480px) and (max-height:500px){
- .mobile #talk{--move-gap:124px;--strike-gap:164px;bottom:calc(var(--bot) + 10px)}
+ .mobile #talk{--move-gap:124px;--strike-gap:164px;bottom:calc(var(--bot) + 10px * var(--touch-scale))}
  .mobile #talk:has(~ #parry:not([hidden])){--strike-gap:282px}
 }
 @media(min-width:480px) and (max-width:620px) and (max-height:500px){
  body>nav [data-panel=friends]{display:none}
- .mobile #parry{bottom:calc(var(--bot) + 68px)}
+ .mobile #parry{bottom:calc(var(--bot) + 68px * var(--touch-scale))}
  .mobile #talk:has(~ #parry:not([hidden])){--strike-gap:164px}
 }
+
+/* Current quest and searchable destination gallery. */
+#nextQuest{
+ width:100%;display:grid;gap:4px;text-align:left;align-content:center;
+ min-height:114px;padding:15px 20% 15px 16px;margin-bottom:8px;
+ border:1px solid #d5b58688;border-radius:5px;text-shadow:0 2px 6px #030816;
+ background:linear-gradient(95deg,#071928f7 5%,#0d2439cf 45%,#22141324),url(/aurora.webp) center 48%/cover
+}
+#nextQuest span{color:#92eedb;font-size:12px;letter-spacing:.1em;text-transform:uppercase}
+#nextQuest strong{color:#ffe2ab;font:700 25px/1.05 alegreya,serif}
+#nextQuest small{font-size:14px;line-height:1.35;color:#edf4fb}
+.routeFilter{display:flex;align-items:center;gap:6px}
+#routeSearch{min-width:0;flex:1;background:#0d1624;color:#fff4d7;border:1px solid #73604d;border-radius:4px;padding:11px 12px;font-size:16px;min-height:44px}
+#routeSearch::-webkit-search-cancel-button{display:none}
+#clearRoutes{display:grid;place-items:center;min-height:44px;min-width:44px;border:1px solid #8da49e77;color:#ffe1b9;border-radius:4px}
+#routeCount{color:#a7dccc;margin:6px 0 12px;font-size:14px}
+#routes .travelGrid button{border-radius:4px;color:#ffe1aa;line-height:1.16}
+#routes .travelGrid small{color:#fff3dc;font-size:13px;font-weight:600;line-height:1.35}
+.crystalTrail,.controlGroup{margin:14px 0;padding:14px;background:#1429386b;border:1px solid #93d4de38;border-radius:5px}
+.controlGroup h3{margin:0 0 10px;color:#ffe1ab}
+.controlGroup .fine,.controlGroup #instructions{margin:8px 0 0;font-size:14px;line-height:1.45}
+.controlGroup .field{margin:10px 0}
+#gemList{color:#c3e6ee}
+#gemTrail{margin-top:8px;min-height:44px;padding:7px 12px;width:100%;background:#213d50;border:1px solid #84d9e499;border-radius:4px;color:#d6fffc}
+#gemTrail[aria-pressed=true]{background:#97e2ce;color:#0f2730}
+@media(hover:hover){
+ #panel :is(.menuGrid button,.travelGrid button,#nextQuest,.routeIndex,.actions button):enabled:hover{border-color:#f5da99;box-shadow:inset 0 0 0 1px #f5da9957}
+}
+@media(max-width:440px){
+ .controlGroup,.crystalTrail{padding:10px}
+ #panel .controlGroup .field{font-size:14px}
+ #nextQuest{padding:12px 14px;min-height:92px}
+ #nextQuest strong{font-size:22px}
+ #panel .menuGrid button{font-size:14px;line-height:1.22}
+ #panel .menuGrid button svg{width:20px;height:20px}
+ #panel .routeTabs{gap:6px}
+ #panel .routeTabs button{flex-basis:100%}
+}
+
+/* Fallback for phones that leave the layout viewport behind the software keyboard. */
+#panel.typing{
+ top:calc(var(--visible-top) + var(--top));bottom:auto;
+ max-height:calc(var(--visible-height) - var(--top) - 6px);
+ padding-bottom:6px;scroll-padding-bottom:6px
+}
+#panel.typing .panelBar{margin:0;padding:0}
+#panel.typing h2,#panel.typing #chat .fine{display:none}
+#panel.typing #chatList{min-height:42px;height:clamp(42px,calc(var(--visible-height) - var(--top) - 132px),42vh)}
+#panel.typing #sendChat{margin-bottom:0}
+@media(max-height:500px){
+ #nextQuest{min-height:76px;padding-block:9px}
+ #nextQuest strong{font-size:21px}
+ .mobile #tracker small,.mobile #storyTag,.mobile #moonGate:not(.live):not(.battle){display:none}
+ .mobile #tracker{max-width:min(35vw,230px)}
+ .mobile #questTitle{display:inline-block;max-width:85%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;vertical-align:middle}
+ .mobile #announcements .reward:nth-last-child(n+3){display:none}
+}
+@media(max-width:479px) and (max-height:440px){
+ .mobile #sprint{--rise:118px;--edge:28px}
+}
+@media(max-width:620px){
+ .vitals h1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+ .mobile #announcements{max-width:48vw;overflow-wrap:anywhere}
+ .mobile:has(#boss:not([hidden])) #tracker{display:none}
+}
+body.reducedMotion :is(.float,.reward,dialog[open],#death,#adTest .breakBar),
+body.reducedMotion #bar:before{animation:none}
+body.reducedMotion :is(.slot,.health b,.experience b,.mana b,.xpbar b,.tag b,#note,#help,#bossBar,#aimLife,#loading){transition:none}
+body.reducedMotion button:active{scale:1}
