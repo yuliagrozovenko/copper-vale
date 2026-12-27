@@ -1,5 +1,5 @@
 <!doctype html><html lang="ru"><head>
-<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content, maximum-scale=1, user-scalable=no">
 <title>Долина медных вод · Небесный караван</title>
 <meta name="description" content="Сетевая ролевая игра с 66 классами. С друзьями пройдите 31 маршрут, посетите торговую площадь Аурелии и заслужите герб гильдии.">
 <meta name="theme-color" content="#122938">
@@ -126,7 +126,7 @@
 <div class="vitals"><div class="row"><h1 id="heroName">Следопыт</h1><div id="status"><i></i><span id="online">Вход…</span></div></div>
 <div class="health"><b id="hp"></b><span id="life">105 / 105</span></div><div class="mana"><b id="mp"></b></div><div class="experience" title="Опыт"><b id="xp"></b></div></div></header>
 <div id="compass"><div id="ruler"></div><div id="needle"></div><strong id="region">Южный луг</strong><small id="worldTime"></small></div>
-<nav>
+<nav aria-label="Быстрый доступ">
 <button class="round" data-panel="chat" id="chatBtn" title="Чат (Enter)" aria-label="Чат"><svg><use href="#i-chat"/></svg><i id="unread" hidden></i></button>
 <button class="round" data-panel="bag" title="Рюкзак (I)" aria-label="Рюкзак"><svg><use href="#i-bag"/></svg></button>
 <button class="round" data-panel="journal" title="Задания (J)" aria-label="Задания"><svg><use href="#i-book"/></svg></button>
@@ -148,11 +148,11 @@
 <div id="death" hidden><div class="graveCard"><small>ДУША ПОКИДАЕТ ТЕЛО</small><h2>Герой пал</h2><p id="lastHit"></p><p>Снаряжение и опыт сохранены</p><div class="actions"><button id="returnHome">Южный луг</button><button id="returnNear">Ближайший алтарь</button></div><small id="revival"></small></div></div>
 <div id="showcase" hidden><div><small>СНАРЯЖЕНИЕ</small><h2 id="suitName"></h2><span id="suitStats"></span></div><div id="tryTitle" hidden><small>ПРИМЕРКА · БЕЗ ПОКУПКИ</small><h2 id="tryName"></h2><span id="tryQuest"></span></div><nav id="lookBar" aria-label="Облик героя"><button id="prevLook" aria-label="Предыдущий облик">‹</button><b id="lookName"></b><b id="tryIndex" hidden></b><button id="nextLook" aria-label="Следующий облик">›</button><button id="faceZoom">Лицо</button></nav><button id="endInspect">К игре</button></div>
 <div id="hotbar">
-<button class="slot" id="swap" title="Сменить оружие (Q)"><svg><use href="#i-bow"/></svg><kbd>Q</kbd></button>
-<button class="slot" id="attack" title="Атака (F)"><svg><use href="#i-sword"/></svg><b></b><span id="shellCount"></span><kbd>F</kbd></button>
-<button class="slot" id="special" title="Умение (E)"><svg><use href="#i-skill"/></svg><b></b><span id="combo"></span><kbd>E</kbd></button>
-<button class="slot" id="cast" title="Классовое умение (C)"><svg><use href="#i-class"/></svg><b></b><small id="skillHud"></small><kbd>C</kbd></button>
-<button class="slot" id="heal" title="Зелье (R)"><svg><use href="#i-potion"/></svg><b></b><span id="flasks">3</span><kbd>R</kbd></button>
+<button class="slot" id="swap" aria-label="Сменить оружие" title="Сменить оружие (Q)"><svg><use href="#i-bow"/></svg><kbd>Q</kbd></button>
+<button class="slot" id="attack" aria-label="Атака" title="Атака (F)"><svg><use href="#i-sword"/></svg><b></b><span id="shellCount"></span><kbd>F</kbd></button>
+<button class="slot" id="special" aria-label="Приём оружия" title="Умение (E)"><svg><use href="#i-skill"/></svg><b></b><span id="combo"></span><kbd>E</kbd></button>
+<button class="slot" id="cast" aria-label="Умение класса" title="Классовое умение (C)"><svg><use href="#i-class"/></svg><b></b><small id="skillHud"></small><kbd>C</kbd></button>
+<button class="slot" id="heal" aria-label="Зелье" title="Зелье (R)"><svg><use href="#i-potion"/></svg><b></b><span id="flasks">3</span><kbd>R</kbd></button>
 </div>
 <div id="skillTip" role="status" hidden><strong id="tipName"></strong><span id="tipText"></span></div>
 <div id="abilityReadout"><span id="weaponHint"></span><span id="classHint"></span></div><div id="ailment"></div><div id="help"><div><kbd>WASD</kbd> Бег</div><div><kbd>Пробел</kbd> Прыжок</div></div>
@@ -162,11 +162,32 @@
 <button class="round touch" id="leap" aria-label="Прыжок"><svg><use href="#jump"/></svg></button>
 <div id="note" role="status"></div>
 <dialog id="adTest" aria-labelledby="breakHeading"><small class="caps">ТЕСТ РЕКЛАМНОЙ ПАУЗЫ</small><h2 id="breakHeading">Награда получена</h2><p id="breakText">Задание сохранено. Рекламная сеть отключена.</p><span id="adClock"></span><button class="primary" id="adClose" autofocus>Вернуться в игру</button><button id="adMute">Без пауз до перезагрузки</button><div class="breakBar" aria-hidden="true"></div></dialog>
-<dialog id="panel">
+<dialog id="panel" aria-label="Игровое меню">
+<div class="panelBar">
+<button id="back" hidden>Главное меню</button>
 <button id="exit" aria-label="Закрыть"><svg><use href="#close"/></svg></button>
+</div>
 <section id="menu" hidden><small class="caps">НЕБЕСНЫЙ КАРАВАН　/　3.8</small><h2>Долина медных вод</h2>
 <button data-panel="zephyr" class="dawnBanner zephyrBanner"><svg><use href="#i-rotor"/></svg><span>Небесный караван<small>Причал и Гнездо грома · с 1 уровня</small></span></button>
+<button class="routeIndex" data-panel="routes"><svg><use href="#map"/></svg>Все маршруты и города</button>
+<div class="menuGrid">
+<button id="lookMenu"><svg><use href="#i-class"/></svg>Внешность</button>
+<button data-panel="options"><svg><use href="#gear"/></svg>Настройки</button>
+<button data-panel="support"><svg><use href="#i-disc"/></svg>Награды</button>
+<button data-panel="bag"><svg><use href="#i-bag"/></svg>Рюкзак</button>
+<button data-panel="school"><svg><use href="#i-class"/></svg>Классы и умения</button>
+<button data-panel="journal"><svg><use href="#i-book"/></svg>Задания</button>
+<button data-panel="forge"><svg><use href="#i-axe"/></svg>Кузница</button>
+<button data-panel="atlas"><svg><use href="#map"/></svg>Карта долины</button>
+<button data-panel="friends"><svg><use href="#i-cross"/></svg>Отряд и PvP</button>
+<button data-panel="market"><svg><use href="#i-market"/></svg>Торги</button>
+<button data-panel="chat"><svg><use href="#i-chat"/></svg>Чат мира</button>
+<button data-panel="account"><svg><use href="#i-user"/></svg>Аккаунт</button>
+</div>
+<button class="primary" id="continue">Продолжить</button><p class="fine">Меню не останавливает бой. Для игры на разных устройствах откройте «Аккаунт».</p></section>
+<section id="routes" hidden><h2>Маршруты и города</h2>
 <div class="travelGrid">
+<button data-panel="zephyr" class="dawnBanner zephyrBanner"><svg><use href="#i-rotor"/></svg><span>Небесный караван<small>Причал и Гнездо грома · с 1 уровня</small></span></button>
 <button data-panel="iris" class="dawnBanner irisBanner"><svg><use href="#i-lute"/></svg><span>Ария Витры<small>Сады и амфитеатр · с 1 уровня</small></span></button>
 <button data-panel="dream" class="dawnBanner dreamBanner"><svg><use href="#i-dreamorb"/></svg><span>Белый олень<small>Озеро снов · с 1 уровня</small></span></button>
 <button data-panel="abbey" class="dawnBanner abbeyBanner"><svg><use href="#i-lyre"/></svg><span>Реквием глубин<small>Аббатство · с 1 уровня</small></span></button>
@@ -201,21 +222,7 @@
 <button data-panel="dawn" class="dawnBanner"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="20" fill="none" stroke="currentColor"/><circle cx="32" cy="32" r="12" fill="#ffca7c"/><path d="M32 0 35 15 29 15ZM64 32 49 35 49 29ZM32 64 35 49 29 49ZM0 32 15 35 15 29ZM8 8 24 18 18 24ZM56 8 40 18 46 24ZM56 56 40 46 46 40ZM8 56 24 46 18 40Z" fill="currentColor"/></svg><span>Сады рассвета<small>Крылья рассвета</small></span></button>
 <button data-panel="rift" class="moonBanner"><svg><use href="#i-moon"/></svg><span>Лунный разлом<small>Мировой босс и руны</small></span></button>
 </div>
-<div class="menuGrid">
-<button id="lookMenu"><svg><use href="#i-class"/></svg>Внешность</button>
-<button data-panel="options"><svg><use href="#gear"/></svg>Настройки</button>
-<button data-panel="support"><svg><use href="#i-disc"/></svg>Условия игры</button>
-<button data-panel="bag"><svg><use href="#i-bag"/></svg>Рюкзак</button>
-<button data-panel="school"><svg><use href="#i-class"/></svg>Классы и умения</button>
-<button data-panel="journal"><svg><use href="#i-book"/></svg>Задания</button>
-<button data-panel="forge"><svg><use href="#i-axe"/></svg>Кузница</button>
-<button data-panel="atlas"><svg><use href="#map"/></svg>Карта долины</button>
-<button data-panel="friends"><svg><use href="#i-cross"/></svg>Отряд и PvP</button>
-<button data-panel="market"><svg><use href="#i-market"/></svg>Торги</button>
-<button data-panel="chat"><svg><use href="#i-chat"/></svg>Чат мира</button>
-<button data-panel="account"><svg><use href="#i-user"/></svg>Аккаунт</button>
-</div>
-<button class="primary" id="continue">Продолжить</button><p class="fine">Меню не останавливает бой. Для игры на разных устройствах откройте «Аккаунт».</p></section>
+</section>
 <section id="zephyr" hidden><small class="caps">ПРИЧАЛ АЭРОСТАТОВ　/　3.8</small><h2>Небесный караван</h2><div id="zephyrRoute"></div><details><summary>Как пережить грозу Керна</summary><p>До конца отсчёта встаньте в один из двух кругов. Каждый раз их цвета меняются местами. Указатель ведёт к ближайшему маяку.</p><p>Синий вернёт 28% здоровья. Золотой удвоит следующий удар оружием по Керну в течение 12 секунд. Вдвоём займите разные круги. Урон всего отряда вырастет на 35% на 4,1 секунды.</p></details></section>
 <section id="iris" hidden><small class="caps">САДЫ ВИТРЫ　/　3.7</small><h2>Ария Витры</h2><div id="irisRoute"></div><details><summary>Как остановить Розу ветров</summary><p>Когда Вейр раскроет хвост, ударьте его обычной атакой, затем оружейным приёмом или умением класса. Второй удар может нанести другой игрок. Веер закроется, и на 3,3 секунды урон по Вейру вырастет на 35%.</p><p>Если приёмы ещё не готовы, шагните в золотое кольцо до конца отсчёта. От центра до первого кольца 4–7 м, до второго 7–10 м. Указатель показывает путь к ближайшему краю безопасной зоны.</p></details></section>
 <section id="dream" hidden><small class="caps">ЛЕС СПЯЩИХ ЗВЁЗД　/　3.6</small><h2>Белый олень</h2><div id="dreamRoute"></div><details><summary>Как пережить Полночь</summary><p>Двигайтесь по стрелке к бирюзовому следу копыта. Когда время истечёт, удар по озеру обойдёт вас. В центре следа вы получите два удара с прибавкой 75% урона по Альвару, у края — один. Между залпами уходите из красного круга.</p></details></section>
@@ -248,7 +255,7 @@
 <section id="oasis" hidden><h2>Пески сапфира</h2><div id="sandRoute"></div></section>
 <section id="stars" hidden><h2>Звёздный предел</h2><div id="skyRoute"></div></section>
 <section id="tide" hidden><h2>Кузница прилива</h2><div id="route"></div></section>
-<section id="support" hidden><h2>Условия игры</h2><button class="primary" id="tryStyle">Примерить 21 эффект в 3D</button><div id="provisions"></div></section>
+<section id="support" hidden><h2>Награды</h2><button class="primary" id="tryStyle">Примерить 21 эффект в 3D</button><div id="provisions"></div></section>
 <section id="dawn" hidden><h2>Сады рассвета</h2><div id="dawnContent"></div></section>
 <section id="rift" hidden><h2>Лунный разлом</h2>
 <div class="moonCover"><span>Аэлис</span><small>СТРАЖ ЛУНЫ</small></div>
@@ -264,7 +271,7 @@
 <p class="fine">Сообщения видны 3 минуты. Нажмите на имя, чтобы скрыть автора до перезагрузки. Не сообщайте личные данные.</p></section>
 <section id="bag" hidden><h2>Рюкзак</h2><button class="primary" id="inspect">Осмотреть героя в 3D</button><div class="actions"><button data-tab="school">Классы и умения</button><button data-tab="account">Аккаунт</button></div><div class="actions" id="plumes"></div><div id="inventory"></div></section>
 <section id="forge" hidden><h2>Кузница</h2><button class="primary" id="tryForge">Примерить эффекты оружия в 3D</button><div id="store"></div></section>
-<section id="journal" hidden><h2>Задания</h2><div class="actions"><button data-tab="zephyr">Небесный караван</button><button data-tab="iris">Ария Витры</button><button data-tab="dream">Белый олень</button><button data-tab="abbey">Реквием глубин</button><button data-tab="hanami">Девять хвостов</button><button data-tab="raven">Осада Чёрного шпиля</button><button data-tab="wyvern">Клятва виверны</button><button data-tab="reef">Песнь глубин</button><button data-tab="solara">Золотой меридиан</button><button data-tab="mist">Пробуждение Тёрна</button><button data-tab="vesper">Крылья заката</button><button data-tab="fjord">Рога зимы</button><button data-tab="garden">Сад тысячи глаз</button><button data-tab="furnace">Горнило титана</button><button data-tab="lotus">Песнь лотоса</button><button data-tab="amber">Янтарная крона</button><button data-tab="skywhale">Колыбель небес</button><button data-tab="crimson">Алый собор</button><button data-tab="port">Порт Буревестника</button><button data-tab="selene">Сады Селены</button><button data-tab="phoenix">Храм феникса</button><button data-tab="aurora">Аурелия</button><button data-tab="prism">Аметистовый разлом</button><button data-tab="lion">Львиный престол</button><button data-tab="clock">Сердце времени</button><button data-tab="abyss">Зов глубин</button><button data-tab="tempest">Крылья бури</button><button data-tab="grove">Сердце рощи</button><button data-tab="dragon">Клятва дракона</button><button data-tab="oasis">Пески сапфира</button><button data-tab="stars">Звёздный предел</button><button data-tab="tide">Задания побережья</button></div><div id="dawnJournal"></div><div id="campaign"></div><h3>Испытания долины</h3><div id="quests"></div></section>
+<section id="journal" hidden><h2>Задания</h2><div class="actions routeTabs"><button data-tab="routes">Все маршруты и города</button><button data-tab="zephyr">Небесный караван</button></div><div id="dawnJournal"></div><div id="campaign"></div><h3>Испытания долины</h3><div id="quests"></div></section>
 <section id="friends" hidden><h2>Отряд и дуэли</h2>
 <p>Отправьте другу ссылку. Открыв её, он появится в этом же мире у моста.</p>
 <input readonly id="link" aria-label="Ссылка на мир">
@@ -273,18 +280,20 @@
 </section>
 <section id="atlas" hidden><h2>Карта долины</h2>
 <div class="actions"><button id="mapZoom" aria-controls="mapView" aria-pressed="false">Приблизить героя</button><span id="mapPlace"></span></div>
-<canvas id="mapView" width="1460" height="1220"></canvas>
-<div class="actions"><button data-tab="zephyr">Небесный караван</button><button data-tab="iris">Ария Витры</button><button data-tab="dream">Белый олень</button><button data-tab="abbey">Реквием глубин</button><button data-tab="hanami">Девять хвостов</button><button data-tab="raven">Осада Чёрного шпиля</button><button data-tab="wyvern">Клятва виверны</button><button data-tab="reef">Песнь глубин</button><button data-tab="solara">Золотой меридиан</button><button data-tab="mist">Пробуждение Тёрна</button><button data-tab="vesper">Крылья заката</button><button data-tab="fjord">Рога зимы</button><button data-tab="garden">Сад тысячи глаз</button><button data-tab="furnace">Горнило титана</button><button data-tab="lotus">Песнь лотоса</button><button data-tab="amber">Янтарная крона</button><button data-tab="skywhale">Колыбель небес</button><button data-tab="crimson">Алый собор</button><button data-tab="port">Порт Буревестника</button><button data-tab="selene">Сады Селены</button><button data-tab="phoenix">Храм феникса</button><button data-tab="aurora">Аурелия</button><button data-tab="prism">Аметистовый разлом</button><button data-tab="lion">Львиный престол</button><button data-tab="clock">Сердце времени</button><button data-tab="abyss">Зов глубин</button><button data-tab="tempest">Крылья бури</button><button data-tab="grove">Сердце рощи</button><button data-tab="dragon">Клятва дракона</button><button data-tab="oasis">Пески сапфира</button><button data-tab="stars">Звёздный предел</button><button data-tab="tide">Побережье</button><button data-tab="dawn">Сады рассвета</button><button data-tab="rift">Лунный разлом</button></div><p id="mapHelp">Золотая метка — вы, голубые — другие игроки. Фиолетовые метки обозначают кристаллы, красные — врагов, бирюзовые — собеседников. Звезда отмечает цель задания. В Вальгард можно пройти по западному мосту из Янтарной чащи. Из снежной деревни на восток ведёт мост в Медный квартал. В Сады грозы ведёт мост на востоке оазиса. В Янтарную чащу ведёт северный мост из гавани. К снежной деревне ведёт мост на севере за Обсерваторией. К оазису ведёт тропа на юге луга. Из Ровены идите на север по мосту к садам.</p>
+<canvas id="mapView" aria-label="Карта долины" aria-describedby="mapHelp" width="1460" height="1220"></canvas>
+<div class="actions routeTabs"><button data-tab="routes">Все маршруты и города</button><button data-tab="zephyr">Небесный караван</button></div><p id="mapHelp">Золотая метка — вы, голубые — другие игроки. Фиолетовые метки обозначают кристаллы, красные — врагов, бирюзовые — собеседников. Звезда отмечает цель задания. В Вальгард можно пройти по западному мосту из Янтарной чащи. Из снежной деревни на восток ведёт мост в Медный квартал. В Сады грозы ведёт мост на востоке оазиса. В Янтарную чащу ведёт северный мост из гавани. К снежной деревне ведёт мост на севере за Обсерваторией. К оазису ведёт тропа на юге луга. Из Ровены идите на север по мосту к садам.</p>
 </section>
 <section id="options" hidden><h2>Настройки</h2>
-<div class="field">Освещение<select id="lighting"><option value="auto">Время мира · 16 мин</option><option value="dawn">Рассвет</option><option value="day">День</option><option value="sunset">Закат</option><option value="night">Ночь</option></select></div>
-<div class="field">Погода<select id="weather"><option value="auto">По миру</option><option value="clear">Ясно</option><option value="rain">Дождь / снег</option><option value="mist">Туман</option></select></div>
+<div class="field">Освещение<select id="lighting" aria-label="Освещение"><option value="auto">Время мира · 16 мин</option><option value="dawn">Рассвет</option><option value="day">День</option><option value="sunset">Закат</option><option value="night">Ночь</option></select></div>
+<div class="field">Погода<select id="weather" aria-label="Погода"><option value="auto">По миру</option><option value="clear">Ясно</option><option value="rain">Дождь / снег</option><option value="mist">Туман</option></select></div>
 <p class="fine">Сейчас <strong id="weatherTime"></strong>. Настройки света и погоды видны только вам.</p>
+<div class="field" id="handChoice"><span>Атака левой рукой</span><button id="leftHand" aria-label="Атака левой рукой" aria-pressed="false">Выкл.</button></div>
 <div class="field" id="thumbChoice">Над атакой<select id="thumbLayout" aria-label="Кнопка над атакой на телефоне"><option value="weapon">Приём оружия</option><option value="spell">Умение класса</option><option value="potion">Зелье</option></select></div>
 <div class="field">Предел кадров<select id="frameLimit" aria-label="Частота кадров"><option value="auto">По экрану</option><option value="30">30 FPS · экономия заряда</option><option value="45">45 FPS</option><option value="60">60 FPS</option></select></div>
-<div class="field">Детализация<select id="quality"><option value="auto">Авто</option><option value="low">Экономная</option><option value="high">Высокая</option></select></div>
+<div class="field">Детализация<select id="quality" aria-label="Детализация"><option value="auto">Авто</option><option value="low">Экономная</option><option value="high">Высокая</option></select></div>
+<label class="field">Эффекты ударов<select id="combatDetail"><option value="auto">Авто</option><option value="low">Сдержанные</option><option value="high">Яркие</option></select></label>
 <label class="field">Музыка<input type="range" min="0" max="100" id="music" value="32"></label>
-<label class="field">Эффекты<input type="range" min="0" max="100" id="effects" value="65"></label>
+<label class="field">Звуковые эффекты<input type="range" min="0" max="100" id="effects" value="65"></label>
 <small id="ping"></small><small id="performance">Измеряем частоту кадров…</small>
 <label class="field">Расстояние камеры<input id="zoom" type="range" min="3" max="9" step=".1" value="6.85"></label>
 <div class="field capeField">Цвет плаща<div id="swatches" role="group" aria-label="Цвет плаща"></div></div>
@@ -292,6 +301,6 @@
 <div id="instructions"></div><p class="fine">= — Песнь лотоса, − — Янтарная крона, 1 — Колыбель небес, 2 — Алый собор, 3 — Порт Буревестника, 4 — Сады Селены, 5 — Храм феникса. При чёрном приливе V зажигает маяк вместо блока. Z — Крылья бури, Y — Сердце рощи, U — Клятва дракона, H — Сады рассвета, T — говорить или зажечь светило. G — выбрать соперника, X — снять цель. Касание игрока выбирает его, повторное атакует. Для осмотра героя откройте рюкзак. L — Лунный разлом. V — блок одного удара монстра с восстановлением 15 маны, перезарядка 8,5 с. F — атака, E — умение оружия, C — умение класса, K — классы, T — диалог, Q — смена оружия, R — зелье. I — рюкзак, J — задания, P — отряд. Выберите врага касанием или щелчком. Удерживайте атаку для серии ударов. Выходите из красных кругов.</p>
 <button class="primary" id="full">На весь экран</button>
 <button id="home">Вернуться к мосту</button>
-</section><button id="back">Главное меню</button></dialog>
+</section></dialog>
 <div id="loading"><svg class="seal"><use href="#seal"/></svg><h2>Долина медных вод</h2><p id="loadText">Открываем долину…</p><div id="bar"></div></div>
 <script type="module" src="/app.js"></script></body></html>
