@@ -33,6 +33,7 @@ import {restore,dawnShield,spring,stars,fieldAttack,fall,respawn} from './fronti
 import {advanceMoon,moonFrame,moonCommand,enemiesFor,attackable,moonHit} from './moon.mjs'
 import {blessing,threat} from './shared/rules.mjs'
 import {earn,interact} from './social.mjs'
+import {lanternMask,bridgeLight,allLights,bridgePrize,lightCount} from './shared/lanterns.mjs'
 import {arenaBoss,aggroRange,gleam,allied,classes,npcs,isBoss,upgrade,supply,items,moves,skills,foes,camps,gems,tasks,cap,power,level,recruit,progress,clockRecipes,cogCost,forgeLevels,forgeCost} from './shared/rules.mjs'
 const {min,max,hypot,cos,sin,atan2,round}=Math
 const close=(p,q)=>hypot(p.x-q.x,p.z-q.z)
@@ -1350,6 +1351,20 @@ export function advanceFrame(w,id,p,profile,now,transfer=false,pass=false,craft=
  }else{correct=travel>.001||!alive(a)||!synced;a.slack=min(1.65,budget)}
  a.seen=now
  if(alive(a)&&!a.duel)gatherLight(w,a,emit)
+ // Only an accepted ground position may light a lamp. Moving through
+ // the middle of the bridge leaves this optional challenge untouched.
+ if(!entering&&!correct&&alive(a)&&!a.duel&&a.j<=.03&&a.z>=-7.6&&a.z<=13.6){
+   const hero=a.profile,before=lanternMask(hero)
+   const index=bridgeLight(a.x,a.z,before)
+   if(index>=0){
+     hero.lanterns=before|(1<<index)
+     if(hero.lanterns===allLights){
+       hero.coins+=bridgePrize.coins
+       hero.ore+=bridgePrize.ore
+     }
+     emit(w,'lantern',id,id,{index,points:lightCount(hero.lanterns),forge:hero.forge[hero.weapon]||0})
+   }
+ }
  if(alive(a)&&!a.duel)gems.forEach(([x,z],i)=>{
     if(!a.profile.gems.includes(i)&&hypot(a.x-x,a.z-z)<1.58){
       a.profile.gems.push(i);reward(w,a,15,8,1)
