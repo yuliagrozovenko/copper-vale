@@ -1,13 +1,14 @@
 import {assetRoot} from './xsenplay'
 import * as foley from './foley'
-import {landscape,position,type Arc} from './soundscape'
+import {landscape,position,silenced,type Arc,type Progress} from './soundscape'
+import {deviceIndex} from './deviceProfiles'
 
 // The bank stores 11 recordings at 1.8 s intervals. Skip padding at the end of
 // each one so quiet slots don't occupy voices during a fight.
 const lengths=[.28,.39,.94,.25,.63,.24,.59,.85,1.52,1.78,1.58]
 type Anchor={x:number,z:number,pan:number,gain:number}
 type Voice={
- source:AudioBufferSourceNode,gain:GainNode,clip:foley.Clip,at:number,end:number,priority:number,
+ source:AudioBufferSourceNode,gain:GainNode,clip:foley.Clip,at:number,end:number,priority:number,device?:number,
  space?:{anchor:Anchor,depth:GainNode,stereo?:StereoPannerNode}
 }
 export function sound(){
@@ -17,6 +18,8 @@ export function sound(){
  const knobs=['music','effects'].map(id=>document.getElementById(id) as HTMLInputElement)
  const pauses=new Set<string>(),voices=new Set<Voice>()
  const textures=new Map<foley.Clip,AudioBuffer>()
+ const lastDevice=new Float64Array(foley.deviceSounds.length).fill(-Infinity)
+ const lastLevel=new Float64Array(lastDevice.length)
  const loading=new Set<string>(),retryAt=new Map<string,number>()
  const controller=new AbortController()
  const mobile=window.matchMedia?.('(pointer: coarse)').matches??false
@@ -34,6 +37,7 @@ export function sound(){
  }
  function clear(){
    voices.forEach(release)
+   lastDevice.fill(-Infinity)
    walk(NaN,NaN,0,0)
    outdoors(0,0,0,0,true)
  }
@@ -150,7 +154,7 @@ export function sound(){
    }
    return weakest
  }
- function emit(clip:foley.Clip,delay:number,level:number,speed:number,priority:number){
+ function emit(clip:foley.Clip,delay:number,level:number,speed:number,priority:number,device?:number){
    const c=ctx
    if(!c||!enabled()||level<=0||speed<=0||!Number.isFinite(delay+level+speed))return
    if(typeof clip==='number'&&(!bank||!lengths[clip]))return
@@ -160,7 +164,7 @@ export function sound(){
    for(const v of voices){
      if(v.end<=c.currentTime){release(v);continue}
      if(!v.priority)ambience++
-     if(v.clip===clip&&Math.abs(v.at-at)<.025&&v.priority>=priority&&
+     if(v.device===device&&v.clip===clip&&Math.abs(v.at-at)<.025&&v.priority>=priority&&
        Math.abs((v.space?.anchor.pan??0)-(focus?.pan??0))<.32)return
    }
    if(!priority&&ambience>=(mobile?3:4))return
@@ -192,7 +196,7 @@ export function sound(){
    gain.gain.setValueAtTime(amp,end-Math.min(.03,(end-at)*.3))
    gain.gain.linearRampToValueAtTime(0,end)
    source.connect(gain)
-   const voice:Voice={source,gain,clip,at,end,priority}
+   const voice:Voice={source,gain,clip,at,end,priority,device}
    if(focus){
      const depth=c.createGain(),stereo=c.createStereoPanner?.()
      depth.gain.value=focus.gain
@@ -215,10 +219,26 @@ export function sound(){
    try{callback()}finally{focus=saved}
  }
  const walk=foley.walker(emit)
- const outdoors=landscape((dx,dz,angle,clip,delay,level,rate,priority)=>{
-   spatial(dx,dz,angle,()=>emit(clip,delay,level,rate,priority))
+ function device(quest:number,x:number,z:number,volume=1){
+   if(!ctx||!enabled()||!(volume>0)||!Number.isFinite(volume)||focus?.gain===0)return
+   const i=deviceIndex(quest,x,z)
+   if(i<0)return
+   const now=ctx.currentTime
+   // Ignore repeated snapshots. A group confirmation may replace a softer
+   // bystander's cue, but a second bystander cannot drown out the party.
+   if(now-lastDevice[i]<.3&&volume<=lastLevel[i])return
+   for(const v of voices)if(v.device===i)release(v)
+   lastDevice[i]=now;lastLevel[i]=volume
+   foley.mechanism((clip,delay,level,rate,priority)=>{
+     if(budget===6&&priority===1&&volume>.5)return
+     emit(clip,delay,level,rate,priority,i)
+   },i,volume)
+ }
+ const outdoors=landscape((dx,dz,angle,clip,delay,level,rate,priority,index)=>{
+   if(index!==undefined&&ctx&&ctx.currentTime-lastDevice[index]<foley.deviceSounds[index].pulse)return
+   spatial(dx,dz,angle,()=>emit(clip,delay,level,rate,priority,index))
  })
- function environment(x:number,z:number,angle:number,dt:number,economy:boolean,forecast='',found?:readonly number[],arc?:Arc){
+ function environment(x:number,z:number,angle:number,dt:number,economy:boolean,forecast='',found?:readonly number[],arc?:Arc,progress?:Progress,time?:number){
    if(!enabled()||!ctx||!Number.isFinite(x+z+angle))return
    const moved=(listenerX-x)**2+(listenerZ-z)**2>64
    listenerX=x;listenerZ=z
@@ -229,7 +249,7 @@ export function sound(){
      refresh=.075
      for(const v of voices){
        if(!v.space)continue
-       if(!v.priority&&silent){release(v);continue}
+       if(!v.priority&&(silent||(v.device!==undefined&&silenced(v.device,progress)))){release(v);continue}
        const {anchor,depth,stereo}=v.space
        const {pan,gain}=position(anchor.x-x,anchor.z-z,angle)
        if(!gain){release(v);continue}
@@ -244,7 +264,7 @@ export function sound(){
      }
    }
    ambientActive=!economy&&dt>0
-   outdoors(x,z,angle,dt,economy,forecast,found,arc)
+   outdoors(x,z,angle,dt,economy,forecast,found,arc,progress,time)
  }
  function terrain(x:number,z:number,jump:number,dt:number,economy=false){
    if(!enabled())return
@@ -259,7 +279,7 @@ export function sound(){
    cast:(path:number,weapon:number,vol:number,forge=0)=>foley.cast(emit,path,weapon,vol,forge),
    mob:(kind:number,vol:number,phase:foley.EnemyPhase='slam',delay?:number)=>foley.mob(emit,kind,vol,phase,delay),
    npc:(index:number)=>foley.npc(emit,index),
-   device:(quest:number,x:number,z:number)=>foley.device(emit,quest,x,z),
+   device,
    cue:(type:string,seed=0)=>foley.cue(emit,type,seed)
  }
 }

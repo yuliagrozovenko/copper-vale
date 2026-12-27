@@ -1,10 +1,11 @@
 import {chargeSide,gems,npcs,regionAt} from '../shared/rules.mjs'
 import {dials,lenses} from '../shared/dawn.mjs'
-import {devices} from '../shared/tide.mjs'
-import {crystal,greeting,objectSounds,type Clip,type Material} from './foley'
+import {devices,complete,chapterStart,pendingDevice} from '../shared/tide.mjs'
+import {deviceProfiles} from './deviceProfiles'
+import {crystal,greeting,deviceSounds,mechanism,type Clip,type Material} from './foley'
 
 export type Arc={ax:number,az:number,radius:number}
-type Project=(dx:number,dz:number,angle:number,clip:Clip,delay:number,level:number,rate:number,priority:number)=>void
+type Project=(dx:number,dz:number,angle:number,clip:Clip,delay:number,level:number,rate:number,priority:number,device?:number)=>void
 
 // The camera faces (sin(angle), cos(angle)). Cap the stereo spread so a cue
 // is still audible with one earbud, and keep the player centred at zero range.
@@ -34,7 +35,18 @@ function add(x:number,z:number,radius:number,kind:Point['kind'],clip:Clip,index=
 }
 gems.forEach(([x,z],i)=>add(x,z,7,'gem','glass',i))
 npcs.forEach(({x,z},i)=>add(x,z,4.2,'npc',greeting[i],i))
-devices.forEach(({x,z},i)=>add(x,z,6,'device',objectSounds[i],i))
+type Story={active:number,used?:boolean,beacon?:number}
+export type Progress={tide:Story&{stories?:Record<number,Story>}}
+devices.forEach(({x,z},i)=>add(x,z,6,'device',deviceSounds[i].touch,i))
+// A repeatable quest can have a permanent completion bit and a live, partially
+// completed sequence. Active and paused sequences take precedence.
+export function silenced(i:number,progress?:Progress){
+ if(!progress?.tide)return false
+ const {quest}=devices[i],t=progress.tide
+ const stage=t.active===quest?t:t.stories?.[chapterStart(quest)]
+ if(stage?.active===quest)return !!stage.used||deviceProfiles[i].slot<(stage.beacon??0)
+ return complete(progress,quest)
+}
 lenses.forEach(({x,z},i)=>add(x,z,5,'lens','glass',i))
 dials.forEach(({x,z},i)=>add(x,z,5,'lens','steel',i+3))
 // Match the sails, waterfall, fountain, vault torches and furnace on the map.
@@ -47,14 +59,16 @@ for(const d of [-1,1]){
 }
 for(let j=-9;j<=9;j++)if(Math.abs(j)%3===1)add(-56+2.3*j,125.6,9,'fire','embers')
 
-export function nearest(x:number,z:number,found:readonly number[]){
+export function nearest(x:number,z:number,found:readonly number[],progress?:Progress){
  const bucket=cells.get(key(cell(x),cell(z)))
  if(!bucket)return
+ const target=progress?.tide&&pendingDevice(progress)
  let best:Point|undefined,score=0
  for(const p of bucket){
    if(p.kind==='gem'&&found.includes(p.index))continue
+   if(p.kind==='device'&&silenced(p.index,progress))continue
    const power=1-((x-p.x)**2+(z-p.z)**2)/(p.radius*p.radius)
-   const weight=p.kind==='gem'?1.5:p.kind==='mill'?1.2:p.kind==='npc'?.77:1
+   const weight=p.kind==='device'&&target===devices[p.index]?2:p.kind==='gem'?1.5:p.kind==='mill'?1.2:p.kind==='npc'?.77:1
    if(power*weight>score){best=p;score=power*weight}
  }
  return best
@@ -75,7 +89,7 @@ const empty:readonly number[]=[]
 export function landscape(project:Project){
  let x0=NaN,z0=NaN,scan=0,cooldown=0,quiet=0,breeze=0,blink=0,cycle=0,lastArc=0
  let previous:Point|undefined
- return (x:number,z:number,angle:number,dt:number,economy:boolean,forecast='',found:readonly number[]=empty,arc?:Arc)=>{
+ return (x:number,z:number,angle:number,dt:number,economy:boolean,forecast='',found:readonly number[]=empty,arc?:Arc,progress?:Progress,time?:number)=>{
    if(!(dt>0)||dt>.25||!Number.isFinite(x+z+angle)){
      x0=NaN
      return
@@ -109,7 +123,7 @@ export function landscape(project:Project){
    cooldown-=dt;quiet-=dt
    if((scan-=dt)>0)return
    scan=.21
-   const p=nearest(x,z,found)
+   const p=nearest(x,z,found,progress)
    if(!p){previous=undefined;return}
    // Hysteresis prevents a fast turn between two adjacent props from causing
    // a chorus of notifications. The mill cadence follows its four sails.
@@ -117,8 +131,18 @@ export function landscape(project:Project){
    const dx=p.x-x,dz=p.z-z
    const gain=1-(dx*dx+dz*dz)/(p.radius*p.radius)
    if(gain<.18)return
+   let lead=0
+   const synced=p.kind==='device'&&time!==undefined&&progress?.tide&&pendingDevice(progress)===devices[p.index]
+   if(synced){
+     // The hint reaches maximum size at a quarter-cycle. Schedule the contact
+     // on the audio clock before that peak, independent of the cell scan rate.
+     const {pulse,seed,accent}=deviceProfiles[p.index]
+     const phase=(time+accent)/pulse+seed/65536-.25
+     lead=(Math.ceil(phase)-phase)*pulse
+     if(lead>.5)return
+   }
    previous=p;quiet=1.28
-   const send=(clip:Clip,delay:number,level:number,rate:number)=>project(dx,dz,angle,clip,delay,level*gain,rate,0)
+   const send=(clip:Clip,delay:number,level:number,rate:number)=>project(dx,dz,angle,clip,lead+delay,level*gain,rate,0,p.kind==='device'?p.index:undefined)
    const rate=.83+.36*((p.index*73+37)%211)/211
    switch(p.kind){
      case 'gem':crystal(send,p.index,true);cooldown=3.55;break
@@ -127,9 +151,7 @@ export function landscape(project:Project){
      case 'fire':send('embers',0,.185,rate);cooldown=2.4;break
      case 'npc':send('cloth',0,.142,rate);send(p.clip,.091,.119,rate*.9);cooldown=6.48;break
      case 'lens':send(p.clip,0,.156,rate);cooldown=4.8;break
-     case 'device':send(p.clip,0,.169,rate)
-       if(p.clip==='steel'||p.clip==='wood')send('creak',.138,.108,rate)
-       cooldown=3.87
+     case 'device':mechanism(send,p.index,1,true);cooldown=deviceSounds[p.index].pulse-(synced?.5:0);break
    }
  }
 }

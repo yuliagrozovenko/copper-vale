@@ -1,7 +1,7 @@
 // Combinations of the game's eleven recorded effects and short noise transients.
 // Sound descriptions are independent of Web Audio so the entire catalogue is testable.
 import {classes,foes,forgeLevels,isBoss,items,moves,npcs,regionAt} from '../shared/rules.mjs'
-import {devices} from '../shared/tide.mjs'
+import {deviceProfiles,deviceIndex} from './deviceProfiles'
 
 export type Material='grass'|'wood'|'stone'|'snow'|'sand'|'water'|'steel'|'cloth'|'glass'|'wind'|'surf'|'embers'|'drizzle'|'flurry'|'creak'|'leaves'|'stream'|'hollow'
 export type Clip=number|Material
@@ -148,23 +148,43 @@ export const greeting=npcs.map(({role})=>/мастер|литей|механик
  /лес|садов|прях|тра[вк]|почт|карт|летопис|масоч|вышив/i.test(role)?'cloth':
  /вод|ловец|мор|лод|риф|озер|прилив|пруд/i.test(role)?'water':
  /торгов|хозя|кораб|провод/i.test(role)?'wood':'glass')
-export const objectSounds=devices.map(({name})=>/маяк|звон|колокол|чаш|струн|арф|гром|октав|дискант|флей|эхо|труб|терция|тенор|напев|лира|гул|бас/i.test(name)?8:
- /лент|лист|дерев|крона|росток|лепест|цветок|бутон|лили|семя|плод|роза/i.test(name)?'grass':
- /огонь|фонарь/i.test(name)?'embers':/мехи|ветер|туча|облако/i.test(name)?'wind':
- /камень|горы|дом|город/i.test(name)?'stone':/тетива/i.test(name)?3:
- /штурвал|мачта|рукоять|баллист|причал|таран|бочка|улей/i.test(name)?'wood':
- /дождь|вод|рек|море|родник|волна|струя|бакен|раковин|шлюз|источник/i.test(name)?'water':
- /клапан|колесо|лебёд|катушк|турбин|котёл|час|минут|секунд|флюгер/i.test(name)?'steel':'glass')
+// Impact, accent variations and a low-priority texture for each visual family.
+// The first two layers have a short attack to stay aligned with the two flashes.
+type DevicePalette=readonly [Material,Clip,Clip,Material]
+const mechanisms:Record<typeof deviceProfiles[number]['family'],DevicePalette>={
+ fire:['wood',6,'stone','embers'],water:['water','glass',4,'stream'],
+ wind:['cloth',3,'wood','wind'],gear:['steel','wood',6,'creak'],
+ chime:['glass','steel',8,'hollow'],bloom:['grass','cloth','water','leaves'],
+ light:['glass',4,8,'wind'],stone:['stone',6,'wood','hollow']
+}
+export const deviceSounds=deviceProfiles.map(({family,seed,accent,pulse})=>{
+ const [touch,a,b,texture]=mechanisms[family]
+ // Odd multipliers permute all 16-bit seeds, including adjacent object IDs.
+ const rate=.78+.48*((seed*40503)&65535)/65536
+ const response=.72+.65*((seed*21929)&65535)/65536
+ return {touch,accent,pulse,texture,rate,response,echo:seed&1?a:b}
+})
+export function mechanism(emit:Emit,index:number,volume=1,ambient=false){
+ const s=deviceSounds[index]
+ if(!s||!(volume>0)||!Number.isFinite(volume))return
+ const gain=Math.min(1,volume)
+ if(ambient){
+   emit(s.texture,0,.137*gain,4.1/s.pulse,0)
+   emit(s.touch,s.accent,.126*gain,s.rate,0)
+   return
+ }
+ const primary=gain>.5
+ emit(s.touch,0,.64*gain,s.rate,primary?3:2)
+ emit(s.echo,s.accent,.424*gain,s.response,primary?2:1)
+ if(primary)emit(s.texture,0,.21*gain,4.1/s.pulse,1)
+}
 export function npc(emit:Emit,index:number){
  if(!npcs[index])return
  emit(greeting[index],0,.56,variation(index),2)
  emit(index%2?5:3,.052+.021*(index%5),.26,1.32-.33*variation(index),1)
 }
-export function device(emit:Emit,quest:number,x:number,z:number){
- const i=devices.findIndex(d=>d.quest===quest&&d.x===x&&d.z===z)
- if(i<0){emit(8,0,.54,1,2);return}
- emit(objectSounds[i],0,.69,variation(i),3)
- emit(objectSounds[i]==='steel'?6:4,.091+.021*(i%5),.42,variation(quest)*.96,2)
+export function device(emit:Emit,quest:number,x:number,z:number,volume=1){
+ mechanism(emit,deviceIndex(quest,x,z),volume)
 }
 // The quiet orbit and pickup share a timbre, even before the pickup response
 // comes back from the server. Keep these profiles in the order of rules.gems.

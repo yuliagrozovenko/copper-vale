@@ -5,11 +5,11 @@ import {setImmediate} from 'node:timers/promises'
 import {build} from 'esbuild'
 import {classes,foes,forgeLevels,gems,items,moves,npcs,regionAt} from '../shared/rules.mjs'
 import {dials,lenses} from '../shared/dawn.mjs'
-import {devices} from '../shared/tide.mjs'
+import {devices,chapterStart,finishContract,tideProfile} from '../shared/tide.mjs'
 
 await mkdir('.dev',{recursive:true})
 await build({
- stdin:{contents:"export * from './src/sound'; export * from './src/foley'; export * from './src/soundscape'",resolveDir:process.cwd()},
+ stdin:{contents:"export * from './src/sound'; export * from './src/foley'; export * from './src/soundscape'; export * from './src/deviceProfiles'",resolveDir:process.cwd()},
  platform:'node',bundle:true,format:'esm',outfile:'.dev/test-foley.mjs'
 })
 const audio=await import('../.dev/test-foley.mjs')
@@ -317,4 +317,106 @@ test('Удар и гибель следуют за визуальным попа
  music.mob(197,.73,'fall',.26)
  assert.deepEqual(active().map(s=>s.schedule[0]),[4.26,4.28])
  music.dispose()
+})
+
+test('Второй акцент каждого механизма следует за вспышкой. Фон наследует тембр, а наблюдатели слышат тихий вариант',()=>{
+ const active=[],ambient=[]
+ devices.forEach(({quest,x,z},i)=>{
+   const p=audio.deviceProfiles[i]
+   const sounds=layers('device',quest,x,z),distant=layers('device',quest,x,z,.4)
+   const quiet=layers('mechanism',i,1,true)
+   assert.equal(sounds[0][1],0)
+   assert.equal(sounds[1][1],p.accent)
+   assert.equal(quiet[1][1],p.accent)
+   assert.equal(quiet[1][0],sounds[0][0])
+   assert.equal(quiet[1][3],sounds[0][3])
+   assert.equal(audio.deviceSounds[i].pulse,p.pulse)
+   assert.ok(quiet.every(row=>row[4]===0))
+   assert.equal(distant.length,2)
+   for(let j=0;j<2;j++){
+     assert.equal(distant[j][2],sounds[j][2]*.4)
+     assert.equal(distant[j][4],sounds[j][4]-1)
+   }
+   active.push(sounds);ambient.push(quiet)
+ })
+ distinct(active);distinct(ambient)
+ assert.deepEqual(layers('device',-1,0,0),[])
+ assert.deepEqual(layers('device',devices[0].quest,devices[0].x,devices[0].z,0),[])
+})
+test('Отключаются только пройденные этапы, включая сохранённую главу. Повторный маршрут возвращает звук',()=>{
+ devices.forEach(({quest,x,z},i)=>{
+   const {slot}=audio.deviceProfiles[i],progress={tide:tideProfile()}
+   const current=()=>audio.nearest(x,z,[],progress)
+   assert.equal(current()?.index,i)
+   finishContract(progress,quest)
+   assert.equal(audio.silenced(i,progress),true)
+   const repeated={active:quest,beacon:slot,used:false}
+   Object.assign(progress.tide,repeated)
+   assert.equal(audio.silenced(i,progress),false)
+   progress.tide.beacon++
+   assert.equal(audio.silenced(i,progress),true)
+   progress.tide.active=-1
+   progress.tide.stories={[chapterStart(quest)]:repeated}
+   assert.equal(audio.silenced(i,progress),false)
+   repeated.beacon++
+   assert.equal(audio.silenced(i,progress),true)
+   assert.ok(current()?.kind!=='device'||current().index!==i)
+ })
+})
+test('Подтверждение гасит фон механизма, локальная активация заменяет тихую, а повтор пакета не удваивает звук',async t=>{
+ const {music,fire,active,contexts,knobs}=setup(t,{},true)
+ fire('pointerdown');await setImmediate()
+ const {quest,x,z}=devices[0]
+ const progress={tide:tideProfile()}
+ const scene=()=>music.environment(x,z,0,.1,false,'',[],undefined,progress)
+ scene();scene()
+ const idle=active()
+ assert.equal(idle.length,2)
+ const trigger=level=>music.spatial(1,0,0,()=>music.device(quest,x,z,level))
+ trigger(.4)
+ const soft=active()
+ assert.equal(soft.length,2)
+ assert.ok(idle.every(s=>s.stopped))
+ trigger(1)
+ const loud=active()
+ assert.ok(soft.every(s=>s.stopped))
+ assert.equal(loud.length,3)
+ assert.equal(loud[1].schedule[0],audio.deviceProfiles[0].accent)
+ contexts[0].currentTime+=.12
+ trigger(1);trigger(.4)
+ assert.deepEqual(active(),loud)
+ finishContract(progress,quest)
+ scene()
+ assert.ok(loud.every(s=>!s.stopped))
+ contexts[0].currentTime+=5
+ music.terrain(x,z,0,.1,true)
+ trigger(1)
+ assert.equal(active().length,2)
+ music.pause(true);trigger(1)
+ assert.equal(active().length,0)
+ music.pause(false)
+ knobs.effects.value='0';knobs.effects.oninput();trigger(1)
+ assert.equal(active().length,0)
+ music.dispose()
+})
+test('Фоновый контакт выбранной цели совпадает с максимумом индикатора, независимо от частоты кадров',()=>{
+ devices.forEach(({quest,x,z},index)=>{
+   const {slot,pulse,seed}=audio.deviceProfiles[index]
+   const progress={tide:{...tideProfile(),active:quest,count:999,beacon:slot}}
+   let t=1.723
+   const peaks=[],scene=audio.landscape((dx,dz,angle,clip,delay,level,rate,priority,device)=>{
+     if(device===index&&clip===audio.deviceSounds[index].touch)peaks.push(t+delay)
+   })
+   const end=t+2.7*pulse
+   while(t<end){
+     const dt=[1/30,1/60,.12,.08][index%4]
+     t+=dt
+     scene(x,z,0,dt,false,'',[],undefined,progress,t)
+   }
+   assert.ok(peaks.length>=2&&peaks.length<=3)
+   for(const at of peaks){
+     assert.ok(Math.abs(Math.sin(2*Math.PI*(at/pulse+seed/65536))-1)<1e-8)
+   }
+   assert.ok(Math.abs(peaks[1]-peaks[0]-pulse)<1e-8)
+ })
 })
