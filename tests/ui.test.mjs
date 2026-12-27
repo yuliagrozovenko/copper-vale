@@ -162,7 +162,7 @@ test('Панель героя обрабатывает сетевой снимо
  assert.match(get('provisions').innerHTML,/МАКЕТ ПАУЗЫ/)
  assert.match(get('provisions').innerHTML,/31 из 186. Пропуск откроет ещё 155/)
  assert.match(get('provisions').innerHTML,/Расход руды · 2 → 0/)
- assert.match(get('provisions').innerHTML,/Форсаж/)
+ assert.match(get('provisions').innerHTML,/Тяга небес/)
  assert.match(get('provisions').innerHTML,/Хвост кометы/)
  assert.match(get('provisions').innerHTML,/Перо Вейра/)
  assert.match(get('provisions').innerHTML,/Светляки Альвара/)

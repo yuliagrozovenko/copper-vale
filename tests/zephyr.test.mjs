@@ -152,7 +152,7 @@ test('Шаровая молния заряжается две секунды и 
    assert.equal(w.events.filter(e=>e.type==='detonate').length,Number(active))
  }
 })
-test('Форсаж сокращает время до умения вдвое, максимум на 5 секунд',()=>{
+test('Тяга небес сокращает время до умения вдвое, максимум на 5 секунд',()=>{
  for(const time of [0,8400,12000]){
    const {go,m,a,w}=setup()
    a.profile.tide.mods[a.profile.weapon]=32
