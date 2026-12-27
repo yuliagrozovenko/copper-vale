@@ -1,0 +1,136 @@
+import {build} from 'esbuild'
+import {readFile} from 'node:fs/promises'
+import {pathToFileURL} from 'node:url'
+import {mkdtempSync,rmSync} from 'node:fs'
+import {join} from 'node:path'
+import {tmpdir} from 'node:os'
+// Run this isolated client in a child process. Timers, simulated browser APIs
+// and the local sandbox disappear on exit, including when an assertion fails.
+const dir=mkdtempSync(join(tmpdir(),'vale-client-'))
+process.on('exit',()=>rmSync(dir,{recursive:true,force:true}))
+const out=join(dir,'client.mjs')
+import {localDB} from '../localdb.mjs'
+import {play} from '../server.mjs'
+import assert from 'node:assert/strict'
+const code=(await readFile('src/main.ts','utf8')).replace("import {Engine} from '@babylonjs/core/Engines/engine'","import {NullEngine} from '@babylonjs/core/Engines/nullEngine'").replace(/const engine=new Engine\(view,.*/, 'const engine=new NullEngine()').replace('engine.runRenderLoop(frame)','return {inputs:()=>[stickX,stickY,held,economy()],engine,processFrame,move:(dx,dz)=>{x=dx;z=dz},frame,send,enqueue,openPanel,player,hero,cast,ui,s,getState:()=>state}').replace(/requestAnimationFrame\(\(\)=>setTimeout.*/,'export {start}')
+await build({stdin:{loader:'ts',contents:code,resolveDir:process.cwd()+'/src'},platform:'node',bundle:true,format:'esm',outfile:out})
+const elements=new Map()
+const make=()=>({
+  style:{setProperty(){}},dataset:{},children:[],classList:{add(){},remove(){},toggle(){}},setPointerCapture(){},addEventListener(ev,cb){if(ev==='click')this[ev]=cb},appendChild(o){elements.set(o.id,o);this.children.push(o)},append(){},querySelector(){return {setAttribute(){}}},querySelectorAll(){return []},setAttribute(){},remove(){},showModal(){this.open=true},close(){this.open=false},replaceChildren(){},getContext(){return new Proxy({},{get:()=>()=>{}})}
+})
+const html=await readFile('src/index.html','utf8')
+for(let [,id] of html.matchAll(/ id="([^"]+)"/g))elements.set(id,make())
+global.document={body:make(),hidden:false,getElementById:id=>{if(id==='riftTime')return make();if(!elements.has(id))throw Error('Missing '+id);return elements.get(id)},querySelectorAll:()=>[],addEventListener(){},createElement:make,createTextNode:make}
+global.location=new URL('https://unit-test/?r=valley')
+global.matchMedia=()=>({matches:!process.argv[2]})
+global.window=global;global.innerWidth=process.argv[2]?1440:390;global.innerHeight=process.argv[2]?900:844;global.devicePixelRatio=2;const handlers={};global.addEventListener=(ev,cb)=>handlers[ev]=cb
+let tm=100000;const sandbox=new Map(),db=localDB()
+global.fetch=async (url,args)=>play(new Request('https://unit-test'+url,args),db,tm,sandbox)
+const app=await import(pathToFileURL(out).href)
+const unit=await app.start()
+await unit.send()
+for(let i=0;i<6;i++)unit.frame()
+assert.equal(unit.getState().mobs.length,338)
+for(let id of ['menu','journal','chat','school','forge','bag','friends','options','account','atlas','market','dialogue','dawn','tide','support']){
+ unit.openPanel(id);unit.frame()
+}
+elements.get('panel').close()
+
+const pause=async()=>{await new Promise(r=>setTimeout(r,70));unit.frame();await new Promise(r=>setTimeout(r,85))}
+const get=id=>elements.get(id)
+// Independent pointer IDs must survive simultaneous movement, attack
+// and system cancellation with the joystick on either side of the screen.
+const stick=get('stick'),attack=get('attack')
+const touch=(pointerId,clientX,clientY)=>({button:0,pointerId,clientX,clientY,preventDefault(){}})
+for(const mirrored of [true,false]){
+ get('leftHand').onclick()
+ assert.equal(get('leftHand').textContent,mirrored?'Вкл.':'Выкл.')
+ const left=mirrored?innerWidth-145:25
+ stick.getBoundingClientRect=()=>({left,top:650,width:120,height:120})
+ const p=touch(31,left+62,710),q=touch(32,left+10,710)
+ stick.onpointerdown(p)
+ assert.equal(Math.hypot(...unit.inputs().slice(0,2)),0)
+ stick.onpointermove(touch(31,left+60,658))
+ stick.onpointerdown(q)
+ stick.onlostpointercapture(q)
+ attack.onpointerdown(q)
+ attack.onpointercancel(p)
+ assert.deepEqual(unit.inputs().slice(0,3),[0,1,true])
+ stick.onpointercancel(p)
+ assert.deepEqual(unit.inputs().slice(0,3),[0,0,true])
+ attack.onlostpointercapture(q)
+ assert.equal(unit.inputs()[2],false)
+}
+for(const v of ['low','high','auto']){
+ get('combatDetail').value=v;get('combatDetail').onchange()
+ assert.equal(unit.inputs()[3],v==='low'||v==='auto'&&!process.argv[2])
+}
+for(const value of ['30','45','60','auto']){get('frameLimit').value=value;get('frameLimit').onchange();assert.equal(unit.engine.maxFPS,value==='auto'?undefined:+value)}
+const command=async(type,arg=0)=>{
+ tm+=180
+ get('panel').click({target:{closest:()=>({dataset:{cmd:type,arg:String(arg)}})}})
+ await pause();await pause()
+}
+const advance=async (x,z,dt=1000)=>{
+ tm+=dt
+ unit.move(x,z)
+ await unit.send();await pause()
+ const f=unit.getState()
+ assert.ok(Math.hypot(f.x-x,f.z-z)<.1,'Position '+f.x+' '+f.z+' expected '+x+' '+z)
+}
+const talk=async(cmd,arg)=>{
+ if(process.argv[2])handlers.keydown({code:'KeyT'})
+ else get('talk').onclick()
+ assert.match(get('conversation').innerHTML,new RegExp(cmd))
+ await command(cmd,arg)
+}
+
+
+unit.openPanel('support')
+get('panel').click({target:{closest:()=>({dataset:{preview:'pause'}})}})
+assert.equal(get('adTest').open,true)
+assert.equal(get('adMute').hidden,true)
+get('adClose').onclick()
+get('panel').close()
+for(const [v,k] of [['weapon','special'],['spell','cast'],['potion','heal']]){get('thumbLayout').value=v;get('thumbLayout').onchange();assert.equal(get(k).dataset.slot,'special')}
+unit.openPanel('school')
+assert.match(get('lessons').innerHTML,/Шаровая молния/)
+await command('path',64)
+assert.equal(unit.getState().profile.weapon,202)
+unit.openPanel('zephyr')
+assert.match(get('zephyrRoute').innerHTML,/Воздушная почта/)
+await command('sail',180)
+assert.equal(unit.getState().x,346)
+await talk('contract',180)
+console.log('accept',unit.getState().message,unit.getState().x,unit.getState().z,unit.getState().profile.tide.active)
+assert.equal(unit.getState().profile.tide.active,180)
+unit.openPanel('support')
+get('tryStyle').onclick()
+assert.equal(get('tryName').textContent,'Хвост кометы')
+get('nextLook').onclick()
+assert.equal(get('tryName').textContent,'Перо Вейра')
+get('endInspect').onclick()
+unit.openPanel('support')
+await command('simulateProduct',33)
+assert.ok(unit.getState().sandbox.comet)
+unit.openPanel('forge')
+await command('comet')
+assert.ok(unit.getState().profile.comet)
+get('panel').close()
+unit.openPanel('support')
+await command('simulateRefund',33)
+assert.ok(!unit.getState().profile.comet)
+assert.ok(unit.getState().sandbox.history[0].refund)
+get('panel').close()
+await advance(338,15,2200)
+const packet=unit.getState()
+const kern={...packet.mobs[337],focus:packet.id,wind:packet.now+3500,radius:50,inner:0,ax:346,az:37}
+packet.mobs[337]=kern
+packet.x=346;packet.z=34
+unit.processFrame(packet)
+unit.move(346,34);unit.frame()
+assert.match(get('eclipseText').textContent,/Лечение/)
+packet.x=341;packet.z=33;unit.move(341,33);unit.processFrame(packet);unit.frame()
+assert.match(get('eclipseText').textContent,/На маяке/)
+console.log('Керн · OK',innerWidth)
+process.exit(0)
