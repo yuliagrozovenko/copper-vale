@@ -109,7 +109,7 @@ export function tidePanel(f:Snapshot,speaker=-1,first=speaker>=102?180:speaker>=
  (first===42?'<div class="actions">'+tab('school','Цепной страж и Хрономант')+'</div>':'')+
  (first===36?'<div class="actions">'+tab('school','Фехтовальщик и Заклинательница')+'</div>':'')+
  '<p class="fine">'+(pass?'Пропуск активен. Выберите любое задание.':'Пройдите задания по порядку.')+' Треугольник у названия показывает направление к цели. Указанный уровень — рекомендация.</p>'+list+
- '<div class="actions">'+tab('forge','Кузница')+tab('support','Условия доступа')+'</div>'+
+ '<div class="actions">'+tab('forge','Кузница')+tab('support','Награды')+'</div>'+
  (a>=0?'<details class="tideMods"><summary>Отказаться от задания</summary><p>Только текущая цель и её счётчик будут сброшены.</p><div class="actions">'+action('withdraw',a,'Отказаться')+tab(page,'Назад')+'</div></details>':'')
 }
 // Cumulate costs for the equipped weapon, keeping the real profile immutable.

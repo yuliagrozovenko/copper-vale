@@ -18,7 +18,7 @@ for(const edition of ['yandex','vk','ok','rustore']){
       const sdk=edition==='yandex'?'<script src="/sdk.js"></script>':''
       data=content.replace('href="/ui.css"','href="./ui.css"')
         .replace('<script type="module" src="/app.js">',sdk+'<script src="./platform.js"></script><script type="module" src="./app.js">')
-        .replace(/<meta name="description".*?>/,'<meta name="description" content="Одиночная ролевая игра. Выберите класс и пройдите 30 маршрутов по Долине медных вод.">')
+        .replace(/<meta name="description".*?>/,'<meta name="description" content="Одиночная ролевая игра. Выберите класс и пройдите 31 маршрут по Долине медных вод.">')
         .replace(' G — выбрать соперника, X — снять цель. Касание игрока выбирает его, повторное атакует.','')
         .replace('J — задания, P — отряд.','J — задания.')
     }
