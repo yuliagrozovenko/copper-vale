@@ -152,6 +152,13 @@ dialog[open]{animation:panelIn .18s ease-out}
 dialog:has(#bag:not([hidden])),dialog:has(#forge:not([hidden])){width:min(645px,95vw)}
 @keyframes panelIn{from{transform:translateY(12px) scale(.98);opacity:.25}}
 dialog h2{margin-bottom:15px}
+#backRoutes{min-height:44px;padding:6px 10px;color:#a8f3da;border:1px solid #80d8ca75;background:#153541;border-radius:4px;font-size:15px}
+#backRoutes:before{content:'‹';padding-right:6px;font-size:20px;vertical-align:-1px}
+#backRoutes:not([hidden])+#back:before{content:none}
+#exit{flex-shrink:0}
+@media(max-width:390px){
+ #backRoutes,#backRoutes:not([hidden])+#back{font-size:14px;padding-inline:5px}
+}
 #back{color:#ffdd9e;min-height:44px;font-size:15px;padding:6px 10px}
 #back:before{content:'‹';padding-right:7px;font-size:20px;vertical-align:-1px}
 #roster{display:grid;gap:8px}#roster .row{background:#ffffff08;padding:7px;border-radius:8px}
@@ -883,7 +890,7 @@ dialog{
 #panel .travelGrid button{min-height:88px;font-size:19px}
 #panel .tabs,#panel .money{flex-wrap:wrap}
 #panel :is(.actions,.tabs) button{white-space:normal;max-width:100%}
-#panel :is(summary,button,a):focus-visible{outline:2px solid #ffe6aa;outline-offset:2px}
+#panel :is(summary,button,a,input,select):focus-visible{outline:2px solid #ffe6aa;outline-offset:2px}
 #panel summary{cursor:pointer}
 #panel input:not([type=range]){user-select:text;-webkit-user-select:text}
 #sendChat :is(input,select){min-width:0;width:100%}
@@ -974,7 +981,22 @@ body>nav .round,.badge,#moonGate,#tracker,#invite button,#surrender{min-height:4
 #nextQuest strong{color:#ffe2ab;font:700 25px/1.05 alegreya,serif}
 #nextQuest small{font-size:14px;line-height:1.35;color:#edf4fb}
 .routeFilter{display:flex;align-items:center;gap:6px}
-#routeSearch{min-width:0;flex:1;background:#0d1624;color:#fff4d7;border:1px solid #73604d;border-radius:4px;padding:11px 12px;font-size:16px;min-height:44px}
+@media(min-height:540px){
+ #panel:not(.typing) .routeFilter{position:sticky;z-index:1;top:52px;padding-block:6px;background:#1a222e}
+ #panel:not(.typing) #routeCards button{scroll-margin-top:56px}
+}
+#routeEmpty{padding:14px;text-align:center;background:#142938;border-radius:5px;border:1px solid #85c7d647}
+#routeEmpty p{margin:0 0 10px;line-height:1.45;font-size:15px;color:#dfe9f3}
+#showRoutes{min-height:44px;padding:8px 14px;border:1px solid #85c7d692;border-radius:4px;color:#acf5e5}
+#panel #routeCards{grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr))}
+@media(min-width:535px){
+ #panel #routeCards{grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr))}
+}
+#routeCards button{grid-column:auto}
+#routeCards button span{min-width:0;overflow-wrap:anywhere}
+#routeCards button:focus-visible{outline-offset:-3px}
+#routeSearch::placeholder{color:#bbcad9;opacity:1}
+#routeSearch{cursor:text;min-width:0;flex:1;background:#0d1624;color:#fff4d7;border:1px solid #73604d;border-radius:4px;padding:11px 12px;font-size:16px;min-height:44px}
 #routeSearch::-webkit-search-cancel-button{display:none}
 #clearRoutes{display:grid;place-items:center;min-height:44px;min-width:44px;border:1px solid #8da49e77;color:#ffe1b9;border-radius:4px}
 #routeCount{color:#a7dccc;margin:6px 0 12px;font-size:14px}
@@ -985,8 +1007,8 @@ body>nav .round,.badge,#moonGate,#tracker,#invite button,#surrender{min-height:4
 .controlGroup .fine,.controlGroup #instructions{margin:8px 0 0;font-size:14px;line-height:1.45}
 .controlGroup .field{margin:10px 0}
 #gemList{color:#c3e6ee}
-#gemTrail,#measureRun{margin-top:8px;min-height:44px;padding:7px 12px;width:100%;background:#213d50;border:1px solid #84d9e499;border-radius:4px;color:#d6fffc}
-#gemTrail[aria-pressed=true],#measureRun[aria-pressed=true]{background:#97e2ce;color:#0f2730}
+.bridgeLink,#gemTrail,#measureRun{margin-top:8px;min-height:44px;padding:7px 12px;width:100%;background:#213d50;border:1px solid #84d9e499;border-radius:4px;color:#d6fffc}
+.bridgeLink[aria-pressed=true],#gemTrail[aria-pressed=true],#measureRun[aria-pressed=true]{background:#97e2ce;color:#0f2730}
 @media(hover:hover){
  #panel :is(.menuGrid button,.travelGrid button,#nextQuest,.routeIndex,.actions button):enabled:hover{border-color:#f5da99;box-shadow:inset 0 0 0 1px #f5da9957}
 }
@@ -1008,6 +1030,9 @@ body>nav .round,.badge,#moonGate,#tracker,#invite button,#surrender{min-height:4
  padding-bottom:6px;scroll-padding-bottom:6px
 }
 #panel.typing .panelBar{margin:0;padding:0}
+#panel.typing .routeFilter{margin-top:4px}
+#panel.typing #routeCount{margin:4px 0}
+#panel.typing #routeCards button{min-height:64px;padding:6px;font-size:16px}
 #panel.typing section>h2,#panel.typing #chat .fine{display:none}
 #panel.typing #chatList{min-height:42px;height:clamp(42px,calc(var(--visible-height) - var(--top) - 132px),42vh)}
 #panel.typing #sendChat{margin-bottom:0}

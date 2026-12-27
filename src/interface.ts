@@ -8,6 +8,7 @@ import {forgeSet,clockRecipes,cogCost,forgeLevels,isBoss,standDelay,skills,shrin
 import type {MobState} from './actors'
 import {commission,inAurora,merchantAt,citizens} from '../shared/aurora.mjs'
 export type Profile={
+ lanterns?:number,
  guild?:number,livery?:boolean,
  comet?:boolean,peacock?:boolean,fireflies?:boolean,choral?:boolean,arsenal?:boolean,sakura?:boolean,workshop?:boolean,raven?:boolean,cinder?:boolean,nacre?:boolean,zenith?:boolean,mist?:boolean,dusk?:boolean,polar?:boolean,plume?:boolean,sunforge?:boolean,lotus?:boolean,amber?:boolean,sky?:boolean,crimson?:boolean,lunar?:boolean,ember?:boolean,prism?:boolean,restUntil?:number,cogs:number,sets?:Record<number,{path:number,weapon:number,armor:number,ring:number}>,crown?:boolean,stormWings?:boolean,look:number,fox?:number,tide:{medals?:number,stories?:Record<number,{active:number}>,paused?:{active:number},beacon?:number,active:number,done:number,count:number,used:boolean,mods:Record<number,number>},dawn:{step:number,active:boolean,count:number,mask:number,plumes:boolean},rune:number,runes:number[],moonDust:number,path:number,ranks:number[],loot:Record<number,number>,story:number,count:number,accepted:boolean,xp:number,coins:number,ore:number,potions:number,weapon:number,armor:number,ring:number,bag:number[],forge:Record<number,number>,gems:number[],quest:number,stats:Record<string,number>
 }
@@ -161,26 +162,6 @@ function fitKeyboard(panel:HTMLDialogElement){
  viewport.addEventListener('scroll',schedule)
 }
 
-function routeFilter(){
- const input=$<HTMLInputElement>('routeSearch'),clear=$('clearRoutes')
- const normalize=(text:string)=>text.trim().toLowerCase().replaceAll('ё','е')
- const cards=Array.from($('routes').querySelectorAll<HTMLButtonElement>('[data-panel]'),
-   button=>({button,name:normalize(button.textContent||'')}))
- const update=()=>{
-   const term=normalize(input.value)
-   let found=0
-   for(const {button,name} of cards){
-     button.hidden=!name.includes(term)
-     if(!button.hidden)found++
-   }
-   clear.hidden=!input.value
-   $('routeCount').textContent=found?'Доступно · '+found+' из '+cards.length:'Ничего не найдено. Измените запрос или сбросьте поиск.'
- }
- input.oninput=update
- clear.onclick=()=>{input.value='';update();input.focus()}
- update()
-}
-
 export function gameUI(send:(t:string,arg:string|number)=>void,open:(id:string)=>void,previewPause=()=>{}){
  let data:Snapshot|undefined,me=0,stamp='',pane='',key=''
  const strikes:MobState[]=[]
@@ -188,12 +169,9 @@ export function gameUI(send:(t:string,arg:string|number)=>void,open:(id:string)=
  const el=document.createElement('div');el.id='panelMsg';el.setAttribute('role','status');panel.appendChild(el)
  fitKeyboard(panel)
  fitControls()
- routeFilter()
- for(const id of ['routeSearch','classSearch']){
-   const search=$<HTMLInputElement>(id)
-   search.onkeydown=e=>{
-     if(e.key==='Enter'&&!e.isComposing){e.preventDefault();search.blur()}
-   }
+ const search=$<HTMLInputElement>('classSearch')
+ search.onkeydown=e=>{
+   if(e.key==='Enter'&&!e.isComposing){e.preventDefault();search.blur()}
  }
  const messages=messenger(send,nick)
  $('returnHome').onclick=()=>send('respawn',0)

@@ -4,7 +4,7 @@ import {readFile} from 'node:fs/promises'
 import {build,transform} from 'esbuild'
 import {createRealm,simulate} from '../battle.mjs'
 import {contracts} from '../shared/tide.mjs'
-import {classes} from '../shared/rules.mjs'
+import {classes,npcs,regionAt} from '../shared/rules.mjs'
 
 const html=await readFile('src/index.html','utf8')
 const sections=new Map(Array.from(html.matchAll(/<section id="([^"]+)" hidden>([\s\S]*?)<\/section>/g),m=>[m[1],m[2]]))
@@ -39,6 +39,7 @@ test('На телефоне доступны выбор кнопки навык�
  const options=sections.get('options')
  const choices=id=>values(options.split('id="'+id+'"')[1].split('</select>')[0],/<option value="([^"]+)"/g)
  assert.deepEqual(choices('thumbLayout'),['weapon','spell','potion'])
+ assert.deepEqual(choices('lookSpeed'),['slow','normal','fast'])
  assert.deepEqual(choices('combatDetail'),['auto','low','high'])
  assert.deepEqual(choices('motionMode'),['auto','reduce','full'])
  assert.deepEqual(choices('touchSize'),['normal','large','xl'])
@@ -64,7 +65,7 @@ async function screenUI(t,edition){
  for(const id of ids(html))nodes.set(id,stub())
  const get=id=>{assert.ok(nodes.has(id),'Не найден элемент '+id);return nodes.get(id)}
  const cards=Array.from(sections.get('routes').matchAll(/<button data-panel="([^"]+)"[^>]*>(.*?)<\/button>/g),
-   ([,id,label])=>({...stub(),dataset:{panel:id},textContent:label.replace(/<[^>]*>/g,'')}))
+   ([,id,label])=>({...stub(),dataset:{panel:id},hidden:false,textContent:label.replace(/<[^>]*>/g,'')}))
  get('routes').querySelectorAll=()=>cards
  const filters=values(sections.get('school'),/data-range="([^"]+)"/g).map(range=>({...stub(),dataset:{range}}))
  get('classCount').parentElement={querySelectorAll:()=>filters}
@@ -73,30 +74,39 @@ async function screenUI(t,edition){
  global.window={valeSolo:{request(){assert.fail('Запрос к серверу в тесте экранов')}}}
  t.after(()=>{delete global.document;delete global.location;delete global.window})
  const {outputFiles}=await build({
-   stdin:{contents:"export {gameUI,touchPlan} from './src/interface';export {routePage} from './src/voyage'",resolveDir:process.cwd()},
+   stdin:{contents:"export {gameUI,touchPlan} from './src/interface';export {routePage} from './src/voyage';export {panelNavigation} from './src/panelNavigation'",resolveDir:process.cwd()},
    platform:'node',bundle:true,format:'esm',write:false,
    define:{__XSENPLAY__:String(edition==='xsenplay'),__SOLO__:String(edition==='solo')}
  })
- const {gameUI,touchPlan,routePage}=await import('data:text/javascript;base64,'+Buffer.from(outputFiles[0].contents).toString('base64'))
+ const {gameUI,touchPlan,routePage,panelNavigation}=await import('data:text/javascript;base64,'+Buffer.from(outputFiles[0].contents).toString('base64'))
  const panel=get('panel')
  panel.open=true
  panel.close=()=>{panel.open=false;panel.onclose()}
  const opened=[],commands=[]
  const ui=gameUI((...command)=>commands.push(command),id=>opened.push(id),()=>assert.fail('Пробный показ'))
+ const navigation=panelNavigation(openPage)
+ function openPage(id){
+   navigation.beforeOpen(id)
+   ui.show(id)
+   panel.scrollTop=0
+   navigation.afterOpen(id)
+   opened.push(id)
+ }
+ for(const card of cards)card.onclick=()=>openPage(card.dataset.panel)
  const frame=simulate(createRealm(),'hero',{x:0,z:-16,c:1,n:3,v:0,j:0,a:0},null,50000)
  ui.update(frame,3)
- return {get,ui,panel,opened,commands,routePage,frame,filters,cards,touchPlan}
+ return {get,ui,panel,openPage,opened,commands,routePage,frame,filters,cards,touchPlan}
 }
 
 test('Переходы по вкладкам, возврат из каждого раздела, все задания и соответствующие награды',async t=>{
- const {get,ui,panel,opened,commands,routePage}=await screenUI(t,'web')
+ const {get,ui,panel,openPage,opened,commands,routePage}=await screenUI(t,'web')
  const pages=new Set(contracts.map((_,i)=>routePage(i)))
  assert.equal(pages.size*6,contracts.length)
  const cards=links(sections.get('routes'))
  assert.equal(new Set(cards).size,cards.length)
  assert.deepEqual(new Set(cards),new Set([...pages,'dawn','rift','aurora']))
  for(const [id,body] of sections){
-   ui.show(id)
+   openPage(id)
    assert.equal(get('back').hidden,id==='menu',id)
    const markup=ids(body).map(key=>get(key).innerHTML||'').join('')
    if(id==='chat')assert.ok(get('chatList').textContent)
@@ -184,7 +194,7 @@ for(const mode of ['web','xsenplay','solo'])test('Аккаунт и наград
 })
 
 test('Карточка продолжает задание, поиск находит маршрут по месту и возвращает весь каталог',async t=>{
- const {get,ui,panel,opened,cards,frame}=await screenUI(t,'web')
+ const {get,ui,panel,opened,cards,frame,routePage}=await screenUI(t,'web')
  ui.show('menu')
  assert.equal(get('nextTitle').textContent,get('questTitle').textContent)
  const button=get('nextQuest')
@@ -203,12 +213,111 @@ test('Карточка продолжает задание, поиск нахо�
  }
  assert.deepEqual(find('  ГНЕЗДО ГРОМА '),['zephyr'])
  assert.deepEqual(find('аурелия'),['aurora'])
+ assert.deepEqual(find(' ЧЁРНЫЙ — шпиль '),['raven'])
+ assert.deepEqual(find('шпиль черный'),['raven'])
+ assert.deepEqual(find('чёрный шпиль'.normalize('NFD')),['raven'])
+ assert.deepEqual(find('фьорд лед'),['fjord'])
+ assert.deepEqual(find('спящих звезд'),['dream'])
+ assert.deepEqual(find('рынок'),['aurora'])
+ assert.deepEqual(find('аэростат'),['zephyr'])
+ assert.deepEqual(find('Тея грома'),['zephyr'])
+ assert.match(get('routeCount').textContent,/1 из 34/)
+ for(const [i,quest] of contracts.entries()){
+   const person=npcs[quest.npc]
+   assert.ok(find(person.name+' '+regionAt(person.x,person.z)).includes(routePage(i)),quest.name)
+ }
+ assert.deepEqual(find('ничегонет'),[])
+ assert.equal(get('routeEmpty').hidden,false)
+ get('showRoutes').onclick()
+ assert.equal(get('routeEmpty').hidden,true)
+ assert.equal(input.value,'')
  assert.deepEqual(find('ничегонет'),[])
  assert.match(get('routeCount').textContent,/Ничего не найдено/)
  get('clearRoutes').onclick()
  assert.equal(input.value,'')
  assert.ok(get('clearRoutes').hidden&&input.focused)
  assert.equal(cards.filter(card=>!card.hidden).length,34)
+})
+
+test('Каталог сохраняет кнопки, прокрутку и фокус при возврате из карточки',async t=>{
+ const {get,openPage,panel,opened,cards}=await screenUI(t,'web')
+ const input=get('routeSearch'),back=get('backRoutes')
+ const key=(el,key)=>{let prevented=false;el.onkeydown({key,preventDefault(){prevented=true}});assert.ok(prevented,key)}
+ input.blur=()=>{input.focused=false}
+ openPage('routes')
+ input.value='сад';input.oninput()
+ const matches=cards.filter(card=>!card.hidden)
+ assert.ok(matches.length>1)
+ key(input,'ArrowDown')
+ assert.ok(matches[0].focused)
+ key(matches[0],'ArrowDown')
+ assert.ok(matches[1].focused)
+ key(matches[1],'Home')
+ key(matches[0],'ArrowUp')
+ assert.ok(input.focused)
+ key(input,'Enter')
+ assert.equal(input.focused,false)
+ assert.equal(opened.at(-1),'routes')
+ const last=matches.at(-1)
+ panel.scrollTop=245
+ last.onclick()
+ assert.equal(opened.at(-1),last.dataset.panel)
+ assert.equal(panel.scrollTop,0)
+ assert.equal(back.hidden,false)
+ assert.equal(back.focused,true)
+ back.onclick()
+ assert.ok(back.hidden)
+ assert.equal(panel.scrollTop,245)
+ assert.equal(last.focused,true)
+ assert.equal(input.value,'сад')
+ assert.deepEqual(cards.filter(card=>!card.hidden),matches)
+ input.value='рынок';input.oninput()
+ assert.equal(panel.scrollTop,0)
+ key(input,'Enter')
+ assert.equal(opened.at(-1),'aurora')
+ let cancelled=false
+ panel.oncancel({preventDefault(){cancelled=true}})
+ assert.ok(cancelled)
+ assert.equal(opened.at(-1),'routes')
+ key(input,'Escape')
+ assert.equal(input.value,'')
+ assert.ok(cards.every(card=>!card.hidden))
+ for(const [index,card] of cards.entries()){
+   panel.scrollTop=index*44
+   card.onclick()
+   assert.equal(opened.at(-1),card.dataset.panel)
+   assert.equal(back.hidden,false)
+   back.onclick()
+   assert.equal(opened.at(-1),'routes')
+   assert.equal(back.hidden,true)
+   assert.equal(panel.scrollTop,index*44)
+ }
+ openPage('menu')
+ openPage('aurora')
+ assert.ok(back.hidden,'Прямой переход не должен возвращать к старому поиску')
+ panel.oncancel({preventDefault(){assert.fail('Esc должен закрыть обычный диалог')}})
+})
+
+test('Повторный поиск не пересоздаёт карточки и не записывает неизменённые состояния',async t=>{
+ const {get,cards,openPage,panel}=await screenUI(t,'web')
+ const input=get('routeSearch')
+ openPage('routes')
+ let writes=0
+ for(const button of cards){
+   let hidden=button.hidden
+   Object.defineProperty(button,'hidden',{get:()=>hidden,set(value){writes++;hidden=value}})
+ }
+ input.value='Чёрный';input.oninput()
+ assert.equal(writes,cards.length-1)
+ panel.scrollTop=117
+ input.value=' черный ';input.oninput()
+ assert.equal(panel.scrollTop,117)
+ input.value='чёрный шпиль';input.oninput()
+ assert.equal(writes,cards.length-1)
+ assert.equal(cards.find(card=>!card.hidden).dataset.panel,'raven')
+ get('clearRoutes').onclick()
+ assert.equal(writes,2*(cards.length-1))
+ assert.ok(cards.every(card=>!card.hidden))
 })
 
 test('Одинаковые кадры не перезаписывают стили перезарядки, окончание навыка сбрасывает сектор',async t=>{

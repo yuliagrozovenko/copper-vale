@@ -187,10 +187,11 @@
 <dialog id="adTest" aria-labelledby="breakHeading"><small class="caps">ТЕСТ РЕКЛАМНОЙ ПАУЗЫ</small><h2 id="breakHeading">Награда получена</h2><p id="breakText">Задание сохранено. Рекламная сеть отключена.</p><span id="adClock"></span><button class="primary" id="adClose" autofocus>Вернуться в игру</button><button id="adMute">Без пауз до перезагрузки</button><div class="breakBar" aria-hidden="true"></div></dialog>
 <dialog id="panel" aria-label="Игровое меню">
 <div class="panelBar" id="panelBar">
+<button id="backRoutes" aria-label="К списку маршрутов" hidden>К списку</button>
 <button id="back" hidden>Главное меню</button>
 <button id="exit" aria-label="Закрыть"><svg><use href="#close"/></svg></button>
 </div>
-<section id="menu" hidden><small class="caps">3.9.2 · ЖИВАЯ ДОЛИНА</small><h2>Долина медных вод</h2>
+<section id="menu" hidden><small class="caps">3.9.3 · ЖИВАЯ ДОЛИНА</small><h2>Долина медных вод</h2>
 <button id="nextQuest" data-tab="journal"><span>Текущее задание</span><strong id="nextTitle">Задания долины</strong><small id="nextStep">Открыть журнал</small></button>
 <button class="routeIndex" data-panel="routes"><svg><use href="#map"/></svg>Все маршруты и города</button>
 <div class="menuGrid">
@@ -210,10 +211,14 @@
 <button class="primary" id="continue">Продолжить</button><p class="fine">Меню не останавливает бой. Для игры на разных устройствах откройте «Аккаунт».</p></section>
 <section id="routes" hidden><h2>Маршруты и города</h2>
 <div class="routeFilter">
-<input id="routeSearch" type="search" enterkeyhint="done" aria-controls="routeCards" aria-label="Поиск по названию или месту" placeholder="Название или место…" autocomplete="off" maxlength="64">
+<input id="routeSearch" type="search" enterkeyhint="search" spellcheck="false" aria-controls="routeCards" aria-label="Поиск по названию, месту или имени персонажа" placeholder="Название, место, имя…" autocomplete="off" maxlength="64">
 <button id="clearRoutes" aria-label="Сбросить поиск" hidden><svg><use href="#close"/></svg></button>
 </div>
-<p id="routeCount" role="status"></p>
+<p id="routeCount" role="status" aria-atomic="true"></p>
+<div id="routeEmpty" hidden>
+<p>Попробуйте другое название или место, например «караван» или «маяк».</p>
+<button id="showRoutes">Все маршруты</button>
+</div>
 <div class="travelGrid" id="routeCards">
 <button data-panel="zephyr" class="dawnBanner zephyrBanner"><svg><use href="#i-rotor"/></svg><span>Небесный караван<small>Причал и Гнездо грома · с 1 уровня</small></span></button>
 <button data-panel="iris" class="dawnBanner irisBanner"><svg><use href="#i-lute"/></svg><span>Ария Витры<small>Сады и амфитеатр · с 1 уровня</small></span></button>
@@ -302,7 +307,10 @@
 <button class="primary" id="tryWeapon" aria-controls="practiceTray"><svg aria-hidden="true"><use href="#i-cross"/></svg>Пробный удар</button>
 <button id="tryForge">Примерить эффекты оружия в 3D</button>
 </div><div id="store"></div></section>
-<section id="journal" hidden><h2>Задания</h2><div class="actions routeTabs"><button data-tab="routes">Все маршруты и города</button><button data-tab="zephyr">Небесный караван</button></div><div id="dawnJournal"></div><div id="campaign"></div><h3>Испытания долины</h3><div id="quests"></div></section>
+<section id="journal" hidden><h2>Задания</h2>
+<button class="bridgeLink" id="bridgeTask" aria-pressed="false" aria-describedby="bridgeTip">Огни Медного моста</button>
+<p id="bridgeTip" class="fine">Пройдите по шести светящимся знакам у перил в любом порядке. За все огни вы получите 30 монет и 2 руды.</p>
+<div class="actions routeTabs"><button data-tab="routes">Все маршруты и города</button><button data-tab="zephyr">Небесный караван</button></div><div id="dawnJournal"></div><div id="campaign"></div><h3>Испытания долины</h3><div id="quests"></div></section>
 <section id="friends" hidden><h2>Отряд и дуэли</h2>
 <p>Отправьте другу ссылку. Открыв её, он появится в этом же мире у моста.</p>
 <input readonly id="link" aria-label="Ссылка на мир">
@@ -315,6 +323,7 @@
 <div class="actions routeTabs"><button data-tab="routes">Все маршруты и города</button><button data-tab="zephyr">Небесный караван</button></div><div class="crystalTrail">
 <div id="gemList" class="fine"></div>
 <button id="gemTrail" aria-pressed="false" aria-describedby="gemList">Показать путь к кристаллу</button>
+<button class="bridgeLink" id="bridgeTrail" aria-pressed="false">Огни Медного моста</button>
 </div>
 <p id="mapHelp">Золотая метка — вы, голубые — другие игроки. Цветные ромбы обозначают кристаллы, красные — врагов, бирюзовые — собеседников. Звезда отмечает цель задания. В Вальгард можно пройти по западному мосту из Янтарной чащи. Из снежной деревни на восток ведёт мост в Медный квартал. В Сады грозы ведёт мост на востоке оазиса. В Янтарную чащу ведёт северный мост из гавани. К снежной деревне ведёт мост на севере за Обсерваторией. К оазису ведёт тропа на юге луга. Из Ровены идите на север по мосту к садам.</p>
 </section>
@@ -323,6 +332,7 @@
 <label class="field" id="sizeChoice">Кнопки боя<select id="touchSize"><option value="normal">Обычные</option><option value="large">Крупные</option><option value="xl">Очень крупные</option></select></label>
 <div class="field" id="handChoice"><span>Атака левой рукой</span><button id="leftHand" aria-label="Атака левой рукой" aria-pressed="false">Выкл.</button></div>
 <div class="field" id="thumbChoice">Над атакой<select id="thumbLayout" aria-label="Кнопка над атакой на телефоне"><option value="weapon">Приём оружия</option><option value="spell">Умение класса</option><option value="potion">Зелье</option></select></div>
+<label class="field">Чувствительность обзора<select id="lookSpeed"><option value="slow">Низкая</option><option value="normal" selected>Обычная</option><option value="fast">Высокая</option></select></label>
 <label class="field">Расстояние камеры<input id="zoom" type="range" min="3" max="9" step=".1" value="6.85"></label>
 <div id="instructions"></div><p class="fine">Shift + Tab переводит фокус на кнопки игры. Для выбора нажмите Enter или пробел.</p>
 </div>
