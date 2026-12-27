@@ -787,7 +787,31 @@ devices.push(
  {quest:177,x:-292,z:26,name:'Правая струя',action:'Взять вторую ноту'},
  {quest:177,x:-304,z:26,name:'Левая струя',action:'Взять третью ноту'}
 )
-const areas=[inHarbour,inStars,inOasis,inSnow,inGrove,inTempest,inAbyss,inClock,inLion,inPrism,inPhoenix,inSelene,inPort,inCrimson,inSky,inAmber,inLotus,inForge,inGarden,inFjord,inVesper,inMist,inSolara,inReef,inWyvern,inRaven,inHanami,inAbbey,inDream,inIris]
+export const inZephyr=(x,z)=>x>=326&&x<=366&&z>=10&&z<=41||x>318&&x<326&&Math.abs(z-15)<2.35
+temperings.push({name:'Форсаж',cost:10,tip:'Заряженный приём по монстру возвращает 8 маны и вдвое сокращает ожидание классового умения, максимум на 5 с'})
+contracts.push(
+ {name:'Воздушная почта',npc:102,kind:192,need:2,xp:1470,coins:375,item:202,
+  story:'Два облачных зайца утащили мешки с почтой. Догони обоих, пока они не растрепали письма по ветру.'},
+ {name:'Синие ленты',npc:102,kind:193,need:2,xp:2460,coins:591,item:203,
+  story:'Отбери у ос сигнальные ленты. Привяжи одну к западной мачте и вторую к восточной. Тогда караван увидит пристань.'},
+ {name:'Мёртвый якорь',npc:103,kind:194,need:1,xp:4350,coins:1010,item:204,
+  story:'Останови стража. Сначала спрячься у его ног от цепи, затем выбеги за край ударной волны.'},
+ {name:'Запуск двигателей',npc:103,kind:195,need:2,xp:6800,coins:1270,item:205,
+  story:'Одолей двух спрутов. Запусти турбины в порядке, выбитом на ключе. Правая, левая, средняя.'},
+ {name:'На крыле',npc:104,kind:196,need:2,xp:9170,coins:1820,item:206,
+  story:'Прогони двух стальных змеев. После первого укуса они меняют направление. Сразу уходи в сторону.'},
+ {name:'Небесный караван',npc:104,kind:197,need:1,xp:22400,coins:3500,item:207,
+  story:'Развей бурю Керна. Встань в синий круг для лечения или в золотой для усиления. Если зажечь оба маяка, скат потеряет защиту.'}
+)
+stops.push({x:346,z:11},{x:334.55,z:22.64},{x:358,z:28})
+devices.push(
+ {quest:181,x:334,z:16,name:'Западная мачта',action:'Привязать синюю ленту'},
+ {quest:181,x:358,z:16,name:'Восточная мачта',action:'Поднять вторую ленту'},
+ {quest:183,x:352,z:26,name:'Правая турбина',action:'Повернуть ключ'},
+ {quest:183,x:340,z:26,name:'Левая турбина',action:'Открыть клапан'},
+ {quest:183,x:346,z:26,name:'Средняя турбина',action:'Запустить двигатель'}
+)
+const areas=[inHarbour,inStars,inOasis,inSnow,inGrove,inTempest,inAbyss,inClock,inLion,inPrism,inPhoenix,inSelene,inPort,inCrimson,inSky,inAmber,inLotus,inForge,inGarden,inFjord,inVesper,inMist,inSolara,inReef,inWyvern,inRaven,inHanami,inAbbey,inDream,inIris,inZephyr]
 export function trackedJob({profile:p,x,z}){
  if(current(p))return p.tide.active
  for(let j=0;j<areas.length;j++)if(areas[j](x,z)){

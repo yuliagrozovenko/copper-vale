@@ -4,6 +4,7 @@ import {forgeHelm,forgeShoulder} from './titan'
 import {lotusHelm,scales} from './seirin'
 import {antlers,leafMantle} from './erdan'
 import {skyMantle,wingCrown} from './zephyr'
+import {navigatorPlate,navigatorCrown} from './airship'
 import {plumeCrown,plumePlate} from './aria'
 import {groveCrown,grovePlate} from './stag'
 import {reliquary,wingPlate as abbeyPlate} from './seraph'
@@ -24,6 +25,9 @@ import {Geo,abs,cos,sin,blend,tone,vec,type P} from './geo'
 
 const brass=0xc28d49,light=0xffdb94,night=0x14182b,leather=0x41232b
 export function palette(shade:number,cape:number,armor:number){
+ if(armor===206)return shade%2?
+  {cape:blend(0x335978,cape,.07),cloth:0x211831,base:0x477495,gold:0xdb9353,trim:0xfff1de,jewel:0x6effff,hair:0xe9dec3,tier:34}:
+  {cape:blend(0xad2921,cape,.06),cloth:0x10182c,base:0x25445e,gold:0xd9a467,trim:0xffe6a3,jewel:0xff844a,hair:0x302339,tier:34}
  if(armor===200)return shade%2?
   {cape:blend(0x671940,cape,.07),cloth:0x311831,base:0x993e45,gold:0xe9a852,trim:0xffebad,jewel:0xff8fae,hair:0x432241,tier:33}:
   {cape:blend(0x12374c,cape,.06),cloth:0x111931,base:0x275779,gold:0xd9a467,trim:0xfff4db,jewel:0x71ffde,hair:0xe3c284,tier:33}
@@ -383,6 +387,7 @@ export function pauldron(g:Geo,d:number,p:Colors){
    g.tube(0,y,0,w,w+.013,.067,tone(base,.7+j*.13),10,1.08,0,tone(base,.7+j*.13),j===0)
    g.band(0,y,0,w+.006,w+.011,.014,gold,10,1.08)
  }
+ if(tier===34)return navigatorPlate(g,d,p.jewel)
  if(tier===33)return plumePlate(g,d,p.jewel)
  if(tier===32)return grovePlate(g,d,p.jewel)
  if(tier===31)return abbeyPlate(g,d,p.jewel)
@@ -549,6 +554,14 @@ export function mantle(g:Geo,p:Colors){
  }
  for(const d of [-1,1]){
    const pt=(x:number,y:number)=>cloth(x*d,y,.024)
+   if(p.tier===34){
+     const edge=(j:number,r:number)=>pt(.64*r*sin(j*Math.PI/16),.396+.164*r*cos(j*Math.PI/16))
+     for(let i=0;i<16;i++){
+       g.quad(edge(i,1),edge(i,.921),edge(i+1,.921),edge(i+1,1),p.gold,p.trim)
+       if(i%2===0)g.tri(pt(.001,.396),edge(i-.61,.36),edge(i,i%4?.87:1.27),p.gold,p.trim,p.jewel)
+     }
+     g.rod(pt(.007,.542),pt(.004,.787),.006,.002,p.gold,5,false)
+   }
    if(p.tier===33){
      for(let j=0;j<7;j++){
        const x=.044+j*.102,y=.13+.63*x*(1.4-x)
@@ -797,6 +810,7 @@ export function mantle(g:Geo,p:Colors){
 
 // Distinguishing silhouettes for the courier, gardener and astronomer.
 export function insignia(g:Geo,p:Colors,role:number){
+ if(p.tier===34)return navigatorCrown(g,p.jewel)
  if(p.tier===33)return plumeCrown(g,p.jewel)
  if(p.tier===32)return groveCrown(g,p.jewel)
  if(p.tier===31)return reliquary(g,p.jewel)

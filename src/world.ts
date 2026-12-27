@@ -1,3 +1,4 @@
+import {zephyrBounds,zephyrScene} from './skyport'
 import {irisBounds,irisScene} from './iris'
 import {dreamBounds,dreamScene} from './dream'
 import {abbeyBounds,abbeyScene} from './abbey'
@@ -73,12 +74,12 @@ function terrain(g:Geo,low:boolean){
   // The riverbanks and central road retain the full grid on mobile.
   // Skip whole rows or columns elsewhere, preserving the random sequence
   // so all quality settings generate exactly the same tree collisions.
-  const skip=abs(i)<=48?abs(i)>(low?9:22)&&i%2!==0:
+  const skip=abs(i)<=48?abs(i)>(low?8:18)&&i%2!==0:
     i!==-146&&i!==107&&abs(i)>(low?60:74)&&abs(i)%4>=2
   const cur=[]
   for(let j=-69;j<=77;j++){
     if(skip||i< -54&&j>13||j!==-69&&j!==77&&(
-      abs(j)>(low?19:31)&&j%2!==0||abs(j)>(low?43:53)&&j%4!==0)){
+      abs(j)>(low?18:28)&&j%2!==0||abs(j)>(low?38:47)&&j%4!==0)){
       r();r();r()
       continue
     }
@@ -215,9 +216,11 @@ function meadow(g:Geo,low:boolean){
    // Keep flower density and the deterministic positions. Use smaller
    // tufts away from the river path.
    const verge=abs(x)>5||z>6||z< -22
-   const blades=abs(x)>10?(low?+(i%4===0):+(i%3!==0)):verge?(low?+(i%6!==0):1+ +(i%4===0)):(low?2:3)
+   // Preserve the flowers and the near edge of the path. Long grass
+   // along the outer bank uses wider tufts with fewer intersecting cards.
+   const blades=abs(x)>10?(low?+(i%6===0):+(i%2===0)):verge?(low?+(i%4!==0):1):(low?2:3)
    for(let j=0;j<blades;j++){
-     const a=i*2.39+j*1.91,s=sin(a),v=cos(a),w=(verge?.046:.031)+.007*v
+     const a=i*2.39+j*1.91,s=sin(a),v=cos(a),w=(verge?.054:.031)+.007*v
      const xx=x+s*.094,zz=z+v*.094
      const tip=vec(xx+s*h*.36+.057,y+h*(.8+.21*cos(i+j)),zz+v*h*.28)
      g.tri([xx-v*w,y,zz+s*w],[xx+v*w,y,zz-s*w],tip,0x304827,0x607632,c)
@@ -266,7 +269,7 @@ function water(g:Geo){
 export function world(scene:Scene,smallShadows=false){
  const g=new Geo(smallShadows?139000:236000)
  terrain(g,smallShadows);cliffs(g,smallShadows);const {wheel,millY}=buildings(g);woods(g,smallShadows);expanse(g)
- dawnBounds();coastBounds();astralBounds();oasisBounds();snowBounds();groveBounds();tempestBounds();abyssBounds();clockBounds();valBounds();prismBounds();cityBounds();phoenixBounds();seleneBounds();portBounds();cathedralBounds();heightsBounds();amberBounds();lotusBounds();furnaceBounds();gardenBounds();fjordBounds();vesperBounds();mistBounds();solarBounds();reefBounds();wyvernBounds();ravenBounds();hanamiBounds();abbeyBounds();dreamBounds();irisBounds()
+ dawnBounds();coastBounds();astralBounds();oasisBounds();snowBounds();groveBounds();tempestBounds();abyssBounds();clockBounds();valBounds();prismBounds();cityBounds();phoenixBounds();seleneBounds();portBounds();cathedralBounds();heightsBounds();amberBounds();lotusBounds();furnaceBounds();gardenBounds();fjordBounds();vesperBounds();mistBounds();solarBounds();reefBounds();wyvernBounds();ravenBounds();hanamiBounds();abbeyBounds();dreamBounds();irisBounds();zephyrBounds()
  const valleyDepth={}
  const shadows=(layer:Geo)=>bake(layer,scene,smallShadows?896:1408,144,12,-6,valleyDepth)
  const mat=painter(scene,shadows(g))
@@ -311,6 +314,7 @@ export function world(scene:Scene,smallShadows=false){
  meadowAir.freezeWorldMatrix()
  let moon:ReturnType<typeof temple>|undefined,dawn:ReturnType<typeof animateDawn>|undefined
  let aurora:ReturnType<typeof cityScene>|undefined
+ let zephyr:ReturnType<typeof zephyrScene>|undefined
  let iris:ReturnType<typeof irisScene>|undefined
  let dream:ReturnType<typeof dreamScene>|undefined
  let abbey:ReturnType<typeof abbeyScene>|undefined
@@ -383,7 +387,9 @@ export function world(scene:Scene,smallShadows=false){
    raven?.(t,x,z,tide)
    if(!reef&&x< -119&&x> -190&&z>4&&z<46)reef=reefScene(scene,mat,smallShadows||economy)
    reef?.(t,x,z,tide)
-   if(!dream&&x>263&&z>4&&z<46)dream=dreamScene(scene,mat,smallShadows||economy)
+   if(!zephyr&&x>310&&z>4&&z<46)zephyr=zephyrScene(scene,mat,smallShadows||economy)
+   zephyr?.(t,x,z,tide)
+   if(!dream&&x>263&&x<334&&z>4&&z<46)dream=dreamScene(scene,mat,smallShadows||economy)
    dream?.(t,x,z,tide)
    if(!hanami&&x>215&&x<286&&z>4&&z<46)hanami=hanamiScene(scene,mat,smallShadows||economy)
    hanami?.(t,x,z,tide)

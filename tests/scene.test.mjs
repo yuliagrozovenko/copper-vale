@@ -142,11 +142,12 @@ test('В долине можно пройти от моста до пяти кр
    if(crown.parent.rotation.x>.1)throw Error('Failed to stand up')
    clone.dispose()
    if(first.root.getChildMeshes().some(m=>m.isDisposed()||!m.geometry))throw Error('Lost original model')
-   for(let i=0;i<202;i++){
-    if((i>=7&&i<=11)||i===19||i===24||i===30||i===36||i===42||i===48||i===54||i===60||i===66||i===74||i===80||i===86||i===92||i===98||i===104||i===110||i===116||i===122||i===128||i===134||i===140||i===146||i===152||i===158||i===164||i===170||i===176||i===182||i===188||i===194||i===200)continue
-    const model=hero(s,mat,3,i,i>=196?200:i>=190?194:i>=184?188:i>=178?182:i>=172?176:i>=166?170:i>=160?164:i>=154?158:i>=148?152:i>=142?146:i>=136?140:i>=130?134:i>=124?128:i>=118?122:i>=112?116:i>=106?110:i>=100?104:i>=94?98:i>=88?92:i>=82?86:i>=76?80:i>=70?74:i>=62?66:i>=56?60:i>=50?54:i>=44?48:i>=38?42:i>=32?36:i>=26?30:9,i===55?2:false,-1,i%10,i>=38?1+i%2:0,i>=56,i>=196?28:i>=190?27:i>=184?26:i>=178?25:i>=172?24:i>=166?23:i>=160?22:i>=154?21:i>=148?20:i>=142?19:i>=136?18:i>=130?17:i>=124?16:i>=118?15:i>=112?14:i>=106?13:i>=100?12:i>=88?11:i>=82?10:i>=76?9:0)
+   for(let i=0;i<208;i++){
+    if((i>=7&&i<=11)||i===19||i===24||i===30||i===36||i===42||i===48||i===54||i===60||i===66||i===74||i===80||i===86||i===92||i===98||i===104||i===110||i===116||i===122||i===128||i===134||i===140||i===146||i===152||i===158||i===164||i===170||i===176||i===182||i===188||i===194||i===200||i===206)continue
+    const model=hero(s,mat,3,i,i>=202?206:i>=196?200:i>=190?194:i>=184?188:i>=178?182:i>=172?176:i>=166?170:i>=160?164:i>=154?158:i>=148?152:i>=142?146:i>=136?140:i>=130?134:i>=124?128:i>=118?122:i>=112?116:i>=106?110:i>=100?104:i>=94?98:i>=88?92:i>=82?86:i>=76?80:i>=70?74:i>=62?66:i>=56?60:i>=50?54:i>=44?48:i>=38?42:i>=32?36:i>=26?30:9,i===55?2:false,-1,i%10,i>=38?1+i%2:0,i>=56,i>=202?29:i>=196?28:i>=190?27:i>=184?26:i>=178?25:i>=172?24:i>=166?23:i>=160?22:i>=154?21:i>=148?20:i>=142?19:i>=136?18:i>=130?17:i>=124?16:i>=118?15:i>=112?14:i>=106?13:i>=100?12:i>=88?11:i>=82?10:i>=76?9:0)
     model.swing(true)
     model.pose(0,-16,0,0,0,1,.14)
+    if(i===202||i===203)fx.magic(foes[337].loc,i-138)
     if(i===196||i===197)fx.magic(foes[327].loc,i-134)
     if(i===190||i===191)fx.magic(foes[317].loc,i-130)
     if(i===184||i===185)fx.magic(foes[307].loc,i-126)
@@ -464,6 +465,15 @@ test('В долине можно пройти от моста до пяти кр
    if(vitraNote.position.x!==-310)throw Error('West window')
    update(100,0,-16)
    if(petalWind.isEnabled()||vitraNote.isEnabled()||s.meshes.length!==gardenMeshes)throw Error('Vitra lifecycle')
+   update(101,346,11,false,undefined,{active:181,count:2,used:false,beacon:0})
+   const portSignal=s.getMeshByName('Фонарь каравана'),balloon=s.getMeshByName('Караван'),portMeshes=s.meshes.length
+   if(!balloon.isEnabled()||!portSignal.isEnabled()||portSignal.position.x!==334)throw Error('Missing port portSignal')
+   if(parts(337).filter(m=>m.name==='Плавник Керна').length!==2||!parts(337).some(m=>m.name==='Хвост ската'))throw Error('Ray skeleton')
+   const drift=balloon.position.y
+   update(102,334,16,true,undefined,{active:181,count:2,used:false,beacon:1})
+   if(portSignal.position.x!==358||drift===balloon.position.y)throw Error('Signal or balloon animation')
+   update(103,0,-16)
+   if(balloon.isEnabled()||portSignal.isEnabled()||s.meshes.length!==portMeshes)throw Error('Skyport lifecycle')
    const swaps=[hero(s,mat,2,149,152,false,-1,6,0,false,20)]
    for(let j=0;j<4;j++){
      const next=hero(s,mat,2,149,152,false,-1,6,0,false,19-j)
@@ -589,6 +599,10 @@ test('В долине можно пройти от моста до пяти кр
  for(let x=-270;x>=-278;x-=.25){
    for(const z of [13,15,17])assert.ok(walkable(x,z),'Bridge at '+x+', '+z)
    assert.ok(Math.abs(ground(x,15)-ground(x-.25,15))<.32)
+ }
+ for(let x=318;x<=326;x+=.25){
+   for(const z of [13,15,17])assert.ok(walkable(x,z),'Bridge at '+x+', '+z)
+   assert.ok(Math.abs(ground(x,15)-ground(x+.25,15))<.32)
  }
  for(let x=270;x<=278;x+=.25){
    for(const z of [13,15,17])assert.ok(walkable(x,z),'Dew passage at '+x+', '+z)

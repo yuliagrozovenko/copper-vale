@@ -133,6 +133,11 @@ export function sculpt(g:Geo,skin:number,p:Colors,look:number,hair:number){
    g.ball(.045*d,.141,.117,.0052,.0061,.003,0x19161a,8,4)
    g.mode=17;g.ball(.045*d-.003,.144,.121,.003,.0027,.001,0xfff8e5,5,3)
    g.mode=14
+   // Taper individual brow hairs along the brow ridge.
+   for(let j=0;j<14;j++){
+     const t=j/13,x=.019+.064*t,h=.159+.009*sin(2.61*t),z=.122-.038*t*t
+     g.tri(pt(x,h,z),pt(x+.004,h,z-.003*t),pt(x+.006+.004*t,h+.009-.005*t,z-.008*t),brow,brow,blend(skin,brow,.32))
+   }
    g.rod(pt(.018,.161,.122),pt(.058,.17,.109),.003,.004,brow,6)
    g.rod(pt(.058,.17,.109),pt(.089,.164,.075),.004,.0003,brow,6)
    g.mode=12
@@ -170,6 +175,14 @@ export function plate(g:Geo,p:Colors){
      const a=pt(.042,y,z),b=pt(w,y,.085),c=pt(w+.018,y-.082,.093),e=pt(.052,y-.094,z+.023)
      g.quad(e,c,b,a,base,tone(base,.58));g.rod(e,c,.004,.004,gold,5)
      g.ball(.067*d,y-.068,z+.014,.005,.005,.005,trim,5,3)
+   }
+   if(p.tier===34){
+     for(let i=0;i<6;i++){
+       const y=.18+.042*i
+       const a=pt(.013,y,.211),b=pt(.173,y+.054,.132)
+       g.rod(a,b,.006,.003,p.gold,5,false)
+       g.tri(a,b,pt(.083,y+.069,.187),p.trim,p.base,p.jewel)
+     }
    }
    if(p.tier===33){
      for(let j=0;j<7;j++){

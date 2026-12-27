@@ -35,7 +35,7 @@ test('Версия 3.6 не получает предметы Витры, в 3.7
  assert.equal(old.mobs.length,318)
  const decoded=unpack(JSON.parse(JSON.stringify(depths(frame,null,'rev'))))
  assert.equal(decoded.others[0].weapon,197)
- assert.equal(decoded.mobs.length,328)
+ assert.equal(decoded.mobs.length,338)
  assert.equal(decoded.profile.sets[0].weapon,196)
 })
 test('Публичный сервер отклоняет тестовую покупку, в песочнице возврат снимает свечение',async()=>{

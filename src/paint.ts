@@ -102,7 +102,14 @@ void main(){
  }
  if(terrain&&mode==13.&&a.x>84.&&a.z< -30.)a.z+=.065*sin(time*2.9+a.x*5.+a.y*2.);
  if(mode==10.) a.y+=.061*sin(time*10.+a.x*13.+a.y*6.);
- if(mode==13.)a.z+=.042*max(.0,.32-a.y)*sin(time*2.89+a.x*6.+a.y*4.);
+ if(mode==13.){
+   float loose=clamp(.32-a.y,0.,1.);
+   a.z+=.042*loose*sin(time*2.89+a.x*6.+a.y*4.);
+   if(index>0.&&a.z<-.16){
+     a.x+=loose*loose*.026*sin(time*3.1+a.y*6.);
+     a.z-=.028*loose*cos(a.x*38.+time*2.3+a.y*5.);
+   }
+ }
  if(mode==4.&&a.x< -132.&&a.x> -176.&&a.z>6.&&a.z<44.){
    a.y+=mod(time*1.45+a.x*5.,6.)-1.6;
    a.x+=.34*sin(time+a.z*2.);
@@ -209,7 +216,8 @@ void main(){
  float raven=smoothstep(174.,182.,-avatar.x)*step(7.,avatar.z)*step(avatar.z,45.)*(1.-abbey);
  float reef=smoothstep(126.,134.,-avatar.x)*step(7.,avatar.z)*step(avatar.z,45.)*(1.-raven)*(1.-abbey);
  float thicket=smoothstep(79.,86.,-avatar.x)*step(6.,avatar.z)*step(avatar.z,44.)*(1.-reef)*(1.-raven)*(1.-abbey);
- float dream=smoothstep(270.,278.,avatar.x)*step(7.,avatar.z)*step(avatar.z,45.);
+ float portWind=smoothstep(318.,326.,avatar.x)*step(7.,avatar.z)*step(avatar.z,45.);
+ float dream=(1.-portWind)*smoothstep(270.,278.,avatar.x)*step(7.,avatar.z)*step(avatar.z,45.);
  float hanami=smoothstep(222.,230.,avatar.x)*step(7.,avatar.z)*step(avatar.z,45.);
  float wyvern=smoothstep(174.,182.,avatar.x)*step(7.,avatar.z)*step(avatar.z,45.)*(1.-hanami);
  float solara=smoothstep(126.,134.,avatar.x)*step(7.,avatar.z)*step(avatar.z,45.)*(1.-wyvern)*(1.-hanami);
@@ -282,8 +290,25 @@ void main(){
  mist=mix(mist,mix(vec3(.985,.793,.806),vec3(.236,.161,.37),night),hanami);
  mist=mix(mist,mix(vec3(.384,.613,.703),vec3(.075,.17,.313),night),abbey);
  mist=mix(mist,mix(vec3(.985,.701,.528),vec3(.21,.156,.361),night),vitra);
+ mist=mix(mist,mix(vec3(1.,.715,.424),vec3(.116,.195,.32),night),portWind);
  mist=mix(mist,mix(vec3(.479,.864,.819),vec3(.102,.244,.367),night),dream);
  if(mode>8.5&&mode<9.5){
+    if(portWind>.98){
+      float h=max(.01,ray.y);
+      vec2 uv=ray.xz/(h+.216);
+      vec2 q=uv*vec2(1.74,2.1)+vec2(.071*time,.014*time);
+      float bank=noise(q)*.59+.27*noise(q*2.51)+.14*noise(q*5.87);
+      float cloud=smoothstep(.43,.731,bank);
+      vec3 sky=mix(mist,mix(vec3(.074,.36,.63),vec3(.012,.029,.141),night),smoothstep(.0,.58,h));
+      float disk=length(ray-normalize(vec3(.14,.28,1.)));
+      sky=mix(sky,mix(vec3(1.,.876,.744),vec3(.216,.195,.386),night),cloud*.78);
+      float ribbon=sin(uv.x*2.2+uv.y*.519+time*.21)*.152+.37;
+      float aurora=exp(-6.34*abs(h-ribbon))*(.36+.44*noise(uv*vec2(19.,2.55)+time*.124));
+      sky+=night*vec3(.033,.74,.513)*aurora;
+      sky+=mix(vec3(1.,.641,.19),vec3(.75,.87,1.),night)*(.57*exp(-5.71*disk)+.96*(1.-smoothstep(.066,.072,disk)));
+      sky+=vec3(.89,.811,1.)*night*smoothstep(.992,1.,hash(floor(uv*177.)));
+      gl_FragColor=vec4(sky,1.);return;
+    }
     if(vitra>.98){
       float h=max(.01,ray.y);
       vec2 uv=ray.xz/(h+.19),q=uv*vec2(1.71,4.2)+vec2(.041*time,0.);
@@ -913,6 +938,49 @@ void main(){
       float range=length(p.xz-hazard.xy);
       if(range<hazard.z)col=mix(col,range<hazard.w?vec3(.09,.88,.761):vec3(1.,.067,.151),.72);
     }
+ }else if(mode==21.&&p.x>=325.98&&p.z>1.&&p.z<44.){
+    vec2 uv=p.xz-vec2(346.,37.);
+    float d=length(uv);
+    float path=abs(uv.x);
+    vec2 planks=p.xz*vec2(2.4,.225);
+    planks.y+=.37*floor(planks.x);
+    float n=hash(floor(planks));
+    float grain=noise(planks*vec2(3.21,1.18));
+    float streak=dist>16.||climate.z>.5?grain:noise(planks*vec2(61.,4.)+grain);
+    vec3 gild=vec3(.997,.693,.251);
+    vec2 grid=abs(fract(planks)-.5);
+    float gaps=max(smoothstep(.442,.496,grid.x),smoothstep(.484,.51,grid.y));
+    col=mix(vec3(.225,.101,.098),vec3(.947,.593,.318),.34*n+.39*grain+.27*streak);
+    col*=1.-.48*gaps;
+    if(path<2.87&&p.z<26.){
+      float border=min(min(abs(path-2.67),abs(path-2.34)),abs(abs(path-2.41)+abs(fract(p.z*.73)-.5)-.28));
+      col=mix(vec3(.084,.262,.312),vec3(.167,.392,.495),streak);
+      col=mix(col,gild,1.-smoothstep(.018,.056,border));
+    }
+    if(d<11.38){
+      float a=atan(uv.x,uv.y+.00001);
+      float tip=2.2+6.85*pow(abs(cos(a*4.)),6.);
+      float ring=min(min(abs(d-10.43),abs(d-9.78)),min(abs(d-tip),abs(d-2.18)));
+      float dial=abs(sin(a*32.));
+      col=mix(vec3(.045,.127,.21),vec3(.087,.456,.504),grain*.38+.45*step(d,tip));
+      col=mix(col,gild,1.-smoothstep(.023,.096,min(ring,d>9.77&&d<10.43?dial:1.)));
+    }
+    vec2 nearest=vec2(path-5.,uv.y+4.);
+    float lightDist=length(nearest);
+    if(hazard.z>=50.&&d<15.){
+      bool warm=(uv.x<0.)==(hazard.z==50.);
+      vec3 glow=warm?vec3(1.,.527,.037):vec3(.027,.83,1.);
+      float w=.5+.5*sin(d*7.-time*6.7);
+      col=mix(col,lightDist<=2.65?glow:vec3(.73+.19*w,.015,.127),.85);
+      col+=vec3(.88,.97,1.)*(1.-smoothstep(.019,.117,abs(lightDist-2.65)));
+      if(lightDist<2.65){
+        float mark=warm?min(abs(abs(nearest.x)-.746*nearest.y-.48),abs(abs(nearest.x)-.746*nearest.y+.26)):min(abs(nearest.x),abs(nearest.y));
+        col+=vec3(1.)*(1.-smoothstep(.095,.197,mark))*(1.-smoothstep(1.22,1.48,lightDist));
+      }
+    }else if(hazard.z>0.&&hazard.z<50.){
+      float r=distance(p.xz,hazard.xy);
+      if(r<hazard.z)col=mix(col,r<hazard.w?vec3(.02,1.,.79):vec3(1.,.025,.074),.81);
+    }else col+=.24*gild*(1.-smoothstep(.014,.096,abs(lightDist-2.65)));
  }else if(mode==21.&&p.x>=277.98&&p.z>1.&&p.z<44.){
     vec2 uv=p.xz-vec2(298.,37.);
     float d=length(uv),shore=p.z-24.8+.42*sin(uv.x*1.67)+.12*sin(uv.x*5.);
@@ -1687,7 +1755,7 @@ void main(){
       vec2 uv=rest.xy+rest.z*vec2(.71,.473);
       float detail=1.-smoothstep(7.,13.,dist);
       float patina=detail>0.?mix(.5,noise(uv*92.),detail):.5;
-      float scuff=climate.z>.5||detail==0.?0.:detail*smoothstep(.764,.943,noise(uv*vec2(17.,432.)+patina*.63));
+      float scuff=climate.z>.5||dist>7.?0.:detail*smoothstep(.764,.943,noise(uv*vec2(17.,432.)+patina*.63));
       float gilt=smoothstep(.046,.27,base.r-base.b);
       vec3 metal=mix(base,vec3(.89,.71,.372),.15*gilt);
       vec3 horizon=mix(vec3(.092,.066,.059),vec3(.454,.57,.723),smoothstep(-.21,.34,refl.y));
@@ -1698,6 +1766,9 @@ void main(){
       col+=mix(cool,warm,gilt)*(.24*stripe+polish+.25*rim+.154*scuff);
       col+=metal*horizon*(.85+.65*rim);
       if(detail>.0&&climate.z<.5){
+        float bevel=abs(fract(uv.y*13.+.22*sin(uv.x*31.))-.5);
+        float thread=(1.-smoothstep(.004,.051,bevel))*smoothstep(.53,.96,gilt);
+        col+=thread*vec3(.176,.115,.043)*(1.-smoothstep(2.,6.,dist));
         float sweep=abs(refl.x+.35*refl.y+sin(uv.y*24.)*.039);
         col+=detail*mix(cool,warm,gilt)*.32*exp(-16.*sweep)*smoothstep(-.22,.21,refl.y);
       }
@@ -1755,6 +1826,9 @@ void main(){
         float ao=(1.-smoothstep(.14,1.22,dot(orbit,orbit)))*.21;
         float jaw=.178*(1.-smoothstep(.013,.052,rest.y));
         col*=1.-(ao+jaw)*(1.-smoothstep(2.,5.,dist));
+        vec2 mouth=vec2(abs(rest.x),rest.y-.064)*vec2(26.,103.);
+        float lip=(1.-smoothstep(.25,1.3,dot(mouth,mouth)))*(1.-smoothstep(2.,4.,dist));
+        col=mix(col,col*vec3(1.,.813,.797)+.143*vec3(1.,.83,.77)*max(0.,-mouth.y),lip);
         float noseShine=(1.-smoothstep(.007,.023,abs(rest.x)))*(1.-smoothstep(.007,.055,abs(rest.y-.108)));
         vec2 socket=vec2(abs(rest.x)-.048,rest.y-.133)*vec2(31.,71.);
         col*=1.-.113*(1.-smoothstep(.083,1.71,dot(socket,socket)));
@@ -1998,7 +2072,17 @@ void main(){
    if(mode==4.)col*=.91+.39*night;
    fog*=.73;
  }
- if(dream>.001){
+ if(portWind>.001){
+   bool storm=mode==21.&&hazard.z>0.;
+   if(!storm){
+     vec2 b=vec2(abs(p.x-346.)-4.29,mod(p.z-10.27,3.46)-1.73);
+     float occlusion=1.-smoothstep(.07,.59,abs(b.x+b.y*.53));
+     if(mode==21.)col*=1.-.27*occlusion*step(b.y,.02)*step(p.z,23.91);
+     if(mode!=4.)col*=mix(vec3(1.061,.921,.77),vec3(.598,.734,1.04),night);
+     col+=vec3(.174,.683,.965)*(.42+.66*night)/(1.+dot(b,b)+1.4*pow(abs(p.y-19.41),2.))*step(p.z,23.82);
+   }
+   fog=mix(fog,(storm?.105:.83)*(1.-exp(-.0253*max(0.,dist-10.))),portWind);
+ }else if(dream>.001){
    bool alarm=mode==21.&&hazard.z>0.;
    if(!alarm){
      float shaft=.5+.5*sin(1.59*(p.x+p.y*.47)+.56*p.z+1.25*sin(p.x*3.1+.36*time));
