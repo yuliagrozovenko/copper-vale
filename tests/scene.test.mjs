@@ -188,7 +188,7 @@ test('В долине можно пройти от моста до пяти кр
     model.dispose()
    }
    if(outsidePool()!==count)throw Error('Equipment leaked meshes')
-   for(let path=0;path<60;path++)fx.magic(foes[147].loc,path)
+   for(let path=0;path<66;path++)fx.magic(foes[147].loc,path)
    if(!s.getMeshByName('Раскол солнца')||!s.getMeshByName('Блуждающий огонь'))throw Error('Missing ability mesh')
    for(let i=0;i<15;i++)fx.magic(foes[127].loc,22)
    const echoes=s.meshes.filter(m=>m.name==='Эхо клинков')
@@ -516,7 +516,15 @@ test('В долине можно пройти от моста до пяти кр
  assert.equal(first.root.position.z,-14)
  assert.ok(Math.abs(second.root.position.y-ground(1,-15)-.7)<1e-4)
  assert.ok(s.getTotalVertices()>100000)
- const seen=new Set(),queue=[[0,-32]]
+ // The flood fill uses half-metre cells. Probe only cells inside each
+ // objective's bounding square, then apply the same exact distance test.
+ const seen=new Set(['0/-32']),queue=[[0,-32]]
+ const reachable=(x,z,r)=>{
+   for(let a=Math.ceil(2*(x-r));a<=2*(x+r);a++)
+     for(let b=Math.ceil(2*(z-r));b<=2*(z+r);b++)
+       if(seen.has(a+'/'+b)&&Math.hypot(x-a/2,z-b/2)<r)return true
+   return false
+ }
  for(let i=0;i<queue.length;i++){
   const [a,b]=queue[i]
   for(let [x,z] of [[a,b+1],[a,b-1],[a+1,b],[a-1,b]]){
@@ -527,12 +535,12 @@ test('В долине можно пройти от моста до пяти кр
    }
   }
  }
- for(const [x,z] of [...crystals,...npcs.map(q=>[q.x,q.z]),...camps.map(([,x,z])=>[x,z]),[0,27],[0,2],[55,-19],[70,-19],[70,-13.4],[70,-24.6]])assert.ok(queue.some(([a,b])=>Math.hypot(x-a/2,z-b/2)<.65),'Inaccessible '+x+', '+z)
+ for(const [x,z] of [...crystals,...npcs.map(q=>[q.x,q.z]),...camps.map(([,x,z])=>[x,z]),[0,27],[0,2],[55,-19],[70,-19],[70,-13.4],[70,-24.6]])assert.ok(reachable(x,z,.65),'Inaccessible '+x+', '+z)
  for(const {x,z} of [...lenses,dawnStart,...dawnLandings,...stops]){
    assert.ok(walkable(x,z),'Blocked arrival or lens '+x+', '+z)
-   assert.ok(queue.some(([a,b])=>Math.hypot(x-a/2,z-b/2)<.66))
+   assert.ok(reachable(x,z,.66))
  }
- for(const {x,z} of [...dials,...devices])assert.ok(queue.some(([a,b])=>Math.hypot(x-a/2,z-b/2)<1.9))
+ for(const {x,z} of [...dials,...devices])assert.ok(reachable(x,z,1.9))
  for(let z=-80;z< -68;z+=.25){
    assert.ok(walkable(-48,z),'Blocked cavern path at '+z)
    assert.ok(Math.abs(ground(-48,z)-ground(-48,z+.25))<.2,'Cavern slope at '+z)
