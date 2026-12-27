@@ -213,12 +213,31 @@ export function hero(s:Scene,mat:ShaderMaterial,shade:number,wp=0,armor=7,plumes
  let phase=0,amount=0,elapsed=2,recoil=0,drop=0,dead=false,combo=0,power=0
  const restOffset=(role<0?shade*2+look:role+17)*2.39996
  let floorX=NaN,floorZ=NaN,floor=0,forgeRank=0,nextFar=0,reduced=false
- let greeting=0,gesture=0,greetLength=1.36
+ let greeting=0,gesture=0,greetLength=1.36,occluded=false,hideWeapon=false
  const stride=[0,1,0,1]
  return {root,figure,joints,held,offhand,stride,
    visible(v:boolean){
      if(v!==root.isEnabled()){root.setEnabled(v);shadowNode.setEnabled(v)}
      if(!v){greeting=nextFar=0}
+   },
+   // Only friendly NPCs may yield the line of sight. A blade can cross
+   // the screen even when its owner stands well outside the centre line.
+   frameNPC(eye:{x:number,y:number,z:number},focus:{x:number,y:number,z:number}){
+     if(role<0)return
+     const dx=focus.x-eye.x,dz=focus.z-eye.z
+     const ax=root.position.x-eye.x,az=root.position.z-eye.z
+     const u=(dx*ax+dz*az)/Math.max(.001,dx*dx+dz*dz)
+     const height=eye.y+(focus.y-eye.y)*u-root.position.y
+     const front=u>-.16&&u<.91&&height>-.18&&height<2.58
+     const offset=(ax-u*dx)**2+(az-u*dz)**2
+     // Different exit margins avoid flickering at the edge during a turn.
+     occluded=front&&offset<(occluded?.77:.62)**2
+     const cover=front&&offset<(hideWeapon?1.83:1.62)**2
+     if(cover!==hideWeapon){
+       hideWeapon=cover
+       held.setEnabled(!cover);offhand?.setEnabled(!cover);shield?.setEnabled(!cover)
+     }
+     if(root.isEnabled()===occluded){root.setEnabled(!occluded);shadowNode.setEnabled(!occluded)}
    },
    greet(seed:number){
      if(dead||greeting||elapsed<profile.duration||recoil>0)return

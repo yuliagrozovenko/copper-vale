@@ -1757,7 +1757,6 @@ async function start(){
      if(d>lod&&previous>lod&&previous!==Infinity&&t<entry.nextIdle)continue
      entry.nextIdle=t+.12
      const model=entry.model??=hero(s,mat,npc.color,npc.wp,i>=102?206:i>=99?200:i>=96?194:i>=93?188:i>=90?182:i>=87?176:i>=84?170:i>=81?164:i>=78?158:i>=75?152:i>=72?146:i>=69?140:i>=66?134:i>=63?128:i>=60?122:i>=57?116:i>=54?110:i>=51?104:i>=48?98:i>=45?92:i>=42?86:i>=37?7+i%3:i>=34?80:i>=31?74:i>=28?66:i>=25?60:i>=22?54:i>=19?48:i>=16?42:i>=13?36:i>=10?30:i>3?7:8,false,i)
-     model.visible(true)
      model.pose(npc.x,npc.z,d<6?atan2(x-npc.x,z-npc.z):2.73,0,0,t,delta,d>lod)
    }
    const serverNow=clock()
@@ -1848,6 +1847,10 @@ async function start(){
    eye.set(x-ex*radius,target.y+ey*radius,z-ez*radius)
    if(shake>0){if(!reduced)eye.y+=shake*sin(102*t)*.49;shake=max(0,shake-delta)}
    cam.position.copyFrom(eye);cam.setTarget(target)
+   for(const i of nearbyNPCs){
+     const {model,distance}=locals[i]
+     if(model&&distance<23)model.frameNPC(eye,target)
+   }
    const lean=quality.value==='low'||quality.value==='auto'&&(mobile||res<.8)
    const forecast=sky(serverNow,x,z,lighting.value,weather.value,lean,reduced)
    music.environment(x,z,angle,audioStep,quietAmbience,forecast,state?.profile.gems,activeArc)
@@ -1863,7 +1866,7 @@ async function start(){
    for(const i of nearbyNPCs){
      const {npc,model,tag,distance:d}=locals[i]
      if(d<nearest&&!state?.dead&&!state?.duel){talk=npc.name;nearest=d}
-     if(!model||d>15){if(!tag.hidden)tag.hidden=true;continue}
+     if(!model||d>15||!model.root.isEnabled()){if(!tag.hidden)tag.hidden=true;continue}
      markerAnchor.copyFrom(model.root.position);markerAnchor.y+=2.18
      if(projectTag(tag)){
        const quest=state&&(i===commission(state.profile)?.id||i===jobNPC(state.profile)||i===dawnSpeaker(state.profile)||i===contracts[tracked]?.npc&&!pendingDevice(state.profile))

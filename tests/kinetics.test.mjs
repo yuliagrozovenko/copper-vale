@@ -302,3 +302,24 @@ test('Попадание следует за первым снарядом ил�
  assert.equal(at('boomerang'),.32)
  assert.ok(at('bow')>at('sword'))
 })
+
+test('В вертикальном кадре оружие NPC не загораживает героя. Союзники и враги в PvP остаются видимы',t=>{
+ const {scene,mat}=world(t)
+ const eldan=hero(scene,mat,1,0,8,false,0)
+ const player=hero(scene,mat,1)
+ const focus=new Vector3(-2.7,1.44,-10.26),eye=new Vector3(-1.12,2.25,-15.04)
+ for(const h of [eldan,player]){
+   h.pose(-2.65,-13.55,0,0,0,1,.05)
+   h.frameNPC(eye,focus)
+   assert.ok(h.root.isEnabled())
+ }
+ assert.ok(player.held.isEnabled())
+ assert.ok(!eldan.held.isEnabled())
+ eye.x=focus.x
+ eldan.frameNPC(eye,focus);player.frameNPC(eye,focus)
+ assert.ok(!eldan.root.isEnabled())
+ assert.ok(player.root.isEnabled()&&player.held.isEnabled())
+ eye.z=-5
+ eldan.frameNPC(eye,focus)
+ assert.ok(eldan.root.isEnabled()&&eldan.held.isEnabled())
+})
