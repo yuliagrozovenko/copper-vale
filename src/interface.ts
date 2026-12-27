@@ -103,8 +103,37 @@ function setText(node:Element,value:string){
  if(node.textContent!==value)node.textContent=value
 }
 
+// Width and height exclude the notch, home indicator and minimum HUD margins.
+// In landscape leave 128 px between the thumb zones for the interaction prompt.
+// In portrait put the prompt above the combat controls and below the upper HUD.
+export function touchPlan(width:number,height:number){
+ const strip=width>=416&&height<=484
+ const stack=!strip&&width<600
+ const hud=strip?'strip':stack?'stack':'wide'
+ const roomX=strip?(width-128)/(124+164):stack?(width-8)/(73+187):1.18
+ const roomY=strip?(height-104)/186:stack?(height-(height<360?52:104))/(185+56):1.18
+ const ceiling=Math.max(1,Math.min(1.18,roomX,roomY))
+ return {hud,ceiling,short:height<360,compact:width<300||width<530&&height<=484}
+}
+
+function fitControls(){
+ if(typeof ResizeObserver==='undefined'||!document.body.classList.contains('mobile'))return
+ const body=document.body
+ const observer=new ResizeObserver(([entry])=>{
+   const {width,height}=entry.contentRect
+   if(!width||!height)return
+   const plan=touchPlan(width,height)
+   body.dataset.hud=plan.hud
+   body.classList.toggle('shortHud',plan.short)
+   body.classList.toggle('compactHud',plan.compact)
+   body.style.setProperty('--touch-limit',String(plan.ceiling))
+ })
+ observer.observe($('safeBounds'))
+}
+
 // Some mobile browsers pan the visual viewport instead of resizing the page for a keyboard.
 function fitKeyboard(panel:HTMLDialogElement){
+ const bar=$('panelBar')
  const viewport=globalThis.visualViewport
  if(!viewport)return
  const fit=()=>{
@@ -116,7 +145,9 @@ function fitKeyboard(panel:HTMLDialogElement){
    panel.style.setProperty('--visible-height',Math.floor(viewport.height)+'px')
    panel.style.setProperty('--visible-top',Math.round(viewport.offsetTop)+'px')
    const rect=field.getBoundingClientRect()
-   const top=viewport.offsetTop+64,bottom=viewport.offsetTop+viewport.height-16
+   // The toolbar sits below the device cutout, which can add 50+ CSS pixels.
+   const top=bar.getBoundingClientRect().bottom+4
+   const bottom=Math.min(panel.getBoundingClientRect().bottom,viewport.offsetTop+viewport.height)-8
    if(rect.bottom>bottom)panel.scrollTop+=rect.bottom-bottom
    else if(rect.top<top)panel.scrollTop-=top-rect.top
  }
@@ -156,7 +187,14 @@ export function gameUI(send:(t:string,arg:string|number)=>void,open:(id:string)=
  const panel=$<HTMLDialogElement>('panel')
  const el=document.createElement('div');el.id='panelMsg';el.setAttribute('role','status');panel.appendChild(el)
  fitKeyboard(panel)
+ fitControls()
  routeFilter()
+ for(const id of ['routeSearch','classSearch']){
+   const search=$<HTMLInputElement>(id)
+   search.onkeydown=e=>{
+     if(e.key==='Enter'&&!e.isComposing){e.preventDefault();search.blur()}
+   }
+ }
  const messages=messenger(send,nick)
  $('returnHome').onclick=()=>send('respawn',0)
  $('returnNear').onclick=()=>send('respawn',1)
@@ -194,7 +232,10 @@ export function gameUI(send:(t:string,arg:string|number)=>void,open:(id:string)=
    // Static panels and chat have no inventory or party markup to rebuild.
    if(!pane||pane==='atlas'||pane==='options'||pane==='routes'||pane==='chat')return
    const p=f.profile
-   const signature=JSON.stringify([pane==='support'&&!!f.sandbox&&safeForBreak(f),f.sandbox,f.moon.phase,f.moon.mode,f.moon.ready>f.now,onMoon(f.x,f.z),f.revision||p,f.hp,f.duel,f.invite,f.sale,f.group,f.ask,f.member,f.others.map(a=>[a.id,a.n,a.path,a.duel,a.lv,a.sale,a.group])])
+   // The class catalogue contains 66 entries and lazy-loaded portraits.
+   // HP, other players and combat timers have no bearing on the rendered lessons.
+   const signature=pane==='school'?JSON.stringify([p.path,p.ranks[p.path],level(p.xp),p.coins,p.ore]):
+     JSON.stringify([pane==='support'&&!!f.sandbox&&safeForBreak(f),f.sandbox,f.moon.phase,f.moon.mode,f.moon.ready>f.now,onMoon(f.x,f.z),f.revision||p,f.hp,f.duel,f.invite,f.sale,f.group,f.ask,f.member,f.others.map(a=>[a.id,a.n,a.path,a.duel,a.lv,a.sale,a.group])])
    if(!force&&signature===key)return
    key=signature
    extraPane(pane,f,nick)
@@ -507,5 +548,12 @@ export function gameUI(send:(t:string,arg:string|number)=>void,open:(id:string)=
    if(data&&id==='chat')messages(data,true)
    if(!data&&['bag','forge','journal','friends','rift','tide','stars','oasis','dragon','grove','tempest','abyss','clock','lion','zephyr','iris','dream','abbey','hanami','raven','wyvern','reef','solara','mist','vesper','fjord','garden','furnace','lotus','amber','skywhale','crimson','port','selene','phoenix','prism','aurora','support'].includes(id))el.textContent='Ожидаем ответ сервера…'
    refresh(true)
+   const section=$(id)
+   const heading=section.querySelector('h2')
+   panel.setAttribute('aria-label',heading?.textContent||'Игровое меню')
+   // Changing a section inside an already open dialog hides the invoking button.
+   if(panel.open&&(document.activeElement===document.body||document.activeElement?.closest('section')?.hidden)){
+     $(id==='menu'?'exit':'back').focus({preventScroll:true})
+   }
  }}
 }

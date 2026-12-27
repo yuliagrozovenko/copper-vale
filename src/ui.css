@@ -214,11 +214,11 @@ button:disabled{opacity:.6;cursor:default}
 .mobile #hotbar{display:contents}
 /* Scale the distance between targets with the buttons so the touch areas stay disjoint. */
 .mobile{--touch-scale:1}
-.mobile[data-touch-size=large]{--touch-scale:1.10}
-.mobile[data-touch-size=xl]{--touch-scale:1.18}
+.mobile[data-touch-size=large]{--touch-scale:min(1.10,var(--touch-limit,1.10))}
+.mobile[data-touch-size=xl]{--touch-scale:min(1.18,var(--touch-limit,1.18))}
 @media(max-width:319px),(max-height:335px){
- .mobile[data-touch-size=large]{--touch-scale:1.04}
- .mobile[data-touch-size=xl]{--touch-scale:1.08}
+ .mobile[data-touch-size=large]{--touch-scale:min(1.04,var(--touch-limit,1.04))}
+ .mobile[data-touch-size=xl]{--touch-scale:min(1.08,var(--touch-limit,1.08))}
 }
 body.mobile :is(#hotbar #attack,#hotbar .slot,#stick,#leap,#sprint){
  width:calc(var(--diameter) * var(--touch-scale));
@@ -488,7 +488,8 @@ body:has(#death:not([hidden])) #view{filter:saturate(.38)}
 #showcase h2{margin:6px 0;font-size:26px}
 #showcase span{font-size:14px}
 #endInspect{pointer-events:auto;min-width:94px;min-height:46px;border:1px solid #d8b27f;background:#121b2cee;color:#ffdc95;border-radius:3px}
-body.viewing>:not(#view,#skyline,#showcase,#note),body:has(#death:not([hidden])) :is(#hotbar,#stick,#sprint,#leap,#parry,#abilityReadout,#invite,#boss){display:none!important}
+body.viewing>:not(#view,#skyline,#showcase,#note),
+body:has(#death:not([hidden]))>:is(header,nav,#talk,#tracker,#moonGate,#victory,#quest,#aimPlayer,#aim,#duelBar,#hotbar,#stick,#sprint,#leap,#parry,#abilityReadout,#invite,#boss){display:none!important}
 @media(max-width:930px),(max-height:550px){
  #aimPlayer{top:calc(var(--top) + 117px)}
  #aim{top:calc(var(--top) + 71px)}
@@ -1002,7 +1003,7 @@ body>nav .round,.badge,#moonGate,#tracker,#invite button,#surrender{min-height:4
  padding-bottom:6px;scroll-padding-bottom:6px
 }
 #panel.typing .panelBar{margin:0;padding:0}
-#panel.typing h2,#panel.typing #chat .fine{display:none}
+#panel.typing section>h2,#panel.typing #chat .fine{display:none}
 #panel.typing #chatList{min-height:42px;height:clamp(42px,calc(var(--visible-height) - var(--top) - 132px),42vh)}
 #panel.typing #sendChat{margin-bottom:0}
 @media(max-height:500px){
@@ -1025,3 +1026,62 @@ body.reducedMotion :is(.float,.reward,dialog[open],#death,#adTest .breakBar),
 body.reducedMotion #bar:before{animation:none}
 body.reducedMotion :is(.slot,.health b,.experience b,.mana b,.xpbar b,.tag b,#note,#help,#bossBar,#aimLife,#loading){transition:none}
 body.reducedMotion button:active{scale:1}
+
+/* Use the usable rectangle (after all four insets) to choose the interaction strip. */
+#safeBounds{position:fixed;inset:var(--top) var(--right) var(--bot) var(--left);visibility:hidden;pointer-events:none}
+.mobile[data-hud=strip] #talk,.mobile[data-hud=strip] #talk:has(~ #parry:not([hidden])){
+ --move-gap:124px;--strike-gap:164px;bottom:calc(var(--bot) + 10px * var(--touch-scale));
+ font-size:15px;line-height:19px;padding-block:4px
+}
+.mobile[data-hud=strip] #parry{
+ --edge:176px;bottom:calc(var(--bot) + 68px * var(--touch-scale));
+ padding:4px 8px;max-width:102px;justify-content:center;min-width:48px
+}
+.mobile[data-hud=strip] #parry:not([data-move=beacon]) span{display:none}
+.mobile[data-hud=strip] #parry[data-move=beacon] span{white-space:normal}
+.mobile[data-hud=strip].compactHud #sprint,.mobile[data-hud=stack] #sprint{--rise:118px;--edge:28px}
+.mobile[data-hud=stack] #talk{
+ --move-gap:0px;--strike-gap:0px;bottom:calc(var(--bot) + 185px * var(--touch-scale));
+ font-size:16px;line-height:20px;padding-block:5px
+}
+.mobile[data-hud=stack] #talk:has(~ #parry:not([hidden])){--strike-gap:112px}
+.mobile[data-hud=stack] #parry{
+ --edge:0px;bottom:calc(var(--bot) + 185px * var(--touch-scale));width:106px;
+ justify-content:center;padding:5px;font-size:14px
+}
+.mobile[data-hud=stack] #parry svg{display:none}
+.mobile[data-hud=stack] #parry span{display:inline;white-space:normal}
+.mobile[data-hud] #talk{
+ overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;
+ border-color:#e4c887;color:#fff4cd;text-shadow:0 1px 3px #000
+}
+.mobile.compactHud>nav{display:flex;gap:4px}
+.mobile.compactHud>nav :is([data-panel=bag],[data-panel=friends],[data-panel=journal]){display:none}
+.mobile.compactHud .vitals{width:min(141px,calc(100vw - var(--left) - var(--right) - 198px))}
+.mobile.compactHud #status span{display:none}
+.mobile.compactHud #tracker{top:calc(var(--top) + 62px);max-width:calc(100vw - var(--left) - var(--right) - 118px)}
+.mobile.compactHud #moonGate,.mobile.compactHud #aimPlayer{
+ width:46px;min-height:44px;top:calc(var(--top) + 52px);padding:4px;justify-content:center
+}
+.mobile.compactHud #aimPlayer{right:calc(var(--right) + 54px)}
+.mobile.compactHud :is(#aimPlayer,#moonGate) span{display:none}
+.mobile.shortHud[data-hud=stack]:has(:is(#talk,#parry):not([hidden])) :is(#tracker,#moonGate,#chatBtn){display:none}
+.mobile.shortHud[data-hud=stack]:has(:is(#talk,#parry):not([hidden])) #aimPlayer{
+ right:calc(var(--right) + 96px);top:var(--top)
+}
+#skillTip,#invite,#duelBar,#note{
+ left:calc((100vw + var(--left) - var(--right)) / 2);
+ max-width:calc(100vw - var(--left) - var(--right))
+}
+#duelBar,#invite{min-width:min(205px,calc(100vw - var(--left) - var(--right)))}
+#panel :is(button,input,select,a,summary){scroll-margin-block:6px}
+#panel.typing #panelMsg{position:static}
+#panel #chatList:focus-visible{outline:2px solid #ffe6aa}
+#panel .classTabs button{flex:1 1 98px}
+#panel .items .actions button{min-width:82px}
+#panel .items .actions{row-gap:7px;flex-wrap:wrap}
+@media(max-width:440px){
+ #panel .classTabs button{padding-inline:6px;font-size:14px;flex:1}
+ #panel .classTabs button:first-child{flex:0 0 52px}
+ #panel .menuGrid button{min-height:48px}
+}

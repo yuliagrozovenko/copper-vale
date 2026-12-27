@@ -43,7 +43,7 @@ test('На телефоне доступны выбор кнопки навык�
  assert.deepEqual(choices('motionMode'),['auto','reduce','full'])
  assert.deepEqual(choices('touchSize'),['normal','large','xl'])
  assert.match(sections.get('atlas'),/id="gemTrail" aria-pressed="false" aria-describedby="gemList"/)
- assert.match(sections.get('menu'),/3.9 · ЖИВАЯ ДОЛИНА/)
+ assert.match(sections.get('menu'),/3\.9(?:\.\d+)? · ЖИВАЯ ДОЛИНА/)
  assert.match(options,/id="leftHand"[^>]+aria-pressed="false"/)
  const css=await readFile('src/ui.css','utf8')
  const {warnings}=await transform(css,{loader:'css',logLevel:'silent'})
@@ -73,11 +73,11 @@ async function screenUI(t,edition){
  global.window={valeSolo:{request(){assert.fail('Запрос к серверу в тесте экранов')}}}
  t.after(()=>{delete global.document;delete global.location;delete global.window})
  const {outputFiles}=await build({
-   stdin:{contents:"export {gameUI} from './src/interface';export {routePage} from './src/voyage'",resolveDir:process.cwd()},
+   stdin:{contents:"export {gameUI,touchPlan} from './src/interface';export {routePage} from './src/voyage'",resolveDir:process.cwd()},
    platform:'node',bundle:true,format:'esm',write:false,
    define:{__XSENPLAY__:String(edition==='xsenplay'),__SOLO__:String(edition==='solo')}
  })
- const {gameUI,routePage}=await import('data:text/javascript;base64,'+Buffer.from(outputFiles[0].contents).toString('base64'))
+ const {gameUI,touchPlan,routePage}=await import('data:text/javascript;base64,'+Buffer.from(outputFiles[0].contents).toString('base64'))
  const panel=get('panel')
  panel.open=true
  panel.close=()=>{panel.open=false;panel.onclose()}
@@ -85,7 +85,7 @@ async function screenUI(t,edition){
  const ui=gameUI((...command)=>commands.push(command),id=>opened.push(id),()=>assert.fail('Пробный показ'))
  const frame=simulate(createRealm(),'hero',{x:0,z:-16,c:1,n:3,v:0,j:0,a:0},null,50000)
  ui.update(frame,3)
- return {get,ui,panel,opened,commands,routePage,frame,filters,cards}
+ return {get,ui,panel,opened,commands,routePage,frame,filters,cards,touchPlan}
 }
 
 test('Переходы по вкладкам, возврат из каждого раздела, все задания и соответствующие награды',async t=>{
@@ -240,7 +240,9 @@ test('При появлении клавиатуры поиск остаётся
  global.requestAnimationFrame=cb=>{draw=cb;return 1}
  global.HTMLInputElement=class {}
  t.after(()=>{delete global.visualViewport;delete global.innerHeight;delete global.requestAnimationFrame;delete global.HTMLInputElement})
- const {panel}=await screenUI(t,'web')
+ const {panel,get}=await screenUI(t,'web')
+ panel.getBoundingClientRect=()=>({bottom:306})
+ get('panelBar').getBoundingClientRect=()=>({bottom:122})
  panel.style.setProperty=(key,value)=>{panel.style[key]=value}
  panel.classList.toggle=(key,value)=>{panel[key]=value}
  panel.scrollTop=0
@@ -251,8 +253,92 @@ test('При появлении клавиатуры поиск остаётся
  assert.equal(panel.style['--visible-height'],'288px')
  assert.equal(panel.style['--visible-top'],'26px')
  assert.equal(panel.scrollTop,92)
+ global.document.activeElement.getBoundingClientRect=()=>({top:96,bottom:140})
+ view.scroll()
+ draw()
+ assert.equal(panel.scrollTop,62,'Поле поднялось выше нижней границы закреплённой строки')
  global.document.activeElement=null
  panel.onfocusout()
  draw()
  assert.equal(panel.typing,false)
+})
+
+test('Изменения здоровья и состава отряда не пересоздают 66 карточек классов',async t=>{
+ const {get,ui,frame}=await screenUI(t,'web')
+ let count=0
+ Object.defineProperty(get('lessons'),'innerHTML',{set(){count++}})
+ ui.show('school')
+ for(let i=0;i<30;i++)ui.update({...frame,revision:i+1,hp:frame.hp-i,others:[{id:'p',n:i%3,path:0,lv:1}]},3)
+ assert.equal(count,1)
+ ui.update({...frame,profile:{...frame.profile,ore:frame.profile.ore+1}},3)
+ assert.equal(count,2,'Изменение запаса руды влияет на доступность усиления')
+ ui.update({...frame,profile:{...frame.profile,path:1}},3)
+ assert.equal(count,3)
+})
+
+test('Смена раздела передаёт фокус доступной кнопке и обновляет название диалога',async t=>{
+ const {ui,panel,get}=await screenUI(t,'web')
+ global.document.activeElement={closest:()=>({hidden:true})}
+ get('options').querySelector=()=>({textContent:'Настройки'})
+ ui.show('options')
+ assert.equal(panel['aria-label'],'Настройки')
+ assert.equal(get('back').focused,true)
+ ui.show('menu')
+ assert.equal(get('exit').focused,true)
+ let blurred=false
+ const search=get('routeSearch')
+ search.blur=()=>{blurred=true}
+ search.onkeydown({key:'Enter',isComposing:true})
+ assert.equal(blurred,false)
+ search.onkeydown({key:'Enter',preventDefault(){}})
+ assert.equal(blurred,true)
+})
+
+// Geometry in safe-area coordinates. Check the actual scale cap for each orientation.
+// Circles use their entire bounding square, including the corners, for a conservative test.
+test('Джойстик, навыки, блок и разговор не пересекаются при повороте и смене руки',async t=>{
+ const {touchPlan}=await screenUI(t,'web')
+ const cases=[
+   [280,568,8,8,10,14],[320,480,8,8,10,14],[360,640,8,8,32,14],[390,844,8,8,59,34],
+   [375,342,8,8,10,14],[480,320,44,12,8,20],[480,320,44,44,8,20],[500,350,34,14,8,24],[568,320,44,44,8,20],
+   [524,375,12,12,8,10],[620,345,20,20,8,20],[667,375,12,12,8,10],[844,390,59,59,8,34],[915,412,12,48,8,20]
+ ]
+ for(const [w,h,left,right,top,bottom] of cases)for(const size of [1,1.10,1.18])for(const mirror of [true,false]){
+   const width=w-left-right,height=h-top-bottom
+   const {hud,ceiling,compact,short}=touchPlan(width,height)
+   const scale=Math.min(size,ceiling,w<=319||h<=335?(size===1.18?1.08:1.04):1.18)
+   const strip=hud==='strip',narrow=w<=560
+   const rects=[]
+   function add(name,x,y,width,height){
+     rects.push({name,x:left+(mirror?w-left-right-x-width:x),y,width,height})
+   }
+   function pad(name,edge,rise,d,move=false){
+     add(name,move?edge*scale:width-(edge+d)*scale,rise*scale,d*scale,d*scale)
+   }
+   pad('stick',narrow?8:12,6,narrow?99:105,true)
+   const sprint=compact||!strip?[28,118]:[129,72]
+   pad('sprint',...sprint,45,true)
+   pad('attack',10,13,narrow?70:80)
+   pad('leap',narrow?88:100,5,w<=620?50:55)
+   pad('swap',w<=620?96:122,w<=620?63:72,45)
+   pad('special',5,w<=620?96:101,w<=620?58:62)
+   pad('heal',w<=369?73:79,w<=620?116:125,46)
+   pad('cast',w<=369?126:w<=620?133:139,w<=620?125:132,w<=369?49:54)
+   if(strip){
+     add('talk',124*scale,10*scale,width-288*scale,50)
+     add('parry',width-176*scale-102,68*scale,102,56)
+   }else{
+     add('talk',0,185*scale,width-112*scale,56)
+     add('parry',width-106,185*scale,106,56)
+   }
+   for(const [i,a] of rects.entries()){
+     const label=w+'×'+h+' · '+size+' · '+a.name
+     assert.ok(a.x>=left&&a.x+a.width<=w-right+.01&&a.y>=0&&a.y+a.height<=height-(short&&!strip?48:100),label+' вне зоны')
+     assert.ok(a.width>=44&&a.height>=44,label+' слишком мала')
+     for(const b of rects.slice(i+1)){
+       const overlap=(a,b,key,span)=>Math.min(a[key]+a[span],b[key]+b[span])-Math.max(a[key],b[key])
+       assert.ok(overlap(a,b,'x','width')<=0||overlap(a,b,'y','height')<=0,label+' пересекает '+b.name)
+     }
+   }
+ }
 })

@@ -121,6 +121,7 @@
 <symbol id="i-veil" viewBox="0 0 40 40"><path fill="#e1aeff" d="m5 3 28 24 4 11-11-6ZM36 3 8 27 3 38l11-6Z"/><path fill="#fff" d="m20 3 3 14 12 3-12 3-3 13-3-13-12-3 12-3Z"/></symbol>
 </defs></svg>
 <canvas id="view" aria-label="Долина медных вод, трёхмерная игра"></canvas>
+<div id="safeBounds" aria-hidden="true"></div>
 <div id="skyline"></div><div id="labels"></div>
 <header><button class="badge" data-panel="bag" aria-label="Герой"><svg class="seal"><use href="#seal"/></svg><strong id="level">1</strong></button>
 <div class="vitals"><div class="row"><h1 id="heroName">Следопыт</h1><div id="status"><i></i><span id="online">Вход…</span></div></div>
@@ -145,7 +146,7 @@
 <div id="invite" hidden><span id="incoming"></span><div><button id="accept">Принять</button><button id="decline">Отказаться</button></div></div>
 <button id="aimPlayer" title="Выбрать игрока (G)" aria-label="Выбрать игрока для PvP" hidden><svg><use href="#i-aim"/></svg><span>PvP</span></button>
 <div id="aim" hidden><div><strong id="aimName"></strong><small id="aimRange"></small><i><b id="aimLife"></b></i></div><button id="clearAim" aria-label="Снять цель (X)"><svg><use href="#close"/></svg></button></div>
-<div id="death" hidden><div class="graveCard"><small>ДУША ПОКИДАЕТ ТЕЛО</small><h2>Герой пал</h2><p id="lastHit"></p><p>Снаряжение и опыт сохранены</p><div class="actions"><button id="returnHome">Южный луг</button><button id="returnNear">Ближайший алтарь</button></div><small id="revival"></small></div></div>
+<div id="death" role="dialog" aria-labelledby="fallenTitle" hidden><div class="graveCard"><small>ДУША ПОКИДАЕТ ТЕЛО</small><h2 id="fallenTitle">Герой пал</h2><p id="lastHit"></p><p>Снаряжение и опыт сохранены</p><div class="actions"><button id="returnHome">Южный луг</button><button id="returnNear">Ближайший алтарь</button></div><small id="revival"></small></div></div>
 <div id="showcase" hidden><div><small>СНАРЯЖЕНИЕ</small><h2 id="suitName"></h2><span id="suitStats"></span></div><div id="tryTitle" hidden><small>ПРИМЕРКА · БЕЗ ПОКУПКИ</small><h2 id="tryName"></h2><span id="tryQuest"></span></div><nav id="lookBar" aria-label="Облик героя"><button id="prevLook" aria-label="Предыдущий облик">‹</button><b id="lookName"></b><b id="tryIndex" hidden></b><button id="nextLook" aria-label="Следующий облик">›</button><button id="faceZoom">Лицо</button></nav><button id="endInspect">К игре</button></div>
 <div id="hotbar">
 <button class="slot" id="swap" aria-label="Сменить оружие" title="Сменить оружие (Q)"><svg><use href="#i-bow"/></svg><kbd>Q</kbd></button>
@@ -163,7 +164,7 @@
 <div id="note" role="status"></div>
 <dialog id="adTest" aria-labelledby="breakHeading"><small class="caps">ТЕСТ РЕКЛАМНОЙ ПАУЗЫ</small><h2 id="breakHeading">Награда получена</h2><p id="breakText">Задание сохранено. Рекламная сеть отключена.</p><span id="adClock"></span><button class="primary" id="adClose" autofocus>Вернуться в игру</button><button id="adMute">Без пауз до перезагрузки</button><div class="breakBar" aria-hidden="true"></div></dialog>
 <dialog id="panel" aria-label="Игровое меню">
-<div class="panelBar">
+<div class="panelBar" id="panelBar">
 <button id="back" hidden>Главное меню</button>
 <button id="exit" aria-label="Закрыть"><svg><use href="#close"/></svg></button>
 </div>
@@ -187,11 +188,11 @@
 <button class="primary" id="continue">Продолжить</button><p class="fine">Меню не останавливает бой. Для игры на разных устройствах откройте «Аккаунт».</p></section>
 <section id="routes" hidden><h2>Маршруты и города</h2>
 <div class="routeFilter">
-<input id="routeSearch" type="search" aria-label="Поиск по названию или месту" placeholder="Название или место…" autocomplete="off" maxlength="64">
+<input id="routeSearch" type="search" enterkeyhint="done" aria-controls="routeCards" aria-label="Поиск по названию или месту" placeholder="Название или место…" autocomplete="off" maxlength="64">
 <button id="clearRoutes" aria-label="Сбросить поиск" hidden><svg><use href="#close"/></svg></button>
 </div>
 <p id="routeCount" role="status"></p>
-<div class="travelGrid">
+<div class="travelGrid" id="routeCards">
 <button data-panel="zephyr" class="dawnBanner zephyrBanner"><svg><use href="#i-rotor"/></svg><span>Небесный караван<small>Причал и Гнездо грома · с 1 уровня</small></span></button>
 <button data-panel="iris" class="dawnBanner irisBanner"><svg><use href="#i-lute"/></svg><span>Ария Витры<small>Сады и амфитеатр · с 1 уровня</small></span></button>
 <button data-panel="dream" class="dawnBanner dreamBanner"><svg><use href="#i-dreamorb"/></svg><span>Белый олень<small>Озеро снов · с 1 уровня</small></span></button>
@@ -267,12 +268,12 @@
 <div id="trial"></div>
 <details><summary>Как победить Аэлис</summary><p>Бой длится до 100 секунд. Выходите из красной зоны или нажмите «Блок» (V) до удара. Когда край арены покраснеет, бегите в бирюзовый круг у босса.</p><p>На половине здоровья появятся две печати. Разбейте обе, чтобы снять щит. Лук (Q) достаёт до них из центра. Магия льда наносит урон, но не останавливает стража.</p><p>Чтобы получить награду, ударьте босса или печать и останьтесь в живых на арене до победы. Группа не обязательна. Вернуться после гибели можно через это меню.</p></details>
 <div id="runes"></div></section>
-<section id="school" hidden><h2>Классы и умения</h2><input id="classSearch" type="search" maxlength="50" placeholder="Класс, оружие или умение" aria-label="Найти класс" autocomplete="off"><div class="actions classTabs"><button data-range="any" aria-pressed="true">Все</button><button data-range="near" aria-pressed="false">Ближний бой</button><button data-range="far" aria-pressed="false">Дальний бой</button></div><p id="classCount" aria-live="polite"></p><div id="lessons"></div></section>
+<section id="school" hidden><h2>Классы и умения</h2><input id="classSearch" type="search" enterkeyhint="done" aria-controls="lessons" maxlength="50" placeholder="Класс, оружие или умение" aria-label="Найти класс" autocomplete="off"><div class="actions classTabs"><button data-range="any" aria-pressed="true">Все</button><button data-range="near" aria-pressed="false">Ближний бой</button><button data-range="far" aria-pressed="false">Дальний бой</button></div><p id="classCount" aria-live="polite"></p><div id="lessons"></div></section>
 <section id="dialogue" hidden><div id="conversation"></div></section>
 <section id="market" hidden><h2>Торги игроков</h2><div id="offers"></div></section>
 <section id="account" hidden><h2>Аккаунт</h2><div id="auth"></div></section>
-<section id="chat" hidden><h2>Чат</h2><div id="chatList" role="log"></div>
-<form id="sendChat"><select id="channel" aria-label="Канал"><option value="chat">Мир</option><option value="groupchat">Группа</option></select><input id="phrase" type="text" maxlength="120" autocomplete="off" placeholder="Написать…" aria-label="Сообщение"><button type="submit" aria-label="Отправить">➤</button></form>
+<section id="chat" hidden><h2>Чат</h2><div id="chatList" role="log" aria-label="Сообщения" tabindex="0"></div>
+<form id="sendChat"><select id="channel" aria-label="Канал"><option value="chat">Мир</option><option value="groupchat">Группа</option></select><input id="phrase" type="text" enterkeyhint="send" maxlength="120" autocomplete="off" placeholder="Написать…" aria-label="Сообщение"><button type="submit" aria-label="Отправить">➤</button></form>
 <p class="fine">Сообщения видны 3 минуты. Нажмите на имя, чтобы скрыть автора до перезагрузки. Не сообщайте личные данные.</p></section>
 <section id="bag" hidden><h2>Рюкзак</h2><button class="primary" id="inspect">Осмотреть героя в 3D</button><div class="actions"><button data-tab="school">Классы и умения</button><button data-tab="account">Аккаунт</button></div><div class="actions" id="plumes"></div><div id="inventory"></div></section>
 <section id="forge" hidden><h2>Кузница</h2><button class="primary" id="tryForge">Примерить эффекты оружия в 3D</button><div id="store"></div></section>
@@ -298,7 +299,7 @@
 <div class="field" id="handChoice"><span>Атака левой рукой</span><button id="leftHand" aria-label="Атака левой рукой" aria-pressed="false">Выкл.</button></div>
 <div class="field" id="thumbChoice">Над атакой<select id="thumbLayout" aria-label="Кнопка над атакой на телефоне"><option value="weapon">Приём оружия</option><option value="spell">Умение класса</option><option value="potion">Зелье</option></select></div>
 <label class="field">Расстояние камеры<input id="zoom" type="range" min="3" max="9" step=".1" value="6.85"></label>
-<div id="instructions"></div>
+<div id="instructions"></div><p class="fine">Shift + Tab переводит фокус на кнопки игры. Для выбора нажмите Enter или пробел.</p>
 </div>
 <div class="controlGroup"><h3>Изображение и движение</h3>
 <label class="field">Движение<select id="motionMode"><option value="auto">Как в системе</option><option value="reduce">Снизить</option><option value="full">Обычное</option></select></label>
