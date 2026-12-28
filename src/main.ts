@@ -816,10 +816,14 @@ async function start(){
      if(!previous){
        if(!moonKind(q.kind)&&distanceSq>(mobile?25:33)**2)continue
        let tag=addTag();tag.hidden=true
-       enemies.set(q.id,{model:creature(s,mat,q),tag,q})
+       enemies.set(q.id,{model:creature(s,mat,q,compactModels()),tag,q})
      }else{
        if(q.wind>data.now&&q.wind!==previous.q.wind&&distanceSq<14*14)
          music.spatial(q.x-x,q.z-z,angle,()=>music.mob(q.kind,.58-Math.sqrt(distanceSq)*.033,'wind'))
+       if(q.kind<=4&&previous.model.compact!==compactModels()){
+         previous.model.dispose()
+         previous.model=creature(s,mat,q,compactModels())
+       }
        previous.q=q
      }
    }

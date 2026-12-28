@@ -1,3 +1,4 @@
+import {wolf,firewing,groveSpirit,watchman,gorget} from './hunt'
 import {airEnemy,airWeapon} from './airship'
 import {ariaEnemy,ariaWeapon} from './aria'
 import {dreamEnemy,dreamWeapon} from './stag'
@@ -169,15 +170,21 @@ export function circle(g:Geo,color:number,start=0,end=tau,w=.048,steps=40,teeth=
 // Share the buffers of identical route creatures while they are both in view.
 // Each clone has its own hierarchy, pose, animation clock and health.
 const species=new WeakMap<ShaderMaterial,Map<number,{body:Mesh,limbs:TransformNode[]}>>()
-export function creature(s:Scene,mat:ShaderMaterial,m:MobState){
- const g=new Geo(256,true),root=new TransformNode('Противник',s),k=m.kind,boss=k===7||isBoss(k)
+export function creature(s:Scene,mat:ShaderMaterial,m:MobState,compact=false){
+ const light=compact&&m.kind<=4
+ const g=new Geo(256,true,light),root=new TransformNode('Противник',s),k=m.kind,boss=k===7||isBoss(k)
  const dark=0x212441,trim=boss?0xb88444:0x718496,glow=boss?0xff6524:k===1?0xffdc5c:0x45fffe
  const limbs:TransformNode[]=[]
  const size=[.87,.82,1.04,1.54,.99,1.09,1.83,1.31,1,.91,.89,1.34,.83,.88,1.49,1.05,1.21,1.82,.81,1.03,1.38,1.17,1.26,1.91,.86,1.01,1.55,1.28,1.13,1.89,1.03,1.1,1.61,1.32,1.17,1.54,1.07,1.22,1.71,1.29,1.31,1.63,1.06,1.14,1.42,1.24,1.31,1.61,1.13,.81,1.44,1.12,1.32,1.56,1.02,1.12,1.59,1.26,1.16,2.14,1.15,1.17,1.69,1.32,1.47,2.85,1.12,1,1.54,1.28,1.58,2.16,.94,.854,1.633,1.226,1.493,2.135,.91,1.14,1.39,1.21,1.44,1.51,1.2,1.13,1.61,1.21,1.21,1.75,1.1,1.16,1.84,.98,1.26,2.52,1.19,1.21,1.91,1.1,1.43,2.19,1.04,1.18,1.47,1.18,1.65,2.35,1.22,1.17,1.65,1.13,1.28,2.23,1.14,1.17,1.39,1.19,1.67,2.68,1.04,.92,1.46,1.12,1.69,2.04,1.26,1.03,1.62,1.35,1.57,2.06,1.08,1.03,1.47,1.19,1.46,2.34,1.31,1.14,1.92,1.12,1.45,2.19,1.21,.83,1.86,1.29,1.49,2.34,1.12,1.11,1.98,1.32,1.52,2.12,1.07,.59,1.86,1.17,1.48,1.86,1.12,.617,1.637,1.04,1.28,2.52,.985,.815,1.82,1.12,1.279,2.31,1.12,.826,1.63,.917,1.18,2.09,1.17,.92,1.83,.836,1.51,2.14,.962,.99,1.79,1.01,1.67,1.79,1.13,1.14,1.95,1.22,1.48,1.89][k]
  const guardian=k===7?sentinel(g,s,mat):null
  let cache=species.get(mat)
  if(!cache){cache=new Map();species.set(mat,cache)}
- const template=cache.get(k)
+ const key=light?-(k+1):k
+ const template=cache.get(key)
+ function part(name:string,x:number,y:number,z:number){
+   const mesh=g.make(name,s,mat)
+   mesh.parent=root;mesh.position.set(x,y,z);limbs.push(mesh)
+ }
  if(template){
    for(const part of template.limbs){
      const copy=part.clone(part.name,root,true)!
@@ -218,29 +225,8 @@ export function creature(s:Scene,mat:ShaderMaterial,m:MobState){
  else if(k>=12)marine(g,k,s,mat,root,limbs)
  else if(k>=9)dawnBeast(g,k,s,mat,root,limbs)
  else if(k===8)prism(g)
- else if(k===4){
-   g.ball(0,.84,0,.33,.41,.81,0x141721,10,6,.12,0x586579)
-   g.ball(0,1.04,.46,.398,.51,.5,0x242632,9,5,.15,0x596878)
-   g.ball(0,1.21,.821,.305,.32,.346,0x1e1e2c,9,5,.125,0x778091)
-   g.ball(0,1.12,1.126,.181,.14,.263,0x171420,7,5,.07,0x817d83)
-   g.ball(0,1.162,1.331,.116,.084,.085,0x0d1016,6,4)
-   for(let d of [-1,1]){
-     g.rod([d*.19,1.41,.84],[d*.25,1.725,.719],.132,.009,0x364459)
-     g.mode=4;g.rod([d*.115,1.265,1.13],[d*.196,1.311,1.085],.038,.014,0xff9632,5);g.mode=0
-     for(let i=0;i<6;i++)g.rod([d*.207,1.35,.61-i*.15],[d*.34,1.56-i*.054,.31-i*.15],.098,0,0x485371,4)
-     g.rod([d*.107,1.076,1.22],[d*.105,.968,1.229],.031,0,0xe7d5b3,5)
-   }
-   g.rod([0,.92,-.62],[0,.58,-1.23],.11,.165,0x35384c)
-   g.rod([0,.58,-1.23],[0,.47,-1.56],.17,.008,0x8e9b9f)
-   const chest=g.make('Холка',s,mat);chest.parent=root
-   for(let d of [-1,1])for(let f of [-1,1]){
-     g.rod([0,0,0],[0,-.372,-.09*f],.137,.087,0x343448)
-     g.rod([0,-.372,-.09*f],[0,-.71,0],.088,.057,0x242635)
-     g.ball(0,-.728,.047,.107,.079,.161,0x181926,6,3)
-     const leg=g.make('Лапа',s,mat);leg.parent=root;leg.position.set(.204*d,.81,.499*f);limbs.push(leg)
-   }
-   g.ball(0,.94,0,.12,.143,.261,0x46495d)
- }else if(k===5||k===6){
+ else if(k===4)wolf(g,part)
+else if(k===5||k===6){
    const robe=k===6?0x611e27:0x222033,fire=k===6?0xff6630:0x78cdff
    g.tube(0,.19,0,.54,.245,1.21,robe,10,.66,0,0x464254)
    g.tube(0,1.04,0,.24,.374,.563,dark,9,.71)
@@ -259,35 +245,11 @@ export function creature(s:Scene,mat:ShaderMaterial,m:MobState){
     g.tri([.352*cos(a),1.37,.27*sin(a)],[.67*cos(a),.04+.3*sin(7*a+.9),.43*sin(a)],[.34*cos(a+.4),1.35,.28*sin(a+.4)],robe,0x151723,0x695166)
    }
    g.mode=4;g.tube(0,1.27,.254,0,.085,.112,fire,5);g.tube(0,1.382,.254,.085,0,.13,fire,5);g.mode=0
- }else if(k===0){
+ }else if(k===0)groveSpirit(g,part)
+ else if(k===1)firewing(g,part)
+ else{
    for(let d of [-1,1]){
-    g.rod([d*.09,.86,0],[d*.43,1.584,-.126],.109,.021,0x553826)
-    for(let j=0;j<3;j++){
-     g.rod([d*(.175+j*.072),1.071+j*.121,-.018],[d*(.456+j*.039),1.218+j*.16,.056],.067,.006,0x664a2b)
-     g.tri([d*.17,.33+j*.14,0],[d*(.61+j*.082),.92+j*.133,-.23],[d*.157,.793+j*.11,.05],0x143531,0xb59337,0x447256)
-    }
-    g.rod([d*.025,.81,.299],[d*.149,.886,.246],.031,.01,0xffce68)
-   }
-   g.ball(0,.738,0,.286,.488,.271,0x182732,8,6,.135,0x526140)
-   g.mode=4;g.tube(0,.247,0,0,.094,.286,0x7dffd2,5);g.mode=0
- }else if(k===1){
-   for(let d of [-1,1]){
-    for(let i=0;i<3;i++){
-      const a=i*.47
-      g.tri([0,.23-i*.15,0],[d*(.88-i*.12),.59-a,-.24],[d*.247,-.14-i*.12,-.042],0xf43a23,0xffbd36,0x8e2141)
-      g.rod([.054*d,.127-i*.12,0],[d*(.88-i*.12),.59-a,-.24],.048,.002,0xff8931,5)
-    }
-    const wing=g.make('Крыло',s,mat);wing.parent=root;wing.position.set(d*.25,.06,0);limbs.push(wing)
-   }
-   g.ball(0,0,0,.37,.449,.334,0x6e173c,8,5,.05,0xf67529)
-   g.tube(0,-.69,0,0,.242,.4,0xffc15a,6)
-   for(let d of [-1,1]){
-    g.rod([.21*d,.331,.06],[.35*d,.7,-.137],.109,.002,0xffcb70,6)
-    g.ball(d*.165,.077,.29,.15,.13,.069,dark,7,4)
-    g.mode=4;g.ball(.155*d,.081,.349,.052,.086,.023,glow,6,4);g.mode=0
-   }
- }else{
-   for(let d of [-1,1]){
+     watchman(g,boss,d,trim)
      g.ball(0,.06,0,.29,.32,.334,dark,7,4,.09,0x52667f)
      g.tube(0,-.083,0,.341,.365,.171,trim,8)
      g.ball(0,-.325,.077,.308,.32,.292,0x242943,7,4,.09,0x566a85)
@@ -296,6 +258,7 @@ export function creature(s:Scene,mat:ShaderMaterial,m:MobState){
      g.box(d*.245,.247,0,.371,.48,.41,dark)
      g.tube(d*.245,.109,0,.283,.24,.211,trim,6)
    }
+   gorget(g,boss,trim)
    g.tube(0,.49,0,.295,.58,.85,dark,8,1,PI/8,0x455172)
    g.tube(0,1.286,0,.594,.55,.13,trim,8)
    g.tube(0,.602,0,.404,.428,.131,trim,8)
@@ -312,7 +275,7 @@ export function creature(s:Scene,mat:ShaderMaterial,m:MobState){
  }
  const torso=template?.body.clone('Существо',root,true)??guardian?.body??g.make('Существо',s,mat)
  torso.parent=root
- if(k>=12&&!boss&&!template)cache.set(k,{body:torso,limbs})
+ if((k<=4||k>=12)&&!boss&&!template)cache.set(key,{body:torso,limbs})
  if(boss)circle(g,k===7?0xc78aff:0xff6827,0,tau,.056,32,true)
  const halo=boss?g.make('Ярость короны',s,mat):null
  if(halo){halo.parent=root;halo.position.y=2.27;halo.setEnabled(false)}
@@ -322,7 +285,7 @@ export function creature(s:Scene,mat:ShaderMaterial,m:MobState){
  const phase=(Number(m.id.slice(1))||0)*2,lean=(k%3-1)*.067
  let health=m.hp,fall=0,stagger=0,appear=0,idleUntil=0,deadline=0
  const height=[1.54,2.1,2.52,4.18,1.71,2.73,4.86,5.08,2.65,2.85,3.01,5.65,1.69,2.44,3.54,2.82,3.93,6.12,2.38,2.7,4.63,3.13,3.35,6.65,1.67,2.52,2.95,3.04,3.75,6.66,1.74,2.77,2.81,3.23,3.14,6.88,1.76,2.95,3.35,3.7,3.61,7.63,1.98,2.77,3.69,2.94,4.14,7.87,1.73,3.37,3.65,3.78,4.19,8.48,2.06,3.38,3.36,3.14,4.32,8.49,1.93,3.47,3.82,2.58,4.87,9.41,1.85,3.54,3.68,3.15,4.52,8.94,1.952,3.8,4.14,3.18,4.16,8.33,2.67,3.04,4.79,3.25,4.49,6.08,2.51,2.89,4.22,2.82,3.82,7.53,2.47,3.54,5.51,2.91,4.27,7.72,1.61,2.44,4.61,2.57,2.33,8.05,1.67,2.63,4.52,2.88,2.39,7.89,1.22,2.59,4.76,3.54,3.13,8.48,2.22,3.54,5.1,3.62,3.09,7.44,1.47,3.34,4.87,3.21,2.76,8.29,1.45,3.54,4.06,2.93,3.11,8.91,1.18,3.83,4.72,3.16,3.21,8.46,1.67,2.81,3.3,2.56,4.12,7.36,1.83,2.95,3.19,3.83,3.79,8.48,1.81,3.04,4.32,3.58,3.51,7.17,2.17,3.28,4.96,2.87,3.61,8.35,1.57,3.04,4.42,3.57,4.11,8.77,1.46,3.06,4.11,3.01,4.24,10.22,2.14,2.49,4.52,2.97,4.71,9.64,2.24,2.16,4.87,2.93,3.54,7.44][k]
- return {root,loc,height,dispose(){if(cache.get(k)?.body===torso)cache.delete(k);root.dispose();shadow.dispose()},update(p:MobState,time:number,dt:number,now:number,visible:boolean,distant=false){
+ return {root,loc,height,compact:light,dispose(){if(cache.get(key)?.body===torso)cache.delete(key);root.dispose();shadow.dispose()},update(p:MobState,time:number,dt:number,now:number,visible:boolean,distant=false){
    if(health>0&&p.hp<=0)fall=.54
    if(health>p.hp)stagger=.27
    if(!health&&p.hp)appear=.37
@@ -581,7 +544,7 @@ export function creature(s:Scene,mat:ShaderMaterial,m:MobState){
    if(k===10)root.position.y+=1.67+.27*sin(age*2.7)+strike*.27
    if(k===11){root.position.y+=1.09+.21*cos(age*2.5)+strike*.65;root.rotation.x=strike*.19}
    if(k===8){root.position.y+=.084*sin(age*2.6);torso.rotation.y=time*1.93}
-   if(k===4){root.position.y+=.046*abs(sin(age*12));root.rotation.x=strike*.28}
+   if(k===4){root.position.y+=(p.focus?.046:.012)*abs(sin(age*12));root.rotation.x=strike*.11}
    if(k===5||k===6){root.position.y+=.147+.13*sin(age*2);root.rotation.x=-strike*.27}
    if(k===0){torso.scaling.y=1+.087*cos(age*7.4)+strike*.24;torso.scaling.x=1-.076*cos(age*7.4)}
    if(strike||impact||stagger){
@@ -882,8 +845,16 @@ export function creature(s:Scene,mat:ShaderMaterial,m:MobState){
        limb.rotation.y=d*(.28+.85*sin(age*8.6))
      }else if(k===9){
        limb.rotation.x=(index===0||index===3?1:-1)*sin(age*7)*(p.focus?.36:.047)
-     }else if(k===4){limb.rotation.x=(index===0||index===3?1:-1)*sin(age*12)*(p.focus?.58:.087)}
-     else if(k===1){limb.rotation.z=d*sin(age*12)*.542;limb.rotation.y=d*(.26+.26*cos(age*12))}
+     }else if(k===4){
+       if(index===4)limb.rotation.set(.118*sin(age*3.4)-strike*.27,.42*cos(age*2.9),0)
+       else if(index===5)limb.rotation.set(.055*cos(age*3)-.35*strike+.346*impact,.122*sin(age*1.8)*(p.focus?0:1),.064*cos(age*1.52))
+       else limb.rotation.x=(index===0||index===3?1:-1)*sin(age*12)*(p.focus?.58:.029)
+     }else if(k===0){
+       limb.rotation.set(.083*sin(age*3),d*(.192+.199*cos(age*4.3)-impact*.61),d*(.134+.131*cos(age*3.7)+strike*.95-impact*.52))
+     }else if(k===1){
+       limb.rotation.z=d*(.078*sin(age*12)+.344*strike)
+       limb.rotation.y=d*(.214+.918*cos(age*12)-impact*.316)
+     }
      else{limb.rotation.x=-.37-.221*sin(age*3+d)-2.34*strike;limb.position.y=1.28+.132*sin(age*3+d)+strike*.428}
    })
  }}

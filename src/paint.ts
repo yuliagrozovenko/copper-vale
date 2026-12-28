@@ -774,9 +774,15 @@ ${area==='south'?` bool street=p.x>=77.91&&p.z< -30.&&p.z> -74.;
     float nap=.5;
     if(dist<15.&&climate.z<.5){
       vec2 uv=vec2(rest.x+rest.z*.669,rest.y+.12*abs(rest.x));
-      nap=mix(noise(uv*vec2(123.,18.)),.5,smoothstep(8.,15.,dist));
+      float fibre=noise(uv*vec2(123.,18.));
+      if(dist<6.){
+        vec2 groom=vec2(uv.x+.31*rest.y+.023*fibre,uv.y);
+        float wisp=noise(groom*vec2(346.,26.));
+        fibre+=.76*(wisp-.5)*(1.-smoothstep(3.,6.,dist));
+      }
+      nap=mix(fibre,.5,smoothstep(8.,15.,dist));
     }
-    col=base*(vec3(.573,.614,.701)+vec3(.42,.36,.25)*lit+.184*nap);
+    col=base*(vec3(.573,.614,.701)+vec3(.42,.36,.25)*lit+.23*nap);
     col+=vec3(.287,.251,.182)*rim*(.48+nap);
  }else if(mode<.5){
     vec2 uv=abs(n.y)>.71?p.xz:vec2(abs(n.z)>.65?p.x:p.z,p.y);
