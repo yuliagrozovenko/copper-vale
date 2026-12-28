@@ -282,14 +282,14 @@ export class Geo{
       this.curve(start,x,y,z,1/(sx*sx),1/(sy*sy),1/(sz*sz))
     }
   }
-  tiles(name:string,s:Scene,mat:ShaderMaterial,size=13,section=Infinity){
+  tiles(name:string,s:Scene,mat:ShaderMaterial,size=13,section=Infinity,centerX=false){
     // Link triangles in submission order, then pack one tile at a time.
     // The full region never needs a second set of staging buffers.
     const tiles=new Map<number,{count:number,first:number,end:number}>(),p=this.pos
     const next=new Int32Array(this.count)
     const stride=size*3
     for(let i=0,t=0;i<p.length;i+=9,t++){
-      const x=Math.floor((p[i]+p[i+3]+p[i+6])/stride)
+      const x=Math.floor((p[i]+p[i+3]+p[i+6])/stride+(centerX?.5:0))
       const z=Math.floor((p[i+2]+p[i+5]+p[i+8])/stride)
       const key=i>=section?10000+x*128+z:name==='Аурелия'?x*128+z:x< -7||x>4||Math.abs(z)>3?20000+Math.sign(x)*128+Math.sign(z):x*128+z
       const tile=tiles.get(key)

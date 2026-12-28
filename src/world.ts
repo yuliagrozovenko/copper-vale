@@ -289,7 +289,8 @@ export function world(scene:Scene,smallShadows=false){
  const tiles=all.filter(m=>!m.name.includes('rim')).map(patch)
  const skyline=all.filter(m=>m.name.includes('rim'))
  meadow(g,smallShadows)
- const grass=g.tiles('Луг',scene,mat,smallShadows?10:11).map(patch)
+ // Keep both verges beside the starting path in one central column.
+ const grass=g.tiles('Луг',scene,mat,smallShadows?13:11,Infinity,smallShadows).map(patch)
  water(g)
  g.make('Вода и пена',scene,mat).freezeWorldMatrix()
  g.mode=9;g.ball(0,0,0,200,200,200,0xffffff,16,10)

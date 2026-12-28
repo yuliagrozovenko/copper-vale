@@ -16,7 +16,7 @@ export function wildflowers(g:Geo,low:boolean){
    g.plant(point(0,-.013),point(0,.013),tip,base,base,leaf,0,0,2)
    // Broad leaves arch away from the crown. The middle vein only moves
    // half as far as the point and the root remains planted in the soil.
-   const count=low?3:6
+   const count=low?3:5
    for(let j=0;j<count;j++){
      const a=angle+j*2.39,b=cos(a),d=sin(a)
      const m=h*(.37+.16*sin(a*3.1)),w=h*(reed?.037:.071)
@@ -33,7 +33,7 @@ export function wildflowers(g:Geo,low:boolean){
      return
    }
    // Lupine stalk. The lower flowers are open, the upper buds still pale.
-   const petals=low?5:12
+   const petals=low?5:10
    for(let j=0;j<petals;j++){
      const t=j/petals,a=angle+j*2.4,r=h*(.107-.058*t)
      const root=point(.69+.31*t,0)
@@ -53,7 +53,7 @@ export function wildflowers(g:Geo,low:boolean){
    for(let j=0;j<7;j++){
      const angle=rand()*6.28,r=.46*rand()
      const h=(reeds?.63:.36)+rand()*.4
-     if(low&&j>=3)continue
+     if(j>=(low?3:5))continue
      const u=x+r*cos(angle),v=center+r*sin(angle)
      if(!reeds&&Math.abs(u-path(v))<1.88)continue
      plant(u,v,h,angle,c,reeds)
