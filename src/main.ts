@@ -19,6 +19,7 @@ import {complete,trackedJob,strikesNeeded,foxColor,current,contracts,pendingDevi
 import {safeForBreak} from '../shared/store.mjs'
 import {unpack} from '../shared/wire.mjs'
 import {nearestStone,placeCrystals,stones,trailMarker} from './relics'
+import {combatCamera} from './combatCamera'
 import {Engine} from '@babylonjs/core/Engines/engine'
 import {Scene} from '@babylonjs/core/scene'
 import {FreeCamera} from '@babylonjs/core/Cameras/freeCamera'
@@ -122,6 +123,10 @@ async function start(){
  }
  handLayout()
  leftHand.onclick=()=>{reset();mirrored=!mirrored;handLayout();save('leftHand',mirrored?'1':'0')}
+ const lens=combatCamera()
+ const battleView=$<HTMLSelectElement>('battleView')
+ battleView.value=setting('battleView','assist')
+ battleView.onchange=()=>save('battleView',battleView.value)
  const lookSpeed=$<HTMLSelectElement>('lookSpeed')
  lookSpeed.value=setting('lookSpeed','normal')
  let sensitivity=1
@@ -261,8 +266,6 @@ async function start(){
      note('Выберите живого героя вне группы и дуэли');return
    }
    clearAim();pvp=id;selected=id
-   const pos=position(id)
-   if(pos){angle=atan2(pos.x-x,pos.z-z);pitch=max(.13,pitch)}
    updateAim()
  }
  function nearPlayers(){
@@ -979,7 +982,6 @@ async function start(){
    const index=list.findIndex(o=>o.q.id===displayed)
    const q=list[(index+1)%list.length].q
    selected=pinned=q.id
-   if(!reduced){angle=atan2(q.x-x,q.z-z);pitch=max(.13,pitch)}
    updateHunt(clock())
  }
  function buffer(skill:string){
@@ -1344,6 +1346,7 @@ async function start(){
  const flushZoom=()=>{clearTimeout(zoomTimer);zoomTimer=0;save('zoom',String(zoom))}
  const setZoom=(value:number)=>{
    const next=clamp(value,3,9)
+   lens.manual()
    if(next===zoom)return
    zoom=next;zoomSlider.value=String(zoom)
    clearTimeout(zoomTimer);zoomTimer=window.setTimeout(flushZoom,230)
@@ -1395,6 +1398,7 @@ async function start(){
    if(touches.size===1){
      // A swipe which returns to its origin must never become an attack.
      if(pressed.length&&hypot(e.clientX-pressed[0],e.clientY-pressed[1])>9)pressed=[]
+     if(!pressed.length)lens.manual()
      dx*=sensitivity;dy*=sensitivity
      if(practice)practice.turn(dx*.005,dy*.004)
      else{angle=norm(angle+dx*(mobile?.007:.0045));pitch=clamp(pitch+dy*.004,-.105,1.08)}
@@ -1744,10 +1748,13 @@ async function start(){
  let hintAt=0
  // Sample the controls once per rendered frame. Keep the 16 ms movement
  // slices so a slow frame cannot skip a railing or a landing.
+ let steering=false
  function moveHero(delta:number){
+   steering=false
    if(state?.dead||inspection||ad.open){velX=velZ=v=0;return}
    const f=check('KeyW','ArrowUp')-check('KeyS','ArrowDown')+stickY,lr=check('KeyD','ArrowRight')-check('KeyA','ArrowLeft')+stickX
    const driving=!!(f||lr)
+   steering=driving
    if(!driving&&abs(velX)+abs(velZ)<.001&&abs(smoothX)+abs(smoothZ)<.00001){
      velX=velZ=v=smoothX=smoothZ=0
      if(!jump&&!vy)return
@@ -2139,10 +2146,21 @@ async function start(){
      mat.setVector4('hazard',zone)
      fx.update(delta,t,marked||null,inRift?state.moon.actors:warnings,state.pools,serverNow)
    }
+   const follow=state&&state.hp&&!state.dead&&connected&&!inspection&&!panel.open&&!ad.open&&
+     !reduced&&battleView.value==='assist'&&!touches.size&&!document.hidden
+   const aimId=follow?(state?.duel||pvp||selected):''
+   const foe=aimId?enemies.get(aimId):undefined
+   const rival=aimId&&!foe?guests.get(aimId)?.goal:undefined
+   const tracked=foe?canTarget(foe.q)&&foe.model.root.isEnabled():rival?.hp&&rival.age<4300
+   const subject=tracked?position(aimId):undefined
+   lens.step(delta,angle,pitch,zoom,subject?aimId:'',subject?subject.x-x:0,subject?subject.z-z:0,
+     foe?.model.height??1.8,innerHeight>innerWidth,steering||v>.08||jump>0)
+   if(lens.angle!==angle)angle=norm(lens.angle)
+   pitch=lens.pitch
    const h=ground(x,z)
    target.set(x,h+min(2.24,1.27+.148*zoom)+jump*.4,z)
    const deathView=state?.dead&&!reduced
-   const distance=deathView?3.7:inspection?(portraitView?max(1.05,.59*innerHeight/innerWidth):innerWidth<innerHeight?max(3.35,1.86*innerHeight/innerWidth):2.73):zoom
+   const distance=deathView?3.7:inspection?(portraitView?max(1.05,.59*innerHeight/innerWidth):innerWidth<innerHeight?max(3.35,1.86*innerHeight/innerWidth):2.73):zoom+(reduced?0:lens.extra)
    if(inspection)target.y=h+(portraitView?1.589:1.04)
    if(deathView)target.y=h+.06
    let radius=distance

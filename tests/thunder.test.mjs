@@ -78,3 +78,39 @@ test('Молния попадает и в основное небо над го�
    assert.doesNotMatch(source,/gl_FragColor=vec4\(sky,1\.\)/)
  }
 })
+
+test('Камера выбирает короткую дугу, не дёргается при смене цели и уступает управлению',async()=>{
+ const {combatCamera}=await bundle('src/combatCamera.ts')
+ const c=combatCamera()
+ const start=Math.PI-.07
+ c.step(.04,start,0,6,'wolf',-.7,-4,1.71,false,false)
+ assert.ok(c.angle>start&&c.angle-start<=.101)
+ for(const [id,dx,dz,moving] of [['wolf',5,0,true],['',5,0,false],['far',0,25,false],['overlap',0,0,false]]){
+   c.step(.04,1,.47,5,id,dx,dz,2,false,moving)
+   assert.equal(c.angle,1)
+   assert.equal(c.pitch,.47)
+ }
+ const frame=()=>c.step(.05,0,0,5,'guardian',3,0,5.2,true,false)
+ c.manual()
+ for(let i=0;i<45;i++)frame()
+ assert.equal(c.angle,0)
+ frame();frame()
+ assert.ok(c.angle>0&&c.angle<.13)
+ assert.ok(c.extra>0)
+ for(let i=0;i<60;i++)frame()
+ assert.ok(c.extra>1.5&&c.extra<=2.4)
+ for(let i=0;i<60;i++)c.step(.05,1,0,5,'',0,0,0,true,false)
+ assert.equal(c.extra,0)
+})
+
+test('Одинаковое сопровождение на 30 и 120 Гц и более точное наведение в портрете',async()=>{
+ const {combatCamera}=await bundle('src/combatCamera.ts')
+ function run(fps,portrait){
+   const c=combatCamera()
+   for(let i=0;i<fps*2;i++)c.step(1/fps,c.angle,c.pitch,6,'mob',1,1,2,portrait,false)
+   return c
+ }
+ const a=run(30,true),b=run(120,true),c=run(30,false)
+ assert.ok(Math.abs(a.angle-b.angle)<.001&&Math.abs(a.pitch-b.pitch)<.001)
+ assert.ok(a.angle>c.angle&&a.extra>c.extra)
+})
