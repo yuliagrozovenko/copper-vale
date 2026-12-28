@@ -198,4 +198,3 @@ test('Оба берега ведут к каждой из шести печат�
    assert.ok(Math.abs(ground(q.pad,q.z)-bridge(q.z))<.2)
  }
 })
-
