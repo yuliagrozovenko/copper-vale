@@ -31,8 +31,47 @@ def source(event):
     check(sha == os.environ['GITHUB_SHA'] and re.fullmatch('[0-9a-f]{40}', sha), 'Checkout mismatch')
     tag = None
     if event == 'release':
-        for part, expected in {'server.mjs': '4e63a25836bced799e2beab598938295c2053e70', 'shared': '1cf3ca860a5ff616b3e9fa17003905354bd024a8', 'localdb.mjs': '95e3f322fd1c15c23c036db317a66b03345ad38f'}.items():
-            check(git('rev-parse', 'HEAD:' + part) == expected, 'Server contract changed, review before deployment')
+        # Runtime modules, PostgreSQL adapter and dashboard view reviewed for wire 37.
+        # Check Git objects, independent of checkout line endings.
+        approved = {
+            'abbey.mjs': '1e176d4f1c091118bd8802c144964f7f13be124e',
+            'amber.mjs': '6a0fb327bc664768d73b82a8358b4518c9999ad0',
+            'aurora.mjs': '6bbb091e49d7edd3870a03f8e1b87403eeb58acf',
+            'battle.mjs': 'a556259328f1ac1034d087873ddbb7c2a334dd5c',
+            'crimson.mjs': '122fe2f41b2814bdc1eac58181808ca2aeea856f',
+            'crucible.mjs': '87a2425392946f7a9fa02b42c57befc700ec164a',
+            'dawn.mjs': 'ba74f7c13420bfe7afa9b4bf3e1f3fc0998f73c8',
+            'dream.mjs': '2178bc7c8c2c7938ec218fa444af5fa96176315e',
+            'fjord.mjs': 'e27a90f36ec642fc958acaaf2d1fb678d51389b7',
+            'frontier.mjs': '62cf5cb39db6341ee4cb292fb34561105ab8e9cf',
+            'garden.mjs': '7afa573b9d722066f58e527e17a89a99d199db3b',
+            'hanami.mjs': '0bb6b207cb499c35c7917bddaa12d04187170598',
+            'iris.mjs': '77c74bcc2312e6290f993b5ecdf49038fabc7d59',
+            'localdb.mjs': '95e3f322fd1c15c23c036db317a66b03345ad38f',
+            'lotus.mjs': 'f0ebde21ac4443a59ee8d87caa38f47948560779',
+            'mist.mjs': '1f41ea1b8a53292a024cefcfc6671f888d1c5e18',
+            'moon.mjs': '0607b367ccd0c907581c582489cc6bdede9a5640',
+            'phoenix.mjs': 'd5a54229dd59a4c93fba2f66548b69b452d51b3d',
+            'raven.mjs': 'd922b466d28b8e86c615df1be833ff1c1b7674e7',
+            'reef.mjs': '7e6f30bf63af78067888d5d93afa94d46ab49128',
+            'selene.mjs': 'b74674c6eaca98d00f0ffd93c3206e4a85512687',
+            'server.mjs': 'b6d038b27bcea2c380849f399f3143af046c8309',
+            'shared': '4ad94fc5a2208bd9e71841a44c69217e79d6dc8f',
+            'sky.mjs': '82d8e7229e57dc6069d7d6eb22172b2e9b0bbcd1',
+            'social.mjs': '0be08272314b73914569da14faa58a2b881a2c55',
+            'solara.mjs': '789f3490eeb5ee120150746cf5e42c42f5ade489',
+            'stormport.mjs': '3831ad79ffa61fc4174101f12435973b4de4f467',
+            'tide.mjs': '39be440a7427c4f4b38189b30f5410680d3db765',
+            'vesper.mjs': '57bf6ef102eef174d52e0ad5bcde4c1ac72d5576',
+            'wyvern.mjs': 'b25ab5e13fe2fa2692126080c2f519a540f9b019',
+            'xsenplay/database.mjs': 'd15b610165224fb28816783702ec5226c98e9966',
+            'xsenplay/schema.sql': '3bdbd2b33028a853acb79ce8ea5d3165e84024dd',
+            'xsenplay/server.mjs': 'f240a9ff3b6cf872bd29ab115bb38c0fa2b994f1',
+            'zephyr.mjs': 'ea40acfdf41d6209b561ec09bc265cba5e7c6075',
+        }
+        for part, expected in approved.items():
+            check(git('rev-parse', 'HEAD:' + part) == expected,
+                  'Server contract changed, review before deployment: ' + part)
     if os.environ['GITHUB_REF_TYPE'] == 'tag':
         tag = os.environ['GITHUB_REF_NAME']
         check(event == 'release' or (event == 'push' and os.environ.get('NEW_TAG') == 'true'), 'Expected a new push tag')
