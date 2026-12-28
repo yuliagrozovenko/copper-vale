@@ -2218,6 +2218,14 @@ ${area==='south'?` if(port>.001){
    float nearLamp=max(0.,1.-dot(lamp,lamp)*.082);
    col+=vec3(1.,.541,.156)*night*nearLamp*nearLamp*.66*(1.-smoothstep(22.,25.,p.y));
    if(mode==4.)col*=.91+.39*night;
+   if(climate.z<.5&&mode==20.){
+     // Warm lamp pools stretch across the paving towards the observer.
+     vec2 source=vec2(p.x<105.?99.:111.,p.z< -51.?-55.1:-46.9)-p.xz;
+     vec3 toLamp=normalize(vec3(source.x,3.55,source.y));
+     float streak=pow(max(0.,dot(toLamp,reflect(ray,n))),45.);
+     float broken=.41+.59*noise(p.xz*vec2(8.,53.));
+     col+=vec3(.984,.555,.183)*wet*(.21+night)*broken*streak;
+   }
    fog*=.73;
  }
 `:''}${area==='east'?` if(portWind>.001){

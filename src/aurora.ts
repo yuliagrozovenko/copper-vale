@@ -38,7 +38,8 @@ function front(g:Geo,x:number,z:number,a:number){
  }
  return {p,box,arch}
 }
-function house(g:Geo,x:number,z:number,a:number,bays:number,n:number){
+const singleDormer=[0],pairDormers=[-1,1]
+function house(g:Geo,x:number,z:number,a:number,bays:number,n:number,low:boolean){
  const {p,box,arch}=front(g,x,z,a)
  const height=6.7+1.6*(n%3),w=bays*1.98,plaster=facade[n%6],roof=[0x813922,slate,0x723628][n%3]
  g.mode=0
@@ -55,7 +56,8 @@ function house(g:Geo,x:number,z:number,a:number,bays:number,n:number){
      g.rod(p(u+.83*d,3.23,3.064),p(u+.26*d,3.98,3.064),.075,.069,wood,5)
    }
    const door=j===1
-   for(let i=0;i<6;i++)box(u-.575+.23*i,1.04,2.77,.221,1.94,.059,door?tone(wood,1+.11*cos(i)):night)
+   if(!door&&low)box(u,1.04,2.77,1.39,1.94,.06,night)
+   else for(let i=0;i<6;i++)box(u-.575+.23*i,1.04,2.77,.221,1.94,.059,door?tone(wood,1+.11*cos(i)):night)
    if(door){
      g.ball(...p(u+.39,1.04,2.827),.06,.06,.06,brass,6,3)
      for(const y of [.41,1.78])box(u,y,2.817,1.37,.056,.06,coal)
@@ -71,9 +73,27 @@ function house(g:Geo,x:number,z:number,a:number,bays:number,n:number){
      box(u,y,3.136,.064,1.711,.083,wood)
      for(const h of [-.85,-.261,.323])box(u,y+h,3.136,1.112,.067,.088,wood)
      box(u,y-.96,3.09,1.51,.145,.538,oak)
+     if((j+n)%3===0&&y<5){
+       // A cantilevered loggia above one shop bay. Brackets never reach
+       // the pavement or narrow the playable path below.
+       box(u,y-.936,3.396,1.976,.162,1.016,wood)
+       box(u,y-.185,3.884,1.898,.085,.098,oak)
+       for(const d of sides){
+         g.rod(p(u+d*.693,y-1.566,2.994),p(u+d*.693,y-.983,3.823),.093,.079,wood,5)
+         box(u+d*.884,y-.185,3.466,.093,.092,.872,wood)
+         box(u+d*.884,y-.54,3.87,.124,.891,.123,oak)
+         if(!low)g.ball(...p(u+d*.884,y-.08,3.87),.098,.131,.098,brass,7,4)
+       }
+       const bars=low?4:8
+       for(let b=1;b<bars;b++){
+         const sx=u+(b/bars-.5)*1.768
+         box(sx,y-.534,3.866,.056,.728,.056,coal)
+         if(!low)g.rod(p(sx,y-.616,3.866),p(sx,y-.415,3.866),.062,.023,brass,5)
+       }
+     }
      if((j+n)%3===1){
        box(u,y-.857,3.32,1.19,.25,.281,wood)
-       for(let i=0;i<9;i++){
+       for(let i=0;i<9;i+=low?2:1){
          const pt=p(u+.123*(i-4),y-.656+.063*cos(i),3.37)
          g.ball(...pt,.113,.136,.102,i%3?0x516930:0xe4583e,5,3)
        }
@@ -88,6 +108,32 @@ function house(g:Geo,x:number,z:number,a:number,bays:number,n:number){
    g.tri(p(d*(r-.25),height,-3.3),p(d*(r-.25),height,3.3),p(d*(r-.25),height+3.5),wood)
    g.rod(p(-r,height,3.4*d),p(r,height,3.4*d),.14,.135,wood,6)
    g.rod(p(d*r,height,3.4),p(d*r,height+3.5),.14,.14,wood,6)
+ }
+ // Glazed dormers interrupt the long tiled ridges. Vary their rhythm
+ // along the square without creating additional meshes.
+ for(const side of (n%2?pairDormers:singleDormer)){
+   const u=side*1.59,y=height+.86
+   box(u,y,2.03,1.386,1.431,1.763,wood)
+   box(u,y,2.938,1.136,1.183,.071,night)
+   g.mode=4;box(u,y,2.982,.866,.895,.038,0xffbb60);g.mode=0
+   box(u,y,3.014,.079,1.084,.062,coal)
+   box(u,y,3.014,1.066,.072,.062,coal)
+   g.tri(p(u-.756,y+.664,2.941),p(u+.756,y+.664,2.941),p(u,y+1.482,2.941),plaster)
+   for(const d of sides){
+     g.mode=19
+     g.quad(p(u+d*.948,y+.62,3.163),p(u,y+1.585,3.163),p(u,y+1.585,.948),p(u+d*.948,y+.62,.948),slate,verdigris)
+     g.mode=0
+     g.rod(p(u+d*.946,y+.626,3.164),p(u,y+1.578,3.164),.091,.081,oak,5)
+     if(!low)box(u+d*.544,y-.144,3.041,.103,1.638,.138,oak)
+   }
+   if(!low){
+     g.rod(p(u,y+1.436,3.05),p(u,y+1.912,3.05),.091,.019,brass,6)
+     box(u,y-.614,3.025,1.52,.132,.276,oak)
+   }
+ }
+ for(const d of sides){
+   box(1.47+d*.184,height+5.046,-1.23,.27,.54,.35,brick)
+   if(!low)box(1.47+d*.184,height+5.331,-1.23,.337,.137,.405,stone)
  }
  box(1.47,height+2.52,-1.23,.693,4.25,.84,brick)
  box(1.47,height+4.68,-1.23,.863,.3,1.19,coal)
@@ -117,7 +163,7 @@ function spire(g:Geo,x:number,z:number,y:number,r:number){
  g.tube(x,H+y+r*3.91,z,.084,.013,r*1.617,trim,6)
  g.mode=0
 }
-function palace(g:Geo){
+function palace(g:Geo,low:boolean){
  const {box,arch,p}=front(g,123,-51,-PI/2)
  g.mode=0
  box(0,6,0,19,12,5.19,stone)
@@ -149,6 +195,65 @@ function palace(g:Geo){
  for(let i=0;i<15;i++)box(-2.082+i*.298,2.55,3.22,.28,5,.06,tone(wood,.91+.11*cos(i)))
  arch(0,5.14,3.41,2.34,.476,ivory)
  for(const y of [2.28,4.28])box(0,y,3.281,4.44,.108,.103,brass)
+ // The palace sundial. A fan of glass above the entrance, a bronze
+ // oculus and a stepped balustrade use the same local frame as the door.
+ const disc=(i:number,r:number,h:number)=>p(r*cos(i),5.14+r*sin(i),h)
+ for(let i=0;i<16;i++){
+   const a=PI*i/16,b=PI*(i+1)/16
+   g.mode=4
+   g.quad(disc(a,.54,3.436),disc(b,.54,3.436),disc(b,2.226,3.436),disc(a,2.226,3.436),
+     i%2?0x2d8192:0xb77837,i%2?0x183f5d:0x803123)
+   g.mode=12
+   g.rod(disc(a,.45,3.497),disc(a,2.31,3.497),.052,.035,brass,5)
+   for(const r of [.556,1.904,2.286])g.rod(disc(a,r,3.491),disc(b,r,3.491),.051,.051,trim,5,false)
+   if(!low){
+     g.rod(disc(a,1.899,3.49),disc((a+b)*.5,1.328,3.49),.033,.033,trim,4)
+     g.rod(disc((a+b)*.5,1.328,3.49),disc(b,1.899,3.49),.033,.033,trim,4)
+   }
+ }
+ g.mode=0
+ box(0,5.105,3.45,4.677,.176,.198,brass)
+ for(const d of sides){
+   box(d*.074,2.47,3.296,.086,4.95,.05,brass)
+   g.ball(...p(d*.493,1.75,3.35),.112,.248,.248,brass,8,5)
+   for(let j=0;j<12;j++){
+     const a=tau*j/12,b=a+tau/12
+     const ring=(u:number)=>p(d*.493+.205*cos(u),1.58+.205*sin(u),3.523)
+     g.rod(ring(a),ring(b),.039,.039,trim,5,false)
+   }
+   for(const y of [.42,2.29,4.27]){
+     box(1.139*d,y,3.362,2.164,.131,.106,coal)
+     if(!low)for(let i=0;i<6;i++)g.ball(...p(d*(.297+i*.341),y,3.422),.04,.054,.054,brass,6,3)
+   }
+   for(let i=0;i<3;i++){
+     const u=d*(2.5+.7*i)
+     for(const y of [.26,.63,7.823,8.094]){
+       box(u,y,3.59,.563,.141,.428,ivory)
+       box(u,y+.112,3.608,.488,.077,.312,brass)
+     }
+   }
+ }
+ for(let i=-6;i<=6;i++){
+   const u=i*.721
+   box(u,9.87,3.627,.148,1.983,.226,brick)
+   if(!low){
+     box(u,9.316,3.663,.238,.126,.305,ivory)
+     box(u,10.43,3.663,.238,.126,.305,ivory)
+   }
+   if(i<6)arch(u+.36,10.274,3.647,.292,.083,ivory)
+ }
+ box(0,9.018,3.666,9.854,.168,.42,ivory)
+ box(0,10.859,3.664,9.854,.134,.433,trim)
+ g.mode=12
+ for(let j=0;j<24;j++){
+   const a=tau*j/24,b=a+tau/24
+   const dial=(u:number,r:number,h:number)=>p(r*cos(u),9.874+r*sin(u),h)
+   g.tri(dial(a,1.491,3.962),dial(b,1.491,3.962),dial(0,0,3.962),night)
+   g.rod(dial(a,1.412,3.984),dial(b,1.412,3.984),.099,.099,brass,6,false)
+   g.tri(dial(a,.55,4.052),dial(b,.55,4.052),dial((a+b)*.5,j%2?1.22:.97,4.052),trim,brass,trim)
+ }
+ g.ball(...p(0,9.874,4.079),.309,.616,.616,brass,16,8)
+ g.mode=0
  g.tube(123,H+16,-51,5.33,4.83,1.47,stone,20)
  g.mode=19;g.ball(123,H+17.46,-51,4.69,4.34,4.69,verdigris,24,12)
  g.mode=12
@@ -259,8 +364,8 @@ export function cityScene(s:Scene,mat:ShaderMaterial,low:boolean){
  }
  for(const d of sides){
    spire(g,90,-51+d*4.6,9.6,1.53)
-   for(let i=0;i<6;i++)if(d>0||i!==2&&i!==3)house(g,90.5+i*6.28,-51+d*17.64,d<0?0:PI,3,i+(d<0?0:1))
-   for(const z of [-60,-42])house(g,d<0?88.1:123.9,z,d<0?PI/2:-PI/2,4,z===-42?4:5)
+   for(let i=0;i<6;i++)if(d>0||i!==2&&i!==3)house(g,90.5+i*6.28,-51+d*17.64,d<0?0:PI,3,i+(d<0?0:1),low)
+   for(const z of [-60,-42])house(g,d<0?88.1:123.9,z,d<0?PI/2:-PI/2,4,z===-42?4:5,low)
    for(const x of [99,111])lamp(g,x,-51+d*4.1)
    if(d===1)for(let j=0;j<2;j++){
      const x=96+j*18
@@ -272,7 +377,7 @@ export function cityScene(s:Scene,mat:ShaderMaterial,low:boolean){
      }
    }
  }
- palace(g);fountain(g)
+ palace(g,low);fountain(g)
  for(const [x,z,i] of kiosks)stall(g,x,z,i)
  for(const [x,z] of trees){
    g.mode=0;g.tube(x,H,z,1.33,1.19,.45,brick,10)
@@ -283,13 +388,14 @@ export function cityScene(s:Scene,mat:ShaderMaterial,low:boolean){
  // The four routes stay in pedestrian lanes. Residents share armour buffers.
  const walkers:ReturnType<typeof hero>[]=[]
  const lanes=[[96,-47.4,1.35,1.12],[110,-40,4.2,.7],[105,-55,4,.63],[115,-49,1.6,4.6]]
- let time=0,last=0,ox=0,oz=0
+ let time=0,last=0,ox=0,oz=0,previousQuality=low,active=false
  return (t:number,x:number,z:number,economy:boolean)=>{
    const dt=Math.min(.09,Math.max(0,t-time));time=t
    const near=z> -74&&z< -29&&x>68
    const reduced=low||economy
    if(near)mat.setTexture('clockDepth',depth)
-   if(t>last||abs(x-ox)+abs(z-oz)>3.2){
+   if(t>last||abs(x-ox)+abs(z-oz)>3.2||reduced!==previousQuality||near!==active){
+     previousQuality=reduced;active=near
      for(const {m,b} of tiles){
        const visible=near&&(x-b.center.x)**2+(z-b.center.z)**2<(b.radius+(reduced?28:43))**2
        if(visible!==m.isEnabled())m.setEnabled(visible)
@@ -301,7 +407,7 @@ export function cityScene(s:Scene,mat:ShaderMaterial,low:boolean){
      const px=a+w*sin(u),pz=b+h*cos(u)
      const show=near&&(!reduced||i%2===0)&&(px-x)**2+(pz-z)**2<(reduced?13:19)**2
      if(!show){walkers[i]?.visible(false);continue}
-     const actor=walkers[i]??=hero(s,mat,i+1,0,7,false,63+i)
+     const actor=walkers[i]??=hero(s,mat,i+1,0,7,false,63+i,0,0,false,0,false,low)
      actor.visible(true)
      actor.pose(px,pz,Math.atan2(w*cos(u),-h*sin(u)),0,1.27,t,dt,(px-x)**2+(pz-z)**2>101)
    }

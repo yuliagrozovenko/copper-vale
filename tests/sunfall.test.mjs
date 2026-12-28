@@ -4,6 +4,7 @@ import {build} from 'esbuild'
 import {camps,foes} from '../shared/rules.mjs'
 
 const modules=await build({stdin:{contents:`
+ export {cityScene} from './src/aurora'
  export {creature} from './src/actors'
  export {atmosphere} from './src/sky'
  export {sunfall} from './src/sunfall'
@@ -91,4 +92,25 @@ test('Погода сразу реагирует на ручной выбор, �
  sky(1005,0,-16,'day','rain',true)
  assert.ok(rain.isDisposed())
  assert.equal(s.getMeshByName('Осадки').getTotalVertices(),395*3)
+})
+
+test('Аурелия сразу убирает фасады на границе и переиспользует кварталы',t=>{
+ function budget(low){
+   const s=setup(t),update=game.cityScene(s,{setTexture(){}},low)
+   const tiles=()=>s.meshes.filter(m=>m.name.startsWith('Аурелия'))
+   const cost=()=>tiles().reduce((n,m)=>n+(m.isUnIndexed?m.getTotalVertices():m.getTotalIndices())/3,0)
+   update(1,105,-51,false)
+   const original=tiles()
+   assert.ok(original.some(m=>m.isEnabled()))
+   update(2,105,-29.1,false)
+   update(2.01,105,-28.9,false)
+   assert.ok(tiles().every(m=>!m.isEnabled()))
+   update(2.02,105,-29.1,true)
+   assert.ok(tiles().every((m,i)=>m===original[i]))
+   assert.ok(tiles().some(m=>m.isEnabled()))
+   return cost()
+ }
+ const full=budget(false),lite=budget(true)
+ t.diagnostic('Кварталы '+full+' / '+lite)
+ assert.ok(lite>0&&lite<full)
 })
