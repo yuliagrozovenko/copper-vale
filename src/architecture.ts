@@ -1,3 +1,4 @@
+import {filigree} from './bridge'
 import {Geo,PI,tau,abs,cos,sin,pick,r,tone,vec,type P} from './geo'
 import {earth,bridge,block} from './land'
 const timber=0x663730,oak=0x94513a,plaster=0xffe2b1,stone=0x998e81,slate=0x30374a,patina=0x264857,gold=0xca9e5e,dark=0x253346
@@ -114,9 +115,11 @@ export function buildings(g:Geo){
     let x=s*2.35,z=-6.5+j*19/8,y=bridge(z)
     const end=j==0||j==8
     if(end||j==4){
+      block(x,z,.65)
       g.box(x,y-.7,z,.79,3.84,.79,stone)
       for(let d of [.25,1.16])g.box(x,y+d,z,.95,.18,.95,0x635055)
       lantern(x,y+1.26,z,1.15)
+      filigree(g,x,y,z)
     }else{
       g.box(x,y+.52,z,.24,1.22,.24,timber)
       g.box(x,y+1.12,z,.31,.16,.31,gold)

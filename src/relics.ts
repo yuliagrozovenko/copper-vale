@@ -1,7 +1,8 @@
 import type {Scene} from '@babylonjs/core/scene'
 import type {ShaderMaterial} from '@babylonjs/core/Materials/shaderMaterial'
 import {Geo,cos,sin,PI,tau,vec,clamp,smooth} from './geo'
-import {crystals,ground,left,right} from './land'
+import {lanterns} from '../shared/lanterns.mjs'
+import {crystals,ground,right} from './land'
 
 // Order is part of the save format. A silhouette, number of facets and orbit
 // distinguish each stone even when players cannot easily distinguish colours.
@@ -21,13 +22,29 @@ export function nearestStone(x:number,z:number,found:readonly number[]){
  }
  return index
 }
-// From either river bank, route through the bridge entrances before the gem.
+// Keep the turning point beyond the post radius. The extra clearance
+// lets a hero take a full movement tick before the next heading change.
+function bridgeEntry(x:number,z:number){
+ const south=z<=-5.9
+ const nearBank=south?z> -7.36:z<13.36
+ return {x:nearBank&&Math.abs(x)>3.1?x:0,z:south?-7.65:13.65}
+}
 export function waypoint(x:number,z:number,index:number){
+ const lamp=lanterns[index-crystals.length]
+ // Two obstacles on the south-east approach overlap the direct line
+ // from the bridge to the ruby. Pass south of both, in either direction.
+ if(index===4&&z< -7.36&&x<10.8&&z> -16)return {x:11,z:-15.68}
+ if(index!==4&&x>9.15&&x<16&&z> -17.1&&z< -13.6)return {x:8.75,z:-16.9}
+ const outside=Math.abs(x)>1.45&&(z<=-5.9||z>=12.1)
+ if(lamp){
+   if(outside)return bridgeEntry(x,z)
+   return {x:lamp.pad,z:lamp.z}
+ }
  const [gx,gz]=crystals[index]
  const north=gz>right(gx)
- if(north&&z<11.5||!north&&z> -5.7){
-   if(Math.abs(x)>1.45)return {x:0,z:z<left(x)?-6.3:z>right(x)?12.2:z}
-   return {x:0,z:north?12.2:-6.3}
+ if(north?z<13.36:z> -7.36){
+   if(outside)return bridgeEntry(x,z)
+   return {x:0,z:north?13.65:-7.65}
  }
  return {x:gx,z:gz}
 }

@@ -1,3 +1,6 @@
+import {panelNavigation} from './panelNavigation'
+import {bridgeLights} from './bridge'
+import {lanterns,lanternMask,allLights,bridgePrize,lightCount} from '../shared/lanterns.mjs'
 import {practiceHall} from './practice'
 import {power} from '../shared/rules.mjs'
 import {performanceRun} from './performanceRun.mjs'
@@ -118,6 +121,14 @@ async function start(){
  }
  handLayout()
  leftHand.onclick=()=>{reset();mirrored=!mirrored;handLayout();save('leftHand',mirrored?'1':'0')}
+ const lookSpeed=$<HTMLSelectElement>('lookSpeed')
+ lookSpeed.value=setting('lookSpeed','normal')
+ let sensitivity=1
+ function setSensitivity(){
+   sensitivity=lookSpeed.value==='slow'?.62:lookSpeed.value==='fast'?1.5:1
+ }
+ setSensitivity()
+ lookSpeed.onchange=()=>{setSensitivity();save('lookSpeed',lookSpeed.value)}
  const combatDetail=$<HTMLSelectElement>('combatDetail')
  combatDetail.value=setting('combatDetail','auto')
  combatDetail.onchange=()=>save('combatDetail',combatDetail.value)
@@ -176,19 +187,48 @@ async function start(){
  const spawnColor=c
  let player=hero(s,mat,c)
  const relics=placeCrystals(s,mat),gemGuide=trailMarker(s,mat)
+ const lamps=bridgeLights(s,mobile||quality.value==='low',mat)
+ let lightTrail=false,lightIndex=-1
  let following=false,trailIndex=-1
  const inMeadow=()=>Math.abs(x)<25&&z>=-31&&z<=32
  function updateTrail(){
    const list=state?.profile.gems
    trailIndex=list&&following&&inMeadow()?nearestStone(x,z,list):-1
    if(list?.length===relics.length)following=false
+   const mask=lanternMask(state?.profile)
+   if(mask===allLights)lightTrail=false
+   lightIndex=-1
+   if(lightTrail&&inMeadow()){
+     let best=Infinity
+     for(const lamp of lanterns)if(!(mask&(1<<lamp.index))){
+       const d=(lamp.pad-x)**2+(lamp.z-z)**2
+       if(d<best){best=d;lightIndex=lamp.index}
+     }
+   }
  }
  const trailButton=$<HTMLButtonElement>('gemTrail')
  trailButton.onclick=()=>{
    if(!state||!following&&(!inMeadow()||state.profile.gems.length===relics.length))return
-   following=!following;updateTrail();panel.close()
+   following=!following;lightTrail=false;updateTrail();panel.close()
    if(trailIndex>=0)note(stones[trailIndex].name+' · следуйте за золотыми стрелками')
    else note('Поиск кристаллов выключен')
+ }
+ const lightButtons=[$<HTMLButtonElement>('bridgeTrail'),$<HTMLButtonElement>('bridgeTask')]
+ function showLights(){
+   const mask=lanternMask(state?.profile),n=lightCount(mask)
+   const txt='Огни Медного моста · '+n+' / 6'
+   const guide=mask===allLights?'Награда получена':lightTrail?'Скрыть путь':!inMeadow()?'Вернитесь на Южный луг':'Показать путь'
+   for(const button of lightButtons){
+     const label=txt+' · '+guide
+     if(button.textContent!==label)button.textContent=label
+     button.disabled=!state||mask===allLights||!lightTrail&&!inMeadow()
+     button.setAttribute('aria-pressed',String(lightTrail))
+   }
+ }
+ for(const button of lightButtons)button.onclick=()=>{
+   if(!state||lanternMask(state.profile)===allLights||!lightTrail&&!inMeadow())return
+   lightTrail=!lightTrail;following=false;updateTrail();panel.close()
+   note(lightIndex<0?'Поиск фонарей выключен':'Встаньте на светящийся знак · '+lanterns[lightIndex].name)
  }
  type Guest={model:ReturnType<typeof hero>,p:Packet,goal:Packet,tag:HTMLElement,last:number,dx:number,dz:number}
  const guests=new Map<string,Guest>()
@@ -270,6 +310,7 @@ async function start(){
    adTimer=window.setTimeout(()=>ad.close(),4000)
  }
  const ui=gameUI(enqueue,openPanel,()=>showBreak(true))
+ const navigation=panelNavigation(openPanel)
  const warnings:MobState[]=[],engaged:MobState[]=[]
  const locals=npcs.map(npc=>{
    const tag=addTag();tag.hidden=true
@@ -330,6 +371,18 @@ async function start(){
  }
  function event(e:BattleEvent){
    const id=state!.id,local=e.source===id,mine=e.target===id
+   if(e.type==='lantern'){
+     const lamp=lanterns[e.index]
+     if(!lamp||!local&&(lamp.x-x)**2+(lamp.z-z)**2>18*18)return
+     const rank=e.forge??0,finale=e.points===lanterns.length
+     lamps.trigger(e.index,t,rank)
+     music.lantern(e.index,lamp.x-x,lamp.z-z,angle,rank,finale)
+     if(local){
+       if(finale)reward('Все огни · +'+bridgePrize.coins+' монет · +'+bridgePrize.ore+' руды')
+       else note(lamp.name+' · Огни моста '+e.points+' / 6')
+     }
+     return
+   }
    if(e.type==='device'){
      // The network event refers to one slot of a quest. Only the server
      // advances progress. Nearby witnesses see and hear the same action.
@@ -767,6 +820,7 @@ async function start(){
      g.setFound(data.profile.gems.includes(i),t,!!old&&!reduced&&(g.xx-x)**2+(g.zz-z)**2<12)
    }
    updateTrail()
+   if(panel.open&&(!$('journal').hidden||!$('atlas').hidden))showLights()
    if(data.message)note(data.message)
    if(strikes.size)strikes.clear()
    for(let e of data.events)if(e.num>after&&data.now-e.t<2600&&(old||data.now===e.t))event(e)
@@ -961,6 +1015,8 @@ async function start(){
    if(solo&&['friends','chat','market','guild'].includes(id))return
    if(state?.dead||inspection||ad.open)return
    reset()
+   navigation.beforeOpen(id)
+   if(id==='journal'||id==='atlas')showLights()
    for(let sec of panel.querySelectorAll('section'))sec.hidden=sec.id!==id
    ui.show(id)
    if(id==='dialogue'){
@@ -980,6 +1036,7 @@ async function start(){
    if(id==='options'&&meter.active)report.textContent='Осталось '+meter.remaining+' с. Закройте меню, чтобы продолжить замер.'
    if(!panel.open)panel.showModal()
    panel.scrollTop=0
+   navigation.afterOpen(id)
  }
  panel.addEventListener('close',()=>{if(!inspection&&!ad.open&&!state?.dead)music.cue('back')})
  for(let btn of document.querySelectorAll<HTMLButtonElement>('[data-panel]'))btn.onclick=()=>openPanel(btn.dataset.panel!)
@@ -1268,6 +1325,7 @@ async function start(){
    if(touches.size===1){
      // A swipe which returns to its origin must never become an attack.
      if(pressed.length&&hypot(e.clientX-pressed[0],e.clientY-pressed[1])>9)pressed=[]
+     dx*=sensitivity;dy*=sensitivity
      if(practice)practice.turn(dx*.005,dy*.004)
      else{angle=norm(angle+dx*(mobile?.007:.0045));pitch=clamp(pitch+dy*.004,-.105,1.08)}
    }else{
@@ -1540,6 +1598,10 @@ async function start(){
      else if(dawn){if(i===dawnSpeaker(profile)&&!dawnHunting(profile))star(npc.x,npc.z);else marker(npc.x,npc.z,'#64ddbd',1.23)}
      else if(profile&&i===jobNPC(profile)&&(!profile.accepted||profile.count>=story!.need))star(npc.x,npc.z)
      else marker(npc.x,npc.z,'#64ddbd',1.23)
+   }
+   if(closeMap)for(const lamp of lanterns){
+     const lit=lanternMask(profile)&(1<<lamp.index)
+     marker(lamp.pad,lamp.z,lit?'#4e653b':'#'+lamp.color.toString(16).padStart(6,'0'),lightIndex===lamp.index?.72:.46)
    }
    for(const [i,g] of relics.entries())if(!g.found){
      if(i===trailIndex||!route&&!dawn&&!story&&q?.stat==='shards')star(g.xx,g.zz)
@@ -1877,9 +1939,11 @@ async function start(){
    for(let rest=delta;rest>0;rest-=.016)step(min(rest,.016))
    const audioStep=!state?.hp||inspection||panel.open||ad.open||document.hidden?0:delta
    const quietAmbience=quality.value==='low'||res<.8
-   music.terrain(x,z,jump,audioStep,quietAmbience)
    let activeArc:MobState|undefined
+   const gear=state?.profile,rank=gear?.forge[gear.weapon]||0
+   player.loadout(rank,reduced)
    player.pose(x,z,heading,jump,v,t,delta)
+   music.terrain(x,z,jump,audioStep,quietAmbience,player.contact,gear?.weapon,gear?.armor,rank)
    for(let q of guests.values()){
     const k=1-exp(-delta*15),p=q.p,d=q.goal
     const ahead=d.age<350&&d.hp?min(.12,t-q.last+latency*.0003):0
@@ -1890,6 +1954,7 @@ async function start(){
     q.model.visible(visible)
     if(!visible)continue
     p.a+=norm(d.a-p.a)*k
+    q.model.loadout((p.glow??0)<=8?p.glow??0:0,reduced)
     q.model.pose(p.x,p.z,p.a,p.j,d.age>550||t-q.last>1?0:p.v,t,delta,distance>(mobile||res<.8?10:17))
    }
    if((x-lastNpcX)**2+(z-lastNpcZ)**2>=4){
@@ -2023,7 +2088,9 @@ async function start(){
    mechanisms.update(delta,reduced)
    mechanisms.hint(!state?.hp||battle||inspection||panel.open||ad.open?-1:currentDevice,t,reduced,lean)
    for(const g of relics)g.update(t,x,z,lean,reduced)
-   gemGuide(t,x,z,!state?.hp||battle||inspection||panel.open||ad.open||!inMeadow()?-1:trailIndex,reduced)
+   lamps.update(t,eye,x,z,lanternMask(gear),reduced,lean)
+   const guide=lightIndex<0?trailIndex:relics.length+lightIndex
+   gemGuide(t,x,z,!state?.hp||battle||inspection||panel.open||ad.open||!inMeadow()?-1:guide,reduced)
    s.render()
    if(viewport.width!==innerWidth||viewport.height!==innerHeight)viewport=cam.viewport.toGlobal(innerWidth,innerHeight)
    let talk='',nearest=4.33
@@ -2065,7 +2132,7 @@ async function start(){
     drawHeading(angle)
    }
    if(t-openedAt>.088){
-    if(following)updateTrail()
+    if(following||lightTrail)updateTrail()
     openedAt=t;ui.timers(serverNow,!!pvp);compass()
     for(const action of ['cast','special'])$(action).classList.toggle('buffered',pending?.skill===action)
     const region=regionAt(x,z)

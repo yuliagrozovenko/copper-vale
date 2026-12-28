@@ -44,12 +44,12 @@ test('Пять алтарей различимы по форме, цвету и 
  engine.dispose()
 })
 test('Маршрут между берегами проходит по мосту в обе стороны',()=>{
- assert.deepEqual(waypoint(-7,-16,1),{x:0,z:-6.3})
- assert.deepEqual(waypoint(0,-6,1),{x:0,z:12.2})
- assert.deepEqual(waypoint(0,13,1),{x:6.4,z:14.4})
- assert.deepEqual(waypoint(10,14,0),{x:0,z:12.2})
- assert.deepEqual(waypoint(0,9,0),{x:0,z:-6.3})
- assert.deepEqual(waypoint(0,-6,0),{x:-4.7,z:-8})
+ assert.deepEqual(waypoint(-7,-16,1),{x:0,z:-7.65})
+ assert.deepEqual(waypoint(0,-6,1),{x:0,z:13.65})
+ assert.deepEqual(waypoint(0,13.65,1),{x:6.4,z:14.4})
+ assert.deepEqual(waypoint(10,14,0),{x:0,z:13.65})
+ assert.deepEqual(waypoint(0,9,0),{x:0,z:-7.65})
+ assert.deepEqual(waypoint(0,-7.65,0),{x:-4.7,z:-8})
 })
 test('Сбор подтверждает сервер, повторный кадр не выдаёт награду дважды',()=>{
  const w=createRealm()

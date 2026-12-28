@@ -199,6 +199,7 @@ uniform float time;
 uniform sampler2D shadows,oasisDepth,snowDepth,groveDepth,tempestDepth,abyssDepth,clockDepth,lionDepth;
 uniform float night;
 uniform vec4 beaconLight;
+${area==='vale'?'uniform vec3 westLamps,eastLamps;':''}
 float hash(vec2 p){
  vec3 p3=fract(vec3(p.xyx)*.1031);
  p3+=dot(p3,p3.yzx+33.33);
@@ -2346,6 +2347,22 @@ ${area==='south'?` if(port>.001){
    }
    fog=mix(fog,.69*(1.-exp(-.029*max(.0,dist-9.))),kiln);
  }
+`:''}${area==='vale'?`
+ // Only the nearest pair can reach this fragment. The bridge has six
+ // coloured lamps, but no shadow-casting point lights or extra terrain pass.
+ if(abs(p.x)<5.5&&p.z> -10.5&&p.z<16.5&&p.y>-.6&&p.y<6.){
+   bool nearBank=p.z< -1.75,farBank=p.z>7.75;
+   vec2 watts=nearBank?vec2(westLamps.x,eastLamps.x):farBank?vec2(westLamps.z,eastLamps.z):vec2(westLamps.y,eastLamps.y);
+   vec3 west=nearBank?vec3(1.,.34,.08):farBank?vec3(1.,.17,.29):vec3(.62,.27,1.);
+   vec3 east=nearBank?vec3(.08,.75,1.):farBank?vec3(.25,.49,1.):vec3(.16,.92,.41);
+   vec2 delta=vec2(nearBank||farBank?2.64:3.74,nearBank?-6.5:farBank?12.5:3.)-p.yz;
+   vec2 reach=vec2(-2.35,2.35)-p.x;
+   vec2 d2=reach*reach+dot(delta,delta);
+   vec2 fall=max(vec2(0.),1.-d2*.078)/(1.+d2*.62);
+   vec2 incidence=clamp(.46+.49*(reach*n.x+dot(delta,n.yz))*inversesqrt(d2+.001),.18,1.);
+   vec2 light=watts*fall*(mode==4.?vec2(.93):incidence)*(.56+.55*night);
+   col+=west*light.x+east*light.y;
+ }
 `:''} col=mix(col,mist,clamp(fog,0.,.975));
  col+=vec3(.25,.148,.065)*pow(glow,12.)*(1.-woods)*(1.-moon)*(1.-veil)*(1.-abyss)*(1.-night)*(.32+fog);
  col=(col-vec3(.36))*1.12+vec3(.349,.35,.36);
@@ -2353,7 +2370,7 @@ ${area==='south'?` if(port>.001){
 }`
 export function painter(scene:Scene,shadows:RawTexture){
  let area:Landscape='vale'
- const options={attributes:['position','normal','color'],uniforms:['world','worldViewProjection','eye','time','avatar','stride','hazard','jointPose','night','solar','climate','beaconLight'],samplers:['shadows','oasisDepth','snowDepth','groveDepth','tempestDepth','abyssDepth','clockDepth','lionDepth']}
+ const options={attributes:['position','normal','color'],uniforms:['world','worldViewProjection','eye','time','avatar','stride','hazard','jointPose','night','solar','climate','beaconLight','westLamps','eastLamps'],samplers:['shadows','oasisDepth','snowDepth','groveDepth','tempestDepth','abyssDepth','clockDepth','lionDepth']}
  const mat=new ShaderMaterial('Летнее солнце',scene,{vertexSource,fragmentSource:fragmentFor(area)},options)
  mat.backFaceCulling=false;mat.setTexture('shadows',shadows);mat.setTexture('oasisDepth',shadows);mat.setTexture('snowDepth',shadows);mat.setTexture('groveDepth',shadows);mat.setTexture('tempestDepth',shadows);mat.setTexture('abyssDepth',shadows);mat.setTexture('clockDepth',shadows);mat.setTexture('lionDepth',shadows);mat.setFloat('night',0)
  mat.onBindObservable.add(mesh=>{
