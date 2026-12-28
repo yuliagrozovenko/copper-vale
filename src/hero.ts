@@ -19,9 +19,10 @@ import {companion} from './fox'
 import {rig} from './rig'
 import {feather} from './bestiary'
 import {weapon} from './actors'
+import {sights} from './aim'
 import {tasset} from './steel'
 import {Footwork} from './footwork'
-import {weaponProfile,force,swingPhase,recovery,impulse} from './kinetics'
+import {weaponProfile,force,swingPhase,recovery,impulse,attackStep,HitReactions} from './kinetics'
 import {vambrace,clasps,looseStrands,brocade,silhouette} from './finery'
 import {items} from '../shared/rules.mjs'
 import {TransformNode} from '@babylonjs/core/Meshes/transformNode'
@@ -213,7 +214,9 @@ export function hero(s:Scene,mat:ShaderMaterial,shade:number,wp=0,armor=7,plumes
  piece(shadowNode,'След',0,0,0,()=>{g.mode=7;g.ball(0,0,0,.31,.012,.2,0x604c40,12,2);g.mode=0})
  let billow=0,velocity=0,twist=0
  const profile=weaponProfile(wp),family=profile.family
- const steps=new Footwork(profile)
+ const align=family==='release'?sights(kind,profile.release):null
+ const steps=new Footwork(profile),hits=new HitReactions()
+ let hitFrame=false
  let elapsed=2,recoil=0,drop=0,dead=false,combo=0,power=0
  const restOffset=(role<0?shade*2+look:role+17)*2.39996
  let floorX=NaN,floorZ=NaN,floor=0,forgeRank=0,nextFar=0,reduced=false
@@ -221,10 +224,11 @@ export function hero(s:Scene,mat:ShaderMaterial,shade:number,wp=0,armor=7,plumes
  const stride=[0,1,0,1]
  return {root,figure,joints,held,offhand,stride,compact,
    get contact(){return steps.contact},
+   get impacted(){return hitFrame},
    loadout(rank:number,reducedMotion:boolean){steps.loadout(rank,reducedMotion)},
    visible(v:boolean){
      if(v!==root.isEnabled()){root.setEnabled(v);shadowNode.setEnabled(v)}
-     if(!v){greeting=nextFar=0;steps.reset()}
+     if(!v){greeting=nextFar=0;steps.reset();hits.clear();hitFrame=false}
    },
    // Only friendly NPCs may yield the line of sight. A blade can cross
    // the screen even when its owner stands well outside the centre line.
@@ -258,12 +262,13 @@ export function hero(s:Scene,mat:ShaderMaterial,shade:number,wp=0,armor=7,plumes
      power=force(profile,forge,special,charged)
      return combo?1:-1
    },
-   hurt(){recoil=.25;greeting=0},
-   down(value:boolean){dead=value;if(value){greeting=0;steps.reset()}},
+   hurt(delay=0){if(!dead)hits.push(delay);greeting=0},
+   down(value:boolean){dead=value;if(value){greeting=0;steps.reset();hits.clear();hitFrame=false}},
    dispose(){root.dispose();shadowNode.dispose()},
    pose(x:number,z:number,a:number,jump:number,v:number,t:number,dt:number,distant=false){
      if(floorX!==x||floorZ!==z){floor=ground(x,z);floorX=x;floorZ=z}
-     elapsed+=dt;recoil=Math.max(0,recoil-dt)
+     hitFrame=hits.advance(dt)
+     elapsed+=dt;recoil=hitFrame?(steps.reduced?.071:.25):Math.max(0,recoil-dt)
      drop=clamp(drop+(dead?1.03:-3.6)*dt)
      const farNow=distant&&!dead&&!drop
      if(farNow!==reduced){
@@ -740,6 +745,8 @@ export function hero(s:Scene,mat:ShaderMaterial,shade:number,wp=0,armor=7,plumes
      }
      // Secondary motion layered on the weapon's grip. Keep the root and
      // hit position fixed. Shoulder motion leads the wrist into the blow.
+     const advance=strike&&!quiet?attackStep(profile,elapsed,forgeRank,power)*grounded*(1-amount)*(1-kneel):0
+     const front=family==='dual'||family==='blade'?sideSwing:family==='release'?-1:1
      if(strike){
        const left=arms[0],right=arms[1]
        const push=power*strike*strike,load=power*Math.max(0,wind),follow=power*Math.max(0,-wind)
@@ -832,6 +839,21 @@ export function hero(s:Scene,mat:ShaderMaterial,shade:number,wp=0,armor=7,plumes
            case 'blade':body.rotation.y-=.17*side;held.rotation.z+=.73*side;break
          }
        }
+       if(advance){
+         // The lead knee opens first, hips turn underneath the shoulders.
+         // Keep eyes on the target while the mantle trails the cut.
+         const lean=family==='release'?-.23:family==='thrust'?.46:.255
+         const angle=advance*front
+         body.position.x+=.145*angle
+         body.position.z+=advance*lean
+         body.rotation.y-=angle*.47
+         body.rotation.z+=angle*.106
+         head.rotation.y+=angle*.21
+         train.rotation.y-=angle*.58
+         train.rotation.x+=advance*.27
+         if(family==='thrust')left.fore.rotation.x-=.52*advance
+         if(family==='heavy')left.fore.rotation.z+=.81*angle
+       }
        head.rotation.y-=.36*clamp(body.rotation.y,-1,1)*strike
        head.rotation.x-=.42*body.rotation.x*strike
      }
@@ -882,9 +904,14 @@ export function hero(s:Scene,mat:ShaderMaterial,shade:number,wp=0,armor=7,plumes
          body.rotation.x+=.087*nod
        }
      }
+     if(align&&strike&&!kneel){
+       align(elapsed,body.rotation,arms[1].arm.rotation,arms[1].fore.rotation,held.rotation,
+         arms[0].arm.rotation,arms[0].fore.rotation,kick)
+     }
      // Solve the two rigid links in the sagittal plane only while a foot
      // can bear weight. Keep the existing attack, airborne and fall poses.
-     const support=grounded*(1-kneel)*(1-strike)*clamp(amount*2.7+pressure*5+plant)
+     const brace=advance?smooth(0,.084,advance):0
+     const support=Math.max(brace,grounded*(1-kneel)*(1-strike)*clamp(amount*2.7+pressure*5+plant))
      for(const {side,thigh,calf} of legs){
        thigh.rotation.z=side*(.056-.044*amount+.17*strike+.08*collapse)
        thigh.rotation.x=.114*side*(1-amount)*(1-drop)-strike*(side*.33+.14)+(amount*(side*hip-.19)+.102*rush*side*gait)*grounded+air*(side*.46-.61)-kneel*(side>0?1.18:.25)*(1-collapse)
@@ -892,8 +919,11 @@ export function hero(s:Scene,mat:ShaderMaterial,shade:number,wp=0,armor=7,plumes
        if(support){
          const roll=amount*(1-.63*clamp(land))*(1-plant)
          const lift=roll*(.244+.072*rush)*smooth(.78,-1,side*sway)*(1+.29*side*gait)
+         const leadFoot=side===front
+         const stepLift=leadFoot&&advance?.054*sin(PI*Math.min(1,elapsed/(profile.contact*.91))):0
          const forward=-side*offset*roll+side*lead*(.089*stop+.067*land)-body.position.z
-         const down=Math.max(.31,body.position.y+side*.1*body.rotation.z-.007-lift)
+           +advance*(leadFoot?1:-.21)
+         const down=Math.max(.31,body.position.y+side*.1*body.rotation.z-.007-lift-stepLift)
          // The boot and shin are one rigid part. As the foot rolls, shift
          // its support from heel to toe instead of solving for a bare ankle.
          const flat=.506+Math.sqrt(Math.max(0,.443*.443-forward*forward))

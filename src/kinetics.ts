@@ -2,7 +2,7 @@ import {items,moves,tempestArc,irisWave,dreamWave,organWave,moonVeil,siege,drago
 
 // Shared by the rig and the effects. All times are visual, in seconds.
 // Individual grips and the shape of the weapon still belong to hero.ts.
-function style(kind:string,range:number){
+function style(kind:string,range:number):keyof typeof contacts{
  switch(kind){
    case 'hammer':case 'axe':case 'flail':case 'greatsword':case 'labrys':case 'pick':
    case 'halberd':case 'mace':case 'anchor':case 'flamberge':case 'poleaxe':return 'heavy'
@@ -27,17 +27,26 @@ const travel:Record<string,number>={
  bough:.41,parasol:.37,violin:.51,pistol:.28,harpoon:.49,mirror:.46,orb:.46,disc:.59
 }
 const bolts=new Set(['lantern','orrery','warbow','hourglass','grimoire','cannon','bow','crossbow','fan','harp','staff'])
+// Ground-plane offset and height at release, in metres relative to the
+// rig root. Tests project the actual end of the barrel through the rig.
+const tips:Record<string,readonly [number,number]>={
+ cannon:[1.49,1.38],pistol:[1.46,1.38],crossbow:[1.18,1.46],
+ bow:[.62,1.38],warbow:[.62,1.38],longbow:[.62,1.38],yumi:[.62,1.38],harpoon:[.59,1.25]
+}
 const profiles=items.map(item=>{
  const move=moves[item.kind as keyof typeof moves]??moves.sword
  const family=style(item.kind,move.range)
  const duration=Math.min(.76,move.delay*.00087)
  const contact=Math.min(duration*.48,contacts[family])
  const bolt=bolts.has(item.kind)
- const flight=bolt?.29:travel[item.kind]??0
- const release=bolt?contact-.024:0
+ // Port and temple projectiles used to leave before the arm lifted.
+ // Spend the first part of the old flight aiming. Keep arrival unchanged.
+ const windup=!bolt&&family==='release'?contact-.024:0
+ const release=bolt?contact-.024:windup
+ const flight=bolt?.29:(travel[item.kind]??0)-windup
  const returns=item.kind==='boomerang'||item.kind==='disc'
  const impact=flight?release+flight*(returns?.5:1):contact
- return {family,duration,contact,impact,bolt,release,flight,level:Math.max(0,Math.min(1,(item.level-1)/31))}
+ return {family,duration,contact,impact,bolt,release,flight,tip:tips[item.kind],level:Math.max(0,Math.min(1,(item.level-1)/31))}
 })
 export const weaponProfile=(id:number)=>profiles[id]??profiles[0]
 export type Profile=ReturnType<typeof weaponProfile>
@@ -96,4 +105,46 @@ export function impulse(profile:Profile,elapsed:number,forge:number){
  const u=age/span
  const t=u<.29?u/.29:(1-u)/.71
  return (.32+.26*level+.52*rank)*t*t*(3-2*t)
+}
+
+// Forward travel in metres inside the stance. The server position, hit
+// radius, release time and cooldown always come from the original action.
+const reachByFamily:Record<Profile['family'],number>={blade:.19,heavy:.218,thrust:.318,dual:.207,release:.103,focus:.084,music:.058}
+export function attackStep(p:Profile,elapsed:number,forge:number,power:number){
+ if(elapsed<=0||elapsed>=p.duration)return 0
+ const {contact,duration,family,level}=p
+ const advance=elapsed<contact
+ // Finish planting just before the blade hits. Take time to push back
+ // to guard. A heavy head stays over the lead foot longer than a knife.
+ const u=advance?Math.min(1,elapsed/(.91*contact)):
+   Math.min(1,(duration-elapsed)/((duration-contact)*(family==='heavy'?.69:.88)))
+ const load=.79+.079*level+.088*temperRank(forge)+.085*power
+ return reachByFamily[family]*load*u*u*(3-2*u)
+}
+
+// Several projectiles can land in a different order than they were fired.
+// Keep only the next four visual reactions, without timers or per-hit nodes.
+export class HitReactions {
+ private times=new Float64Array(4)
+ private count=0
+ clear(){this.count=0}
+ push(delay:number){
+   let i=0
+   while(i<this.count&&this.times[i]<delay)i++
+   if(i===4)return
+   if(this.count<4)this.count++
+   for(let j=this.count-1;j>i;j--)this.times[j]=this.times[j-1]
+   this.times[i]=delay
+ }
+ advance(dt:number){
+   if(!this.count)return false
+   let remaining=0
+   for(let i=0;i<this.count;i++){
+     const next=this.times[i]-dt
+     if(next>1e-7)this.times[remaining++]=next
+   }
+   const contact=this.count!==remaining
+   this.count=remaining
+   return contact
+ }
 }

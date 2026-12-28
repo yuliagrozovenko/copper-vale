@@ -596,3 +596,73 @@ test('Экономные модели сохраняют суставы, поз�
    full.dispose();copy.dispose();lite.dispose()
  }
 })
+
+test('Семь стоек плавно переносят вес, ноги возвращаются в исходную позу при всех рангах',()=>{
+ const steps=new Map()
+ for(const id of weapons){
+   const profile=weaponProfile(id)
+   let last=0
+   for(let rank=0;rank<=8;rank++){
+     const step=age=>lib.attackStep(profile,age,rank,force(profile,rank,false,false))
+     const distance=step(profile.contact)
+     assert.equal(step(0),0)
+     assert.equal(step(profile.duration),0)
+     assert.equal(distance,step(profile.contact*.93))
+     assert.ok(distance>last&&distance<.36)
+     assert.ok(step(profile.contact*.4)<distance)
+     assert.ok(step(profile.duration-.005)<.005)
+     last=distance
+   }
+   if(!steps.has(profile.family))steps.set(profile.family,last)
+ }
+ assert.equal(new Set(steps.values()).size,7)
+ assert.ok(steps.get('thrust')>steps.get('heavy'))
+})
+test('Удар и выстрел реагируют в порядке попадания, смерть отменяет отложенную реакцию',t=>{
+ const {scene,mat}=world(t)
+ const h=hero(scene,mat,0)
+ const tick=dt=>{h.pose(0,-16,0,0,0,2,dt);return h.impacted}
+ h.hurt(.32);h.hurt(.13)
+ assert.equal(tick(.12),false)
+ assert.equal(tick(.01),true)
+ assert.equal(tick(.18),false)
+ assert.equal(tick(.01),true)
+ assert.equal(tick(.01),false)
+ h.hurt(.13);h.down(true);h.down(false)
+ assert.equal(tick(.14),false)
+ h.hurt(.11);h.visible(false);h.visible(true)
+ assert.equal(tick(.12),false)
+ for(const at of [.4,.5,.3,.2,.1])h.hurt(at)
+ for(let i=0;i<4;i++)assert.equal(tick(.1),true)
+ assert.equal(tick(.1),false)
+ h.dispose()
+})
+test('Восемь видов стрелкового оружия направлены на цель при выпуске, в том числе на бегу',t=>{
+ const {scene,mat}=world(t),kinds=new Set()
+ for(const id of weapons){
+   const {family,release,impact,flight}=weaponProfile(id)
+   if(family!=='release')continue
+   const kind=items[id].kind
+   kinds.add(kind)
+   const h=hero(scene,mat,0,id)
+   const axis=kind==='longbow'?Vector3.Right():kind==='cannon'||kind==='harpoon'?Vector3.Up():Vector3.Forward()
+   assert.ok(release>0&&flight>0)
+   assert.ok(Math.abs(release+flight-impact)<1e-8)
+   for(const running of [false,true]){
+     const yaw=running?1.32:-.9
+     h.swing(running,8,true)
+     h.pose(0,-16,yaw,0,running?5:0,2,release)
+     const dir=Vector3.TransformNormal(axis,h.held.computeWorldMatrix(true)).normalize()
+     if(!running){
+       const end=kind==='cannon'?[0,.94,0]:kind==='pistol'?[0,.12,.8]:kind==='crossbow'?[0,0,.62]:[0,0,0]
+       const v=Vector3.TransformCoordinates(new Vector3(...end),h.held.computeWorldMatrix(true)).subtract(h.root.position)
+       const [reach,height]=weaponProfile(id).tip
+       assert.ok(Math.abs(v.y-height)<.045,kind)
+       assert.ok(Math.abs(v.x*Math.sin(yaw)+v.z*Math.cos(yaw)-reach)<.05,kind)
+     }
+     assert.ok(Vector3.Dot(dir,new Vector3(Math.sin(yaw),0,Math.cos(yaw)))>.999,kind+' '+dir)
+   }
+   h.dispose()
+ }
+ assert.equal(kinds.size,8)
+})

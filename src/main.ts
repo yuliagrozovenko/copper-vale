@@ -532,7 +532,7 @@ async function start(){
      const delay=hitDelay(e)
      if(vol&&victim)playAt(to,()=>music.mob(victim.q.kind,vol,'hit',delay))
      else if(vol)playAt(to,()=>music.play(source?0:7,delay,vol*.54,.91+Math.random()*.2))
-     if(mine){player.hurt();shake=.15}else remote?.hurt()
+     if(mine)player.hurt(delay);else remote?.hurt(delay)
      if(!mine&&!local&&!remote)return
      if(mine||local)float(to,'−'+e.points,mine?'#ff8b76':'#fff4ad')
      fx.burst(to,delay)
@@ -2092,6 +2092,7 @@ async function start(){
    radius=viewDistance
    if(!inspection)target.y=min(target.y,h+max(1.15,.42*radius)+jump*.4)
    eye.set(x-ex*radius,target.y+ey*radius,z-ez*radius)
+   if(player.impacted)shake=.15
    if(shake>0){if(!reduced)eye.y+=shake*sin(102*t)*.49;shake=max(0,shake-delta)}
    cam.position.copyFrom(eye);cam.setTarget(target)
    for(const i of nearbyNPCs){

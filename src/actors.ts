@@ -1793,6 +1793,9 @@ export function effects(s:Scene,mat:ShaderMaterial,closeUp=false){
       },profile.impact-.025)
       return
     }
+    // Shorten the path at point blank so the shot never flies backwards.
+    const tip=profile.tip
+    const launch=tip?min(.82,tip[0]/max(.01,hypot(dst.x-src.x,dst.z-src.z))):0
     const dynamic=!economy
     if(dynamic){
       let slot=traces.find(t=>!running.has(t.mesh))
@@ -1871,12 +1874,12 @@ export function effects(s:Scene,mat:ShaderMaterial,closeUp=false){
     }else if(type==='naginata'||type==='yumi'){
      const ranged=type==='yumi'
      fx(ranged?'moonbow':'petals',ranged?profile.flight:.39,(o,k)=>{
-       Vector3.LerpToRef(src,dst,k,o.position)
+       Vector3.LerpToRef(src,dst,launch+(1-launch)*k,o.position)
        const r=(special?2.16:.71)*sin(PI*k)
-       o.position.y+=ranged?.51+1.72*sin(PI*k):.09
+       o.position.y+=ranged?1.38-.36*k+1.16*sin(PI*k):.09
        o.rotation.set(ranged?.38*k:0,a+(ranged?4:5.7)*k,0);o.scaling.set(r,r*.493,r)
-     })
-     if(special)wave(ranged?dst:src,ranged?5.9:7.4,.38)
+     },profile.release)
+     if(special)wave(ranged?dst:src,ranged?5.9:7.4,ranged?profile.impact:.38)
     }else if(type==='flamberge'||type==='censer'){
      const ranged=type==='censer'
      fx(ranged?'omen':'rally',ranged?profile.flight:.39,(o,k)=>{
@@ -1889,12 +1892,12 @@ export function effects(s:Scene,mat:ShaderMaterial,closeUp=false){
     }else if(type==='partisan'||type==='longbow'){
      const ranged=type==='longbow'
      fx(ranged?'arrowRain':'wingrush',ranged?profile.flight:.37,(o,k)=>{
-       Vector3.LerpToRef(src,dst,k,o.position)
+       Vector3.LerpToRef(src,dst,launch+(1-launch)*k,o.position)
        const r=(special?1.87:.53)*sin(PI*k)
-       o.position.y+=ranged?.6+1.91*sin(PI*k):.14
+       o.position.y+=ranged?1.38-.36*k+1.27*sin(PI*k):.14
        o.rotation.set(ranged?1.31*k:0,a+(ranged?0:4*k),0);o.scaling.set(r,r*.59,r)
-     })
-     if(special)wave(ranged?dst:src,ranged?5.6:6.7,.32)
+     },profile.release)
+     if(special)wave(ranged?dst:src,ranged?5.6:6.7,ranged?profile.impact:.32)
     }else if(type==='anchor'||type==='conch'){
      const ranged=type==='conch'
      fx(ranged?'nacreSong':'seaChains',ranged?profile.flight:.56,(o,k)=>{
@@ -2012,14 +2015,14 @@ export function effects(s:Scene,mat:ShaderMaterial,closeUp=false){
     }else if(type==='pistol'||type==='harpoon'){
      const shot=type==='pistol'
      for(let j=0;j<(shot&&special?3:1);j++)fx(shot?'powder':'undertow',profile.flight,(o,k)=>{
-       Vector3.LerpToRef(src,dst,k,o.position)
+       Vector3.LerpToRef(src,dst,launch+(1-launch)*k,o.position)
        const spread=(j===1?.83:j===2?-.83:0)*sin(PI*k)
        o.position.x+=cos(a)*spread;o.position.z-=sin(a)*spread
-       o.position.y+=1.17+(shot?.15:.85)*sin(k*PI)
+       o.position.y+=1.17+(tip[1]-1.17)*(1-k)+(shot?.15:.85)*sin(k*PI)
        o.rotation.set(PI/2,a,k*7)
        o.scaling.set(.119,.14+.72*sin(PI*k),.119)
-     },j*.052)
-     if(special)wave(dst,4.87,.31)
+     },profile.release+j*.052)
+     if(special)wave(dst,4.87,profile.impact)
     }else if(type==='mirror'){
      for(let i=0;i<(special&&!economy?3:1);i++)fx('lotus',profile.flight,(o,k)=>{
        Vector3.LerpToRef(src,dst,k,o.position)
@@ -2048,14 +2051,16 @@ export function effects(s:Scene,mat:ShaderMaterial,closeUp=false){
      const arrow=type==='bow'||type==='warbow',triple=special&&arrow
      const {release:delay,flight}=profile
      const range=max(.01,hypot(dst.x-src.x,dst.z-src.z))
-     const pitch=-atan2(dst.y-src.y,range),lift=atan2(.32*PI,range)
+     const rise=tip?tip[1]-1.24:0
+     const height=type==='cannon'?.067:.32
+     const pitch=-atan2(dst.y-src.y-rise,range*(1-launch)),lift=atan2(height*PI,range*(1-launch))
      const spread=triple?atan2(PI,range):0,x=cos(a),z=sin(a)
      for(let i=0;i<(triple?3:1);i++){
        const side=i===1?1:i===2?-1:0
        fx(arrow?'arrow':'bolt',flight,(o,k)=>{
          const arc=sin(k*PI),tangent=cos(k*PI)
-         Vector3.LerpToRef(src,dst,k,o.position)
-         o.position.y+=1.24+.32*arc;o.position.x+=arc*side*x;o.position.z-=arc*side*z
+         Vector3.LerpToRef(src,dst,launch+(1-launch)*k,o.position)
+         o.position.y+=1.24+rise*(1-k)+height*arc;o.position.x+=arc*side*x;o.position.z-=arc*side*z
          o.rotation.set(pitch-lift*tangent,a+side*spread*tangent,0)
          o.scaling.setAll((special?1.32:.91)+.15*power)
        },.073*i+delay)

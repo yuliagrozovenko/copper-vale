@@ -109,8 +109,8 @@ const attacks=items.map((item,id)=>{
  const [clip,speed,second,ms,rate]=voice
  const weight=mass(item)
  const response=responses[profile.family]
- const lead=profile.bolt?profile.release:0
- const follow=profile.bolt?0:Math.min(ms*.001,profile.contact*.85)
+ const lead=profile.release
+ const follow=lead?0:Math.min(ms*.001,profile.contact*.85)
  return {clip,speed,second,rate,weight,response,profile,lead,follow}
 })
 export function strike(emit:Emit,id:number,strong:boolean,vol:number,forge=0,charged=false){
