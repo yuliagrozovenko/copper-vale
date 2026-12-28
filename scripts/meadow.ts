@@ -4,7 +4,11 @@ import {Scene} from '@babylonjs/core/scene'
 import {FreeCamera} from '@babylonjs/core/Cameras/freeCamera'
 import {Vector3} from '@babylonjs/core/Maths/math.vector'
 import {world} from '../src/world'
-import {effects} from '../src/actors'
+import {creature,effects} from '../src/actors'
+import {foes} from '../shared/rules.mjs'
+import {atmosphere} from '../src/sky'
+import {sunfall} from '../src/sunfall'
+import {Vector4} from '@babylonjs/core/Maths/math.vector'
 import {hero} from '../src/hero'
 import {bridgeLights} from '../src/bridge'
 import {placeCrystals} from '../src/relics'
@@ -53,6 +57,21 @@ const nearHero=count()
 const heroBytes=heroB.root.getChildMeshes().filter(m=>m.isEnabled()).reduce((sum,m)=>sum+bytes(m),0)
 heroB.pose(1,-16,0,0,0,1,.1,true)
 const farHero=count()
+// A repeatable combat load, independent of server spawn positions. Keep
+// the baseline measurements above unchanged when this flag is omitted.
+if(process.argv.includes('--hunt')){
+ const sun=new Vector4(),project=sunfall(mat)
+ atmosphere(scene,mat,low,sun)(1,0,-16,'day','rain',low)
+ project.begin(low)
+ for(const [kind,x,z] of [[0,-1,-13],[1,1,-11],[2,2,-13],[3,0,-9],[4,-2,-12]]){
+   const q={id:'m'+kind,kind,x,z,hp:foes[kind].hp,focus:'hero',wind:1470,ax:0,az:-16,radius:3,until:0}
+   const enemy=creature(scene,mat,q,low)
+   enemy.update(q,1,.04,1100,true)
+   enemy.root.rotation.y=Math.atan2(-x,-16-z)
+   project.consider(enemy,x*x+(z+16)**2)
+ }
+ project.update(heroA,sun,low)
+}
 for(const texture of mat.getActiveTextures()){
  const handle=texture.getInternalTexture()
  if(handle)handle.isReady=true
