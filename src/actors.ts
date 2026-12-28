@@ -1,3 +1,4 @@
+import {radiance,spectrum} from './arcana'
 import {ritualist} from './ritual'
 import {skinned,wildRig,collapse} from './wildRig'
 import {wolf,firewing,groveSpirit,watchman,gorget,pivot} from './hunt'
@@ -871,7 +872,7 @@ export function creature(s:Scene,mat:ShaderMaterial,m:MobState,compact=false){
 }
 
 // A bounded set of reusable meshes for combat. Only overlapping effects need additional instances.
-export function effects(s:Scene,mat:ShaderMaterial,closeUp=false){
+export function effects(s:Scene,mat:ShaderMaterial,closeUp=false,ornaments=()=>true){
  const g=new Geo()
  function build(name:string){
    const mesh=g.make(name,s,mat);mesh.setEnabled(false);return mesh
@@ -910,6 +911,7 @@ export function effects(s:Scene,mat:ShaderMaterial,closeUp=false){
  }
  const replies=['amber','azur','orchid','mint'] as const
  const recipes={
+  radiance:()=>radiance(s),
   amber(){return petals(0xff9f35,6)},
   azur(){return petals(0x5ebdff,8)},
   orchid(){return petals(0xbf83ff,10)},
@@ -1676,6 +1678,16 @@ export function effects(s:Scene,mat:ShaderMaterial,closeUp=false){
  return {burst,wave,clear,
   magic(p:Vector3,path:number){
     const type=(['aegis','rain','ice','cut','surge','zenith','shard','orbit','cyclone','falcon','riposte','spring','dawn','song','charge','blast','rose','spirit','chains','haste','bulwark','packMark','echo','nova','flare','wisps','wings','lotus','powder','undertow','rakes','chords','pinions','bolts','bloom','harvest','calligraphy','carillon','sundering','inferno','whirl','silk','splinters','musicWave','oathCircle','cards','leaves','chime','sunburst','heavens','seaChains','nacreSong','wingrush','arrowRain','rally','omen','petals','moonbow','verdict','hymn','tracks','dreamcatcher','lunge','crescendo','turbine','plasma'] as const)[path]
+    if(!closeUp&&ornaments()){
+      const hue=spectrum(path)
+      fx('radiance',type==='ice'?1.22:.94,(o,k)=>{
+        const radius=.56+.57*smooth(0,.35,k)+.23*k
+        o.metadata.hue=hue;o.metadata.age=k
+        o.position.set(p.x,p.y+.091,p.z)
+        o.rotation.y=path*.65+(path%2?-1:1)*k*(3.46-1.22*k)
+        o.scaling.set(radius,.41+.68*smooth(.0,.55,k),radius)
+      })
+    }
     fx(type,type==='ice'?1.25:.81,(o,k)=>{
       o.position.copyFrom(p);o.rotation.y=0
       const scale=sin(PI*k)

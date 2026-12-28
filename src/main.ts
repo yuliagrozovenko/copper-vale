@@ -245,7 +245,7 @@ async function start(){
  }
  type Guest={model:ReturnType<typeof hero>,p:Packet,goal:Packet,tag:HTMLElement,last:number,dx:number,dz:number}
  const guests=new Map<string,Guest>()
- const fx=effects(s,mat),mechanisms=deviceMotion(s,mat)
+ const fx=effects(s,mat,false,()=>!reduced&&!economy()),mechanisms=deviceMotion(s,mat)
  let currentDevice=-1
  const enemies=new Map<string,{model:ReturnType<typeof creature>,q:MobState,tag:HTMLElement}>()
  let connected=false,joined=false,requesting=false,lastNet=-10000,failures=0,after=0

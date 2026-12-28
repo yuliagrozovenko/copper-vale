@@ -94,3 +94,37 @@ test('Десять новых вариантов моделей использу
    assert.ok(sizes[1]<sizes[0],foes[kind].name)
  }
 })
+
+test('У 66 заклинаний один ограниченный пул сияний. При экономии и крупном плане остаётся базовый эффект',t=>{
+ const s=setup(t),point=new Vector3(0,0,-16)
+ let detailed=false
+ const fx=effects(s,{},false,()=>detailed),glows=()=>s.meshes.filter(m=>m.name==='Сияние заклинания')
+ for(const mode of [effects(s,{},true),fx]){
+   mode.magic(point,2);mode.update(.11,1,null,[])
+   assert.equal(glows().length,0)
+   assert.ok(s.meshes.some(m=>m.metadata?.fxInstance&&m.isEnabled()))
+   mode.clear()
+ }
+ detailed=true
+ const hues=new Set()
+ for(let path=0;path<66;path++){
+   fx.magic(point,path)
+   fx.update(.05,1,null,[])
+   const current=glows().find(m=>m.isEnabled()&&m.metadata.age<.06)
+   assert.ok(current&&Number.isFinite(current.metadata.hue))
+   hues.add(current.metadata.hue)
+ }
+ assert.equal(hues.size,6)
+ const list=glows()
+ assert.equal(list.length,5)
+ assert.equal(new Set(list.map(m=>m.geometry)).size,1)
+ assert.equal(new Set(list.map(m=>m.material)).size,1)
+ assert.ok(list[0].material.needAlphaBlending()&&list[0].material.disableDepthWrite)
+ const angle=list[0].rotation.y
+ fx.update(.12,1.12,null,[])
+ assert.notEqual(list[0].rotation.y,angle)
+ fx.clear()
+ assert.ok(list.every(m=>!m.isEnabled()))
+ fx.magic(point,2);fx.update(.11,2,null,[]);fx.update(1.3,3.3,null,[])
+ assert.ok(list.every(m=>!m.isEnabled()))
+})
