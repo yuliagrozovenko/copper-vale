@@ -6,6 +6,7 @@ import {camps,foes} from '../shared/rules.mjs'
 const modules=await build({stdin:{contents:`
  export {creature} from './src/actors'
  export {atmosphere} from './src/sky'
+ export {sunfall} from './src/sunfall'
  export {hero} from './src/hero'
  export {NullEngine} from '@babylonjs/core/Engines/nullEngine'
  export {Scene} from '@babylonjs/core/scene'
@@ -44,4 +45,50 @@ test('Пять обитателей долины сохраняют силуэт
    twin.dispose();low.dispose()
  }
  assert.equal(s.meshes.length,0)
+})
+
+test('Тень повторяет клинок, смену солнца и две ближайшие цели без следов после ухода',t=>{
+ const s=setup(t),mat={setArray4(){}},shadow=game.sunfall(mat)
+ const p=game.hero(s,mat,0,0,7,false,-1),sun={x:0,y:1,z:0}
+ p.pose(0,-16,0,0,0,1,.04)
+ const q=mob(4),m=creature(s,mat,q)
+ m.update(q,1,.04,1000,true)
+ const render=()=>{shadow.update(p,sun,false);return shadow.data.slice()}
+ shadow.begin(false);shadow.consider(m,120)
+ const rest=render()
+ assert.ok(rest.every(Number.isFinite))
+ assert.ok(rest[22]>0&&rest[22]<1)
+ const b=mob(1),bird=creature(s,mat,b)
+ bird.update(b,1,.04,1000,true)
+ shadow.consider(bird,3)
+ assert.ok(render()[23]>0&&render()[30]>0)
+ p.swing(true);p.pose(0,-16,0,0,0,1.14,.14)
+ assert.notDeepEqual(render().slice(14,16),rest.slice(14,16))
+ sun.x=1;sun.y=0
+ assert.notEqual(render()[16],rest[16])
+ shadow.begin(false)
+ assert.ok(render().slice(16).every(x=>x===0))
+ shadow.begin(true);shadow.consider(m,1)
+ assert.ok(render().slice(16).every(x=>x===0))
+})
+
+test('Погода сразу реагирует на ручной выбор, укрытие и уменьшение движения',t=>{
+ const s=setup(t),values={}
+ const mat={setFloat(){},setVector4(k,v){values[k]=v.asArray()}}
+ const sky=game.atmosphere(s,mat,false)
+ assert.match(sky(1000,0,-16,'day','rain'),/Дождь/)
+ const rain=s.getMeshByName('Осадки')
+ assert.ok(rain.isEnabled())
+ assert.match(sky(1001,0,-16,'night','mist'),/00:00 · Туман/)
+ assert.ok(!rain.isEnabled())
+ assert.match(sky(1002,42,58,'day','rain'),/Снег/)
+ assert.deepEqual(values.climate,[0,1,0,1])
+ sky(1003,42,58,'day','rain',false,true)
+ assert.ok(!rain.isEnabled())
+ assert.equal(values.climate[3],0)
+ assert.match(sky(1004,-65,-18,'day','rain'),/Под сводами/)
+ assert.ok(!rain.isEnabled())
+ sky(1005,0,-16,'day','rain',true)
+ assert.ok(rain.isDisposed())
+ assert.equal(s.getMeshByName('Осадки').getTotalVertices(),395*3)
 })

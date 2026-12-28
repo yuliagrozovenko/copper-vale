@@ -9,6 +9,7 @@ import {deviceIndex} from './deviceProfiles'
 import {frameBudget} from './frameBudget.mjs'
 import {warningRadius,weaponProfile} from './kinetics'
 import {commission,inAurora} from '../shared/aurora.mjs'
+import {sunfall} from './sunfall'
 import {atmosphere} from './sky'
 import {dawnStep,dawnHunting,dawnSpeaker,dials,lenses,atDial,moonKind} from '../shared/dawn.mjs'
 import {trackDawn} from './dawn'
@@ -187,7 +188,8 @@ async function start(){
    if(player.compact!==compactModels())changeCape()
  }
  const {mat,update}=world(s,compactModels())
- const sky=atmosphere(s,mat,mobile||quality.value==='low')
+ const solarLight=new Vector4(),castShadows=sunfall(mat)
+ const sky=atmosphere(s,mat,mobile||quality.value==='low',solarLight)
  const spawnColor=c
  let player=hero(s,mat,c,0,7,false,-1,0,0,false,0,false,compactModels())
  const relics=placeCrystals(s,mat),gemGuide=trailMarker(s,mat)
@@ -2014,6 +2016,8 @@ async function start(){
      model.pose(npc.x,npc.z,d<6?atan2(x-npc.x,z-npc.z):2.73,0,0,t,delta,d>lod)
    }
    const serverNow=clock()
+   const lean=quality.value==='low'||quality.value==='auto'&&(mobile||res<.8)
+   castShadows.begin(lean)
    const battle=state?.duel||pvp||state&&state.hostile>serverNow||state?.moon.actors.length&&onMoon(x,z)||engaged.some(q=>(q.x-x)**2+(q.z-z)**2<324)
    const pace=failures?min(3200,135*2**min(5,failures-1)):queue.length?0:battle?max(25,111-latency):guests.size?(v>.15?max(38,142-latency):172):v>.12?168:665
    if(now-lastNet>pace&&!requesting)void send()
@@ -2023,6 +2027,7 @@ async function start(){
        const distanceSq=(q.x-x)**2+(q.z-z)**2
        model.update(q,t,delta,serverNow,distanceSq<(mobile?21:30)**2,id!==selected&&distanceSq>(mobile?14:20)**2)
        if(!model.root.isEnabled())continue
+       if(!lean&&distanceSq<144)castShadows.consider(model,distanceSq)
        const aim=position(q.focus)
        const yaw=aim?atan2(aim.x-q.x,aim.z-q.z):q.kind>=102?PI:q.kind>=90?0:q.kind>=84?PI/2:q.kind>=66?0:q.kind>=60?PI/2:q.kind>=54?-PI/2:q.kind>=48?PI/2:q.kind===7||q.kind>=42?-PI/2:q.kind>=30?PI+.24*sin(t+q.x):q.kind>=24?.31*sin(t+q.x):PI+.31*sin(t+q.x)
        model.root.rotation.y+=norm(yaw-model.root.rotation.y)*min(1,delta*9)
@@ -2106,8 +2111,8 @@ async function start(){
      const {model,distance}=locals[i]
      if(model&&distance<23)model.frameNPC(eye,target)
    }
-   const lean=quality.value==='low'||quality.value==='auto'&&(mobile||res<.8)
    const forecast=sky(serverNow,x,z,lighting.value,weather.value,lean,reduced)
+   castShadows.update(player,solarLight,lean)
    music.environment(x,z,angle,audioStep,quietAmbience,forecast,state?.profile.gems,activeArc,state?.profile,t)
    mat.setVector3('eye',eye);mat.setVector3('avatar',player.root.position)
    mat.setVector4('stride',stride.set(player.stride[0],player.stride[1],player.stride[2],player.stride[3]));mat.setFloat('time',t)

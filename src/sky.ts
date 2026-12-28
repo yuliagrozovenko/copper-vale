@@ -6,8 +6,8 @@ import {Geo} from './geo'
 
 // Each triangle stores the same seed at all three vertices. The GPU unwraps
 // the field around the eye, so an individual drop never stretches on wrap.
-export function atmosphere(s:Scene,mat:ShaderMaterial,low:boolean){
- const sun=new Vector4(),climate=new Vector4()
+export function atmosphere(s:Scene,mat:ShaderMaterial,low:boolean,sun=new Vector4()){
+ const climate=new Vector4()
  let seed=5479
  const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
  function field(){
@@ -22,13 +22,15 @@ export function atmosphere(s:Scene,mat:ShaderMaterial,low:boolean){
    return m
  }
  let drops:ReturnType<typeof field>|undefined
- let last=0,current=weatherAt(0)
+ let last=0,current=weatherAt(0),lastLight='',lastWeather='',quiet=false,px=0,pz=0
  return (now:number,x:number,z:number,lighting:string,weather:string,lean=low,reduced=false)=>{
    if(lean!==low){
      low=lean;last=0
      drops?.dispose();drops=undefined;seed=5479
    }
-   if(Math.abs(now-last)>120||last===0){
+   if(Math.abs(now-last)>120||last===0||lastLight!==lighting||lastWeather!==weather||
+      reduced!==quiet||Math.abs(x-px)+Math.abs(z-pz)>3){
+     lastLight=lighting;lastWeather=weather;quiet=reduced;px=x;pz=z
      current=weatherAt(now,lighting,weather,x,z)
      last=now
      const {height,angle,night,amber,fog,rain,snow}=current

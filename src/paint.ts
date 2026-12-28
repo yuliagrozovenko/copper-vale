@@ -37,17 +37,20 @@ void main(){
    vec3 seed=a-vec3(color.rg*.0625,0.);
    float snow=step(.01,climate.y),fall=mix(13.2,1.04,snow);
    float mass=fract(seed.x*153.);
-   vec3 q=seed+vec3(300.+time*1.52,-time*fall*(.87+.28*mass),time*.46);
+   // An integral of the wind keeps drops continuous as a squall builds.
+   float gust=sin(.83*time);
+   vec3 drift=vec3(1.81*time-1.42*cos(time*.83),0.,.46*time+.57*sin(time*.74));
+   vec3 q=seed+drift+vec3(300.,-time*fall*(.87+.28*mass),0.);
    vec3 span=vec3(19.,11.,19.);
    q=mod(q-eye+span*.5,span)-span*.5;
    vec2 axis=normalize(q.xz+vec2(.0001));
    bool removeDrop=mass>climate.x+climate.y||length(q)<1.76;
-   float r=mix(.009,.028,snow);
+   float r=mix(.012,.036,snow)*(.84+.38*mass);
    q.xz+=vec2(axis.y,-axis.x)*(color.r-.5)*r;
-   q+=color.g*mix(vec3(-.031,.277,-.009),vec3(.014,.036,.014),snow);
+   q+=color.g*mix(vec3(-.042-.027*gust,.31,-.011-.009*cos(time*.74)),vec3(.014,.036,.014),snow);
    q.xz+=snow*.66*vec2(sin(time+seed.x),cos(time*1.72+seed.z));
    if(removeDrop)q=vec3(0.,-210.,0.);
-   p=q+eye;mode=30.;base=mix(vec3(.48,.594,.69),vec3(.92,.948,1.),snow);N=vec3(0.,1.,0.);
+   p=q+eye;mode=30.;base=mix(vec3(.55,.648,.738),vec3(.92,.948,1.),snow);N=vec3(0.,1.,0.);
    gl_Position=worldViewProjection*vec4(p,1.);return;
  }
  if(index==10.)a*=vec3(.873,.878,.914);
@@ -203,6 +206,21 @@ uniform vec4 solar,climate;
 varying float materialId,creature;
 uniform vec3 eye,avatar;
 uniform vec4 stride;
+uniform vec4 castPose[8];
+float penumbra(vec2 q,vec2 a,vec2 b,float radius,float blur){
+ vec2 axis=b-a;
+ float u=clamp(dot(q-a,axis)/max(.0001,dot(axis,axis)),0.,1.);
+ vec2 d=q-a-u*axis;
+ float inner=max(0.,radius-blur),outer=radius+blur;
+ return 1.-smoothstep(inner*inner,outer*outer,dot(d,d));
+}
+float beastShade(vec4 axis,vec4 params,vec2 light){
+ if(params.z<=0.||abs(params.x-p.y)>.92)return 0.;
+ vec2 q=p.xz+(p.y-params.x)*light;
+ if(dot(q-axis.xy,q-axis.xy)>86.)return 0.;
+ float shape=penumbra(q,axis.xy-vec2(params.w,0.),axis.zw+vec2(params.w,0.),params.y,.18);
+ return shape*params.z;
+}
 uniform vec4 hazard;
 uniform float time;
 uniform sampler2D shadows,oasisDepth,snowDepth,groveDepth,tempestDepth,abyssDepth,clockDepth,lionDepth;
@@ -822,7 +840,7 @@ ${area==='south'?` bool street=p.x>=77.91&&p.z< -30.&&p.z> -74.;
       float grazing=pow(clamp(1.+ray.y,0.,1.),4.);
       col=mix(col,vec3(.52,.75,.93),.36*grazing);
       col+=vec3(1.,.817,.52)*gleam*.9*(1.-night);
-      if(climate.x>.02){
+      if(climate.x>.02&&climate.w>.5){
          vec2 cell=p.xz*1.76;
          float k=fract(time*1.4+hash(floor(cell)));
          float edge=abs(length(fract(cell)-.5)-k*.47);
@@ -1975,24 +1993,32 @@ ${area==='west'?` }else if(mode==21.&&p.x<=-277.98&&p.z>1.&&p.z<44.){
  }
  float fog=1.-exp(-(.012+.037*woods)*max(0.,dist-5.)-.013*max(0.,dist-53.));
  fog+=min(.14,max(0.,-p.y*.03))*smoothstep(20.,50.,dist);
- if(mode>7.5||mode<.5){
+ if((mode==8.||mode<.5||street&&mode==20.)&&creature<.5&&n.y>.34&&dist<31.){
    vec2 off=p.xz-avatar.xz;
    float h=avatar.y-p.y;
-   if(h>=-.055&&h<1.6&&dot(off,off)<28.){
-     // The light direction is shared with the day/night cycle. Project
-     // the gait onto the receiver without a second depth pass.
-     vec2 light=-sun.xz/max(.49,sun.y);
-     float k=clamp(dot(off,light)/max(.001,dot(light,light))-h,0.,1.76);
-     vec2 delta=off-light*(k+h);
-     float width=.211+.142*sin(k*1.59);
-     float opacity=1.-smoothstep(width-.074,width+.11,length(delta));
-     if(climate.z<.5&&k<.93){
-       vec2 foot=(vec2(stride.y,-stride.x)*.112+stride.xy*(stride.z*.391))*(1.-k*.78);
-       float feet=1.-smoothstep(.056,.178,min(length(delta-foot),length(delta+foot)));
-       opacity=mix(feet,opacity,smoothstep(.57,.93,k));
+   vec2 axis=-sun.xz/max(.49,sun.y);
+   float dark=0.;
+   if(h>=-.085&&h<2.1&&dot(off,off)<35.){
+     vec2 q=off-axis*h;
+     if(climate.z>.5){
+       dark=penumbra(q,axis*.16,axis*1.63,.244,.157);
+     }else{
+       vec4 trunk=castPose[0],feet=castPose[1],hands=castPose[2],blade=castPose[3];
+       dark=penumbra(q,trunk.xy,trunk.zw,.269,.129);
+       dark=max(dark,penumbra(q,trunk.zw,feet.xy,.164,.118));
+       dark=max(dark,penumbra(q,trunk.xy,feet.zw,.109,.081));
+       dark=max(dark,penumbra(q,trunk.xy,hands.xy,.109,.081));
+       dark=max(dark,penumbra(q,trunk.zw,hands.zw,.118,.115));
+       dark=max(dark,penumbra(q,trunk.zw,blade.xy,.118,.115));
+       dark=max(dark,.84*penumbra(q,blade.xy,blade.zw,.058,.103));
      }
-     col*=1.-vec3(.39,.31,.21)*(1.-sh*.68)*opacity*(1.-.55*night)*stride.w;
+     dark*=stride.w;
    }
+   if(climate.z<.5){
+     dark=max(dark,beastShade(castPose[4],castPose[5],axis));
+     dark=max(dark,beastShade(castPose[6],castPose[7],axis));
+   }
+   col*=1.-vec3(.445,.367,.258)*(1.-sh*.68)*dark*(1.-.55*night)*(1.-.49*air);
  }
  if(bloom>0.){
    col*=mix(vec3(1.),mix(vec3(1.09,.944,.92),vec3(.877,.83,1.08),astral),bloom);
@@ -2106,8 +2132,27 @@ ${area==='south'?` if(abyss>.001&&prism<.999){
       if(mode!=4.&&mode!=10.)col*=1.-air*vec3(.24,.17,.13);
       if(wet>.01&&n.y>.53&&mode!=4.&&mode!=7.&&dist<31.){
         float pool=smoothstep(.363,.68,noise(p.xz*1.56)+(climate.z>.5?.06:noise(p.xz*14.)*.117))*wet;
-        float ripples=sin(length(fract(p.xz*2.7)-.5)*43.-time*9.);
-        col=mix(col,mist*(.79+.1*ripples),pool*(.095+rim*.641));
+        float ring=0.;
+        if(climate.z<.5&&climate.w>.5&&pool>.01&&dist<16.){
+          vec2 cell=p.xz*1.73;
+          float seed=hash(floor(cell));
+          float age=fract(time*(1.12+seed*.57)+seed*4.);
+          vec2 rel=fract(cell)-.5+.2*vec2(seed-.5,fract(seed*17.)-.5);
+          float delta=length(rel)-.384*age;
+          ring=(1.-age)*(1.-smoothstep(.007,.052,abs(delta))+.51*(1.-smoothstep(.0,.038,abs(delta+.092))));
+        }
+        float gloss=pow(max(0.,dot(reflect(ray,n),sun)),47.)*(1.-night);
+        col=mix(col,mist*.79,pool*(.132+rim*.674));
+        col+=pool*(ring*vec3(.29,.387,.435)+gloss*vec3(.68,.56,.39));
+      }
+      if(climate.y>.01&&n.y>.52&&dist<27.&&mode!=4.&&mode!=7.&&creature<.5){
+        float dust=climate.y*smoothstep(.57,.98,n.y)*smoothstep(.27,.75,noise(p.xz*1.54));
+        col=mix(col,vec3(.706,.798,.913)*(.71+.34*lit-.24*sh)*(1.-.65*night),dust*.69);
+      }
+      if(solar.w>.01&&climate.z<.5&&dist>5.){
+        float drift=noise(p.xz*.114+vec2(.068,.021)*time*climate.w);
+        float bank=1.-smoothstep(-.4,2.1,p.y-avatar.y-drift*2.);
+        fog+=solar.w*.46*bank*drift*(1.-fog)*smoothstep(5.,23.,dist);
       }
     }
  }
@@ -2402,7 +2447,7 @@ ${area==='south'?` if(port>.001){
 }`
 export function painter(scene:Scene,shadows:RawTexture){
  let area:Landscape='vale'
- const options={attributes:['position','normal','color'],uniforms:['world','worldViewProjection','eye','time','avatar','stride','hazard','jointPose','night','solar','climate','beaconLight','westLamps','eastLamps'],samplers:['shadows','oasisDepth','snowDepth','groveDepth','tempestDepth','abyssDepth','clockDepth','lionDepth']}
+ const options={attributes:['position','normal','color'],uniforms:['world','worldViewProjection','eye','time','avatar','stride','castPose','hazard','jointPose','night','solar','climate','beaconLight','westLamps','eastLamps'],samplers:['shadows','oasisDepth','snowDepth','groveDepth','tempestDepth','abyssDepth','clockDepth','lionDepth']}
  const mat=new ShaderMaterial('Летнее солнце',scene,{vertexSource,fragmentSource:fragmentFor(area)},options)
  mat.backFaceCulling=false;mat.setTexture('shadows',shadows);mat.setTexture('oasisDepth',shadows);mat.setTexture('snowDepth',shadows);mat.setTexture('groveDepth',shadows);mat.setTexture('tempestDepth',shadows);mat.setTexture('abyssDepth',shadows);mat.setTexture('clockDepth',shadows);mat.setTexture('lionDepth',shadows);mat.setFloat('night',0)
  mat.onBindObservable.add(mesh=>{

@@ -211,7 +211,7 @@ export function hero(s:Scene,mat:ShaderMaterial,shade:number,wp=0,armor=7,plumes
  const far=piece(root,'Дальний план'+wp+(civilian?' Мирный':''),0,0,0,()=>silhouette(g,p,civilian?0:items[wp].color))
  far.setEnabled(false)
  const shadowNode=new TransformNode('Тень',s)
- piece(shadowNode,'След',0,0,0,()=>{g.mode=7;g.ball(0,0,0,.31,.012,.2,0x604c40,12,2);g.mode=0})
+ piece(shadowNode,'След',0,0,0,()=>{g.mode=7;g.ball(0,0,0,.24,.012,.153,0x423e40,12,2);g.mode=0})
  let billow=0,velocity=0,twist=0
  const profile=weaponProfile(wp),family=profile.family
  const align=family==='release'?sights(kind,profile.release):null
