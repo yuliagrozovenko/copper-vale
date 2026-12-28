@@ -4,7 +4,7 @@ import {classes,foes,isBoss,items,moves,npcs,regionAt} from '../shared/rules.mjs
 import {deviceProfiles,deviceIndex} from './deviceProfiles'
 import {weaponProfile,temperRank as forged,type Profile} from './kinetics'
 
-export type Material='grass'|'wood'|'stone'|'snow'|'sand'|'water'|'steel'|'cloth'|'glass'|'wind'|'surf'|'embers'|'drizzle'|'flurry'|'creak'|'leaves'|'stream'|'hollow'|'hide'|'spark'
+export type Material='grass'|'wood'|'stone'|'snow'|'sand'|'water'|'steel'|'cloth'|'glass'|'wind'|'surf'|'embers'|'drizzle'|'flurry'|'creak'|'leaves'|'stream'|'hollow'|'hide'|'spark'|'edge'|'cord'|'plate'
 export type Clip=number|Material
 export type Emit=(clip:Clip,delay:number,level:number,rate:number,priority:number)=>void
 export type EnemyPhase='slam'|'hit'|'fury'|'fall'|'wind'
@@ -18,10 +18,13 @@ const materials:Record<Material,readonly number[]>={
  wind:[1.64,.048,123,1.9,.05],surf:[1.81,.15,296,1.5,.14],embers:[1.21,.074,158,2.4,.62],
  drizzle:[1.85,.56,963,1.3,.46],flurry:[1.56,.23,118,1.4,.1],creak:[.61,.12,397,3.8,.22],
  leaves:[1.2,.36,721,2.2,.28],stream:[1.69,.34,634,1.5,.32],hollow:[1.53,.036,87,1.67,.09],
- hide:[.256,.43,169,17,.14],spark:[.45,.64,1429,7,.54]
+ hide:[.256,.43,169,17,.14],spark:[.45,.64,1429,7,.54],
+ edge:[.227,.39,681,8,.23],cord:[.194,.47,318,23,.09],plate:[.369,.73,1143,16,.47]
 }
 export const sampleRate=22050
-export const textureRate=(kind:Material)=>materials[kind][0]>=1?14700:sampleRate
+// The slow low-passed beds do not need the bandwidth of a string snap.
+const softBeds=new Set<Material>(['wind','surf','stream','flurry'])
+export const textureRate=(kind:Material)=>softBeds.has(kind)?12000:materials[kind][0]>=1?14700:sampleRate
 export function texture(kind:Material){
  const sampleRate=textureRate(kind)
  const [seconds,smoothing,hz,decay,grit]=materials[kind]
@@ -50,6 +53,20 @@ export function texture(kind:Material){
    else if(kind==='spark'){
      // Distinct, irregular glass flecks against the air escaping the lantern.
      contact=body*.74+grain*(lp-air)*.51+noise*grain*grain*.28
+   }
+   else if(kind==='edge'){
+     // Band-limited air pressure builds as the edge accelerates.
+     const x=t/.227,pressure=Math.exp(-25*(x-.47)**2)
+     contact=pressure*((lp-air)*.82+noise*.13*x+body*.059)
+   }else if(kind==='cord'){
+     // A short, falling snap followed by the limb settling.
+     const phase=2*Math.PI*hz*(t+.0047*(1-Math.exp(-77*t)))
+     contact=.36*Math.sin(phase)+.23*Math.sin(phase*2.08)+.81*(noise-air)*Math.exp(-123*t)
+   }else if(kind==='plate'){
+     // Two inharmonic modes of the plate plus the fast click of the rivets.
+     const phase=2*Math.PI*hz*t
+     contact=.33*Math.sin(phase)+.238*Math.sin(1.71*phase)*Math.exp(-14*t)
+       +.18*Math.sin(.31*phase)+noise*(.83*Math.exp(-86*t)+grain*.12)
    }
    else if(kind==='embers')contact+=noise*grain*grain*.166
    else if(kind==='leaves')contact*=.65+.35*Math.cos(21*t+.43*Math.sin(13*t))
@@ -96,7 +113,7 @@ const importance=(vol:number)=>vol>.52?3:2
 // Recovery textures follow the same seven movement families as the rig.
 // Each row holds a normal resonance, tempered one, charged one and target rate.
 const responses:Record<Profile['family'],readonly [Clip,Clip,Clip,number]>={
- heavy:['stone','steel',7,.79],thrust:['steel','glass',6,1.19],
+ heavy:['stone','plate',7,.79],thrust:['steel','glass',6,1.19],
  dual:[5,'steel','glass',1.31],blade:['steel','glass',10,1.03],
  release:['wood','steel',5,1.18],focus:['cloth','glass',10,.94],
  music:['glass',4,8,1.09]
@@ -109,9 +126,11 @@ const attacks=items.map((item,id)=>{
  const [clip,speed,second,ms,rate]=voice
  const weight=mass(item)
  const response=responses[profile.family]
+ const string=['longbow','bow','warbow','crossbow','yumi'].includes(item.kind)
+ const cut=profile.family==='blade'||profile.family==='dual'||profile.family==='thrust'||profile.family==='heavy'
  const lead=profile.release
  const follow=lead?0:Math.min(ms*.001,profile.contact*.85)
- return {clip,speed,second,rate,weight,response,profile,lead,follow}
+ return {clip,speed,second,rate,weight,response,profile,lead,follow,string,cut}
 })
 export function strike(emit:Emit,id:number,strong:boolean,vol:number,forge=0,charged=false){
  const a=attacks[id]
@@ -123,7 +142,12 @@ export function strike(emit:Emit,id:number,strong:boolean,vol:number,forge=0,cha
  // For a bolt the bowstring releases at the rig's release frame. Its quieter
  // preparatory layer starts first. Other weapons accelerate into the swing.
  emit(clip,lead,vol*.94,Math.max(.46,speed*shape),priority)
- emit(second,follow*(1-.18*edge),vol*(heavy?.57:.44),rate*(1+.28*edge-.084*weight),priority-1)
+ if(a.string)emit('cord',lead,vol*(heavy?.53:.42),rate*(1+.17*edge-.13*weight),priority-1)
+ else if(a.cut){
+   const sweep=(1.34-.39*weight+.24*edge)*(profile.family==='dual'?1.16:1)
+   // Place the peak air pressure just before contact at every playback rate.
+   emit('edge',Math.max(0,profile.contact-.026-.096/sweep),vol*(heavy?.56:.421),sweep,priority-1)
+ }else emit(second,follow*(1-.18*edge),vol*(heavy?.57:.44),rate*(1+.28*edge-.084*weight),priority-1)
  if(heavy||edge>=.5||weight>.72){
    const resonant=charged?response[2]:edge>=.75?response[1]:response[0]
    const recovery=profile.contact+.044+.052*weight-.024*edge
@@ -294,6 +318,15 @@ const armour=items.map((item,id)=>{
  const load=(plate?.32:shell?.22:.09)+.58*limit((item.def??0)/52)
  return {material,load,rate:variation(id)}
 })
+// Local and remote player armour. Reserve the first contact in crowded
+// fights. The quiet rattle is optional and is never spent in economy mode.
+export function armourHit(emit:Emit,armor:number,delay:number,vol:number,points:number,economy:boolean){
+ const suit=armour[armor]??armour[7]!
+ const hard=suit.material==='steel',strength=limit(points/72)
+ const pitch=(1.17-.31*suit.load-.082*strength)*suit.rate
+ emit(hard?'plate':'hide',delay,vol*(.51+.16*strength),pitch,importance(vol))
+ if(!economy&&vol>.22)emit(suit.material,delay+.025+.024*suit.load,vol*.25,pitch*.87,1)
+}
 export function footstep(emit:Emit,x:number,z:number,contact:number,weapon=0,armor=7,rank=0,economy=false){
  if(contact!==1&&contact!==-1&&contact!==2)return
  const a=attacks[weapon]??attacks[0]!,suit=armour[armor]??armour[7]!

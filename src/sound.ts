@@ -319,6 +319,7 @@ export function sound(){
    play:(i:number,delay=0,volume=.73,speed=1)=>emit(i,delay,volume,speed,2),
    swing:(id:number,strong:boolean,vol:number,forge=0,charged=false)=>foley.strike(emit,id,strong,vol,forge,charged),
    cast:(path:number,weapon:number,vol:number,forge=0)=>foley.cast(emit,path,weapon,vol,forge),
+   armourHit:(armor:number,delay:number,vol:number,points:number,lean:boolean)=>foley.armourHit(emit,armor,delay,vol,points,lean),
    mob:(kind:number,vol:number,phase:foley.EnemyPhase='slam',delay?:number)=>foley.mob(emit,kind,vol,phase,delay),
    npc:(index:number)=>foley.npc(emit,index),
    device,lantern,

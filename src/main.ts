@@ -531,7 +531,10 @@ async function start(){
      const victim=enemies.get(e.target)
      const delay=hitDelay(e)
      if(vol&&victim)playAt(to,()=>music.mob(victim.q.kind,vol,'hit',delay))
-     else if(vol)playAt(to,()=>music.play(source?0:7,delay,vol*.54,.91+Math.random()*.2))
+     else if(vol){
+       const armor=mine?state!.profile.armor:guests.get(e.target)?.goal.armor
+       playAt(to,()=>music.armourHit(armor??7,delay,vol,e.points,economy()))
+     }
      if(mine)player.hurt(delay);else remote?.hurt(delay)
      if(!mine&&!local&&!remote)return
      if(mine||local)float(to,'−'+e.points,mine?'#ff8b76':'#fff4ad')

@@ -14,7 +14,7 @@ await build({
  platform:'node',bundle:true,format:'esm',outfile:'.dev/test-foley.mjs'
 })
 const audio=await import('../.dev/test-foley.mjs')
-const materials='grass wood stone snow sand water steel cloth glass wind surf embers drizzle flurry creak leaves stream hollow hide spark'.split(' ')
+const materials='grass wood stone snow sand water steel cloth glass wind surf embers drizzle flurry creak leaves stream hollow hide spark edge cord plate'.split(' ')
 function layers(action,...args){
  const events=[]
  audio[action]((clip,delay,level,rate,priority)=>{
@@ -618,4 +618,33 @@ test('В пробежке и прыжке от 10 до 120 кадров/с зв�
    // Seven alternating steps, a landing and six more steps, even on slow devices.
    assert.deepEqual(contacts,[-1,1,-1,1,-1,1,-1,2,1,-1,1,-1,1,-1],fps+' fps')
  }
+})
+test('Тетива звучит в момент выпуска, воздух перед касанием, латы и ткань отвечают на удар',()=>{
+ for(const [id,item] of items.entries()){
+   if(!(item.kind in moves))continue
+   const p=audio.weaponProfile(id)
+   for(const rank of [0,4,8]){
+     const [primary,secondary]=layers('strike',id,false,.73,rank)
+     if(p.family==='release')assert.equal(primary[1],p.release)
+     if(['longbow','bow','warbow','crossbow','yumi'].includes(item.kind)){
+       assert.equal(secondary[0],'cord')
+       assert.equal(secondary[1],p.release)
+     }
+     if(['blade','dual','heavy','thrust'].includes(p.family)){
+       assert.equal(secondary[0],'edge')
+       assert.ok(secondary[1]>=0&&secondary[1]<p.contact)
+     }
+   }
+ }
+ const samples=items.flatMap((item,i)=>item.kind==='armor'?[i]:[])
+ distinct(samples.map(i=>layers('armourHit',i,.23,.73,38,false)))
+ for(const id of samples){
+   const normal=layers('armourHit',id,.23,.73,38,false)
+   const lite=layers('armourHit',id,.23,.73,38,true)
+   assert.equal(normal.length,2)
+   assert.equal(normal[0][1],.23)
+   assert.deepEqual(lite,normal.slice(0,1))
+ }
+ assert.equal(layers('armourHit',8,.2,.73,42,true)[0][0],'plate')
+ assert.equal(layers('armourHit',7,.2,.73,42,true)[0][0],'hide')
 })
