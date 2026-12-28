@@ -577,3 +577,22 @@ test('После отпускания движения корпус и руки 
  assert.equal(h.contact,0)
  h.dispose()
 })
+
+test('Экономные модели сохраняют суставы, позы и материал, отдельно переиспользуют геометрию',t=>{
+ const {scene,mat}=world(t)
+ for(let look=0;look<10;look++){
+   const build=compact=>hero(scene,mat,0,0,look?206:7,look===7?2:false,-1,look,0,false,0,false,compact)
+   const full=build(false),lite=build(true),copy=build(true)
+   assert.notEqual(full.figure.geometry,lite.figure.geometry)
+   assert.equal(copy.figure.geometry,lite.figure.geometry)
+   assert.ok(lite.figure.getTotalVertices()<.81*full.figure.getTotalVertices(),String(look))
+   assert.equal(lite.figure.material,full.figure.material)
+   assert.equal(lite.joints.length,full.joints.length)
+   for(const h of [full,lite]){
+     h.loadout(6,false);h.swing(true,6,true)
+     h.pose(0,-16,1,0,0,3,.18)
+   }
+   assert.deepEqual(lite.figure.metadata.palette,full.figure.metadata.palette)
+   full.dispose();copy.dispose();lite.dispose()
+ }
+})

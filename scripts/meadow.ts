@@ -44,7 +44,8 @@ const staticBytes=scene.meshes.reduce((sum,m)=>sum+bytes(m),0)
 const before=scene.meshes.length
 effects(scene,mat)
 const effectMeshes=scene.meshes.length-before
-const heroA=hero(scene,mat,0),heroB=hero(scene,mat,0)
+const makeHero=()=>hero(scene,mat,0,0,7,false,-1,0,0,false,0,false,low)
+const heroA=makeHero(),heroB=makeHero()
 const count=()=>heroB.root.getChildMeshes().filter(m=>m.isEnabled()).reduce((v,m)=>v+m.getTotalVertices(),0)
 heroA.pose(0,-16,0,0,0,1,.1)
 heroB.pose(1,-16,0,0,0,1,.1)

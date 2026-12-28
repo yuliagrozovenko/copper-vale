@@ -181,11 +181,15 @@ async function start(){
   cam.fov=innerWidth/innerHeight<.81?1.12:.94
  }
  resize();addEventListener('resize',resize)
- quality.onchange=()=>{cancelRun();save('quality',quality.value);res=1;resize()}
- const {mat,update}=world(s,quality.value==='low'||mobile&&quality.value==='auto')
+ const compactModels=()=>quality.value==='low'||mobile&&quality.value==='auto'
+ quality.onchange=()=>{
+   cancelRun();save('quality',quality.value);res=1;resize()
+   if(player.compact!==compactModels())changeCape()
+ }
+ const {mat,update}=world(s,compactModels())
  const sky=atmosphere(s,mat,mobile||quality.value==='low')
  const spawnColor=c
- let player=hero(s,mat,c)
+ let player=hero(s,mat,c,0,7,false,-1,0,0,false,0,false,compactModels())
  const relics=placeCrystals(s,mat),gemGuide=trailMarker(s,mat)
  const lamps=bridgeLights(s,mobile||quality.value==='low',mat)
  let lightTrail=false,lightIndex=-1
@@ -771,13 +775,13 @@ async function start(){
    for(let p of data.others){
      let obj=guests.get(p.id)
      if(!obj){
-      obj={model:hero(s,mat,p.c,p.weapon,p.armor,p.plumes,-1,p.look,p.fox,p.crown,p.glow,p.livery),tag:addTag(),p:{...p},goal:p,last:t,dx:0,dz:0}
+      obj={model:hero(s,mat,p.c,p.weapon,p.armor,p.plumes,-1,p.look,p.fox,p.crown,p.glow,p.livery,compactModels()),tag:addTag(),p:{...p},goal:p,last:t,dx:0,dz:0}
       guests.set(p.id,obj)
       if(connected)reward(names[p.n]+' в долине')
      }
-     if(obj.goal.livery!==p.livery||obj.goal.glow!==p.glow||obj.goal.crown!==p.crown||obj.goal.fox!==p.fox||obj.goal.look!==p.look||obj.goal.c!==p.c||obj.goal.weapon!==p.weapon||obj.goal.armor!==p.armor||obj.goal.plumes!==p.plumes){
+     if(obj.model.compact!==compactModels()||obj.goal.livery!==p.livery||obj.goal.glow!==p.glow||obj.goal.crown!==p.crown||obj.goal.fox!==p.fox||obj.goal.look!==p.look||obj.goal.c!==p.c||obj.goal.weapon!==p.weapon||obj.goal.armor!==p.armor||obj.goal.plumes!==p.plumes){
        const previous=obj.model
-       obj.model=hero(s,mat,p.c,p.weapon,p.armor,p.plumes,-1,p.look,p.fox,p.crown,p.glow,p.livery)
+       obj.model=hero(s,mat,p.c,p.weapon,p.armor,p.plumes,-1,p.look,p.fox,p.crown,p.glow,p.livery,compactModels())
        previous.dispose()
      }
      const gap=t-obj.last,dx=p.x-obj.goal.x,dz=p.z-obj.goal.z
@@ -1218,7 +1222,7 @@ async function start(){
        const opt=document.createElement('option')
        opt.value=String(id);opt.textContent=items[id].name;selector.appendChild(opt);weapons.push(id)
      }
-     practice=practiceHall(engine,state.profile,c)
+     practice=practiceHall(engine,state.profile,c,compactModels())
      fx.clear();music.environment(x,z,angle,0,true)
      tray.hidden=false;$('showcase').classList.add('training')
      showGear();frameHall()
@@ -1362,7 +1366,7 @@ async function start(){
    // Clone the unchanged rig and weapon before releasing the last live
    // instance. Switching a preview glow only needs to build its ornament.
    const previous=player
-   player=hero(s,mat,c,state?.profile.weapon,state?.profile.armor,state?.profile.stormWings?2:state?.profile.dawn.plumes,-1,state?.profile.look,state?foxColor(state.profile):0,state?.profile.crown,fitting>=0?styles[fitting].glow:state?gleam(state.profile):0,state?.profile.livery)
+   player=hero(s,mat,c,state?.profile.weapon,state?.profile.armor,state?.profile.stormWings?2:state?.profile.dawn.plumes,-1,state?.profile.look,state?foxColor(state.profile):0,state?.profile.crown,fitting>=0?styles[fitting].glow:state?gleam(state.profile):0,state?.profile.livery,compactModels())
    previous.dispose()
    Array.from($('swatches').children).forEach((el,i)=>{
      el.classList.toggle('active',i===c);el.setAttribute('aria-pressed',String(i===c))
@@ -1996,7 +2000,10 @@ async function start(){
      const previous=entry.distance,d=entry.distance=Math.sqrt(d2),lod=mobile?10:17
      if(d>lod&&previous>lod&&previous!==Infinity&&t<entry.nextIdle)continue
      entry.nextIdle=t+.12
-     const model=entry.model??=hero(s,mat,npc.color,npc.wp,i>=102?206:i>=99?200:i>=96?194:i>=93?188:i>=90?182:i>=87?176:i>=84?170:i>=81?164:i>=78?158:i>=75?152:i>=72?146:i>=69?140:i>=66?134:i>=63?128:i>=60?122:i>=57?116:i>=54?110:i>=51?104:i>=48?98:i>=45?92:i>=42?86:i>=37?7+i%3:i>=34?80:i>=31?74:i>=28?66:i>=25?60:i>=22?54:i>=19?48:i>=16?42:i>=13?36:i>=10?30:i>3?7:8,false,i)
+     if(entry.model&&entry.model.compact!==compactModels()){
+       entry.model.dispose();entry.model=undefined
+     }
+     const model=entry.model??=hero(s,mat,npc.color,npc.wp,i>=102?206:i>=99?200:i>=96?194:i>=93?188:i>=90?182:i>=87?176:i>=84?170:i>=81?164:i>=78?158:i>=75?152:i>=72?146:i>=69?140:i>=66?134:i>=63?128:i>=60?122:i>=57?116:i>=54?110:i>=51?104:i>=48?98:i>=45?92:i>=42?86:i>=37?7+i%3:i>=34?80:i>=31?74:i>=28?66:i>=25?60:i>=22?54:i>=19?48:i>=16?42:i>=13?36:i>=10?30:i>3?7:8,false,i,0,0,false,0,false,compactModels())
      model.pose(npc.x,npc.z,d<6?atan2(x-npc.x,z-npc.z):2.73,0,0,t,delta,d>lod)
    }
    const serverNow=clock()

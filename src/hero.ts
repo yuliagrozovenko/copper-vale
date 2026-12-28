@@ -33,14 +33,14 @@ import {insignia,robe,palette,portrait,cuirass,mantle,pauldron,gauntlet,greave} 
 
 export const capes=[0x165864,0x851d37,0x2d51a1,0x662f84,0x24513d,0x9d491d]
 const models=new WeakMap<Scene,Map<string,Mesh>>()
-export function hero(s:Scene,mat:ShaderMaterial,shade:number,wp=0,armor=7,plumes:boolean|2=false,role=-1,look=0,fox=0,crown=false,glow=0,livery=false){
- const g=new Geo(),p=palette(shade,capes[shade%6],livery?-1:armor)
+export function hero(s:Scene,mat:ShaderMaterial,shade:number,wp=0,armor=7,plumes:boolean|2=false,role=-1,look=0,fox=0,crown=false,glow=0,livery=false,compact=false){
+ const g=new Geo(1024,false,compact),p=palette(shade,capes[shade%6],livery?-1:armor)
  const root=new TransformNode('Следопыт',s),body=new TransformNode('Тело',s)
  body.parent=root
  let cache=models.get(s)
  if(!cache){cache=new Map();models.set(s,cache)}
  function piece(group:TransformNode,name:string,x:number,y:number,z:number,build:()=>void){
-   const key=shade+'/'+Number(livery)+'/'+armor+'/'+name
+   const key=Number(compact)+'/'+shade+'/'+Number(livery)+'/'+armor+'/'+name
    const ref=cache!.get(key)
    let m:Mesh
    if(ref&&!ref.isDisposed()){
@@ -53,7 +53,7 @@ export function hero(s:Scene,mat:ShaderMaterial,shade:number,wp=0,armor=7,plumes
    m.position.set(x,y,z)
    return m
  }
- const key='Страж/'+[shade,armor,Number(livery),role,Number(plumes),look].join('/')
+ const key='Страж/'+[shade,armor,Number(livery),role,Number(plumes),look,Number(compact)].join('/')
  const template=cache.get(key)
  const shared=template&&!template.isDisposed()?template:null
  const joints:TransformNode[]=[]
@@ -81,9 +81,9 @@ export function hero(s:Scene,mat:ShaderMaterial,shade:number,wp=0,armor=7,plumes
  joint(body,'Доспех'+role,0,0,0,()=>{cuirass(g,p);clasps(g,p);robe(g,p,role)})
  const head=joint(body,role<0?'Венец':'Венец'+role,0,.624,.018,()=>{
    const face=role<0?look:role>=102?[3,5,8][role-102]:role>=99?[5,8,3][role-99]:role>=96?[6,8,7][role-96]:role>=93?[6,8,7][role-93]:role>=90?[4,1,6][role-90]:role>=87?[2,1,6][role-87]:role>=84?[1,6,8][role-84]:role>=81?[4,8,6][role-81]:role>=78?[6,1,2][role-78]:role>=75?[6,8,4][role-75]:role>=72?[5,1,6][role-72]:role>=69?[4,1,6][role-69]:role>=66?[6,8,2][role-66]:role>=63?[8,4,1][role-63]:role>=37?[1,0,2,8,7,3,7,8,6,3,4,7,5,6,7,5,6,5,7,3,8,7,1,6,4,8,7,5,4,0,2][role-37]:role>=34?[8,7,6][role-34]:role>=31?[8,9,6][role-31]:role>=28?[7,5,6][role-28]:role>=25?[6,5,4][role-25]:role>=22?[5,1,2][role-22]:role>=19?[4,1,3][role-19]:role>=16?[3,1,2][role-16]:role>=13?[2,1,0][role-13]:role%3
-   portrait(g,p,face);looseStrands(g,p,face);insignia(g,p,role)
+   portrait(g,p,face);if(!compact)looseStrands(g,p,face);insignia(g,p,role)
  })
- const cloak=joint(body,'Плащ',0,0,0,()=>{mantle(g,p);brocade(g,p)})
+ const cloak=joint(body,'Плащ',0,0,0,()=>{mantle(g,p);if(!compact)brocade(g,p)})
  const train=joint(cloak,'Подол',0,0,0,()=>{})
  const wings=plumes?[-1,1].map(d=>joint(body,'Крыло рассвета'+d,.139*d,.425,-.272,()=>{
    g.mode=12
@@ -217,7 +217,7 @@ export function hero(s:Scene,mat:ShaderMaterial,shade:number,wp=0,armor=7,plumes
  let floorX=NaN,floorZ=NaN,floor=0,forgeRank=0,nextFar=0,reduced=false
  let quiet=false,greeting=0,gesture=0,greetLength=1.36,occluded=false,hideWeapon=false
  const stride=[0,1,0,1]
- return {root,figure,joints,held,offhand,stride,
+ return {root,figure,joints,held,offhand,stride,compact,
    get contact(){return steps.contact},
    loadout(rank:number,reducedMotion:boolean){steps.loadout(rank,reducedMotion)},
    visible(v:boolean){

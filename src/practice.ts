@@ -133,7 +133,7 @@ function armory(s:Scene,mat:ShaderMaterial,y:number){
  return target
 }
 
-export function practiceHall(engine:Engine,p:Profile,shade:number){
+export function practiceHall(engine:Engine,p:Profile,shade:number,compact=false){
  const scene=new Scene(engine)
  try{
    const camera=new FreeCamera('Оружейная',new Vector3(0,1,-20),scene)
@@ -151,7 +151,7 @@ export function practiceHall(engine:Engine,p:Profile,shade:number){
    const target=armory(scene,mat,y),fx=effects(scene,mat,true)
    const appearance=gleam(p)
    let rank=p.forge[p.weapon]||0
-   const model=(id:number)=>hero(scene,mat,shade,id,p.armor,p.stormWings?2:p.dawn.plumes,-1,p.look,foxColor(p),p.crown,appearance>8?appearance:rank,p.livery)
+   const model=(id:number)=>hero(scene,mat,shade,id,p.armor,p.stormWings?2:p.dawn.plumes,-1,p.look,foxColor(p),p.crown,appearance>8?appearance:rank,p.livery,compact)
    let actor=model(p.weapon),yaw=-.29,pitch=.16,zoom=1,now=0,contact=-10,ready=0,force=0
    let aspect=1,availableX=1,availableY=1
    const aim=new Vector3(),empty:never[]=[]

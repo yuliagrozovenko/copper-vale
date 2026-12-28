@@ -60,7 +60,7 @@ export class Geo{
   private count=0
   mode=0
   joint=-1
-  constructor(triangles=256,private creature=false){
+  constructor(triangles=256,private creature=false,readonly compact=false){
     this.points=new Float32Array(triangles*9)
     this.normals=new Int8Array(triangles*12)
     this.colors=new Uint8Array(triangles*12)
@@ -106,7 +106,7 @@ export class Geo{
     }
     this.count++
   }
-  // Only for the continuous terrain sheet. Assign identical lighting to
+  // On continuous surfaces assign identical lighting to
   // neighbours before splitting tiles so the indexer can share their corners.
   smoothGrid(corners:Uint16Array,points:number){
     const n=this.normals,sums=new Int32Array(points*3)
@@ -148,6 +148,7 @@ export class Geo{
     this.tube(x,y,z,bottom,top,h,c,n,ratio,0,c,false)
   }
   tube(x:number,y:number,z:number,bottom:number,top:number,h:number,c:number,n=10,ratio=1,rot=0,c2=c,caps=true){
+    if(this.compact&&n>6)n=max(6,Math.round(n*.68))
     const l=this.ring(x,y,z,bottom,bottom*ratio,n,rot),u=this.ring(x,y+h,z,top,top*ratio,n,rot)
     const start=this.count
     this.join(l,u,c,c2)
@@ -167,8 +168,20 @@ export class Geo{
     this.join(a,b,c);this.quad(b[3],b[2],b[1],b[0],c);this.quad(a[0],a[1],a[2],a[3],c)
   }
   rod(a:P,b:P,ra:number,rb:number,c:number,n=6,caps=true){
+    // Tiny trim does not need closed ends buried inside the parent plate.
+    if(this.compact){
+      const size=max(ra,rb)
+      if(size<.012)caps=false
+      if(n>4)n=size<.024?4:max(5,Math.round(n*.68))
+    }
     const delta=sub(b,a)
     let dir=unit(delta),u=unit(cross(dir,abs(dir[2])<.9?[0,0,1]:[0,1,0])),v=cross(u,dir)
+    if(this.compact&&max(ra,rb)<.005){
+      // A single tapered ribbon on the visible surface of the garment.
+      const across=u
+      this.quad(add(a,mul(across,ra)),add(a,mul(across,-ra)),add(b,mul(across,-rb)),add(b,mul(across,rb)),c)
+      return
+    }
     const low:P[]=[],up:P[]=[],angles=circle(n)
     for(let i=0;i<n;i++){
       const co=angles[2*i],si=angles[2*i+1],x=u[0]*co+v[0]*si,y=u[1]*co+v[1]*si,z=u[2]*co+v[2]*si
@@ -205,6 +218,11 @@ export class Geo{
     }
   }
   ball(x:number,y:number,z:number,sx:number,sy:number,sz:number,c:number,n=8,m=5,jitter=0,c2=c,upperOnly=false,soft=false){
+    // Keep random draws and partial domes identical to the full mesh.
+    if(this.compact&&!jitter&&!upperOnly){
+      if(n>5)n=max(5,Math.round(n*.68))
+      if(m>3)m=max(3,Math.round(m*.72))
+    }
     const start=this.count
     let prev:P[]=[]
     for(let k=0;k<=m;k++){

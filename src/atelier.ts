@@ -18,7 +18,7 @@ export function sculpt(g:Geo,skin:number,p:Colors,look:number,hair:number){
  g.mode=18
  for(let i=0;i<shape.length;i++){
    const [y,rx,rz,z,t]=shape[i]
-   const row=g.ring(0,y,z,rx,rz,32)
+   const row=g.ring(0,y,z,rx,rz,g.compact?20:32)
    for(const pt of row)if(pt[2]>z){
      const u=abs(pt[0])/rx
      pt[2]+=.008*sin(u*PI)*u
