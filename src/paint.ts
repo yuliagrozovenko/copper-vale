@@ -236,6 +236,7 @@ uniform vec4 hazard;
 uniform float time;
 uniform sampler2D shadows,oasisDepth,snowDepth,groveDepth,tempestDepth,abyssDepth,clockDepth,lionDepth;
 uniform float night;
+uniform vec4 lightning;
 uniform vec4 beaconLight;
 ${area==='vale'?'uniform vec3 westLamps,eastLamps;':''}
 float hash(vec2 p){
@@ -246,6 +247,27 @@ float hash(vec2 p){
 float noise(vec2 p){
  vec2 a=floor(p),t=fract(p);t=t*t*(3.-2.*t);
  return mix(mix(hash(a),hash(a+vec2(1,0)),t.x),mix(hash(a+vec2(0,1)),hash(a+1.),t.x),t.y);
+}
+// Single, slowly fading cloud discharge. The stroke stays fixed in world space.
+vec3 discharge(vec3 ray){
+ float h=ray.y,face=dot(ray.xz,lightning.xy);
+ vec3 light=vec3(.11,.145,.2)*(.3+max(0.,face));
+ if(h>.012&&h<.81&&face>.46){
+   float side=dot(ray.xz,vec2(lightning.y,-lightning.x));
+   vec2 path=vec2(h*14.,lightning.w);
+   float zig=.115*(noise(path)-.5)+.047*(noise(path*3.1)-.5);
+   if(climate.z<.5)zig+=.023*(noise(path*9.7)-.5);
+   float stroke=side-.15*(h-.26)-zig;
+   float halo=exp(-19.*abs(stroke));
+   float core=1.-smoothstep(.001,.004,abs(stroke));
+   if(climate.z<.5&&h<.43){
+     float fork=abs(stroke+(.43-h)*.51+.026*(noise(path*2.)-.5));
+     core+=.68*(1.-smoothstep(.0008,.003,fork))*smoothstep(.14,.43,h);
+   }
+   float fade=smoothstep(.012,.065,h)*(1.-smoothstep(.43,.81,h));
+   light+=fade*(vec3(.85,.96,1.)*core+vec3(.22,.35,.55)*halo);
+ }
+ return light*lightning.z;
 }
 float shade(vec2 uv,float bias){
  vec2 a=texture2D(shadows,uv).rg;
@@ -378,6 +400,7 @@ void main(){
  mist=mix(mist,mix(vec3(1.,.715,.424),vec3(.116,.195,.32),night),portWind);
  mist=mix(mist,mix(vec3(.479,.864,.819),vec3(.102,.244,.367),night),dream);
  if(mode>8.5&&mode<9.5){
+    vec3 flare=lightning.z>0.?discharge(ray):vec3(0.);
 ${area==='east'?`    if(portWind>.98){
       float h=max(.01,ray.y);
       vec2 uv=ray.xz/(h+.216);
@@ -392,7 +415,7 @@ ${area==='east'?`    if(portWind>.98){
       sky+=night*vec3(.033,.74,.513)*aurora;
       sky+=mix(vec3(1.,.641,.19),vec3(.75,.87,1.),night)*(.57*exp(-5.71*disk)+.96*(1.-smoothstep(.066,.072,disk)));
       sky+=vec3(.89,.811,1.)*night*smoothstep(.992,1.,hash(floor(uv*177.)));
-      gl_FragColor=vec4(sky,1.);return;
+      gl_FragColor=vec4(sky+flare,1.);return;
     }
 `:''}${area==='west'?`    if(vitra>.98){
       float h=max(.01,ray.y);
@@ -403,7 +426,7 @@ ${area==='east'?`    if(portWind>.98){
       sky=mix(sky,mix(vec3(.96,.812,.818),vec3(.39,.227,.427),night),smoothstep(.48,.81,cloud)*.68);
       sky+=mix(vec3(1.,.693,.3),vec3(.76,.815,1.),night)*(.714*exp(-6.34*disk)+.96*(1.-smoothstep(.089,.093,disk)));
       sky+=vec3(.89,.811,1.)*night*smoothstep(.991,1.,hash(floor(uv*197.)));
-      gl_FragColor=vec4(sky,1.);return;
+      gl_FragColor=vec4(sky+flare,1.);return;
     }
 `:''}${area==='east'?`    if(dream>.98){
       float h=max(.01,ray.y);
@@ -415,7 +438,7 @@ ${area==='east'?`    if(portWind>.98){
       sky=mix(sky,mix(vec3(.573,.885,.829),vec3(.136,.17,.412),night),smoothstep(.501,.847,cloud)*.68);
       sky+=vec3(.075,.647,.551)*exp(-9.*abs(h-.347-.116*sin(8.*ray.x+time*.19)-.095*noise(q*.8)))*noise(q*.84);
       sky+=vec3(.88,.961,1.)*(night+.27)*smoothstep(.995,1.,hash(floor(uv*205.)));
-      gl_FragColor=vec4(sky,1.);return;
+      gl_FragColor=vec4(sky+flare,1.);return;
     }
 `:''}${area==='west'?`    if(abbey>.98){
       float h=max(.01,ray.y);
@@ -427,7 +450,7 @@ ${area==='east'?`    if(portWind>.98){
       sky+=mix(vec3(1.,.693,.36),vec3(.61,.97,1.),night)*(.72*exp(-5.4*disk)+1.-smoothstep(.093,.096,disk));
       sky=mix(sky,mix(vec3(1.,.90,.759),vec3(.158,.211,.363),night),smoothstep(.481,.798,cloud)*.89);
       sky+=night*smoothstep(.991,1.,hash(floor(uv*205.)));
-      gl_FragColor=vec4(sky,1.);return;
+      gl_FragColor=vec4(sky+flare,1.);return;
     }
 `:''}${area==='east'?`    if(hanami>.98){
       float h=max(.01,ray.y);
@@ -440,7 +463,7 @@ ${area==='east'?`    if(portWind>.98){
       sky=mix(sky,mix(vec3(1.,.943,.886),vec3(.283,.149,.338),night),smoothstep(.481,.798,cloud)*.89);
       sky+=night*vec3(.72,.531,.93)*exp(-9.*abs(h-.29-.116*sin(8.*ray.x+time*.19)-.095*noise(q*.8)))*noise(q*.84);
       sky+=night*smoothstep(.991,1.,hash(floor(uv*205.)));
-      gl_FragColor=vec4(sky,1.);return;
+      gl_FragColor=vec4(sky+flare,1.);return;
     }
 `:''}${area==='west'?`    if(raven>.98){
       float h=max(.01,ray.y);
@@ -454,7 +477,7 @@ ${area==='east'?`    if(portWind>.98){
       float aurora=h-.295-.073*sin(8.*ray.x+time*.19)-.095*noise(q*.8);
       sky+=night*vec3(.054,.88,.751)*exp(-9.*abs(aurora))*noise(vec2(ray.x*48.+time*.17,.7));
       sky+=night*smoothstep(.994,1.,hash(floor(uv*205.)));
-      gl_FragColor=vec4(sky,1.);return;
+      gl_FragColor=vec4(sky+flare,1.);return;
     }
     if(reef>.99){
       float h=max(.01,ray.y);
@@ -464,7 +487,7 @@ ${area==='east'?`    if(portWind>.98){
       float film=sin(uv.x*21.+time*.87+rip*4.)+cos(uv.y*26.+time*1.22+rip*5.);
       float rays=noise(vec2(12.*(ray.x+.35*ray.y),1.+time*.065));
       sky+=vec3(.294,.772,.828)*(rays*.19+pow(1.-min(1.,abs(film)),4.)*smoothstep(.1,.77,h)*.47);
-      gl_FragColor=vec4(sky,1.);return;
+      gl_FragColor=vec4(sky+flare,1.);return;
     }
     if(thicket>.99){
       float h=max(.01,ray.y);
@@ -474,7 +497,7 @@ ${area==='east'?`    if(portWind>.98){
       sky+=vec3(1.,.876,.545)*(1.-.75*night)*(1.15*exp(-5.3*sunDisk)+1.-smoothstep(.053,.056,sunDisk));
       sky+=vec3(.304,.268,.181)*smoothstep(.35,.76,noise(uv*3.1+time*.026))*(1.-night);
       sky+=smoothstep(.998,1.,hash(floor(uv*171.)))*(.21+.74*night);
-      gl_FragColor=vec4(sky,1.);return;
+      gl_FragColor=vec4(sky+flare,1.);return;
     }
 `:''}${area==='east'?`    if(wyvern>.98){
       float h=max(.001,ray.y);
@@ -487,7 +510,7 @@ ${area==='east'?`    if(portWind>.98){
       float sunDist=length(ray-normalize(vec3(-.311,.41,1.)));
       sky+=vec3(1.,.614,.233)*(1.26*exp(-5.4*sunDist)+1.-smoothstep(.074,.077,sunDist))*(1.-.94*night);
       sky+=night*smoothstep(.991,1.,hash(floor(uv*230.)));
-      gl_FragColor=vec4(sky,1.);return;
+      gl_FragColor=vec4(sky+flare,1.);return;
     }
     if(solara>.99){
       float h=max(.001,ray.y);
@@ -499,7 +522,7 @@ ${area==='east'?`    if(portWind>.98){
       float size=length(ray-normalize(vec3(.403,.53,1.)));
       sky+=vec3(1.,.731,.323)*(1.12*exp(-5.41*size)+1.-smoothstep(.077,.081,size))*(1.-.86*night);
       sky+=smoothstep(.993,1.,hash(floor(uv*205.)))*(.036+.84*night);
-      gl_FragColor=vec4(sky,1.);return;
+      gl_FragColor=vec4(sky+flare,1.);return;
     }
     if(palace>.99){
       float h=max(.001,ray.y);
@@ -512,7 +535,7 @@ ${area==='east'?`    if(portWind>.98){
       sky+=vec3(1.,.56,.235)*(1.46*exp(-7.3*size)+1.-smoothstep(.09,.092,size));
       sky+=vec3(.531,.34,.131)*(1.-smoothstep(.0008,.0029,abs(size-.112)));
       sky+=smoothstep(.997,1.,hash(floor(uv*149.)))*(.23+.69*night);
-      gl_FragColor=vec4(sky,1.);return;
+      gl_FragColor=vec4(sky+flare,1.);return;
     }
 `:''}${area==='north'?`    if(polar>.99){
       float a=atan(ray.x,ray.z+.00001),h=ray.y;
@@ -524,7 +547,7 @@ ${area==='east'?`    if(portWind>.98){
       float disk=length(ray-normalize(vec3(-.337,.288,1.)));
       sky+=vec3(.94,.722,.413)*(exp(-8.*disk)+1.-smoothstep(.074,.077,disk));
       sky+=smoothstep(.996,1.,hash(floor(ray.xz/(abs(h)+.46)*171.)))*smoothstep(.03,.38,h)*(.33+.56*night);
-      gl_FragColor=vec4(sky,1.);return;
+      gl_FragColor=vec4(sky+flare,1.);return;
     }
     if(garden>.99){
       float h=ray.y;
@@ -537,7 +560,7 @@ ${area==='east'?`    if(portWind>.98){
       sky+=night*vec3(.85,.71,.88)*smoothstep(.995,1.,hash(floor(ray.xz/(max(.0,h)+.4)*243.)));
       sky=mix(sky,vec3(1.,.94,.823),1.-smoothstep(.11,.113,distMoon));
       sky=mix(sky,mix(vec3(1.,.878,.85),vec3(.286,.18,.46),night),smoothstep(.49,.81,cloud)*.85);
-      gl_FragColor=vec4(sky,1.);return;
+      gl_FragColor=vec4(sky+flare,1.);return;
     }
     if(kiln>.99){
       float f=noise(ray.xy*5.6+vec2(.31,time*.04));
@@ -560,7 +583,7 @@ ${area==='east'?`    if(portWind>.98){
       sky+=night*vec3(.42,.731,1.)*exp(-19.*abs(r-.094))*.412;
       vec2 stars=ray.xy*193.;
       sky+=night*step(.993,hash(floor(stars)))*(1.-smoothstep(.04,.31,length(fract(stars)-.5)));
-      gl_FragColor=vec4(sky,1.);return;
+      gl_FragColor=vec4(sky+flare,1.);return;
     }
 `:''}    float h=max(.01,ray.y);
 ${area==='south'?`    if(choir>.99){
@@ -574,7 +597,7 @@ ${area==='south'?`    if(choir>.99){
       vec3 disk=mix(vec3(1.,.51,.18),vec3(1.,.94,.671),smoothstep(.05,.151,distMoon));
       sky=mix(sky,disk*(.94+.08*noise(ray.xy*81.)),1.-smoothstep(.15,.153,distMoon));
       sky=mix(sky,high+vec3(.32,.092,.063)*(.9+.69*cloud),smoothstep(.49,.81,cloud)*.85);
-      gl_FragColor=vec4(sky,1.);return;
+      gl_FragColor=vec4(sky+flare,1.);return;
     }
 `:''}    vec3 sky=mix(vec3(1.,.835,.633),vec3(.11,.31,.52),smoothstep(-.06,.53,h));
     vec2 uv=ray.xz/(h+.09)*1.7+vec2(time*.013+.45,.86);
@@ -755,7 +778,7 @@ ${area==='south'?`    if(port>.001){
     vec3 point=origin+along*beam;
     float radial=length(point-ray*dot(ray,point))/(1.29+.059*along);
     sky+=port*shine*exp(-radial*radial-.024*along)*(.45+night);
-    gl_FragColor=vec4(sky,1.);return;
+    gl_FragColor=vec4(sky+flare,1.);return;
  }
  vec3 n=normalize(N+vec3(.00001));
  if(dot(n,ray)>0.)n=-n;
@@ -2471,12 +2494,16 @@ ${area==='south'?` if(port>.001){
 `:''} col=mix(col,mist,clamp(fog,0.,.975));
  col+=vec3(.25,.148,.065)*pow(glow,12.)*(1.-woods)*(1.-moon)*(1.-veil)*(1.-abyss)*(1.-night)*(.32+fog);
  col=(col-vec3(.36))*1.12+vec3(.349,.35,.36);
+ if(lightning.z>0.&&mode<18.5&&mode!=4.){
+   float incidence=max(0.,.61*n.y+.77*dot(n.xz,lightning.xy));
+   col+=lightning.z*(.21+incidence)*vec3(.077,.116,.176)*(.4+col);
+ }
  if(creature>2.001&&climate.w>.5)col+=vec3(.558,.26,.061)*sin(3.14159*(creature-2.));
  gl_FragColor=vec4(col,1.);
 }`
 export function painter(scene:Scene,shadows:RawTexture){
  let area:Landscape='vale'
- const options={attributes:['position','normal','color'],uniforms:['world','worldViewProjection','eye','time','avatar','stride','castPose','hazard','jointPose','night','solar','climate','beaconLight','westLamps','eastLamps'],samplers:['shadows','oasisDepth','snowDepth','groveDepth','tempestDepth','abyssDepth','clockDepth','lionDepth']}
+ const options={attributes:['position','normal','color'],uniforms:['world','worldViewProjection','eye','time','avatar','stride','castPose','hazard','jointPose','night','lightning','solar','climate','beaconLight','westLamps','eastLamps'],samplers:['shadows','oasisDepth','snowDepth','groveDepth','tempestDepth','abyssDepth','clockDepth','lionDepth']}
  const mat=new ShaderMaterial('Летнее солнце',scene,{vertexSource,fragmentSource:fragmentFor(area)},options)
  mat.backFaceCulling=false;mat.setTexture('shadows',shadows);mat.setTexture('oasisDepth',shadows);mat.setTexture('snowDepth',shadows);mat.setTexture('groveDepth',shadows);mat.setTexture('tempestDepth',shadows);mat.setTexture('abyssDepth',shadows);mat.setTexture('clockDepth',shadows);mat.setTexture('lionDepth',shadows);mat.setFloat('night',0)
  mat.onBindObservable.add(mesh=>{

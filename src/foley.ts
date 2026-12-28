@@ -4,7 +4,7 @@ import {classes,foes,isBoss,items,moves,npcs,regionAt} from '../shared/rules.mjs
 import {deviceProfiles,deviceIndex} from './deviceProfiles'
 import {weaponProfile,temperRank as forged,type Profile} from './kinetics'
 
-export type Material='grass'|'wood'|'stone'|'snow'|'sand'|'water'|'steel'|'cloth'|'glass'|'wind'|'surf'|'embers'|'drizzle'|'flurry'|'creak'|'leaves'|'stream'|'hollow'|'hide'|'spark'|'edge'|'cord'|'plate'
+export type Material='grass'|'wood'|'stone'|'snow'|'sand'|'water'|'steel'|'cloth'|'glass'|'wind'|'surf'|'embers'|'drizzle'|'flurry'|'creak'|'leaves'|'stream'|'hollow'|'hide'|'spark'|'edge'|'cord'|'plate'|'thunder'
 export type Clip=number|Material
 export type Emit=(clip:Clip,delay:number,level:number,rate:number,priority:number)=>void
 export type EnemyPhase='slam'|'hit'|'fury'|'fall'|'wind'
@@ -18,19 +18,20 @@ const materials:Record<Material,readonly number[]>={
  wind:[1.64,.048,123,1.9,.05],surf:[1.81,.15,296,1.5,.14],embers:[1.21,.074,158,2.4,.62],
  drizzle:[1.85,.56,963,1.3,.46],flurry:[1.56,.23,118,1.4,.1],creak:[.61,.12,397,3.8,.22],
  leaves:[1.2,.36,721,2.2,.28],stream:[1.69,.34,634,1.5,.32],hollow:[1.53,.036,87,1.67,.09],
+ thunder:[1.92,.083,82,1.02,.08],
  hide:[.256,.43,169,17,.14],spark:[.45,.64,1429,7,.54],
  edge:[.227,.39,681,8,.23],cord:[.194,.47,318,23,.09],plate:[.369,.73,1143,16,.47]
 }
 export const sampleRate=22050
 // The slow low-passed beds do not need the bandwidth of a string snap.
-const softBeds=new Set<Material>(['wind','surf','stream','flurry'])
-export const textureRate=(kind:Material)=>softBeds.has(kind)?12000:materials[kind][0]>=1?14700:sampleRate
+const softBeds=new Set<Material>(['thunder','wind','surf','stream','flurry'])
+export const textureRate=(kind:Material)=>softBeds.has(kind)?9000:materials[kind][0]>=1?14700:sampleRate
 export function texture(kind:Material){
  const sampleRate=textureRate(kind)
  const [seconds,smoothing,hz,decay,grit]=materials[kind]
  const data=new Float32Array(Math.round(sampleRate*seconds))
  const background=seconds>=1,creak=kind==='creak'
- const attack=background?.36:creak?.055:kind==='cloth'?.023:.0035
+ const attack=kind==='thunder'?.035:background?.36:creak?.055:kind==='cloth'?.023:.0035
  let seed=127*hz,lp=0,air=0,v=0,body=0,peak=0,grain=0
  const loss=kind==='spark'?.995:kind==='hide'?.984:creak?.992:kind==='glass'?.997:kind==='steel'?.994:kind==='wood'?.97:.922
  const k=2-2*Math.cos(Math.PI*2*hz/sampleRate)
@@ -67,6 +68,10 @@ export function texture(kind:Material){
      const phase=2*Math.PI*hz*t
      contact=.33*Math.sin(phase)+.238*Math.sin(1.71*phase)*Math.exp(-14*t)
        +.18*Math.sin(.31*phase)+noise*(.83*Math.exp(-86*t)+grain*.12)
+   }
+   else if(kind==='thunder'){
+     const roll=1+.37*Math.sin(16*t)+.21*Math.sin(31*t)
+     contact=(air+lp*.23)*roll+(noise-lp)*.145*Math.exp(-14*t)
    }
    else if(kind==='embers')contact+=noise*grain*grain*.166
    else if(kind==='leaves')contact*=.65+.35*Math.cos(21*t+.43*Math.sin(13*t))

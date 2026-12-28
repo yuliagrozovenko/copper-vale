@@ -81,7 +81,7 @@ export function nearest(x:number,z:number,found:readonly number[],progress?:Prog
 }
 
 function bed(name:string,forecast:string,x:number,z:number):Material{
- if(forecast.includes('Дождь'))return 'drizzle'
+ if(forecast.includes('Дождь')||forecast.includes('Гроза'))return 'drizzle'
  if(forecast.includes('Снег'))return 'flurry'
  if(forecast.includes('Под водой'))return 'stream'
  if(/кузниц|горнило|лавов|багряная|цитадель/i.test(name))return 'embers'

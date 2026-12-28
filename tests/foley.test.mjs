@@ -14,7 +14,7 @@ await build({
  platform:'node',bundle:true,format:'esm',outfile:'.dev/test-foley.mjs'
 })
 const audio=await import('../.dev/test-foley.mjs')
-const materials='grass wood stone snow sand water steel cloth glass wind surf embers drizzle flurry creak leaves stream hollow hide spark edge cord plate'.split(' ')
+const materials='grass wood stone snow sand water steel cloth glass wind surf embers drizzle flurry creak leaves stream hollow hide spark edge cord plate thunder'.split(' ')
 function layers(action,...args){
  const events=[]
  audio[action]((clip,delay,level,rate,priority)=>{
@@ -249,6 +249,7 @@ test('Фон соответствует местности, осадкам, ме
  assert.ok(local(105,-51).includes('stream'))
  assert.ok(local(-60,-14.25).includes('embers'))
  assert.ok(local(0,-16).includes('leaves'))
+ assert.ok(local(0,-16,'12:00 · Гроза').includes('drizzle'))
  assert.ok(local(0,-16,'12:00 · Дождь').includes('drizzle'))
  assert.ok(local(0,-16,'12:00 · Снег').includes('flurry'))
  assert.ok(local(0,-16,'12:00 · Под сводами').includes('hollow'))

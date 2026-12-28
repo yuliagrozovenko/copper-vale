@@ -189,7 +189,8 @@ async function start(){
  }
  const {mat,update}=world(s,compactModels())
  const solarLight=new Vector4(),castShadows=sunfall(mat)
- const sky=atmosphere(s,mat,mobile||quality.value==='low',solarLight)
+ let thunderBearing=NaN
+ const sky=atmosphere(s,mat,mobile||quality.value==='low',solarLight,b=>{thunderBearing=b})
  const spawnColor=c
  let player=hero(s,mat,c,0,7,false,-1,0,0,false,0,false,compactModels())
  const relics=placeCrystals(s,mat),gemGuide=trailMarker(s,mat)
@@ -2170,6 +2171,10 @@ async function start(){
    const forecast=sky(serverNow,x,z,lighting.value,weather.value,lean,reduced)
    castShadows.update(player,solarLight,lean)
    music.environment(x,z,angle,audioStep,quietAmbience,forecast,state?.profile.gems,activeArc,state?.profile,t)
+   if(Number.isFinite(thunderBearing)){
+     if(audioStep>0&&!quietAmbience)music.thunder(thunderBearing,angle)
+     thunderBearing=NaN
+   }
    mat.setVector3('eye',eye);mat.setVector3('avatar',player.root.position)
    mat.setVector4('stride',stride.set(player.stride[0],player.stride[1],player.stride[2],player.stride[3]));mat.setFloat('time',t)
    update(t,x,z,quality.value==='low'||res<.8,state?.profile.dawn,state?.profile.tide,

@@ -316,6 +316,9 @@ export function sound(){
  }
  return {
    pause,dispose,terrain,spatial,environment,audition,endAudition,
+   thunder(bearing:number,angle:number){
+     spatial(5*Math.sin(bearing),5*Math.cos(bearing),angle,()=>emit('thunder',0,.54,.93+.09*Math.sin(bearing),0))
+   },
    play:(i:number,delay=0,volume=.73,speed=1)=>emit(i,delay,volume,speed,2),
    swing:(id:number,strong:boolean,vol:number,forge=0,charged=false)=>foley.strike(emit,id,strong,vol,forge,charged),
    cast:(path:number,weapon:number,vol:number,forge=0)=>foley.cast(emit,path,weapon,vol,forge),

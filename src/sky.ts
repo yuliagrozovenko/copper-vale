@@ -1,13 +1,16 @@
 import {Vector4} from '@babylonjs/core/Maths/math.vector'
 import type {Scene} from '@babylonjs/core/scene'
 import type {ShaderMaterial} from '@babylonjs/core/Materials/shaderMaterial'
-import {weatherAt} from '../shared/sky.mjs'
+import {weatherAt,stormAt} from '../shared/sky.mjs'
 import {Geo} from './geo'
 
 // Each triangle stores the same seed at all three vertices. The GPU unwraps
 // the field around the eye, so an individual drop never stretches on wrap.
-export function atmosphere(s:Scene,mat:ShaderMaterial,low:boolean,sun=new Vector4()){
- const climate=new Vector4()
+export function atmosphere(s:Scene,mat:ShaderMaterial,low:boolean,sun=new Vector4(),onThunder?:(angle:number)=>void){
+ const climate=new Vector4(),bolt=new Vector4()
+ const pulse={id:0,strength:0,angle:0,delay:0,seed:0}
+ let previous=NaN,lastRoll=-Infinity,previousStorm=false
+ mat.setVector4('lightning',bolt)
  let seed=5479
  const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
  function field(){
@@ -41,6 +44,17 @@ export function atmosphere(s:Scene,mat:ShaderMaterial,low:boolean,sun=new Vector
      if(show&&!drops)drops=field()
      if(drops&&drops.isEnabled()!==show)drops.setEnabled(show)
    }
+   if(current.storm>0){
+     const {id,strength,angle,delay,seed}=stormAt(now,current.storm,reduced,pulse)
+     if(strength>0||bolt.z>0)mat.setVector4('lightning',bolt.set(Math.sin(angle),Math.cos(angle),strength,seed))
+     const arrival=now-delay
+     if(current.storm>.16&&previousStorm&&id>lastRoll&&delay>=0&&delay<300&&previous<arrival){
+       onThunder?.(angle)
+       lastRoll=id
+     }
+   }else if(bolt.z>0)mat.setVector4('lightning',bolt.set(0,0,0,0))
+   previousStorm=current.storm>0
+   previous=now
    return current.title
  }
 }
