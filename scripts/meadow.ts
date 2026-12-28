@@ -6,6 +6,7 @@ import {Vector3} from '@babylonjs/core/Maths/math.vector'
 import {world} from '../src/world'
 import {effects} from '../src/actors'
 import {hero} from '../src/hero'
+import {bridgeLights} from '../src/bridge'
 import {placeCrystals} from '../src/relics'
 
 const engine=new NullEngine(),scene=new Scene(engine)
@@ -31,6 +32,14 @@ if(process.argv.includes('--crystals')){
    stone.update(.1,0,-16,process.argv.includes('--low'))
  }
 }
+// Use the runtime light mesh rather than measuring just the bridge posts.
+const low=process.argv.includes('--low')
+let lanternBytes=0
+if(process.argv.includes('--crystals')){
+ const lights=bridgeLights(scene,low,mat)
+ lights.update(.1,scene.activeCamera!.position,0,-16,0,false,low)
+ lanternBytes=bytes(scene.meshes.at(-1)!)
+}
 const staticBytes=scene.meshes.reduce((sum,m)=>sum+bytes(m),0)
 const before=scene.meshes.length
 effects(scene,mat)
@@ -54,5 +63,5 @@ for(let i=0;i<5;i++){
  await new Promise(resolve=>setTimeout(resolve,20))
 }
 if(!draws||!vertices||!nearHero||!farHero)throw Error('Empty frame')
-console.log(JSON.stringify({ms,rssMiB,shadowBytes,staticBytes,effectMeshes,heroBytes,nearHero,farHero,draws,vertices}))
+console.log(JSON.stringify({ms,rssMiB,shadowBytes,staticBytes,lanternBytes,effectMeshes,heroBytes,nearHero,farHero,draws,vertices}))
 engine.dispose()

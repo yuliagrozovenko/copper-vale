@@ -14,7 +14,7 @@ import {play} from '../server.mjs'
 import {devices} from '../shared/tide.mjs'
 import {items,moves} from '../shared/rules.mjs'
 import assert from 'node:assert/strict'
-const code=(await readFile('src/main.ts','utf8')).replace("import {Engine} from '@babylonjs/core/Engines/engine'","import {NullEngine} from '@babylonjs/core/Engines/nullEngine'").replace(/const engine=new Engine\(view,.*/, 'const engine=new NullEngine()').replace('engine.runRenderLoop(frame)','return {atlas,meter,recordFrame,music,fx,label,drawHeading,speakers,mechanisms,trial:()=>practice,scenes:()=>engine.scenes.length,queued:()=>queue.map(q=>q.cmd.type),camera:()=>[angle,pitch,probeZoom,probeY],jumpSpeed:()=>vy,trail:()=>trailIndex,motion:()=>reduced,gesture:()=>[pressed.length,touches.size,zoom],inputs:()=>[stickX,stickY,held,economy()],engine,processFrame,move:(dx,dz)=>{x=dx;z=dz},frame,send,enqueue,openPanel,player,hero,cast,ui,s,getState:()=>state}').replace(/requestAnimationFrame\(\(\)=>setTimeout.*/,'export {start}')
+const code=(await readFile('src/main.ts','utf8')).replace("import {Engine} from '@babylonjs/core/Engines/engine'","import {NullEngine} from '@babylonjs/core/Engines/nullEngine'").replace(/const engine=new Engine\(view,.*/, 'const engine=new NullEngine()').replace('async function start(){','let probes=0;async function start(){').replaceAll('if(walkable(', 'if(++probes&&walkable(').replace('engine.runRenderLoop(frame)','return {moveHero,probeCount:()=>probes,speed:()=>v,spot:()=>[x,z,jump],drive:(dx,dz)=>{stickX=dx;stickY=dz},lamps,light:()=>lightIndex,atlas,meter,recordFrame,music,fx,label,drawHeading,speakers,mechanisms,trial:()=>practice,scenes:()=>engine.scenes.length,queued:()=>queue.map(q=>q.cmd.type),camera:()=>[angle,pitch,probeZoom,probeY],jumpSpeed:()=>vy,trail:()=>trailIndex,motion:()=>reduced,gesture:()=>[pressed.length,touches.size,zoom],inputs:()=>[stickX,stickY,held,economy()],engine,processFrame,move:(dx,dz)=>{x=dx;z=dz},frame,send,enqueue,openPanel,player,hero,cast,ui,s,getState:()=>state}').replace(/requestAnimationFrame\(\(\)=>setTimeout.*/,'export {start}')
 await build({stdin:{loader:'ts',contents:code,resolveDir:process.cwd()+'/src'},platform:'node',bundle:true,format:'esm',outfile:out})
 const elements=new Map()
 const make=(tag='',id='')=>{
@@ -72,6 +72,31 @@ const unit=await app.start()
 await unit.send()
 for(let i=0;i<6;i++)unit.frame()
 assert.equal(unit.getState().mobs.length,338)
+{
+ const idle=unit.probeCount(),pos=unit.spot()
+ for(let j=0;j<600;j++)unit.moveHero(1/30)
+ assert.equal(unit.probeCount(),idle)
+ assert.deepEqual(unit.spot(),pos)
+ unit.drive(0,1)
+ unit.moveHero(.1)
+ assert.equal(unit.probeCount()-idle,7)
+ assert.ok(unit.spot()[1]>pos[1])
+ unit.drive(0,0)
+ for(let j=0;j<40;j++)unit.moveHero(1/30)
+ assert.equal(unit.speed(),0)
+ const after=unit.probeCount()
+ unit.moveHero(.12)
+ assert.equal(unit.probeCount(),after)
+ // Pressing a rail should stop the runner, while diagonal input slides.
+ unit.move(2.01,0)
+ unit.drive(1,0);unit.moveHero(.12)
+ assert.equal(unit.speed(),0)
+ unit.drive(1,1);unit.moveHero(.12)
+ assert.equal(unit.spot()[0],2.01);assert.ok(unit.spot()[1]>0)
+ unit.drive(0,0)
+ for(let j=0;j<40;j++)unit.moveHero(1/30)
+ unit.move(pos[0],pos[1])
+}
 {
  const ruler=elements.get('ruler')
  assert.equal(ruler.children.length,innerWidth<=800?0:101)
@@ -164,7 +189,12 @@ unit.move(.1,-16);unit.atlas(true)
 assert.equal(paints,3)
 unit.move(0,-16)
 map.getContext=context
-get('gemTrail').onclick();assert.equal(unit.trail(),0)
+assert.match(get('bridgeTrail').textContent,/0 \/ 6/)
+get('bridgeTrail').onclick()
+assert.equal(unit.light(),0)
+unit.openPanel('atlas')
+assert.equal(get('bridgeTrail').getAttribute('aria-pressed'),'true')
+get('gemTrail').onclick();assert.equal(unit.trail(),0);assert.equal(unit.light(),-1)
 unit.move(38,12)
 unit.openPanel('atlas')
 assert.equal(get('gemTrail').disabled,false)
@@ -308,6 +338,15 @@ assert.ok(unit.jumpSpeed()>0)
 const stick=get('stick'),attack=get('attack')
 const touch=(pointerId,clientX,clientY)=>({button:0,pointerId,clientX,clientY,preventDefault(){}})
 const view=get('view')
+for(const [setting,speed] of [['slow',.62],['fast',1.5],['normal',1]]){
+ get('lookSpeed').value=setting;get('lookSpeed').onchange()
+ const start=unit.camera()[0]
+ view.onpointerdown(touch(9,100,100))
+ view.onpointermove(touch(9,120,100))
+ const displacement=unit.camera()[0]-start
+ assert.ok(Math.abs(displacement-20*speed*(process.argv[2]?.0045:.007))<1e-6)
+ view.onpointermove(touch(9,100,100));view.onpointercancel(touch(9,100,100))
+}
 view.onpointerdown(touch(4,100,100))
 view.onpointermove(touch(4,160,100))
 view.onpointermove(touch(4,100,100))
@@ -448,5 +487,24 @@ const frame={...packet,x:station.x,z:station.z,events:seq,ordinal:seq.at(-1).num
 unit.processFrame(frame);unit.processFrame(frame)
 assert.deepEqual(seen,[near,near-1])
 assert.deepEqual(heard,[1,.4])
+// Local and witnessed activations share a pulse, never a save bit.
+const pulses=[],chimes=[]
+unit.lamps.trigger=(id,t,rank)=>pulses.push([id,rank])
+unit.music.lantern=(id,dx,dz,angle,rank,finale)=>chimes.push([id,rank,finale])
+unit.move(0,-6.5)
+const event=(index,n,source,points)=>({type:'lantern',index,num:frame.ordinal+n,source,target:source,points,forge:5,t:frame.now})
+const lamps={...frame,profile:{...frame.profile,lanterns:1},x:0,z:-6.5,ordinal:frame.ordinal+3,
+ events:[event(0,1,packet.id,1),event(1,2,'guest',6),event(4,3,'distant',1)]}
+unit.processFrame(lamps);unit.processFrame(lamps)
+assert.deepEqual(pulses,[[0,5],[1,5]])
+assert.deepEqual(chimes,[[0,5,false],[1,5,true]])
+unit.openPanel('journal')
+assert.match(get('bridgeTask').textContent,/1 \/ 6/)
+get('bridgeTask').onclick()
+assert.equal(unit.light(),1)
+unit.processFrame({...lamps,events:[],profile:{...lamps.profile,lanterns:63}})
+unit.openPanel('atlas')
+assert.equal(unit.light(),-1);assert.equal(get('bridgeTrail').disabled,true)
+assert.match(get('bridgeTrail').textContent,/Награда получена/)
 console.log('Керн · OK',innerWidth)
 process.exit(0)

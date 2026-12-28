@@ -10,7 +10,7 @@ const outfile='.dev/benchmark.mjs'
 await build({entryPoints:['scripts/meadow.ts'],platform:'node',bundle:true,format:'esm',outfile})
 const samples=Array.from({length:5},()=>JSON.parse(execFileSync(process.execPath,[outfile,...process.argv.slice(2)],{encoding:'utf8'}).trim().split('\n').at(-1)))
 const median=k=>samples.map(x=>x[k]).sort((a,b)=>a-b)[2]
-console.table(Object.fromEntries(['ms','rssMiB','shadowBytes','staticBytes','effectMeshes','heroBytes','draws','vertices','nearHero','farHero'].map(k=>[k,median(k)])))
+console.table(Object.fromEntries(['ms','rssMiB','shadowBytes','staticBytes','lanternBytes','effectMeshes','heroBytes','draws','vertices','nearHero','farHero'].map(k=>[k,median(k)])))
 
 const db=localDB(),ack=[null,null]
 let bytes=0,count=0

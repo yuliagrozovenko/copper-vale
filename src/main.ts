@@ -1672,21 +1672,33 @@ async function start(){
  }
  function check(code:string,alt:string){return Number(keys.has(code)||keys.has(alt))}
  let hintAt=0
- function step(dt:number){
+ // Sample the controls once per rendered frame. Keep the 16 ms movement
+ // slices so a slow frame cannot skip a railing or a landing.
+ function moveHero(delta:number){
    if(state?.dead||inspection||ad.open){velX=velZ=v=0;return}
    const f=check('KeyW','ArrowUp')-check('KeyS','ArrowDown')+stickY,lr=check('KeyD','ArrowRight')-check('KeyA','ArrowLeft')+stickX
-   const speed=(sprint||keys.has('ShiftLeft')||keys.has('ShiftRight')?7.25:4.15)*(state&&state.slow>clock()?.52:1)/max(1,hypot(f,lr))
-   const lerp=1-exp(-dt*17)
-   velX+=((sin(angle)*f+cos(angle)*lr)*speed-velX)*lerp
-   velZ+=((cos(angle)*f-sin(angle)*lr)*speed-velZ)*lerp
-   const settle=lerp
-   const nx=x+dt*velX+smoothX*settle,nz=z+dt*velZ+smoothZ*settle
-   if(walkable(nx,z))x=nx
-   if(walkable(x,nz))z=nz
-   smoothX*=1-settle;smoothZ*=1-settle
-   v=hypot(velX,velZ)
-   if(v>.08&&t>lockUntil){heading=norm(heading+norm(atan2(velX,velZ)-heading)*(1-exp(-dt*18)));hintAt=t}
-   jump=max(0,jump+vy*dt-8.6*dt*dt);vy=jump?vy-17.2*dt:0
+   const driving=!!(f||lr)
+   if(!driving&&abs(velX)+abs(velZ)<.001&&abs(smoothX)+abs(smoothZ)<.00001){
+     velX=velZ=v=smoothX=smoothZ=0
+     if(!jump&&!vy)return
+   }
+   let goalX=0,goalZ=0
+   if(driving){
+     const speed=(sprint||keys.has('ShiftLeft')||keys.has('ShiftRight')?7.25:4.15)*(state&&state.slow>clock()?.52:1)/max(1,hypot(f,lr))
+     const forward=cos(angle)*speed,right=sin(angle)*speed
+     goalX=right*f+forward*lr;goalZ=forward*f-right*lr
+   }
+   for(let rest=delta;rest>0;rest-=.016){
+     const dt=min(rest,.016),lerp=1-exp(-dt*17)
+     velX+=(goalX-velX)*lerp;velZ+=(goalZ-velZ)*lerp
+     const nx=x+dt*velX+smoothX*lerp,nz=z+dt*velZ+smoothZ*lerp
+     if(nx!==x){if(walkable(nx,z))x=nx;else velX=0}
+     if(nz!==z){if(walkable(x,nz))z=nz;else velZ=0}
+     smoothX*=1-lerp;smoothZ*=1-lerp
+     v=hypot(velX,velZ)
+     if(v>.08&&t>lockUntil){heading=norm(heading+norm(atan2(velX,velZ)-heading)*(1-exp(-dt*18)));hintAt=t}
+     jump=max(0,jump+vy*dt-8.6*dt*dt);vy=jump?vy-17.2*dt:0
+   }
  }
  const zone=new Vector4(),stride=new Vector4(),beaconLight=new Vector4(),standard={x:0,z:0}
  const guide=$('eclipseGuide'),arrow=$('eclipseArrow'),guideText=$('eclipseText')
@@ -1936,7 +1948,7 @@ async function start(){
      }
    }
    if(held&&t>repeatAt){repeatAt=t+.126;fight(false,true)}
-   for(let rest=delta;rest>0;rest-=.016)step(min(rest,.016))
+   moveHero(delta)
    const audioStep=!state?.hp||inspection||panel.open||ad.open||document.hidden?0:delta
    const quietAmbience=quality.value==='low'||res<.8
    let activeArc:MobState|undefined
@@ -1944,18 +1956,19 @@ async function start(){
    player.loadout(rank,reduced)
    player.pose(x,z,heading,jump,v,t,delta)
    music.terrain(x,z,jump,audioStep,quietAmbience,player.contact,gear?.weapon,gear?.armor,rank)
+   const k=guests.size?1-exp(-delta*15):0
    for(let q of guests.values()){
-    const k=1-exp(-delta*15),p=q.p,d=q.goal
+    const p=q.p,d=q.goal
     const ahead=d.age<350&&d.hp?min(.12,t-q.last+latency*.0003):0
-    if(hypot(p.x-d.x,p.z-d.z)>18){p.x=d.x;p.z=d.z}
+    if((p.x-d.x)**2+(p.z-d.z)**2>18**2){p.x=d.x;p.z=d.z}
     p.x+=(d.x+q.dx*ahead-p.x)*k;p.z+=(d.z+q.dz*ahead-p.z)*k
     p.j+=(d.j-p.j)*k;p.v+=(d.v-p.v)*k
-    const distance=hypot(p.x-x,p.z-z),visible=distance<(quality.value==='low'?23:36)
+    const distanceSq=(p.x-x)**2+(p.z-z)**2,visible=distanceSq<(quality.value==='low'?23:36)**2
     q.model.visible(visible)
     if(!visible)continue
     p.a+=norm(d.a-p.a)*k
     q.model.loadout((p.glow??0)<=8?p.glow??0:0,reduced)
-    q.model.pose(p.x,p.z,p.a,p.j,d.age>550||t-q.last>1?0:p.v,t,delta,distance>(mobile||res<.8?10:17))
+    q.model.pose(p.x,p.z,p.a,p.j,d.age>550||t-q.last>1?0:p.v,t,delta,distanceSq>(mobile||res<.8?10:17)**2)
    }
    if((x-lastNpcX)**2+(z-lastNpcZ)**2>=4){
      lastNpcX=x;lastNpcZ=z;nearbyNPCs.length=0
@@ -1999,7 +2012,7 @@ async function start(){
        const aim=position(q.focus)
        const yaw=aim?atan2(aim.x-q.x,aim.z-q.z):q.kind>=102?PI:q.kind>=90?0:q.kind>=84?PI/2:q.kind>=66?0:q.kind>=60?PI/2:q.kind>=54?-PI/2:q.kind>=48?PI/2:q.kind===7||q.kind>=42?-PI/2:q.kind>=30?PI+.24*sin(t+q.x):q.kind>=24?.31*sin(t+q.x):PI+.31*sin(t+q.x)
        model.root.rotation.y+=norm(yaw-model.root.rotation.y)*min(1,delta*9)
-       if(!canTarget(q)&&id===selected)selected=''
+       if(id===selected&&!canTarget(q))selected=''
      }
      const marked=position(state.duel||selected)
      if(state.profile.path===35||goldenRange){
