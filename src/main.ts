@@ -2081,8 +2081,8 @@ async function start(){
      for(const [id,obj] of enemies){
        const {model,q,tag}=obj
        const distanceSq=(q.x-x)**2+(q.z-z)**2
-       model.update(q,t,delta,serverNow,distanceSq<(mobile?21:30)**2,id!==selected&&distanceSq>(mobile?14:20)**2)
-       if(!model.root.isEnabled())continue
+       model.update(q,t,delta,serverNow,distanceSq<(mobile?21:30)**2,id!==selected&&distanceSq>(mobile?14:20)**2,reduced)
+       if(!model.root.isEnabled()||!q.hp){if(id===selected)selected=pinned='';continue}
        if(!lean&&distanceSq<144)castShadows.consider(model,distanceSq)
        const aim=position(q.focus)
        const yaw=aim?atan2(aim.x-q.x,aim.z-q.z):q.kind>=102?PI:q.kind>=90?0:q.kind>=84?PI/2:q.kind>=66?0:q.kind>=60?PI/2:q.kind>=54?-PI/2:q.kind>=48?PI/2:q.kind===7||q.kind>=42?-PI/2:q.kind>=30?PI+.24*sin(t+q.x):q.kind>=24?.31*sin(t+q.x):PI+.31*sin(t+q.x)

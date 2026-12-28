@@ -10,16 +10,24 @@ function spine(g:Geo,profile:number[][]){
  }))
  g.shell(rings,profile.map(row=>row[5]))
 }
-type Part=(name:string,x:number,y:number,z:number)=>void
+// Move a contiguous section to its local pivot before 16-bit packing.
+export function pivot(g:Geo,start:number,x:number,y:number,z:number){
+ const points=g.pos
+ for(let i=start;i<points.length;i+=3){points[i]-=x;points[i+1]-=y;points[i+2]-=z}
+}
 const ivory=0xefe1be,umber=0x493027,ink=0x16141c,amber=0xffac32
 const pair=[-1,1]
-export function wolf(g:Geo,part:Part){
+export function wolf(g:Geo){
  const blue=0x45495a,silver=0x97918d,black=0x21232e
  for(const d of pair)for(const fore of pair){
    // A high elbow under the chest and a backwards hock on the hind leg.
+   g.joint=4+(d>0?4:0)+(fore>0?2:0)
    const bend=fore===1?-.083:.138
    g.ball(0,-.076,0,.138,.25,.171,blue,10,7,0,black,false,true)
    g.rod([0,-.11,0],[0,-.35,bend],.139,.083,blue,9)
+   const knee=g.pos.length
+   g.joint++
+   g.ball(0,-.35,bend,.087,.09,.089,blue,7,5)
    g.rod([0,-.35,bend],[0,-.571,bend*-.78],.087,.059,black,8)
    g.rod([0,-.563,bend*-.78],[0,-.739,.025],.068,.056,silver,8)
    g.ball(0,-.733,.047,.107,.079,.153,black,8,4)
@@ -27,17 +35,24 @@ export function wolf(g:Geo,part:Part){
      g.ball(.054*toe,-.749,.151,.041,.046,.071,blue,6,4)
      g.rod([.054*toe,-.746,.186],[.059*toe,-.794,.237],.019,.001,ink,4)
    }
-   part('Лапа',d*.207,.814,fore*.504)
+   pivot(g,knee,0,-.35,bend)
  }
+ g.joint=3
  spine(g,[[-.95,-.446,.006,.007,.01,ivory],[-.71,-.468,.131,.126,.112,silver],
    [-.43,-.315,.166,.146,.148,blue],[-.18,-.116,.124,.119,.11,black],[0,0,.08,.08,.07,blue]])
- part('Кисть хвоста',0,.981,-.583)
+ g.joint=1
  spine(g,[[-.21,.04,.066,.132,.148,black],[.012,.013,.299,.243,.277,blue],
    [.17,0,.274,.197,.235,silver],[.289,-.015,.181,.113,.139,blue],
    [.464,-.046,.138,.096,.092,ivory],[.553,-.06,.091,.066,.073,black]])
  g.ball(0,-.031,.54,.105,.069,.069,ink,10,5)
+ const jaw=g.pos.length
+ g.joint=2
  g.ball(0,-.167,.337,.13,.048,.193,ink)
  g.ball(0,-.209,.314,.124,.047,.201,silver)
+ g.ball(0,-.155,.346,.092,.032,.164,0x904950,8,4)
+ for(const d of pair)g.rod([d*.092,-.188,.387],[d*.081,-.093,.393],.026,.003,ivory,6)
+ pivot(g,jaw,0,-.146,.146)
+ g.joint=1
  for(const d of pair){
    const tip=vec(.252*d,.447,-.062)
    g.tri([.075*d,.169,.069],[.254*d,.085,.014],tip,black,blue,silver)
@@ -58,7 +73,7 @@ export function wolf(g:Geo,part:Part){
      g.tri([d*.09,.02-v,.324],[d*.242,.157-v,.187],[d*(.344+v*.49),-.087-v*1.6,-.072],i%2?silver:ivory,blue,black)
    }
  }
- part('Пасть',0,1.213,.785)
+ g.joint=0
  spine(g,[[-.762,.927,.018,.062,.047,black],[-.593,.904,.278,.303,.289,blue],
    [-.329,.902,.241,.237,.27,black],[.037,.869,.28,.339,.349,blue],
    [.417,.937,.349,.49,.468,black],[.632,1.034,.292,.467,.36,silver],[.805,1.164,.18,.234,.169,ivory]])
@@ -71,8 +86,9 @@ export function wolf(g:Geo,part:Part){
 
 // Each scale fan is built into a single wing. A narrow bright vein sits
 // just forward of the folded membrane to keep the back face darker.
-export function firewing(g:Geo,part:Part){
+export function firewing(g:Geo){
  for(const d of pair){
+   g.joint=d<0?1:2
    const n=g.compact?10:21
    const at=(i:number,u:number,lift=0)=>{
      const k=i/n,r=.39+.66*k+.195*sin(k*tau*1.37)**2
@@ -92,9 +108,10 @@ export function firewing(g:Geo,part:Part){
    g.ball(x,y,z,.135,.153,.029,ink,10,5)
    g.mode=4;g.ball(x,y,z+.024,.081,.099,.022,amber,9,5);g.mode=0
    g.ball(x,y,z+.039,.048,.062,.018,0x632130,8,4)
-   part('Крыло',d*.149,.079,-.04)
+   g.joint=3
  }
  for(let i=0;i<6;i++)g.ball(0,-.068-i*.104,-.055-i*.059,.17-i*.019,.144,.158-i*.014,0x3f1727,10,6,0,i%2?0xa73a24:amber,false,true)
+ g.joint=0
  g.ball(0,.116,0,.213,.269,.211,0x58212a,11,7,0,0xc45c28,false,true)
  for(const d of pair){
    g.ball(.128*d,.217,.138,.124,.145,.116,ink,10,6)
@@ -104,8 +121,9 @@ export function firewing(g:Geo,part:Part){
    for(let i=0;i<3;i++)g.rod([0,.086-i*.113,.058],[d*(.294-.065*i),-.134-i*.126,.247],.04,.008,umber)
  }
 }
-export function groveSpirit(g:Geo,part:Part){
+export function groveSpirit(g:Geo){
  for(const d of pair){
+   g.joint=d<0?1:2
    const n=g.compact?4:9
    for(let i=0;i<n;i++){
      const k=i/n,v=vec(d*(.235+.299*k),-.421+.56*k,-.192-.12*k)
@@ -114,9 +132,11 @@ export function groveSpirit(g:Geo,part:Part){
      g.tri([0,.19,-.101],mid,v,0x142a37,0x58ab75,0x91bc74)
      g.rod(mid,v,.014,.001,0xb7b764,4,false)
    }
-   part('Листья',d*.171,.716,0)
+   g.joint=0
  }
  g.ball(0,.583,0,.293,.386,.261,0x173432,12,8,0,0x5d8055,false,true)
+ const head=g.pos.length
+ g.joint=3
  g.ball(0,.916,.025,.329,.279,.264,0x2d3930,12,8,0,0x898151,false,true)
  for(const d of pair){
    g.rod([d*.122,.97,0],[d*.294,1.321,-.084],.079,.044,umber)
@@ -136,7 +156,10 @@ export function groveSpirit(g:Geo,part:Part){
      g.tri([d*u,.744-u,.223],[d*(u+.092),.715,.236],[d*u,.292+.745*u,.268],0x53704b,0xad9843,0x133436)
    }
  }
+ g.joint=3
  g.rod([0,.901,.28],[0,.721,.346],.065,.003,0xe6b457,6)
+ pivot(g,head,0,.846,0)
+ g.joint=0
  g.mode=4;g.tube(0,.153,0,0,.085,.186,0x7dffd2,5);g.mode=0
 }
 export function watchman(g:Geo,boss:boolean,d:number,trim:number){
@@ -146,6 +169,7 @@ export function watchman(g:Geo,boss:boolean,d:number,trim:number){
    g.rod([0,y,0],[.176*d,y-.21,0],.269,.302,trim,9)
    g.band(d*.151,y-.211,0,.286,.274,.029,boss?ivory:0x303856)
  }
+ g.joint=d<0?3:4
  for(let i=0;i<4;i++){
    const x=(i-1.5)*.117
    g.rod([x,-.406,.185],[x,-.61,.156],.072,.061,trim,6)
@@ -163,7 +187,7 @@ export function gorget(g:Geo,boss:boolean,trim:number){
    g.rod([d*.059,1.76,.356],[d*.316,1.836,.239],.078,.113,trim,7)
    g.rod([d*.271,1.701,.24],[d*.156,1.426,.33],.103,.061,trim,6)
    for(let j=0;j<3;j++)g.rod([d*(.02+j*.042),1.589,.376],[d*(.02+j*.034),1.424,.347],.014,.011,trim,5)
-   if(boss)for(let j=0;j<4;j++)g.rod([d*.323,1.55+j*.096,-.094],[d*(.634+j*.077),1.432+j*.201,-.286],.107,.011,trim,6)
+   if(boss)for(let j=0;j<4;j++)g.rod([d*.323,1.55+j*.096,-.094],[d*(.634+j*.077),1.416+j*.187,-.286],.107,.011,trim,6)
  }
  g.mode=0
 }

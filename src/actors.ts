@@ -1,4 +1,5 @@
-import {wolf,firewing,groveSpirit,watchman,gorget} from './hunt'
+import {wildRig,collapse} from './wildRig'
+import {wolf,firewing,groveSpirit,watchman,gorget,pivot} from './hunt'
 import {airEnemy,airWeapon} from './airship'
 import {ariaEnemy,ariaWeapon} from './aria'
 import {dreamEnemy,dreamWeapon} from './stag'
@@ -38,7 +39,7 @@ import type {Scene} from '@babylonjs/core/scene'
 import type {ShaderMaterial} from '@babylonjs/core/Materials/shaderMaterial'
 import {TransformNode} from '@babylonjs/core/Meshes/transformNode'
 import {Vector3} from '@babylonjs/core/Maths/math.vector'
-import {Geo,rememberMesh,tau,PI,sin,cos,atan2,clamp,tone,abs,min,max,vec,hypot} from './geo'
+import {Geo,smooth,rememberMesh,tau,PI,sin,cos,atan2,clamp,tone,abs,min,max,vec,hypot} from './geo'
 import {ground} from './land'
 import {weaponProfile,force,warningRadius} from './kinetics'
 import {createTrace} from './weaponTrace'
@@ -181,10 +182,6 @@ export function creature(s:Scene,mat:ShaderMaterial,m:MobState,compact=false){
  if(!cache){cache=new Map();species.set(mat,cache)}
  const key=light?-(k+1):k
  const template=cache.get(key)
- function part(name:string,x:number,y:number,z:number){
-   const mesh=g.make(name,s,mat)
-   mesh.parent=root;mesh.position.set(x,y,z);limbs.push(mesh)
- }
  if(template){
    for(const part of template.limbs){
      const copy=part.clone(part.name,root,true)!
@@ -225,8 +222,8 @@ export function creature(s:Scene,mat:ShaderMaterial,m:MobState,compact=false){
  else if(k>=12)marine(g,k,s,mat,root,limbs)
  else if(k>=9)dawnBeast(g,k,s,mat,root,limbs)
  else if(k===8)prism(g)
- else if(k===4)wolf(g,part)
-else if(k===5||k===6){
+ else if(k===4)wolf(g)
+ else if(k===5||k===6){
    const robe=k===6?0x611e27:0x222033,fire=k===6?0xff6630:0x78cdff
    g.tube(0,.19,0,.54,.245,1.21,robe,10,.66,0,0x464254)
    g.tube(0,1.04,0,.24,.374,.563,dark,9,.71)
@@ -245,45 +242,57 @@ else if(k===5||k===6){
     g.tri([.352*cos(a),1.37,.27*sin(a)],[.67*cos(a),.04+.3*sin(7*a+.9),.43*sin(a)],[.34*cos(a+.4),1.35,.28*sin(a+.4)],robe,0x151723,0x695166)
    }
    g.mode=4;g.tube(0,1.27,.254,0,.085,.112,fire,5);g.tube(0,1.382,.254,.085,0,.13,fire,5);g.mode=0
- }else if(k===0)groveSpirit(g,part)
- else if(k===1)firewing(g,part)
+ }else if(k===0)groveSpirit(g)
+ else if(k===1)firewing(g)
  else{
    for(let d of [-1,1]){
+     g.joint=d<0?1:2
      watchman(g,boss,d,trim)
      g.ball(0,.06,0,.29,.32,.334,dark,7,4,.09,0x52667f)
      g.tube(0,-.083,0,.341,.365,.171,trim,8)
      g.ball(0,-.325,.077,.308,.32,.292,0x242943,7,4,.09,0x566a85)
      g.mode=4;g.tube(0,-.419,.08,.314,.322,.066,glow,8);g.mode=0
-     let hand=g.make('Кулак',s,mat);hand.parent=root;hand.position.set(d*.695,1.226,0);limbs.push(hand)
    }
-   // make() consumes the pending triangles. Assemble both greaves only
-   // after the two fists have been detached from the body.
+   // The two greaves have independent pivots below the shoulder chain.
    for(const d of [-1,1]){
      g.mode=12
+     const start=g.pos.length
+     g.joint=d<0?5:6
      g.tube(d*.246,.056,0,.199,.177,.497,dark,8,1.08,0,trim)
      g.tube(d*.246,.015,.082,.241,.205,.157,trim,8,1.41)
      g.tube(d*.246,.17,0,.226,.199,.071,trim,8)
      g.ball(d*.246,.401,.134,.178,.192,.123,trim,9,5,0,0x59607a)
      g.rod([d*.246,.558,.222],[d*.246,.241,.236],.101,.006,trim,5)
+     pivot(g,start,d*.246,.502,0)
      g.mode=0
    }
+   g.joint=0
    gorget(g,boss,trim)
    g.tube(0,.49,0,.295,.58,.85,dark,8,1,PI/8,0x455172)
    g.tube(0,1.286,0,.594,.55,.13,trim,8)
    g.tube(0,.602,0,.404,.428,.131,trim,8)
+   const helm=g.pos.length
+   g.joint=7
    g.ball(0,1.672,0,.401,.367,.366,0x192442,8,5,0,0x51677d)
    g.mode=4
    g.box(0,1.668,.352,.403,.078,.063,glow)
+   pivot(g,helm,0,1.586,0)
+   g.joint=0
    g.quad([0,1.366,.552],[.193,1.097,.525],[0,.8,.431],[-.193,1.097,.525],glow,0xffefb7)
    g.mode=0
+   const crown=g.pos.length
+   g.joint=7
    g.tube(0,1.862,0,.423,.433,.117,trim,10)
    for(let i=0;i<(boss?9:2);i++){
      let a=tau*i/(boss?9:2)
      g.rod([.353*cos(a),1.914,.36*sin(a)],[.572*cos(a),boss?2.505:2.156,.521*sin(a)],.117,.012,trim,6)
    }
+   pivot(g,crown,0,1.586,0)
  }
+ g.joint=-1
  const torso=template?.body.clone('Существо',root,true)??guardian?.body??g.make('Существо',s,mat)
  torso.parent=root
+ const animate=k<=4?wildRig(torso,k):undefined
  if((k<=4||k>=12)&&!boss&&!template)cache.set(key,{body:torso,limbs})
  if(boss)circle(g,k===7?0xc78aff:0xff6827,0,tau,.056,32,true)
  const halo=boss?g.make('Ярость короны',s,mat):null
@@ -294,10 +303,11 @@ else if(k===5||k===6){
  const phase=(Number(m.id.slice(1))||0)*2,lean=(k%3-1)*.067
  let health=m.hp,fall=0,stagger=0,appear=0,idleUntil=0,deadline=0
  const height=[1.54,2.1,2.52,4.18,1.71,2.73,4.86,5.08,2.65,2.85,3.01,5.65,1.69,2.44,3.54,2.82,3.93,6.12,2.38,2.7,4.63,3.13,3.35,6.65,1.67,2.52,2.95,3.04,3.75,6.66,1.74,2.77,2.81,3.23,3.14,6.88,1.76,2.95,3.35,3.7,3.61,7.63,1.98,2.77,3.69,2.94,4.14,7.87,1.73,3.37,3.65,3.78,4.19,8.48,2.06,3.38,3.36,3.14,4.32,8.49,1.93,3.47,3.82,2.58,4.87,9.41,1.85,3.54,3.68,3.15,4.52,8.94,1.952,3.8,4.14,3.18,4.16,8.33,2.67,3.04,4.79,3.25,4.49,6.08,2.51,2.89,4.22,2.82,3.82,7.53,2.47,3.54,5.51,2.91,4.27,7.72,1.61,2.44,4.61,2.57,2.33,8.05,1.67,2.63,4.52,2.88,2.39,7.89,1.22,2.59,4.76,3.54,3.13,8.48,2.22,3.54,5.1,3.62,3.09,7.44,1.47,3.34,4.87,3.21,2.76,8.29,1.45,3.54,4.06,2.93,3.11,8.91,1.18,3.83,4.72,3.16,3.21,8.46,1.67,2.81,3.3,2.56,4.12,7.36,1.83,2.95,3.19,3.83,3.79,8.48,1.81,3.04,4.32,3.58,3.51,7.17,2.17,3.28,4.96,2.87,3.61,8.35,1.57,3.04,4.42,3.57,4.11,8.77,1.46,3.06,4.11,3.01,4.24,10.22,2.14,2.49,4.52,2.97,4.71,9.64,2.24,2.16,4.87,2.93,3.54,7.44][k]
- return {root,loc,height,size,kind:k,compact:light,dispose(){if(cache.get(key)?.body===torso)cache.delete(key);root.dispose();shadow.dispose()},update(p:MobState,time:number,dt:number,now:number,visible:boolean,distant=false){
-   if(health>0&&p.hp<=0)fall=.54
+ return {root,loc,height,size,kind:k,compact:light,dispose(){if(cache.get(key)?.body===torso)cache.delete(key);root.dispose();shadow.dispose()},update(p:MobState,time:number,dt:number,now:number,visible:boolean,distant=false,reduced=false){
+   const span=boss?1.22:.94
+   if(health>0&&p.hp<=0)fall=span
    if(health>p.hp)stagger=.27
-   if(!health&&p.hp)appear=.37
+   if(!health&&p.hp){appear=.37;fall=stagger=0}
    health=p.hp;fall=max(0,fall-dt);stagger=max(0,stagger-dt);appear=max(0,appear-dt)
    const enabled=visible&&(health>0||fall>0)
    if(enabled&&!root.isEnabled()){loc.x=p.x;loc.z=p.z}
@@ -324,13 +334,14 @@ else if(k===5||k===6){
    }
    const charge=deadline?clamp(1-(deadline-now)/(boss?1360:910)):0
    const strike=charge*charge*(3-2*charge)*(deadline<=now?clamp(1-(now-deadline)/127):1)
-   if(halo){halo.setEnabled(k===7?!!p.shield:k===6||!!p.fury);halo.rotation.y=time*2.7;halo.scaling.setAll(.85+.07*sin(8*time))}
-   const scale=size*(fall?fall/.54:1-appear/.38)
+   if(halo){halo.setEnabled(!!health&&(k===7?!!p.shield:k===6||!!p.fury));halo.rotation.y=time*2.7;halo.scaling.setAll(.85+.07*sin(8*time))}
+   const down=fall?1-fall/span:0
+   const scale=size*(fall?(animate?1:1-smooth(.57,1,down)):1-appear/.38)
    root.scaling.setAll(scale);root.position.copyFrom(loc)
-   shadow.position.set(loc.x,loc.y+.032,loc.z);shadow.scaling.setAll(scale)
+   shadow.position.set(loc.x,loc.y+.032,loc.z);shadow.scaling.setAll(scale*(1-smooth(.56,.95,down)))
    root.position.y+=k===1?1.27+sin(age*3.1)*.168:k===0?max(0,sin(age*3.7))*.168:.024*cos(age*3)
    root.rotation.x=0
-   root.rotation.z=stagger*sin(stagger*29)+fall*2.6+lean*(strike-impact)
+   root.rotation.z=stagger*sin(stagger*29)+lean*(strike-impact)
    if(k===7){
      root.position.y+=.49+.132*sin(age*2.4)+strike*.55
      torso.rotation.x=.055*sin(age*2)-strike*.24
@@ -555,12 +566,14 @@ else if(k===5||k===6){
    if(k===8){root.position.y+=.084*sin(age*2.6);torso.rotation.y=time*1.93}
    if(k===4){root.position.y+=(p.focus?.046:.012)*abs(sin(age*12));root.rotation.x=strike*.11}
    if(k===5||k===6){root.position.y+=.147+.13*sin(age*2);root.rotation.x=-strike*.27}
-   if(k===0){torso.scaling.y=1+.087*cos(age*7.4)+strike*.24;torso.scaling.x=1-.076*cos(age*7.4)}
+   if(k===0)torso.scaling.y=1+(reduced?0:.026*cos(age*7.4)+strike*.054)*(1-down)
    if(strike||impact||stagger){
      const flinch=stagger*sin(stagger*12)
      root.rotation.x+=(boss?.093:.178)*impact-.084*strike-flinch
      root.position.y-=size*(.061*impact+.026*strike)
    }
+   if(down)collapse(k,root,loc.y,scale,height,down,reduced)
+   if(animate){animate(age,dt,!!p.focus,strike,impact,down,reduced);return}
    limbs.forEach((limb,index)=>{
      const d=index?1:-1
      if(k===19||k===21){limb.rotation.z=d*(age*.8+strike);limb.rotation.y=d*(.37+sin(age*1.1))}
@@ -854,17 +867,7 @@ else if(k===5||k===6){
        limb.rotation.y=d*(.28+.85*sin(age*8.6))
      }else if(k===9){
        limb.rotation.x=(index===0||index===3?1:-1)*sin(age*7)*(p.focus?.36:.047)
-     }else if(k===4){
-       if(index===4)limb.rotation.set(.118*sin(age*3.4)-strike*.27,.42*cos(age*2.9),0)
-       else if(index===5)limb.rotation.set(.055*cos(age*3)-.35*strike+.346*impact,.122*sin(age*1.8)*(p.focus?0:1),.064*cos(age*1.52))
-       else limb.rotation.x=(index===0||index===3?1:-1)*sin(age*12)*(p.focus?.58:.029)
-     }else if(k===0){
-       limb.rotation.set(.083*sin(age*3),d*(.192+.199*cos(age*4.3)-impact*.61),d*(.134+.131*cos(age*3.7)+strike*.95-impact*.52))
-     }else if(k===1){
-       limb.rotation.z=d*(.078*sin(age*12)+.344*strike)
-       limb.rotation.y=d*(.214+.918*cos(age*12)-impact*.316)
      }
-     else{limb.rotation.x=-.37-.221*sin(age*3+d)-2.34*strike;limb.position.y=1.28+.132*sin(age*3+d)+strike*.428}
    })
  }}
 }

@@ -22,10 +22,15 @@ void main(){
  if(terrain){a*=32767./256.;tag-=64.;}
  if(tag>=96.){
     a*=32767./16384.;
-    float joint=floor((tag-96.)/10.);
-    index=joint+1.;
-    tag-=96.+joint*10.;
-    tag=tag<.5?0.:tag<1.5?4.:tag+10.;
+    if(tag>=236.){
+      index=1.+floor((tag-236.)*.5);
+      tag=mod(tag,2.)<.5?36.:44.;
+    }else{
+      float joint=floor((tag-96.)/10.);
+      index=joint+1.;
+      tag-=96.+joint*10.;
+      tag=tag>8.5?32.:tag<.5?0.:tag<1.5?4.:tag+10.;
+    }
  }
  creature=step(31.5,tag);
  mode=tag-32.*creature;
@@ -53,9 +58,9 @@ void main(){
    p=q+eye;mode=30.;base=mix(vec3(.55,.648,.738),vec3(.92,.948,1.),snow);N=vec3(0.,1.,0.);
    gl_Position=worldViewProjection*vec4(p,1.);return;
  }
- if(index==10.)a*=vec3(.873,.878,.914);
- if(index==3.||index==7.)a.xz*=.916;
- if(index==4.||index==8.)a.xz*=.948;
+ if(creature<.5&&index==10.)a*=vec3(.873,.878,.914);
+ if(creature<.5&&(index==3.||index==7.))a.xz*=.916;
+ if(creature<.5&&(index==4.||index==8.))a.xz*=.948;
  // Fade foreground branches, lanterns and pillars like creatures. Exclude
  // snow, leaves (separate cutout) and everything attached to the player.
  if(terrain&&(a.x+world[3].x< -85.&&a.z>8.||a.x+world[3].x>101.&&a.z>8.||a.z>47.||a.z< -34.&&abs(a.x)>28.)&&(mode==0.||mode==4.||mode==12.))creature=1.;
@@ -183,7 +188,8 @@ void main(){
  if(index>.5){
    mat4 joint=jointPose[int(index)-1];
    // The mantle and its stitching share a second transform at the hem.
-   if(index==11.){
+   if(creature>1.5)creature+=jointPose[13][0].x;
+   else if(index==11.){
      float w=1.-smoothstep(-.52,.36,a.y);
      joint=joint*(1.-w)+jointPose[11]*w;
    }
@@ -264,6 +270,11 @@ void main(){
  if(mode>29.){gl_FragColor=vec4(base*(1.-.44*night),1.);return;}
  vec3 dir=p-eye;
  vec3 ray=normalize(dir);float dist=length(dir);
+ // Grain lives in bind space to stay glued to the falling limbs.
+ if(creature>2.001){
+    float fleck=hash(floor(rest.xy*49.)+floor(rest.z*47.)*vec2(.73,.41));
+    if(fleck<creature-2.)discard;
+ }
  // A creature between the camera and hero must not hide a wind-up or a dodge.
  if(creature>.5&&dist<12.){
     vec3 focus=avatar+vec3(0.,1.16,0.)-eye;
@@ -2460,6 +2471,7 @@ ${area==='south'?` if(port>.001){
 `:''} col=mix(col,mist,clamp(fog,0.,.975));
  col+=vec3(.25,.148,.065)*pow(glow,12.)*(1.-woods)*(1.-moon)*(1.-veil)*(1.-abyss)*(1.-night)*(.32+fog);
  col=(col-vec3(.36))*1.12+vec3(.349,.35,.36);
+ if(creature>2.001&&climate.w>.5)col+=vec3(.558,.26,.061)*sin(3.14159*(creature-2.));
  gl_FragColor=vec4(col,1.);
 }`
 export function painter(scene:Scene,shadows:RawTexture){

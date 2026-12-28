@@ -92,7 +92,12 @@ export class Geo{
     if(this.joint>=0){
       const mode=this.mode===0?0:this.mode===4?1:this.mode-10
       if(mode<0||mode>9||this.joint>=14)throw Error('Invalid character material')
-      tag=96+10*this.joint+mode
+      // Wild skeletons use the last material in each ten-tag block for
+      // fur. The spare bytes 236..255 encode fire and steel on joints 0..9.
+      if(this.creature){
+        if(this.joint>11||mode!==0&&(this.joint>9||mode>2))throw Error('Invalid wild joint')
+        tag=mode===0?105+10*this.joint:236+this.joint*2+mode-1
+      }else tag=96+10*this.joint+mode
     }
     // Skin sections are shaded with analytic normals in the vertex shader.
     // A common placeholder lets adjacent rings reuse the same indices.

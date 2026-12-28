@@ -36,7 +36,9 @@ test('Пять обитателей долины сохраняют силуэт
    full.update(q,.47,.03,1000,true)
    const twin=creature(s,mat,{...q,id:'m2'})
    if(k!==3)assert.ok(parts(twin).every((m,i)=>m.geometry===parts(full)[i].geometry))
-   const pose=()=>parts(twin).map(m=>m.rotation.asArray())
+   const pose=()=>parts(twin)[0].metadata.palette.slice()
+   assert.equal(parts(twin).length,1)
+   assert.notEqual(parts(twin)[0].metadata.palette,parts(full)[0].metadata.palette)
    twin.update(q,.47,.03,1000,true)
    const rest=pose()
    twin.update({...q,wind:1020},.47,.03,1000,true)
@@ -121,13 +123,50 @@ test('Обе поножи остаются на корпусе при замах
    const q=mob(kind),m=creature(s,{},q,compact)
    m.update({...q,wind:1001},1,.04,1000,true)
    const parts=m.root.getChildMeshes(),body=parts.find(m=>m.name==='Существо')
-   const p=body.getVerticesData('position')
-   const feet=[0,0]
-   for(let i=0;i<p.length;i+=3)if(p[i+1]<.04)feet[Number(p[i]>0)]++
+   const p=body.getVerticesData('position'),colors=body.getVerticesData('color')
+   const indices=body.isUnIndexed?Array.from({length:p.length/3},(_,i)=>i):body.getIndices()
+   const feet=[0,0],arms=[0,0]
+   for(const i of indices){
+     const tag=Math.round(colors[i*4+3]*255)
+     const bone=tag>=236?(tag-236)>>1:(tag-105)/10
+     if((bone===5||bone===6)&&p[i*3+1]*32767/16384<-.45)feet[bone-5]++
+     if(bone===3||bone===4)arms[bone-3]++
+   }
    assert.ok(feet[0]>0&&feet[0]===feet[1])
-   const arms=parts.filter(m=>m.name==='Кулак')
-   assert.equal(arms.length,2)
-   const triangles=m=>m.isUnIndexed?m.getTotalVertices():m.getTotalIndices()
-   assert.equal(triangles(arms[0]),triangles(arms[1]))
+   assert.ok(arms[0]>0&&arms[0]===arms[1])
+   const palette=body.metadata.palette
+   assert.equal(palette[5*16+12],-palette[6*16+12])
+   assert.equal(palette[5*16+13],palette[6*16+13])
+ }
+})
+
+test('Конечности и пасть следуют за родителем, при возрождении исчезает посмертный эффект',t=>{
+ const s=setup(t)
+ for(const kind of [0,1,2,3,4]){
+   const q=mob(kind),m=creature(s,{},q),body=m.root.getChildMeshes()[0],data=body.metadata.palette
+   m.update({...q,focus:'player',wind:1060},1,.06,1000,true)
+   const linked=(a,b)=>Math.hypot(...[12,13,14].map(i=>data[a*16+i]-data[b*16+i]))
+   if(kind===4){
+     assert.ok(Math.abs(linked(2,1)-Math.hypot(.146,.146))<1e-5)
+     assert.ok(Math.abs(linked(5,4)-Math.hypot(.35,.138))<1e-5)
+   }
+   if(kind===2||kind===3)assert.ok(Math.abs(linked(3,1)-Math.hypot(.074,.218,.026))<1e-5)
+   const dead={...q,hp:0},count=s.meshes.length
+   m.update(dead,1.1,.05,1100,true)
+   assert.ok(Math.abs(m.root.rotation.z)<.1)
+   m.update(dead,1.6,.47,1570,true)
+   assert.ok(m.root.rotation.z!==0&&m.root.scaling.x===m.size)
+   m.update(dead,1.9,kind===3?.54:.3,1900,true)
+   assert.ok(data[208]>.2&&data[208]<1)
+   assert.ok(data.every(Number.isFinite))
+   m.update(q,2,.05,1950,true)
+   assert.equal(data[208],0)
+   assert.equal(m.root.rotation.z,0)
+   assert.ok(m.root.isEnabled())
+   assert.equal(count,s.meshes.length)
+   m.update(dead,2.1,.43,2380,true,false,true)
+   assert.equal(m.root.rotation.z,0)
+   m.update(dead,4,1.6,4000,true)
+   assert.ok(!m.root.isEnabled())
  }
 })
