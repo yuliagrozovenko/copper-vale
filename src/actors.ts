@@ -1,3 +1,8 @@
+import {radiance,spectrum} from './arcana'
+import {ritualist} from './ritual'
+import {skinned,wildRig,collapse} from './wildRig'
+import {wolf,firewing,groveSpirit,watchman,gorget,pivot} from './hunt'
+import {airEnemy,airWeapon} from './airship'
 import {ariaEnemy,ariaWeapon} from './aria'
 import {dreamEnemy,dreamWeapon} from './stag'
 import {abbeyEnemy,abbeyWeapon} from './seraph'
@@ -36,8 +41,10 @@ import type {Scene} from '@babylonjs/core/scene'
 import type {ShaderMaterial} from '@babylonjs/core/Materials/shaderMaterial'
 import {TransformNode} from '@babylonjs/core/Meshes/transformNode'
 import {Vector3} from '@babylonjs/core/Maths/math.vector'
-import {Geo,tau,PI,sin,cos,atan2,clamp,tone,abs,min,max,vec,hypot} from './geo'
+import {Geo,smooth,rememberMesh,tau,PI,sin,cos,atan2,clamp,tone,abs,min,max,vec,hypot} from './geo'
 import {ground} from './land'
+import {weaponProfile,force,warningRadius} from './kinetics'
+import {createTrace} from './weaponTrace'
 import {items,isBoss} from '../shared/rules.mjs'
 
 // Share weapon buffers across identical loadouts, including both daggers.
@@ -49,12 +56,13 @@ export function weapon(s:Scene,mat:ShaderMaterial,index:number){
  if(model&&!model.isDisposed()){
    const m=model.clone(model.name,null,true)
    m.position.setAll(0);m.rotation.setAll(0);m.scaling.setAll(1);m.setEnabled(true)
-   rack.set(index,m)
+   rememberMesh(rack,index,m)
    return m
  }
  const g=new Geo(),it=items[index],kind=it.kind
  const gold=0xffbc48,iron=0x304269,wood=0x723824,gem=it.color
- if(kind==='estoc'||kind==='lute')ariaWeapon(g,kind==='lute',gem)
+ if(kind==='rotor'||kind==='coil')airWeapon(g,kind==='coil',gem)
+ else if(kind==='estoc'||kind==='lute')ariaWeapon(g,kind==='lute',gem)
  else if(kind==='sickle'||kind==='dreamorb')dreamWeapon(g,kind==='dreamorb',gem)
  else if(kind==='poleaxe'||kind==='lyre')abbeyWeapon(g,kind==='lyre',gem)
  else if(kind==='naginata'||kind==='yumi')springWeapon(g,kind==='yumi',gem)
@@ -147,7 +155,7 @@ export function weapon(s:Scene,mat:ShaderMaterial,index:number){
    g.mode=4;g.ball(0,.133,0,.069,.083,.069,gem,7,4)
  }
  const result=g.make(it.name,s,mat)
- rack.set(index,result)
+ rememberMesh(rack,index,result)
  if(kind==='dagger')result.scaling.set(.88,.52,.86)
  return result
 }
@@ -162,18 +170,40 @@ export function circle(g:Geo,color:number,start=0,end=tau,w=.048,steps=40,teeth=
  }
  g.mode=0
 }
+// Label anchors and combat camera heights. Use the peak of 40 sampled poses (scripts/measure-foes.mjs).
+const heights=[
+ 1.57,2.24,2.27,3.89,1.70,2.71,4.82,5.74,2.56,2.82,3.07,7.64, // 0–11
+ 1.26,2.70,2.98,2.90,3.40,6.10,2.46,2.53,4.89,2.86,3.79,6.80, // 12–23
+ 1.38,2.37,2.48,3.01,4.11,6.57,1.64,2.70,2.55,3.24,2.92,7.71, // 24–35
+ 1.95,3.23,3.14,3.64,3.34,7.48,1.77,2.93,3.38,2.72,3.84,8.06, // 36–47
+ 1.49,3.19,3.34,4.33,4.13,8.37,1.98,4.05,3.36,4.30,4.06,8.21, // 48–59
+ 1.62,3.86,2.85,2.21,4.51,8.84,1.43,3.51,2.81,2.45,4.19,8.71, // 60–71
+ 1.95,5.28,4.06,3.33,3.97,10.89,3.61,3.82,4.64,3.19,3.94,6.73, // 72–83
+ 2.77,1.19,3.33,2.76,2.90,8.83,2.81,2.85,3.74,2.81,3.54,7.97, // 84–95
+ 2.44,3.24,5.51,2.69,4.32,7.11,1.40,3.52,4.64,3.43,2.38,7.78, // 96–107
+ 1.98,3.12,4.48,3.04,2.30,9.09,0.95,3.78,4.29,3.37,2.80,8.23, // 108–119
+ 2.27,3.44,4.88,3.36,2.79,10.76,1.26,3.04,4.72,2.48,2.65,8.95, // 120–131
+ 1.41,2.18,4.38,2.85,2.41,9.24,0.97,3.87,3.57,3.06,2.81,8.85, // 132–143
+ 0.96,4.40,4.14,3.48,3.01,9.00,1.63,2.68,2.76,2.63,3.98,9.61, // 144–155
+ 1.69,4.08,2.86,4.37,3.89,10.19,1.71,3.90,4.08,3.44,3.16,8.39, // 156–167
+ 2.14,3.11,4.67,3.56,3.30,8.38,1.23,2.78,4.18,3.31,4.80,9.08, // 168–179
+ 1.42,3.07,3.96,2.92,3.70,10.16,2.55,3.09,4.34,2.90,5.14,9.17, // 180–191
+ 2.13,3.26,4.98,2.77,4.54,7.99, // 192–197
+]
 // Share the buffers of identical route creatures while they are both in view.
 // Each clone has its own hierarchy, pose, animation clock and health.
 const species=new WeakMap<ShaderMaterial,Map<number,{body:Mesh,limbs:TransformNode[]}>>()
-export function creature(s:Scene,mat:ShaderMaterial,m:MobState){
- const g=new Geo(256,true),root=new TransformNode('Противник',s),k=m.kind,boss=k===7||isBoss(k)
+export function creature(s:Scene,mat:ShaderMaterial,m:MobState,compact=false){
+ const light=compact&&skinned(m.kind)
+ const g=new Geo(256,true,light),root=new TransformNode('Противник',s),k=m.kind,boss=k===7||isBoss(k)
  const dark=0x212441,trim=boss?0xb88444:0x718496,glow=boss?0xff6524:k===1?0xffdc5c:0x45fffe
  const limbs:TransformNode[]=[]
- const size=[.87,.82,1.04,1.54,.99,1.09,1.83,1.31,1,.91,.89,1.34,.83,.88,1.49,1.05,1.21,1.82,.81,1.03,1.38,1.17,1.26,1.91,.86,1.01,1.55,1.28,1.13,1.89,1.03,1.1,1.61,1.32,1.17,1.54,1.07,1.22,1.71,1.29,1.31,1.63,1.06,1.14,1.42,1.24,1.31,1.61,1.13,.81,1.44,1.12,1.32,1.56,1.02,1.12,1.59,1.26,1.16,2.14,1.15,1.17,1.69,1.32,1.47,2.85,1.12,1,1.54,1.28,1.58,2.16,.94,.854,1.633,1.226,1.493,2.135,.91,1.14,1.39,1.21,1.44,1.51,1.2,1.13,1.61,1.21,1.21,1.75,1.1,1.16,1.84,.98,1.26,2.52,1.19,1.21,1.91,1.1,1.43,2.19,1.04,1.18,1.47,1.18,1.65,2.35,1.22,1.17,1.65,1.13,1.28,2.23,1.14,1.17,1.39,1.19,1.67,2.68,1.04,.92,1.46,1.12,1.69,2.04,1.26,1.03,1.62,1.35,1.57,2.06,1.08,1.03,1.47,1.19,1.46,2.34,1.31,1.14,1.92,1.12,1.45,2.19,1.21,.83,1.86,1.29,1.49,2.34,1.12,1.11,1.98,1.32,1.52,2.12,1.07,.59,1.86,1.17,1.48,1.86,1.12,.617,1.637,1.04,1.28,2.52,.985,.815,1.82,1.12,1.279,2.31,1.12,.826,1.63,.917,1.18,2.09,1.17,.92,1.83,.836,1.51,2.14,.962,.99,1.79,1.01,1.67,1.79][k]
+ const size=[.87,.82,1.04,1.54,.99,1.09,1.83,1.31,1,.91,.89,1.34,.83,.88,1.49,1.05,1.21,1.82,.81,1.03,1.38,1.17,1.26,1.91,.86,1.01,1.55,1.28,1.13,1.89,1.03,1.1,1.61,1.32,1.17,1.54,1.07,1.22,1.71,1.29,1.31,1.63,1.06,1.14,1.42,1.24,1.31,1.61,1.13,.81,1.44,1.12,1.32,1.56,1.02,1.12,1.59,1.26,1.16,2.14,1.15,1.17,1.69,1.32,1.47,2.85,1.12,1,1.54,1.28,1.58,2.16,.94,.854,1.633,1.226,1.493,2.135,.91,1.14,1.39,1.21,1.44,1.51,1.2,1.13,1.61,1.21,1.21,1.75,1.1,1.16,1.84,.98,1.26,2.52,1.19,1.21,1.91,1.1,1.43,2.19,1.04,1.18,1.47,1.18,1.65,2.35,1.22,1.17,1.65,1.13,1.28,2.23,1.14,1.17,1.39,1.19,1.67,2.68,1.04,.92,1.46,1.12,1.69,2.04,1.26,1.03,1.62,1.35,1.57,2.06,1.08,1.03,1.47,1.19,1.46,2.34,1.31,1.14,1.92,1.12,1.45,2.19,1.21,.83,1.86,1.29,1.49,2.34,1.12,1.11,1.98,1.32,1.52,2.12,1.07,.59,1.86,1.17,1.48,1.86,1.12,.617,1.637,1.04,1.28,2.52,.985,.815,1.82,1.12,1.279,2.31,1.12,.826,1.63,.917,1.18,2.09,1.17,.92,1.83,.836,1.51,2.14,.962,.99,1.79,1.01,1.67,1.79,1.13,1.14,1.95,1.22,1.48,1.89][k]
  const guardian=k===7?sentinel(g,s,mat):null
  let cache=species.get(mat)
  if(!cache){cache=new Map();species.set(mat,cache)}
- const template=cache.get(k)
+ const key=light?-(k+1):k
+ const template=cache.get(key)
  if(template){
    for(const part of template.limbs){
      const copy=part.clone(part.name,root,true)!
@@ -181,7 +211,8 @@ export function creature(s:Scene,mat:ShaderMaterial,m:MobState){
    }
  }else if(guardian){
    for(const wing of guardian.wings){wing.parent=root;limbs.push(wing)}
- }else if(k>=186)ariaEnemy(g,k,s,mat,root,limbs)
+ }else if(k>=192)airEnemy(g,k,s,mat,root,limbs)
+ else if(k>=186)ariaEnemy(g,k,s,mat,root,limbs)
  else if(k>=180)dreamEnemy(g,k,s,mat,root,limbs)
  else if(k>=174)abbeyEnemy(g,k,s,mat,root,limbs)
  else if(k>=168)forestEnemy(g,k,s,mat,root,limbs)
@@ -211,143 +242,127 @@ export function creature(s:Scene,mat:ShaderMaterial,m:MobState){
  else if(k>=24)nomad(g,k,s,mat,root,limbs)
  else if(k>=18)starlit(g,k,s,mat,root,limbs)
  else if(k>=12)marine(g,k,s,mat,root,limbs)
- else if(k>=9)dawnBeast(g,k,s,mat,root,limbs)
+ else if(k>=9)dawnBeast(g,k)
  else if(k===8)prism(g)
- else if(k===4){
-   g.ball(0,.84,0,.33,.41,.81,0x141721,10,6,.12,0x586579)
-   g.ball(0,1.04,.46,.398,.51,.5,0x242632,9,5,.15,0x596878)
-   g.ball(0,1.21,.821,.305,.32,.346,0x1e1e2c,9,5,.125,0x778091)
-   g.ball(0,1.12,1.126,.181,.14,.263,0x171420,7,5,.07,0x817d83)
-   g.ball(0,1.162,1.331,.116,.084,.085,0x0d1016,6,4)
+ else if(k===4)wolf(g)
+ else if(k===5||k===6)ritualist(g,k===6)
+ else if(k===0)groveSpirit(g)
+ else if(k===1)firewing(g)
+ else{
    for(let d of [-1,1]){
-     g.rod([d*.19,1.41,.84],[d*.25,1.725,.719],.132,.009,0x364459)
-     g.mode=4;g.rod([d*.115,1.265,1.13],[d*.196,1.311,1.085],.038,.014,0xff9632,5);g.mode=0
-     for(let i=0;i<6;i++)g.rod([d*.207,1.35,.61-i*.15],[d*.34,1.56-i*.054,.31-i*.15],.098,0,0x485371,4)
-     g.rod([d*.107,1.076,1.22],[d*.105,.968,1.229],.031,0,0xe7d5b3,5)
-   }
-   g.rod([0,.92,-.62],[0,.58,-1.23],.11,.165,0x35384c)
-   g.rod([0,.58,-1.23],[0,.47,-1.56],.17,.008,0x8e9b9f)
-   const chest=g.make('Холка',s,mat);chest.parent=root
-   for(let d of [-1,1])for(let f of [-1,1]){
-     g.rod([0,0,0],[0,-.372,-.09*f],.137,.087,0x343448)
-     g.rod([0,-.372,-.09*f],[0,-.71,0],.088,.057,0x242635)
-     g.ball(0,-.728,.047,.107,.079,.161,0x181926,6,3)
-     const leg=g.make('Лапа',s,mat);leg.parent=root;leg.position.set(.204*d,.81,.499*f);limbs.push(leg)
-   }
-   g.ball(0,.94,0,.12,.143,.261,0x46495d)
- }else if(k===5||k===6){
-   const robe=k===6?0x611e27:0x222033,fire=k===6?0xff6630:0x78cdff
-   g.tube(0,.19,0,.54,.245,1.21,robe,10,.66,0,0x464254)
-   g.tube(0,1.04,0,.24,.374,.563,dark,9,.71)
-   g.tube(0,1.099,0,.257,.26,.074,trim,8,.78)
-   g.ball(0,1.76,0,.231,.291,.23,0x161225,9,5,.09,0x545365)
-   for(let d of [-1,1]){
-    g.ball(d*.336,1.478,0,.247,.131,.224,0x675469,6,4)
-    g.rod([d*.31,1.43,0],[d*.58,1.14,.28],.133,.176,robe)
-    g.mode=4;g.rod([d*.044,1.782,.235],[d*.117,1.808,.205],.022,.007,fire)
-    g.ball(d*.62,1.34,.4,.096,.121,.09,fire,7,5);g.mode=0
-    for(let i=0;i<4;i++)g.rod([d*.26,1.467,-i*.04],[d*(.522+i*.124),1.69+i*.24,-i*.174],.081,.002,i%2?trim:0x4d4355,5)
-    if(k===6)g.rod([d*.137,1.91,0],[d*.456,2.38,-.1],.107,.002,trim,7)
-   }
-   for(let i=0;i<14;i++){
-    let a=tau*i/14
-    g.tri([.352*cos(a),1.37,.27*sin(a)],[.67*cos(a),.04+.3*sin(7*a+.9),.43*sin(a)],[.34*cos(a+.4),1.35,.28*sin(a+.4)],robe,0x151723,0x695166)
-   }
-   g.mode=4;g.tube(0,1.27,.254,0,.085,.112,fire,5);g.tube(0,1.382,.254,.085,0,.13,fire,5);g.mode=0
- }else if(k===0){
-   for(let d of [-1,1]){
-    g.rod([d*.09,.86,0],[d*.43,1.584,-.126],.109,.021,0x553826)
-    for(let j=0;j<3;j++){
-     g.rod([d*(.175+j*.072),1.071+j*.121,-.018],[d*(.456+j*.039),1.218+j*.16,.056],.067,.006,0x664a2b)
-     g.tri([d*.17,.33+j*.14,0],[d*(.61+j*.082),.92+j*.133,-.23],[d*.157,.793+j*.11,.05],0x143531,0xb59337,0x447256)
-    }
-    g.rod([d*.025,.81,.299],[d*.149,.886,.246],.031,.01,0xffce68)
-   }
-   g.ball(0,.738,0,.286,.488,.271,0x182732,8,6,.135,0x526140)
-   g.mode=4;g.tube(0,.247,0,0,.094,.286,0x7dffd2,5);g.mode=0
- }else if(k===1){
-   for(let d of [-1,1]){
-    for(let i=0;i<3;i++){
-      const a=i*.47
-      g.tri([0,.23-i*.15,0],[d*(.88-i*.12),.59-a,-.24],[d*.247,-.14-i*.12,-.042],0xf43a23,0xffbd36,0x8e2141)
-      g.rod([.054*d,.127-i*.12,0],[d*(.88-i*.12),.59-a,-.24],.048,.002,0xff8931,5)
-    }
-    const wing=g.make('Крыло',s,mat);wing.parent=root;wing.position.set(d*.25,.06,0);limbs.push(wing)
-   }
-   g.ball(0,0,0,.37,.449,.334,0x6e173c,8,5,.05,0xf67529)
-   g.tube(0,-.69,0,0,.242,.4,0xffc15a,6)
-   for(let d of [-1,1]){
-    g.rod([.21*d,.331,.06],[.35*d,.7,-.137],.109,.002,0xffcb70,6)
-    g.ball(d*.165,.077,.29,.15,.13,.069,dark,7,4)
-    g.mode=4;g.ball(.155*d,.081,.349,.052,.086,.023,glow,6,4);g.mode=0
-   }
- }else{
-   for(let d of [-1,1]){
+     g.joint=d<0?1:2
+     watchman(g,boss,d,trim)
      g.ball(0,.06,0,.29,.32,.334,dark,7,4,.09,0x52667f)
      g.tube(0,-.083,0,.341,.365,.171,trim,8)
      g.ball(0,-.325,.077,.308,.32,.292,0x242943,7,4,.09,0x566a85)
      g.mode=4;g.tube(0,-.419,.08,.314,.322,.066,glow,8);g.mode=0
-     let hand=g.make('Кулак',s,mat);hand.parent=root;hand.position.set(d*.695,1.226,0);limbs.push(hand)
-     g.box(d*.245,.247,0,.371,.48,.41,dark)
-     g.tube(d*.245,.109,0,.283,.24,.211,trim,6)
    }
+   // The two greaves have independent pivots below the shoulder chain.
+   for(const d of [-1,1]){
+     g.mode=12
+     const start=g.pos.length
+     g.joint=d<0?5:6
+     g.tube(d*.246,.056,0,.199,.177,.497,dark,8,1.08,0,trim)
+     g.tube(d*.246,.015,.082,.241,.205,.157,trim,8,1.41)
+     g.tube(d*.246,.17,0,.226,.199,.071,trim,8)
+     g.ball(d*.246,.401,.134,.178,.192,.123,trim,9,5,0,0x59607a)
+     g.rod([d*.246,.558,.222],[d*.246,.241,.236],.101,.006,trim,5)
+     pivot(g,start,d*.246,.502,0)
+     g.mode=0
+   }
+   g.joint=0
+   gorget(g,boss,trim)
    g.tube(0,.49,0,.295,.58,.85,dark,8,1,PI/8,0x455172)
    g.tube(0,1.286,0,.594,.55,.13,trim,8)
    g.tube(0,.602,0,.404,.428,.131,trim,8)
+   const helm=g.pos.length
+   g.joint=7
    g.ball(0,1.672,0,.401,.367,.366,0x192442,8,5,0,0x51677d)
    g.mode=4
    g.box(0,1.668,.352,.403,.078,.063,glow)
+   pivot(g,helm,0,1.586,0)
+   g.joint=0
    g.quad([0,1.366,.552],[.193,1.097,.525],[0,.8,.431],[-.193,1.097,.525],glow,0xffefb7)
    g.mode=0
+   const crown=g.pos.length
+   g.joint=7
    g.tube(0,1.862,0,.423,.433,.117,trim,10)
    for(let i=0;i<(boss?9:2);i++){
      let a=tau*i/(boss?9:2)
      g.rod([.353*cos(a),1.914,.36*sin(a)],[.572*cos(a),boss?2.505:2.156,.521*sin(a)],.117,.012,trim,6)
    }
+   pivot(g,crown,0,1.586,0)
  }
+ g.joint=-1
  const torso=template?.body.clone('Существо',root,true)??guardian?.body??g.make('Существо',s,mat)
  torso.parent=root
- if(k>=12&&!boss&&!template)cache.set(k,{body:torso,limbs})
+ const animate=skinned(k)?wildRig(torso,k):undefined
+ if((skinned(k)||k>=12)&&!boss&&!template)cache.set(key,{body:torso,limbs})
  if(boss)circle(g,k===7?0xc78aff:0xff6827,0,tau,.056,32,true)
  const halo=boss?g.make('Ярость короны',s,mat):null
  if(halo){halo.parent=root;halo.position.y=2.27;halo.setEnabled(false)}
- g.mode=7;g.ball(0,0,0,.475,.014,.32,0x675240,10,2)
+ g.mode=31;g.ball(0,0,0,.312,.014,.21,0x453e40,10,2)
  const shadow=g.make('След',s,mat)
  const loc=new Vector3(m.x,ground(m.x,m.z),m.z)
- let health=m.hp,fall=0,stagger=0,appear=0,idleUntil=0
- const height=[1.54,2.1,2.52,4.18,1.71,2.73,4.86,5.08,2.65,2.85,3.01,5.65,1.69,2.44,3.54,2.82,3.93,6.12,2.38,2.7,4.63,3.13,3.35,6.65,1.67,2.52,2.95,3.04,3.75,6.66,1.74,2.77,2.81,3.23,3.14,6.88,1.76,2.95,3.35,3.7,3.61,7.63,1.98,2.77,3.69,2.94,4.14,7.87,1.73,3.37,3.65,3.78,4.19,8.48,2.06,3.38,3.36,3.14,4.32,8.49,1.93,3.47,3.82,2.58,4.87,9.41,1.85,3.54,3.68,3.15,4.52,8.94,1.952,3.8,4.14,3.18,4.16,8.33,2.67,3.04,4.79,3.25,4.49,6.08,2.51,2.89,4.22,2.82,3.82,7.53,2.47,3.54,5.51,2.91,4.27,7.72,1.61,2.44,4.61,2.57,2.33,8.05,1.67,2.63,4.52,2.88,2.39,7.89,1.22,2.59,4.76,3.54,3.13,8.48,2.22,3.54,5.1,3.62,3.09,7.44,1.47,3.34,4.87,3.21,2.76,8.29,1.45,3.54,4.06,2.93,3.11,8.91,1.18,3.83,4.72,3.16,3.21,8.46,1.67,2.81,3.3,2.56,4.12,7.36,1.83,2.95,3.19,3.83,3.79,8.48,1.81,3.04,4.32,3.58,3.51,7.17,2.17,3.28,4.96,2.87,3.61,8.35,1.57,3.04,4.42,3.57,4.11,8.77,1.46,3.06,4.11,3.01,4.24,10.22,2.14,2.49,4.52,2.97,4.71,9.64][k]
- return {root,loc,height,dispose(){if(cache.get(k)?.body===torso)cache.delete(k);root.dispose();shadow.dispose()},update(p:MobState,time:number,dt:number,now:number,visible:boolean,distant=false){
-   if(health>0&&p.hp<=0)fall=.54
+ const phase=(Number(m.id.slice(1))||0)*2,lean=(k%3-1)*.067
+ let health=m.hp,fall=0,lift=0,stagger=0,appear=0,idleUntil=0,deadline=0
+ const height=heights[k]
+ return {root,loc,height,size,kind:k,compact:light,dispose(){if(cache.get(key)?.body===torso)cache.delete(key);root.dispose();shadow.dispose()},update(p:MobState,time:number,dt:number,now:number,visible:boolean,distant=false,reduced=false){
+   const span=boss?1.22:.94
+   if(health>0&&p.hp<=0){
+     fall=span
+     lift=Math.max(0,root.position.y-loc.y)
+   }
    if(health>p.hp)stagger=.27
-   if(!health&&p.hp)appear=.37
+   if(!health&&p.hp){appear=.37;fall=stagger=0}
    health=p.hp;fall=max(0,fall-dt);stagger=max(0,stagger-dt);appear=max(0,appear-dt)
    const enabled=visible&&(health>0||fall>0)
    if(enabled&&!root.isEnabled()){loc.x=p.x;loc.z=p.z}
    if(root.isEnabled()!==enabled){root.setEnabled(enabled);shadow.setEnabled(enabled)}
-   if(!enabled){idleUntil=0;return}
+   if(!enabled){idleUntil=deadline=0;return}
+   // A cancelled attack must never play its release. A completed one
+   // gets a short follow-through, even if the next snapshot clears wind.
+   if(!health||p.frozen&&p.frozen>now)deadline=0
+   else if(p.wind)deadline=p.wind
+   else if(now<deadline||now-deadline>260)deadline=0
+   const impact=deadline&&now>=deadline&&now-deadline<260?sin(PI*(now-deadline)/260):0
    // Throttle only stationary background creatures. Refresh on movement,
    // damage, a new target or a wind-up even if the previous pose is fresh.
-   if(distant&&!boss&&!p.wind&&!p.focus&&!fall&&!stagger&&!appear&&!p.frozen&&
+   if(distant&&!boss&&!p.wind&&!impact&&!p.focus&&!fall&&!stagger&&!appear&&!p.frozen&&
      abs(p.x-loc.x)<.001&&abs(p.z-loc.z)<.001){
      if(time<idleUntil)return
      idleUntil=time+.096
    }else idleUntil=0
-   const age=((p.frozen||0)>now?0:time)+Number(p.id.slice(1))*2
-   loc.x+=(p.x-loc.x)*min(1,dt*11);loc.z+=(p.z-loc.z)*min(1,dt*11);loc.y=ground(loc.x,loc.z)
-   const strike=p.wind?clamp(1-(p.wind-now)/(boss?1360:910)):0
-   if(halo){halo.setEnabled(k===7?!!p.shield:k===6||!!p.fury);halo.rotation.y=time*2.7;halo.scaling.setAll(.85+.07*sin(8*time))}
-   const scale=size*(fall?fall/.54:1-appear/.38)
+   const age=((p.frozen||0)>now?0:time)+phase
+   if(p.x!==loc.x||p.z!==loc.z||root.position.x!==loc.x||root.position.z!==loc.z){
+     loc.x+=abs(p.x-loc.x)<.0001?p.x-loc.x:(p.x-loc.x)*min(1,dt*11)
+     loc.z+=abs(p.z-loc.z)<.0001?p.z-loc.z:(p.z-loc.z)*min(1,dt*11)
+     loc.y=ground(loc.x,loc.z)
+   }
+   const charge=deadline?clamp(1-(deadline-now)/(boss?1360:910)):0
+   const strike=charge*charge*(3-2*charge)*(deadline<=now?clamp(1-(now-deadline)/127):1)
+   if(halo){halo.setEnabled(!!health&&(k===7?!!p.shield:k===6||!!p.fury));halo.rotation.y=time*2.7;halo.scaling.setAll(.85+.07*sin(8*time))}
+   const down=fall?1-fall/span:0
+   const scale=size*(fall?(animate?1:1-smooth(.57,1,down)):1-appear/.38)
    root.scaling.setAll(scale);root.position.copyFrom(loc)
-   shadow.position.set(loc.x,loc.y+.032,loc.z);shadow.scaling.setAll(scale)
+   shadow.position.set(loc.x,loc.y+.032,loc.z);shadow.scaling.setAll(scale*(1-smooth(.56,.95,down)))
    root.position.y+=k===1?1.27+sin(age*3.1)*.168:k===0?max(0,sin(age*3.7))*.168:.024*cos(age*3)
-   root.rotation.z=stagger*sin(stagger*29)+fall*2.6
+   root.rotation.x=0
+   root.rotation.z=stagger*sin(stagger*29)+lean*(strike-impact)
    if(k===7){
      root.position.y+=.49+.132*sin(age*2.4)+strike*.55
      torso.rotation.x=.055*sin(age*2)-strike*.24
    }
    if(k===12||k===14){root.position.y+=.046*abs(sin(age*5));torso.rotation.x=.066*sin(age*2)-strike*.24}
    if(k===13||k===15){root.position.y+=1.48+.241*sin(age*2.7)+strike*.31;root.rotation.x=.18*cos(age*2.7)-strike*.23}
-   if(k>=186){
+   if(k>=192){
+     const ray=k>=196
+     const hover=ray||k===193||k===195
+     if(hover)root.position.y+=(ray?(k===197?3.77:2.29):1.47)+.303*cos(age*2.7)-.611*strike
+     if(k===192)root.position.y+=Math.max(0,sin(age*(p.focus?8.41:4.15)))*.316
+     root.rotation.x=(hover?.351:.145)*strike+.041*cos(age*2)
+     shadow.scaling.set((ray?4.7:1.55)*scale,1,(ray?3.11:1.84)*scale)
+   }else if(k>=186){
      const hover=k===186||k===187||k===189
      if(hover)root.position.y+=1.38+.211*cos(age*2.7)-.411*strike
      if(k===190)root.position.y+=.71*sin(PI*strike)
@@ -552,19 +567,36 @@ export function creature(s:Scene,mat:ShaderMaterial,m:MobState){
      root.rotation.x=.066*sin(age*2)-strike*.38
      torso.rotation.y=.126*cos(age*2.3)
    }else if(k>=16){root.rotation.x=.036*sin(age*2)-.18*strike;root.rotation.y+=.042*sin(age*2)}
-   if(k===9){torso.rotation.x=strike*.26;root.position.y+=.043*abs(sin(age*5))}
+   if(k===9)root.position.y+=.043*abs(sin(age*5))
    if(k===10)root.position.y+=1.67+.27*sin(age*2.7)+strike*.27
    if(k===11){root.position.y+=1.09+.21*cos(age*2.5)+strike*.65;root.rotation.x=strike*.19}
    if(k===8){root.position.y+=.084*sin(age*2.6);torso.rotation.y=time*1.93}
-   if(k===4){root.position.y+=.046*abs(sin(age*12));root.rotation.x=strike*.28}
+   if(k===4){root.position.y+=(p.focus?.046:.012)*abs(sin(age*12));root.rotation.x=strike*.11}
    if(k===5||k===6){root.position.y+=.147+.13*sin(age*2);root.rotation.x=-strike*.27}
-   if(k===0){torso.scaling.y=1+.087*cos(age*7.4)+strike*.24;torso.scaling.x=1-.076*cos(age*7.4)}
+   if(k===0)torso.scaling.y=1+(reduced?0:.026*cos(age*7.4)+strike*.054)*(1-down)
+   if(strike||impact||stagger){
+     const flinch=stagger*sin(stagger*12)
+     root.rotation.x+=(boss?.093:.178)*impact-.084*strike-flinch
+     root.position.y-=size*(.061*impact+.026*strike)
+   }
+   if(down)collapse(k,root,loc.y,scale,height,down,reduced,lift)
+   if(animate){animate(age,dt,!!p.focus,strike,impact,down,reduced);return}
    limbs.forEach((limb,index)=>{
      const d=index?1:-1
      if(k===19||k===21){limb.rotation.z=d*(age*.8+strike);limb.rotation.y=d*(.37+sin(age*1.1))}
      else if(k===26||k===24){
        limb.rotation.x=index===2?.154*sin(age*2)+.94*strike:.27*sin(age*4+d)-.42*strike
        limb.rotation.y=index===2?.194*cos(age*3):d*(.161-.59*strike)
+     }else if(k>=192){
+       const d=index%2?1:-1
+       if(k>=196){
+         const beat=age*(k===197?1.95:3.88)
+         if(index<2)limb.rotation.z=d*(.301*sin(beat)-.407*strike+(p.wind?.137:0))
+         else limb.rotation.set(.144*sin(beat-.87),.396*sin(beat*.66),0)
+       }else if(k===193)limb.rotation.z=d*(.431+.611*sin(age*28.62))
+       else if(k===192)limb.rotation.set(-.349+.22*sin(age*3.1),0,-d*(.235+.156*cos(age*4.15)))
+       else if(k===195)limb.rotation.set(.32*sin(age*3+index),.167*cos(age+index),.313*sin(age*2+index))
+       else limb.rotation.x=index<2?d*(p.focus?.213:.024)*cos(age*4.31):-1.62*strike+.144*cos(age*2.14)
      }else if(k>=186){
        const side=index%2?1:-1
        if(k===191&&index<2){
@@ -834,23 +866,13 @@ export function creature(s:Scene,mat:ShaderMaterial,m:MobState){
      else if(k===7){
        limb.rotation.z=d*(.12+.172*sin(age*1.88)+strike*.26)
        limb.rotation.y=d*(.08+.216*cos(age*1.88)-strike*.35)
-     }else if(k===11){
-       limb.rotation.z=d*(.196+.31*sin(age*2.58)+strike*.64)
-       limb.rotation.y=d*(.14+.16*cos(age*2.58))
-     }else if(k===10){
-       limb.rotation.z=d*(.12+.169*sin(age*8.6))
-       limb.rotation.y=d*(.28+.85*sin(age*8.6))
-     }else if(k===9){
-       limb.rotation.x=(index===0||index===3?1:-1)*sin(age*7)*(p.focus?.36:.047)
-     }else if(k===4){limb.rotation.x=(index===0||index===3?1:-1)*sin(age*12)*(p.focus?.58:.087)}
-     else if(k===1){limb.rotation.z=d*sin(age*12)*.542;limb.rotation.y=d*(.26+.26*cos(age*12))}
-     else{limb.rotation.x=-.37-.221*sin(age*3+d)-2.34*strike;limb.position.y=1.28+.132*sin(age*3+d)+strike*.428}
+     }
    })
  }}
 }
 
 // A bounded set of reusable meshes for combat. Only overlapping effects need additional instances.
-export function effects(s:Scene,mat:ShaderMaterial){
+export function effects(s:Scene,mat:ShaderMaterial,closeUp=false,ornaments=()=>true){
  const g=new Geo()
  function build(name:string){
    const mesh=g.make(name,s,mat);mesh.setEnabled(false);return mesh
@@ -860,15 +882,71 @@ export function effects(s:Scene,mat:ShaderMaterial){
  const shelter=build('Укрытие')
  circle(g,0xff4526,0,tau,.096,48,true);circle(g,0xffb352,0,tau,.018)
  const warning=build('Зона удара')
- const danger=Array.from({length:9},(_,i)=>i?warning.clone(warning.name,null,true):warning)
- for(const mesh of danger)mesh.setEnabled(false)
+ const danger=Array.from({length:9},(_,i)=>{
+   const mesh=i?warning.clone(warning.name,null,true):warning
+   mesh.setEnabled(false)
+   return {mesh,r:0,y:0,ticks:null as Mesh|null}
+ })
+ function countdown(){
+   for(let j=0;j<16;j++)circle(g,0xffd07b,j*tau/16,(j+.62)*tau/16,.034,3)
+   const mesh=build('Отсчёт удара')
+   mesh.metadata={fxInstance:true}
+   return mesh
+ }
+ let tickModel:Mesh|undefined,previousWarnings=0
  // Build each effect on its first cast, then reuse the mesh and at most
  // four overlapping copies. The shared builder is emptied by build().
+ function petals(color:number,points:number){
+   g.mode=4
+   for(let i=0;i<points;i++){
+     const a=tau*i/points,x=sin(a),z=cos(a),h=i%2?.54:.38
+     const foot=vec(.82*x,0,.82*z),tip=vec(x,h,z)
+     const edge=vec(x*.96+z*.074,h*.46,z*.96-x*.074)
+     const back=vec(x*.96-z*.074,h*.46,z*.96+x*.074)
+     g.tri(foot,edge,tip,color,0xfffcdd,color)
+     g.tri(foot,tip,back,color,0xfffcdd,color)
+     g.tri([x*.76,h+.025,z*.76],[x*.76+z*.048,h+.079,z*.76-x*.048],[x*.71,h+.172,z*.71],color,0xffffff,color)
+   }
+   return build('Отклик '+points)
+ }
+ const replies=['amber','azur','orchid','mint'] as const
  const recipes={
+  radiance:()=>radiance(s),
+  amber(){return petals(0xff9f35,6)},
+  azur(){return petals(0x5ebdff,8)},
+  orchid(){return petals(0xbf83ff,10)},
+  mint(){return petals(0x43feba,12)},
   slash(){
-   circle(g,0x9eeaff,-1.7,1.7,.109,24)
-   circle(g,0xfff4b4,-1.4,1.6,.049,22)
+   // Taper both ends of a curved, split blade trail in one draw.
+   g.mode=4
+   for(let band=0;band<2;band++){
+     const at=(u:number,inside:boolean)=>{
+       const a=3.13*(u-.5)+.28*band
+       const r=1-.172*band-(inside?(.127-.065*band)*sin(PI*u):0)
+       return vec(sin(a)*r,.083*sin(3.84*u)+band*.044,cos(a)*r)
+     }
+     for(let i=0;i<24;i++){
+       const u=i/24,v=(i+1)/24
+       g.quad(at(u,true),at(v,true),at(v,false),at(u,false),band?0xff9654:0x469bf2,0xfffbe6)
+     }
+   }
    return build('Взмах')
+  },
+  impactShards(){
+   g.mode=4
+   for(let i=0;i<18;i++){
+     const a=2.4*i,x=sin(a),z=cos(a),h=.39+.57*(i%4)
+     g.tri([x*.18,.023,z*.18],[x*.41+.064*z,.36*h,z*.41-.064*x],[x*.86,h,z*.86],0xff732c,0xffc550,0xffffda)
+   }
+   return build('Осколки удара')
+  },
+  lanceTrail(){
+   g.mode=4
+   for(let i=0;i<8;i++){
+     const a=tau*i/8,r=i%2?.68:.41,x=cos(a)*r,y=sin(a)*r
+     g.tri([x,y,.04],[x*.74-y*.068,y*.74+x*.068,.31],[0,0,i%2?.86:1],i%2?0x4ab7ff:0xffae51,0xfffcdb,0xb5ffff)
+   }
+   return build('Остриё света')
   },
   wave(){
    circle(g,0xffd66a,0,tau,.052)
@@ -1176,6 +1254,27 @@ export function effects(s:Scene,mat:ShaderMaterial){
      g.tri(p(-.106,1.072,.939),p(.106,1.072,.939),p(0,1.146,j%2?1.246:1.73),0xff8628,0xffd546,0xfffddd)
    }
    return build('Стальная клятва')
+  },
+  turbine(){
+   g.mode=4
+   for(let j=0;j<5;j++)for(let i=0;i<14;i++){
+     const tip=(t:number,r:number)=>vec(r*cos(t+j*tau/5),t*.72,r*sin(t+j*tau/5))
+     const t=i/14,u=(i+1)/14
+     g.quad(tip(t,.31+.64*t),tip(u,.31+.64*u),tip(u,.41+.55*u),tip(t,.41+.55*t),0xff6214,0xffde71)
+     g.rod(tip(t,.41+.55*t),tip(u,.41+.55*u),.023,.008,0xffeca4,4,false)
+   }
+   return build('Турбина')
+  },
+  plasma(){
+   g.mode=4
+   for(let j=0;j<6;j++){
+     const pt=(i:number)=>vec(.54*cos(j*PI/3)+.19*sin(i*3.52+j),i*.316,.54*sin(j*PI/3)+.19*cos(i*4.14+j))
+     for(let i=0;i<11;i++){
+       g.rod(pt(i),pt(i+1),.023,.033,j%2?0xc0feff:0x47aaff,5,false)
+       if(i%3===0){const [x,y,z]=pt(i);g.rod(pt(i),[x*1.78,y-.332,z*1.78],.017,.002,0x1af9ff,4,false)}
+     }
+   }
+   return build('Шаровая молния')
   },
   lunge(){
    g.mode=4
@@ -1528,8 +1627,18 @@ export function effects(s:Scene,mat:ShaderMaterial){
  }
  type Effect=keyof typeof recipes
  const packs:Partial<Record<Effect,Mesh>>[]=[{},{},{},{},{}]
- const running=new Map<typeof target,{elapsed:number,span:number,draw:(k:number)=>void}>()
+ const running=new Map<Mesh,{elapsed:number,span:number,draw:(obj:Mesh,k:number)=>void}>()
  const pools:Mesh[]=[]
+ const traces:ReturnType<typeof createTrace>[]=[]
+ let nextTrace=0
+ function clear(){
+   for(const mesh of running.keys())mesh.setEnabled(false)
+   running.clear()
+   target.setEnabled(false);shelter.setEnabled(false)
+   for(const field of pools)field.setEnabled(false)
+   for(const {mesh,ticks} of danger){mesh.setEnabled(false);ticks?.setEnabled(false)}
+   previousWarnings=nextTrace=0
+ }
  function fx(name:Effect,span:number,draw:(obj:typeof target,k:number)=>void,delay=0){
    g.mode=0
    const first=packs[0]
@@ -1550,8 +1659,15 @@ export function effects(s:Scene,mat:ShaderMaterial){
      if(!running.has(slot)){item=slot;break}
      if(running.get(slot)!.elapsed>running.get(item)!.elapsed)item=slot
    }
-   item.setEnabled(false)
-   running.set(item,{elapsed:-delay,span,draw:k=>draw(item,k)})
+   if(item.isEnabled())item.setEnabled(false)
+   item.rotation.setAll(0);item.scaling.setAll(1)
+   // Broad world-space spells can otherwise engulf a close inspection camera.
+   // Preserve the projectile path, impact time and the weapon-length trace.
+   if(closeUp&&name!=='arrow'&&name!=='bolt'&&name!=='lanceTrail'&&name!=='impactShards'){
+     const animate=draw,scale=name==='sparks'||name==='slash'?.69:name==='wave'?.29:.43
+     draw=(o,k)=>{animate(o,k);o.scaling.scaleInPlace(scale)}
+   }
+   running.set(item,{elapsed:-delay,span,draw})
  }
  function burst(pos:Vector3,delay=0){fx('sparks',.34,(o,k)=>{
    o.position.set(pos.x,pos.y+1+k*.34,pos.z);o.scaling.setAll(.18+1.23*sin(PI*k));o.rotation.y=k
@@ -1559,9 +1675,19 @@ export function effects(s:Scene,mat:ShaderMaterial){
  function wave(pos:Vector3,r:number,delay=0){fx('wave',.44,(o,k)=>{
    o.position.set(pos.x,pos.y+.13+.354*k,pos.z);o.scaling.set(1+(r-1)*k,1,1+(r-1)*k)
  },delay)}
- return {burst,wave,
+ return {burst,wave,clear,
   magic(p:Vector3,path:number){
-    const type=(['aegis','rain','ice','cut','surge','zenith','shard','orbit','cyclone','falcon','riposte','spring','dawn','song','charge','blast','rose','spirit','chains','haste','bulwark','packMark','echo','nova','flare','wisps','wings','lotus','powder','undertow','rakes','chords','pinions','bolts','bloom','harvest','calligraphy','carillon','sundering','inferno','whirl','silk','splinters','musicWave','oathCircle','cards','leaves','chime','sunburst','heavens','seaChains','nacreSong','wingrush','arrowRain','rally','omen','petals','moonbow','verdict','hymn','tracks','dreamcatcher','lunge','crescendo'] as const)[path]
+    const type=(['aegis','rain','ice','cut','surge','zenith','shard','orbit','cyclone','falcon','riposte','spring','dawn','song','charge','blast','rose','spirit','chains','haste','bulwark','packMark','echo','nova','flare','wisps','wings','lotus','powder','undertow','rakes','chords','pinions','bolts','bloom','harvest','calligraphy','carillon','sundering','inferno','whirl','silk','splinters','musicWave','oathCircle','cards','leaves','chime','sunburst','heavens','seaChains','nacreSong','wingrush','arrowRain','rally','omen','petals','moonbow','verdict','hymn','tracks','dreamcatcher','lunge','crescendo','turbine','plasma'] as const)[path]
+    if(!closeUp&&ornaments()){
+      const hue=spectrum(path)
+      fx('radiance',type==='ice'?1.22:.94,(o,k)=>{
+        const radius=.56+.57*smooth(0,.35,k)+.23*k
+        o.metadata.hue=hue;o.metadata.age=k
+        o.position.set(p.x,p.y+.091,p.z)
+        o.rotation.y=path*.65+(path%2?-1:1)*k*(3.46-1.22*k)
+        o.scaling.set(radius,.41+.68*smooth(.0,.55,k),radius)
+      })
+    }
     fx(type,type==='ice'?1.25:.81,(o,k)=>{
       o.position.copyFrom(p);o.rotation.y=0
       const scale=sin(PI*k)
@@ -1571,6 +1697,8 @@ export function effects(s:Scene,mat:ShaderMaterial){
       if(type==='bulwark'){o.rotation.y=k*2.3;o.scaling.set(1+.12*k,scale,1+.12*k)}
       if(type==='wings'){o.rotation.y=1.94*k;o.scaling.set(1.34*scale,.82+.42*scale,scale);o.position.y+=.18+k}
       if(type==='oathCircle'){o.rotation.y=2*k;o.scaling.set(1+.36*k,scale,1+.36*k)}
+      if(type==='turbine'){o.rotation.y=7.6*k;o.scaling.set(2*scale,2.39*scale,2*scale)}
+      if(type==='plasma'){o.rotation.y=2.44*k;o.scaling.set(scale*1.61,scale*(.8+.51*sin(27*k)),1.61*scale)}
       if(type==='lunge'){o.rotation.y=5.1*k;o.scaling.set(2*scale,1.82*scale,2*scale)}
       if(type==='crescendo'){o.rotation.y=2.24*k;o.position.y+=1.41*k;o.scaling.set(scale*1.8,scale*1.23,1.8*scale)}
       if(type==='tracks'){o.rotation.y=5.1*k;o.scaling.set(2*scale,1.82*scale,2*scale)}
@@ -1631,12 +1759,87 @@ export function effects(s:Scene,mat:ShaderMaterial){
     })
   },
   heal(pos:Vector3){fx('heal',.87,(o,k)=>{o.position.set(pos.x,pos.y+.2+2*k,pos.z);o.rotation.y=k*5;o.scaling.setAll(sin(PI*k)*1.32)})},
-  swing(src:Vector3,dst:Vector3,wp:number,special:boolean){
+  interact(pos:Vector3,seed:number,economy=false){
+    const {x,y,z}=pos,n=seed>>>0,angle=(n%360)*PI/180,turn=n&4?1:-1
+    const rise=.7+.11*(n%7),span=.51+.034*(n%6)
+    fx(replies[n%4],span,(o,k)=>{
+      const r=(.48+.38*k)*sin(PI*k)**.5
+      o.position.set(x,y+.13+rise*k,z)
+      o.rotation.set(.096*cos(angle),angle+turn*k*1.52,0)
+      o.scaling.set(r,r*(1.28-.47*k),r)
+    })
+    if(!economy)fx('wave',span*.74,(o,k)=>{
+      const r=.18+(.84+.036*(n%5))*(1-(1-k)**2)
+      o.position.set(x,y+.09+.102*sin(PI*k),z);o.scaling.set(r,1,r)
+    })
+  },
+  swing(src:Vector3,dst:Vector3,wp:number,special:boolean,forge=0,charged=false,economy=false,reduced=false,side=1){
     const type=items[wp].kind
     const a=atan2(dst.x-src.x,dst.z-src.z)
-    if(type==='estoc'||type==='lute'){
+    const profile=weaponProfile(wp),{family,contact}=profile
+    const power=force(profile,forge,special,charged)
+    if(reduced){
+      // A quiet confirmation at the shared impact time, no rotating trail.
+      const size=.23+.17*power
+      fx('impactShards',.145,o=>{
+        o.position.set(dst.x,dst.y+.8,dst.z);o.scaling.setAll(size);o.rotation.y=a
+      },profile.impact-.025)
+      return
+    }
+    // Shorten the path at point blank so the shot never flies backwards.
+    const tip=profile.tip
+    const launch=tip?min(.82,tip[0]/max(.01,hypot(dst.x-src.x,dst.z-src.z))):0
+    const dynamic=!economy
+    if(dynamic){
+      let slot=traces.find(t=>!running.has(t.mesh))
+      if(!slot){
+        if(traces.length<4){slot=createTrace(s,mat);traces.push(slot)}
+        else slot=traces[nextTrace++%4]
+      }
+      slot.mesh.setEnabled(false)
+      running.set(slot.mesh,slot.prepare(src,dst,wp,forge,power,side,special))
+    }
+    // A trace replaces the casting accent on ordinary attacks.
+    if(charged||dynamic&&special){
+      if(family==='heavy')fx('impactShards',.34,(o,k)=>{
+        const radius=(.59+.47*power)*(.19+1.24*k)
+        o.position.set(dst.x,dst.y+.08,dst.z)
+        o.rotation.y=a+k*.38;o.scaling.set(radius,power*.65*sin(PI*k),radius)
+      },contact-.04)
+      else if(family==='release'||family==='thrust'){
+        const reach=family==='thrust'?min(5.5,hypot(dst.x-src.x,dst.z-src.z)):.93
+        fx('lanceTrail',.212,(o,k)=>{
+          const w=(.38+.39*power)*sin(PI*k)
+          o.position.set(src.x,src.y+1.18,src.z)
+          o.rotation.set(0,a,k*1.06);o.scaling.set(w,w,reach*(.45+.68*k))
+        },contact-.088)
+      }else if(family==='music'||family==='focus'){
+        fx(family==='music'?'orchid':'mint',.368,(o,k)=>{
+          const r=(.41+.34*power)*sin(PI*k)
+          o.position.set(src.x,src.y+.66+.65*k,src.z)
+          o.rotation.set(0,a+2.7*k,.19);o.scaling.set(r,r,r)
+        },contact-.173)
+      }
+    }
+    if((family==='blade'||family==='dual')&&(dynamic||charged)&&(power>=.93||special)){
+        fx('slash',.255,(o,k)=>{
+          const r=(.95+power)*sin(PI*k)
+          o.position.set(src.x,src.y+.63+.77*k,src.z)
+          o.rotation.set(-.31,a+side*(-1.42+2.89*k),.63*side);o.scaling.set(r,.91,r)
+        },contact+.022)
+    }
+    if(type==='rotor'||type==='coil'){
+     const ranged=type==='coil'
+     fx(ranged?'plasma':'turbine',ranged?profile.flight:.38,(o,k)=>{
+       Vector3.LerpToRef(src,dst,k,o.position)
+       const r=(special?2.16:.685)*sin(PI*k)
+       o.position.y+=ranged?.44+.63*sin(PI*k):.073
+       o.rotation.set(0,a+(ranged?2.7:6.7)*k,0);o.scaling.set(r,r*.62,r)
+     })
+     if(special)wave(ranged?dst:src,ranged?6.4:6.9,.39)
+    }else if(type==='estoc'||type==='lute'){
      const ranged=type==='lute'
-     fx(ranged?'crescendo':'lunge',ranged?.64:.42,(o,k)=>{
+     fx(ranged?'crescendo':'lunge',ranged?profile.flight:.42,(o,k)=>{
        Vector3.LerpToRef(src,dst,k,o.position)
        const r=(special?2.16:.685)*sin(PI*k)
        o.position.y+=ranged?.45+1.24*sin(PI*k):.073
@@ -1645,7 +1848,7 @@ export function effects(s:Scene,mat:ShaderMaterial){
      if(special)wave(ranged?dst:src,ranged?6.3:6.7,.39)
     }else if(type==='sickle'||type==='dreamorb'){
      const ranged=type==='dreamorb'
-     fx(ranged?'dreamcatcher':'tracks',ranged?.61:.38,(o,k)=>{
+     fx(ranged?'dreamcatcher':'tracks',ranged?profile.flight:.38,(o,k)=>{
        Vector3.LerpToRef(src,dst,k,o.position)
        const r=(special?2.16:.685)*sin(PI*k)
        o.position.y+=ranged?.46+1.35*sin(PI*k):.073
@@ -1654,7 +1857,7 @@ export function effects(s:Scene,mat:ShaderMaterial){
      if(special)wave(ranged?dst:src,ranged?6.25:7.25,.39)
     }else if(type==='poleaxe'||type==='lyre'){
      const ranged=type==='lyre'
-     fx(ranged?'hymn':'verdict',ranged?.57:.42,(o,k)=>{
+     fx(ranged?'hymn':'verdict',ranged?profile.flight:.42,(o,k)=>{
        Vector3.LerpToRef(src,dst,k,o.position)
        const r=(special?2.16:.71)*sin(PI*k)
        o.position.y+=ranged?.45+1.15*sin(PI*k):.09
@@ -1663,16 +1866,16 @@ export function effects(s:Scene,mat:ShaderMaterial){
      if(special)wave(ranged?dst:src,ranged?6.1:7.6,.38)
     }else if(type==='naginata'||type==='yumi'){
      const ranged=type==='yumi'
-     fx(ranged?'moonbow':'petals',ranged?.46:.39,(o,k)=>{
-       Vector3.LerpToRef(src,dst,k,o.position)
+     fx(ranged?'moonbow':'petals',ranged?profile.flight:.39,(o,k)=>{
+       Vector3.LerpToRef(src,dst,launch+(1-launch)*k,o.position)
        const r=(special?2.16:.71)*sin(PI*k)
-       o.position.y+=ranged?.51+1.72*sin(PI*k):.09
+       o.position.y+=ranged?1.38-.36*k+1.16*sin(PI*k):.09
        o.rotation.set(ranged?.38*k:0,a+(ranged?4:5.7)*k,0);o.scaling.set(r,r*.493,r)
-     })
-     if(special)wave(ranged?dst:src,ranged?5.9:7.4,.38)
+     },profile.release)
+     if(special)wave(ranged?dst:src,ranged?5.9:7.4,ranged?profile.impact:.38)
     }else if(type==='flamberge'||type==='censer'){
      const ranged=type==='censer'
-     fx(ranged?'omen':'rally',ranged?.46:.39,(o,k)=>{
+     fx(ranged?'omen':'rally',ranged?profile.flight:.39,(o,k)=>{
        Vector3.LerpToRef(src,dst,k,o.position)
        const r=(special?2.08:.62)*sin(PI*k)
        o.position.y+=ranged?.44+1.6*sin(PI*k):.09
@@ -1681,16 +1884,16 @@ export function effects(s:Scene,mat:ShaderMaterial){
      if(special)wave(ranged?dst:src,ranged?5.8:7.1,.38)
     }else if(type==='partisan'||type==='longbow'){
      const ranged=type==='longbow'
-     fx(ranged?'arrowRain':'wingrush',ranged?.44:.37,(o,k)=>{
-       Vector3.LerpToRef(src,dst,k,o.position)
+     fx(ranged?'arrowRain':'wingrush',ranged?profile.flight:.37,(o,k)=>{
+       Vector3.LerpToRef(src,dst,launch+(1-launch)*k,o.position)
        const r=(special?1.87:.53)*sin(PI*k)
-       o.position.y+=ranged?.6+1.91*sin(PI*k):.14
+       o.position.y+=ranged?1.38-.36*k+1.27*sin(PI*k):.14
        o.rotation.set(ranged?1.31*k:0,a+(ranged?0:4*k),0);o.scaling.set(r,r*.59,r)
-     })
-     if(special)wave(ranged?dst:src,ranged?5.6:6.7,.32)
+     },profile.release)
+     if(special)wave(ranged?dst:src,ranged?5.6:6.7,ranged?profile.impact:.32)
     }else if(type==='anchor'||type==='conch'){
      const ranged=type==='conch'
-     fx(ranged?'nacreSong':'seaChains',.56,(o,k)=>{
+     fx(ranged?'nacreSong':'seaChains',ranged?profile.flight:.56,(o,k)=>{
        if(ranged)Vector3.LerpToRef(src,dst,k,o.position)
        else o.position.copyFrom(special?src:dst)
        const r=(special?2.75:.79)*sin(PI*k)
@@ -1708,14 +1911,14 @@ export function effects(s:Scene,mat:ShaderMaterial){
      })
      if(special)wave(ranged?dst:src,ranged?6.1:5.8,.46)
     }else if(type==='flute'||type==='kukri'){
-     fx(type==='kukri'?'leaves':'chime',.53,(o,k)=>{
+     fx(type==='kukri'?'leaves':'chime',type==='kukri'?.53:profile.flight,(o,k)=>{
        Vector3.LerpToRef(src,dst,k,o.position)
        const r=(special?2.45:.66)*sin(PI*k)
        o.rotation.set(.09,7*k,0);o.scaling.set(r,r*.8,r)
      })
      if(special)wave(type==='flute'?dst:src,5.7,.4)
     }else if(type==='cards'){
-     fx('cards',.48,(o,k)=>{
+     fx('cards',profile.flight,(o,k)=>{
        Vector3.LerpToRef(src,dst,k,o.position);o.position.y+=.38+sin(PI*k)*.4
        o.rotation.set(0,6*k,.27);o.scaling.setAll((special?2.36:.77)*sin(PI*k))
      })
@@ -1733,7 +1936,7 @@ export function effects(s:Scene,mat:ShaderMaterial){
        o.rotation.set(0,.376*k,0);o.scaling.set(r,(special?2.7:1.09)*sin(PI*k),r)
      })
     }else if(type==='horn'){
-     for(let i=0;i<(special?3:1);i++)fx('musicWave',.366+.088*i,(o,k)=>{
+     for(let i=0;i<(special&&!economy?3:1);i++)fx('musicWave',profile.flight+.088*i,(o,k)=>{
        Vector3.LerpToRef(src,dst,k,o.position);o.position.y+=1
        o.rotation.set(PI/2,a,0);o.scaling.setAll((special?2.45:.73)*sin(PI*k))
      })
@@ -1744,9 +1947,9 @@ export function effects(s:Scene,mat:ShaderMaterial){
        o.rotation.set(.043,8*k,.05);o.scaling.set((special?4.7:1.11)*sin(PI*k),1,(special?4.7:1.11)*sin(PI*k))
      })
     }else if(type==='shuttle'){
-     for(let i=0;i<(special?3:1);i++)fx('silk',.44+.082*i,(o,k)=>{
+     for(let i=0;i<(special&&!economy?3:1);i++)fx('silk',profile.flight+.082*i,(o,k)=>{
        Vector3.LerpToRef(src,dst,k,o.position)
-       o.position.y+=.7+(special?2.16:.67)*sin(PI*k);o.position.x+=(i-1)*.91*sin(PI*k)
+       o.position.y+=.7+(special?2.16:.67)*sin(PI*k);o.position.x+=(special&&!economy?i-1:0)*.91*sin(PI*k)
        o.rotation.y=-7*k;o.scaling.setAll(.57*sin(PI*k))
      })
      if(special)wave(dst,5.8,.33)
@@ -1756,14 +1959,14 @@ export function effects(s:Scene,mat:ShaderMaterial){
        o.rotation.set(.12,6*k,.09);o.scaling.setAll((special?3.7:.91)*sin(PI*k))
      })
     }else if(type==='scepter'){
-     for(let i=0;i<(special?3:1);i++)fx('inferno',.41+.082*i,(o,k)=>{
+     for(let i=0;i<(special&&!economy?3:1);i++)fx('inferno',profile.flight+.082*i,(o,k)=>{
        Vector3.LerpToRef(src,dst,k,o.position)
        o.position.y+=1+(special?3.2:.81)*sin(PI*k);o.position.x+=i*.41*sin(PI*k)
        o.rotation.y=-6*k;o.scaling.setAll(.57*sin(PI*k))
      })
      if(special)wave(dst,5.6,.33)
     }else if(type==='brush'){
-     fx('calligraphy',.38,(o,k)=>{
+     fx('calligraphy',profile.flight,(o,k)=>{
        Vector3.LerpToRef(src,dst,k,o.position)
        o.position.y+=1.17+.54*sin(PI*k);o.rotation.set(1.42,0,-12*k);o.scaling.setAll(.59*sin(PI*k))
      })
@@ -1775,7 +1978,7 @@ export function effects(s:Scene,mat:ShaderMaterial){
        o.rotation.y=5*k;o.scaling.setAll(.91*sin(k*PI))
      })
     }else if(type==='boomerang'){
-     fx('harvest',.64,(o,k)=>{
+     fx('harvest',profile.flight,(o,k)=>{
        Vector3.LerpToRef(src,dst,1-abs(2*k-1),o.position)
        const bend=sin(tau*k)*(special?1.26:.51)
        o.position.x+=cos(a)*bend;o.position.z-=sin(a)*bend
@@ -1783,20 +1986,20 @@ export function effects(s:Scene,mat:ShaderMaterial){
        o.rotation.set(.17,32*k,.24);o.scaling.setAll(special?1.33:.86)
      })
     }else if(type==='bough'){
-     fx('bloom',.41,(o,k)=>{
+     fx('bloom',profile.flight,(o,k)=>{
        Vector3.LerpToRef(src,dst,k,o.position);o.position.y+=.91+.6*sin(PI*k)
        o.rotation.y=6*k;o.scaling.setAll(.57*sin(k*PI))
      })
      if(special)wave(dst,5.7,.18)
     }else if(type==='parasol'){
-     fx('bolts',.37,(o,k)=>{
+     fx('bolts',profile.flight,(o,k)=>{
        Vector3.LerpToRef(src,dst,k,o.position);o.position.y+=1.46+sin(k*PI)*.57
        o.rotation.set(PI/2,a,k*PI)
        o.scaling.set(.68,.42*sin(k*PI),.68)
      })
      if(special)wave(dst,5.65,.23)
     }else if(type==='violin'){
-     fx('chords',.51,(o,k)=>{
+     fx('chords',profile.flight,(o,k)=>{
        Vector3.LerpToRef(src,dst,k,o.position);o.position.y+=1
        o.rotation.set(PI/2,a,k*PI)
        o.scaling.setAll((special?.56:.26)*sin(k*PI))
@@ -1804,17 +2007,17 @@ export function effects(s:Scene,mat:ShaderMaterial){
      if(special)wave(dst,5.78,.31)
     }else if(type==='pistol'||type==='harpoon'){
      const shot=type==='pistol'
-     for(let j=0;j<(shot&&special?3:1);j++)fx(shot?'powder':'undertow',shot?.28:.49,(o,k)=>{
-       Vector3.LerpToRef(src,dst,k,o.position)
+     for(let j=0;j<(shot&&special?3:1);j++)fx(shot?'powder':'undertow',profile.flight,(o,k)=>{
+       Vector3.LerpToRef(src,dst,launch+(1-launch)*k,o.position)
        const spread=(j===1?.83:j===2?-.83:0)*sin(PI*k)
        o.position.x+=cos(a)*spread;o.position.z-=sin(a)*spread
-       o.position.y+=1.17+(shot?.15:.85)*sin(k*PI)
+       o.position.y+=1.17+(tip[1]-1.17)*(1-k)+(shot?.15:.85)*sin(k*PI)
        o.rotation.set(PI/2,a,k*7)
        o.scaling.set(.119,.14+.72*sin(PI*k),.119)
-     },j*.052)
-     if(special)wave(dst,4.87,.31)
+     },profile.release+j*.052)
+     if(special)wave(dst,4.87,profile.impact)
     }else if(type==='mirror'){
-     for(let i=0;i<(special?3:1);i++)fx('lotus',.46,(o,k)=>{
+     for(let i=0;i<(special&&!economy?3:1);i++)fx('lotus',profile.flight,(o,k)=>{
        Vector3.LerpToRef(src,dst,k,o.position)
        const spread=(i===1?1.46:i===2?-1.46:0)*sin(PI*k)
        o.position.y+=1.02+.72*sin(PI*k);o.position.x+=cos(a)*spread;o.position.z-=sin(a)*spread
@@ -1822,7 +2025,7 @@ export function effects(s:Scene,mat:ShaderMaterial){
      },i*.058)
      if(special)wave(dst,4.48,.31)
     }else if(type==='orb'){
-     for(let i=0;i<(special?3:1);i++)fx('orbit',.46,(o,k)=>{
+     for(let i=0;i<(special&&!economy?3:1);i++)fx('orbit',profile.flight,(o,k)=>{
        Vector3.LerpToRef(src,dst,k,o.position)
        o.position.y+=1+sin(k*PI)*(1.26+.54*i)
        o.position.x+=cos(a)*sin(PI*k)*(i===1?1:i===2?-1:0)
@@ -1831,25 +2034,33 @@ export function effects(s:Scene,mat:ShaderMaterial){
      },i*.062)
      if(special)wave(dst,3.9,.37)
     }else if(type==='disc'){
-     fx('zenith',.59,(o,k)=>{
+     fx('zenith',profile.flight,(o,k)=>{
        Vector3.LerpToRef(src,dst,1-abs(2*k-1),o.position)
        o.position.y+=1.2;o.position.x+=cos(a)*sin(tau*k)*.83;o.position.z-=sin(a)*sin(tau*k)*.83
        o.rotation.set(.3,k*12,0);o.scaling.setAll(special?.74:.39)
      })
      if(special)wave(dst,3.6,.24)
-    }else if(type==='lantern'||type==='orrery'||type==='warbow'||type==='hourglass'||type==='grimoire'||type==='cannon'||type==='bow'||type==='crossbow'||type==='fan'||type==='harp'||type==='staff'){
-     const arrow=type==='bow'||type==='warbow'
-     for(let i=0;i<(special&&arrow?3:1);i++){
-       fx(arrow?'arrow':'bolt',.29,(o,k)=>{
-         const arc=sin(k*PI)*(i===1?1:i===2?-1:0)
-         Vector3.LerpToRef(src,dst,k,o.position)
-         o.position.y+=1.24+.32*sin(k*PI);o.position.x+=arc*cos(a);o.position.z-=arc*sin(a)
-         o.rotation.y=a;o.rotation.x=-atan2(dst.y-src.y,hypot(dst.x-src.x,dst.z-src.z));o.scaling.setAll(special?1.5:1)
-       },.073*i+.085)
+    }else if(profile.bolt){
+     const arrow=type==='bow'||type==='warbow',triple=special&&arrow
+     const {release:delay,flight}=profile
+     const range=max(.01,hypot(dst.x-src.x,dst.z-src.z))
+     const rise=tip?tip[1]-1.24:0
+     const height=type==='cannon'?.067:.32
+     const pitch=-atan2(dst.y-src.y-rise,range*(1-launch)),lift=atan2(height*PI,range*(1-launch))
+     const spread=triple?atan2(PI,range):0,x=cos(a),z=sin(a)
+     for(let i=0;i<(triple?3:1);i++){
+       const side=i===1?1:i===2?-1:0
+       fx(arrow?'arrow':'bolt',flight,(o,k)=>{
+         const arc=sin(k*PI),tangent=cos(k*PI)
+         Vector3.LerpToRef(src,dst,launch+(1-launch)*k,o.position)
+         o.position.y+=1.24+rise*(1-k)+height*arc;o.position.x+=arc*side*x;o.position.z-=arc*side*z
+         o.rotation.set(pitch-lift*tangent,a+side*spread*tangent,0)
+         o.scaling.setAll((special?1.32:.91)+.15*power)
+       },.073*i+delay)
      }
-     if(type==='cannon')wave(dst,special?3.7:1.55,.283)
-     else if(special&&!arrow)wave(dst,3.8,.29)
-     if(type==='fan'&&special)fx('ice',.781,(o,k)=>{o.position.copyFrom(dst);o.scaling.set(2.07,sin(PI*k),2.07);o.rotation.y=k*1.7},.31)
+     if(type==='cannon')wave(dst,special?3.7:1.55,delay+flight)
+     else if(special&&!arrow)wave(dst,3.8,delay+flight)
+     if(type==='fan'&&special)fx('ice',.781,(o,k)=>{o.position.copyFrom(dst);o.scaling.set(2.07,sin(PI*k),2.07);o.rotation.y=k*1.7},delay+flight)
     }else{
      if(type==='bastard'&&special)wave(src,5.76,.11)
      if(type==='aegis'&&special)wave(src,5.7,.11)
@@ -1860,10 +2071,12 @@ export function effects(s:Scene,mat:ShaderMaterial){
      if(type==='katana'&&special)fx('riposte',.45,(o,k)=>{o.position.copyFrom(dst);o.rotation.y=a;o.scaling.setAll(sin(PI*k))},.153)
      if(type==='scythe'&&special)wave(src,5.2,.1)
      if(type==='trident'&&special)wave(src,5.35,.1)
-     fx('slash',.327,(o,k)=>{
-       o.position.set(src.x,src.y+1.17-.34*k,src.z);o.rotation.set(.22*(k-.5),a+1-k*2,.24*cos(PI*k))
-       o.scaling.setAll((special?3.5:2.11)*sin(2.94*k+.18))
-     })
+     const span=family==='heavy'?.393:family==='dual'?.238:.309
+     if(!dynamic)fx('slash',span,(o,k)=>{
+       const tilt=family==='heavy'?.71:.23
+       o.position.set(src.x,src.y+1.29-.39*k,src.z);o.rotation.set(tilt*(k-.5),a+side*(1.25-k*2.5),side*tilt*cos(PI*k))
+       o.scaling.setAll((special?3.08:1.88)*(.91+.15*power)*sin(PI*k))
+     },contact-span*.5)
      if(type==='sabre'&&special)fx('cyclone',.54,(o,k)=>{o.position.copyFrom(src);o.rotation.y=k*8;o.scaling.set(3*k,sin(PI*k),3*k)})
      if(type==='crescent'||type==='dagger'||type==='sabre')fx('slash',.246,(o,k)=>{
        o.position.set(src.x,src.y+.66+.58*k,src.z);o.rotation.set(-.31,a-1+k*2,-.55)
@@ -1889,27 +2102,52 @@ export function effects(s:Scene,mat:ShaderMaterial){
     for(let [o,fx] of running){
       fx.elapsed+=dt
       if(fx.elapsed>=fx.span){o.setEnabled(false);running.delete(o)}
-      else if(fx.elapsed>=0){o.setEnabled(true);fx.draw(fx.elapsed/fx.span)}
+      else if(fx.elapsed>=0){if(!o.isEnabled())o.setEnabled(true);fx.draw(o,fx.elapsed/fx.span)}
     }
     target.setEnabled(!!selected)
     if(selected){target.position.set(selected.x,selected.y+.066,selected.z);target.rotation.y=t;target.scaling.setAll(.95+.059*sin(t*4))}
-    let i=0
-    shelter.setEnabled(false)
-    for(let enemy of targets)if(enemy.wind&&i<danger.length){
+    let i=0,covered=false
+    for(const enemy of targets){
+      if(i===danger.length)break
+      if(!enemy.wind||enemy.wind<=now)continue
+      const r=warningRadius(enemy),ax=enemy.ax,az=enemy.az
+      if(r<=0)continue
+      const slot=danger[i++],o=slot.mesh
+      if(!o.isEnabled())o.setEnabled(true)
+      if(slot.r!==r||o.position.x!==ax||o.position.z!==az){
+        // Fit the static slope once per footprint, not every frame.
+        slot.r=r;slot.y=ground(ax,az)
+        const dx=atan2(ground(ax+r,az)-ground(ax-r,az),2*r)
+        const dz=atan2(ground(ax,az+r)-ground(ax,az-r),2*r)
+        o.rotation.set(-dz,0,dx);o.scaling.set(r/cos(dx),1,r/cos(dz))
+      }
+      o.position.set(ax,slot.y+.129+.04*sin(t*16),az)
       if(enemy.inner){
-        shelter.setEnabled(true)
-        shelter.position.set(enemy.ax,ground(enemy.ax,enemy.az)+.105,enemy.az)
+        covered=true
+        shelter.position.set(ax,slot.y+.105,az)
         shelter.scaling.setAll(enemy.inner)
       }
-      const o=danger[i++];o.setEnabled(true);o.position.set(enemy.ax,ground(enemy.ax,enemy.az)+.084,enemy.az)
-      const r=enemy.radius,ax=enemy.ax,az=enemy.az
-      // Approximate the hillside under a telegraph so the downhill edge stays visible.
-      const dx=atan2(ground(ax+r,az)-ground(ax-r,az),2*r)
-      const dz=atan2(ground(ax,az+r)-ground(ax,az-r),2*r)
-      o.rotation.set(-dz,0,dx);o.scaling.set(r/cos(dx),1,r/cos(dz))
-      o.position.y+=.045+.04*sin(t*16)
+      const remaining=enemy.wind-now
+      if(remaining<900){
+        if(!slot.ticks){
+          slot.ticks=tickModel?tickModel.clone(tickModel.name,null,true):(tickModel=countdown())
+          slot.ticks.metadata={fxInstance:true}
+        }
+        const ticks=slot.ticks,ratio=1-(1-max(.42,(enemy.inner||0)/r))*remaining/900
+        if(!ticks.isEnabled())ticks.setEnabled(true)
+        ticks.rotation.copyFrom(o.rotation)
+        ticks.position.set(ax,o.position.y+.021,az)
+        ticks.scaling.set(o.scaling.x*ratio,1,o.scaling.z*ratio)
+      }else if(slot.ticks?.isEnabled())slot.ticks.setEnabled(false)
     }
-    for(;i<danger.length;i++)danger[i].setEnabled(false)
+    if(shelter.isEnabled()!==covered)shelter.setEnabled(covered)
+    const end=previousWarnings
+    previousWarnings=i
+    for(;i<end;i++){
+      const {mesh,ticks}=danger[i]
+      if(mesh.isEnabled())mesh.setEnabled(false)
+      if(ticks?.isEnabled())ticks.setEnabled(false)
+    }
   }
  }
 }

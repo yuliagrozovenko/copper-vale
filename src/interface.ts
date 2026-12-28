@@ -1,5 +1,5 @@
 import {merit,trackedJob,contracts,complete,perfectWindow,strikesNeeded,current,temperings,pendingDevice} from '../shared/tide.mjs'
-import {muteBreaks,routeTitle,crownButton,stormButton,wardrobe,foxButton,sailingObjective,forgePlan,smith} from './voyage'
+import {toggleFirstClear,muteBreaks,routePage,routeTitle,crownButton,stormButton,wardrobe,foxButton,sailingObjective,forgePlan,smith} from './voyage'
 import {dawnStep,dawnHunting} from '../shared/dawn.mjs'
 import {trackDawn,objective,trophyButton} from './dawn'
 import {safeForBreak} from '../shared/store.mjs'
@@ -8,13 +8,14 @@ import {forgeSet,clockRecipes,cogCost,forgeLevels,isBoss,standDelay,skills,shrin
 import type {MobState} from './actors'
 import {commission,inAurora,merchantAt,citizens} from '../shared/aurora.mjs'
 export type Profile={
+ lanterns?:number,
  guild?:number,livery?:boolean,
- peacock?:boolean,fireflies?:boolean,choral?:boolean,arsenal?:boolean,sakura?:boolean,workshop?:boolean,raven?:boolean,cinder?:boolean,nacre?:boolean,zenith?:boolean,mist?:boolean,dusk?:boolean,polar?:boolean,plume?:boolean,sunforge?:boolean,lotus?:boolean,amber?:boolean,sky?:boolean,crimson?:boolean,lunar?:boolean,ember?:boolean,prism?:boolean,restUntil?:number,cogs:number,sets?:Record<number,{path:number,weapon:number,armor:number,ring:number}>,crown?:boolean,stormWings?:boolean,look:number,fox?:number,tide:{medals?:number,stories?:Record<number,{active:number}>,paused?:{active:number},beacon?:number,active:number,done:number,count:number,used:boolean,mods:Record<number,number>},dawn:{step:number,active:boolean,count:number,mask:number,plumes:boolean},rune:number,runes:number[],moonDust:number,path:number,ranks:number[],loot:Record<number,number>,story:number,count:number,accepted:boolean,xp:number,coins:number,ore:number,potions:number,weapon:number,armor:number,ring:number,bag:number[],forge:Record<number,number>,gems:number[],quest:number,stats:Record<string,number>
+ comet?:boolean,peacock?:boolean,fireflies?:boolean,choral?:boolean,arsenal?:boolean,sakura?:boolean,workshop?:boolean,raven?:boolean,cinder?:boolean,nacre?:boolean,zenith?:boolean,mist?:boolean,dusk?:boolean,polar?:boolean,plume?:boolean,sunforge?:boolean,lotus?:boolean,amber?:boolean,sky?:boolean,crimson?:boolean,lunar?:boolean,ember?:boolean,prism?:boolean,restUntil?:number,cogs:number,sets?:Record<number,{path:number,weapon:number,armor:number,ring:number}>,crown?:boolean,stormWings?:boolean,look:number,fox?:number,tide:{medals?:number,stories?:Record<number,{active:number}>,paused?:{active:number},beacon?:number,active:number,done:number,count:number,used:boolean,mods:Record<number,number>},dawn:{step:number,active:boolean,count:number,mask:number,plumes:boolean},rune:number,runes:number[],moonDust:number,path:number,ranks:number[],loot:Record<number,number>,story:number,count:number,accepted:boolean,xp:number,coins:number,ore:number,potions:number,weapon:number,armor:number,ring:number,bag:number[],forge:Record<number,number>,gems:number[],quest:number,stats:Record<string,number>
 }
 type Sale={i:number,at:number}
 export type Packet={livery?:boolean,glow?:number,crown?:boolean,fox?:number,look?:number,plumes?:boolean|2,shelter:number,path:number,group:string,sale?:Sale,x:number,z:number,a:number,j:number,v:number,c:number,n:number,id:string,age:number,weapon:number,armor:number,hp:number,max:number,lv:number,duel:string}
-export type BattleEvent={perfect?:boolean,shell?:boolean,charged?:boolean,fox?:boolean,index:number,pvp?:boolean,path:number,item:number,num:number,t:number,type:string,source:string,target:string,weapon:number,points:number,special:boolean,coins:number,xp:number,up:number,potions:number,ore:number,winner:string,x:number,z:number,radius:number}
-export type Snapshot={tempo?:{n:number,until:number},stance?:{id:string,until:number,first?:boolean},dream?:{n:number,until:number},mirror?:{armed:boolean,until:number},trail?:{id:string,until:number,far:boolean},voice?:{n:number,until:number,side:number},hymn?:{at:number,x:number,z:number},pendulum?:{id:string,until:number,x:number,z:number,dx:number,dz:number},moonray?:number,blossom?:{step:number,until:number},recall?:{at:number,id:string},banner?:{n:number,until:number},blackMark?:{id:string,n:number,until:number},sprintStart?:{x:number,z:number,until:number},volley?:{x:number,z:number,n:number},flare?:number,tether?:{id:string,n:number,until:number},pearlSong?:number,foam?:number,vow?:number,lightSeed?:number,oath?:number,rage?:{n:number,until:number},thread?:{n:number,until:number},forgeFire?:{n:number,until:number},rippleUntil?:number,ink?:{id:string,until:number},aegisEnd?:number,lineEnd?:number,echoes?:number,echoEnd?:number,pools?:{x:number,z:number,end:number,next:number}[],bulwark?:number,blocks?:number,haste?:number,roses?:number,roseEnd?:number,summon?:number,shells?:number,shellEnd?:number,chain?:number,chainEnd?:number,counter?:number,sandbox?:{voyager?:boolean,breakStatus?:"off"|"party"|"combat"|"cooldown"|"daily"|"intro"|"ready",finished?:number,breakCount?:number,nextAd?:number,history?:{index:number,refund:boolean}[],peacock?:boolean,fireflies?:boolean,choral?:boolean,arsenal?:boolean,sakura?:boolean,workshop?:boolean,raven?:boolean,cinder?:boolean,nacre?:boolean,zenith?:boolean,mist?:boolean,dusk?:boolean,polar?:boolean,plume?:boolean,sunforge?:boolean,lotus?:boolean,amber?:boolean,sky?:boolean,crimson?:boolean,lunar?:boolean,ember?:boolean,prism?:boolean,helm?:boolean,plans?:boolean,pearl?:boolean,storm?:boolean,wardrobe?:boolean,gold?:boolean,forge?:boolean,craft?:boolean,noAds:boolean,pass:boolean},intermission?:boolean,anchor:number,revision?:string,attacker:string,hostile:number,shelter:number,grave?:{who:string,n:number|null,kind:number,shrine:number,at:number},moon:{report?:{time:number,rows:{id:string,points:number,n:number}[]},mode:number,ends:number,ready:number,phase:number,actors:MobState[]},mana:number,guard:number,burn:number,slow:number,member:boolean,portrait:number,ask:string,group:string,sale?:Sale,chat:{at:number,text:string,n:number,by:string,group:string}[],id:string,now:number,ordinal:number,x:number,z:number,hp:number,profile:Profile,cd:Record<string,number>,duel:string,limit:number,invite:string,expires:number,dead:number,correct:boolean,message:string,others:Packet[],mobs:MobState[],events:BattleEvent[]}
+export type BattleEvent={forge?:number,perfect?:boolean,shell?:boolean,charged?:boolean,fox?:boolean,index:number,pvp?:boolean,path:number,item:number,num:number,t:number,type:string,source:string,target:string,weapon:number,points:number,special:boolean,coins:number,xp:number,up:number,potions:number,ore:number,winner:string,x:number,z:number,radius:number}
+export type Snapshot={volt?:number,rotor?:{n:number,until:number},plasma?:{id:string,until:number,ready:number},tempo?:{n:number,until:number},stance?:{id:string,until:number,first?:boolean},dream?:{n:number,until:number},mirror?:{armed:boolean,until:number},trail?:{id:string,until:number,far:boolean},voice?:{n:number,until:number,side:number},hymn?:{at:number,x:number,z:number},pendulum?:{id:string,until:number,x:number,z:number,dx:number,dz:number},moonray?:number,blossom?:{step:number,until:number},recall?:{at:number,id:string},banner?:{n:number,until:number},blackMark?:{id:string,n:number,until:number},sprintStart?:{x:number,z:number,until:number},volley?:{x:number,z:number,n:number},flare?:number,tether?:{id:string,n:number,until:number},pearlSong?:number,foam?:number,vow?:number,lightSeed?:number,oath?:number,rage?:{n:number,until:number},thread?:{n:number,until:number},forgeFire?:{n:number,until:number},rippleUntil?:number,ink?:{id:string,until:number},aegisEnd?:number,lineEnd?:number,echoes?:number,echoEnd?:number,pools?:{x:number,z:number,end:number,next:number}[],bulwark?:number,blocks?:number,haste?:number,roses?:number,roseEnd?:number,summon?:number,shells?:number,shellEnd?:number,chain?:number,chainEnd?:number,counter?:number,sandbox?:{voyager?:boolean,breakStatus?:"off"|"party"|"combat"|"cooldown"|"daily"|"intro"|"ready",finished?:number,breakCount?:number,nextAd?:number,history?:{index:number,refund:boolean}[],comet?:boolean,peacock?:boolean,fireflies?:boolean,choral?:boolean,arsenal?:boolean,sakura?:boolean,workshop?:boolean,raven?:boolean,cinder?:boolean,nacre?:boolean,zenith?:boolean,mist?:boolean,dusk?:boolean,polar?:boolean,plume?:boolean,sunforge?:boolean,lotus?:boolean,amber?:boolean,sky?:boolean,crimson?:boolean,lunar?:boolean,ember?:boolean,prism?:boolean,helm?:boolean,plans?:boolean,pearl?:boolean,storm?:boolean,wardrobe?:boolean,gold?:boolean,forge?:boolean,craft?:boolean,noAds:boolean,pass:boolean},intermission?:boolean,anchor:number,revision?:string,attacker:string,hostile:number,shelter:number,grave?:{who:string,n:number|null,kind:number,shrine:number,at:number},moon:{report?:{time:number,rows:{id:string,points:number,n:number}[]},mode:number,ends:number,ready:number,phase:number,actors:MobState[]},mana:number,guard:number,burn:number,slow:number,member:boolean,portrait:number,ask:string,group:string,sale?:Sale,chat:{at:number,text:string,n:number,by:string,group:string}[],id:string,now:number,ordinal:number,x:number,z:number,hp:number,profile:Profile,cd:Record<string,number>,duel:string,limit:number,invite:string,expires:number,dead:number,correct:boolean,message:string,others:Packet[],mobs:MobState[],events:BattleEvent[]}
 export type Cmd={type:string,arg:number|string,nonce:string}
 export const $=<T extends HTMLElement=HTMLElement>(id:string)=>document.getElementById(id) as T
 export const names=['Айра','Эйрин','Лира','Рин','Мира','Астра','Лея','Ирис','Кайра','Тея','Фрея','Альма']
@@ -99,11 +100,79 @@ function fraction(p:Profile){
  let lv=level(p.xp)
  return lv===thresholds.length?100:(p.xp-thresholds[lv-1])/(thresholds[lv]-thresholds[lv-1])*100
 }
+function setText(node:Element,value:string){
+ if(node.textContent!==value)node.textContent=value
+}
+
+// Width and height exclude the notch, home indicator and minimum HUD margins.
+// In landscape leave 128 px between the thumb zones for the interaction prompt.
+// In portrait put the prompt above the combat controls and below the upper HUD.
+export function touchPlan(width:number,height:number){
+ const strip=width>=416&&height<=484
+ const stack=!strip&&width<600
+ const hud=strip?'strip':stack?'stack':'wide'
+ const roomX=strip?(width-128)/(124+164):stack?(width-8)/(73+187):1.18
+ const roomY=strip?(height-104)/186:stack?(height-(height<360?52:104))/(185+56):1.18
+ const ceiling=Math.max(1,Math.min(1.18,roomX,roomY))
+ return {hud,ceiling,short:height<360,compact:width<300||width<530&&height<=484}
+}
+
+function fitControls(){
+ if(typeof ResizeObserver==='undefined'||!document.body.classList.contains('mobile'))return
+ const body=document.body
+ const observer=new ResizeObserver(([entry])=>{
+   const {width,height}=entry.contentRect
+   if(!width||!height)return
+   const plan=touchPlan(width,height)
+   body.dataset.hud=plan.hud
+   body.classList.toggle('shortHud',plan.short)
+   body.classList.toggle('compactHud',plan.compact)
+   body.style.setProperty('--touch-limit',String(plan.ceiling))
+ })
+ observer.observe($('safeBounds'))
+}
+
+// Some mobile browsers pan the visual viewport instead of resizing the page for a keyboard.
+function fitKeyboard(panel:HTMLDialogElement){
+ const bar=$('panelBar')
+ const viewport=globalThis.visualViewport
+ if(!viewport)return
+ const fit=()=>{
+   const field=document.activeElement
+   const typing=panel.open&&field instanceof HTMLInputElement&&['search','text'].includes(field.type)
+   const visible=typing&&(viewport.height<innerHeight-60||viewport.height<440)
+   panel.classList.toggle('typing',visible)
+   if(!visible)return
+   panel.style.setProperty('--visible-height',Math.floor(viewport.height)+'px')
+   panel.style.setProperty('--visible-top',Math.round(viewport.offsetTop)+'px')
+   const rect=field.getBoundingClientRect()
+   // The toolbar sits below the device cutout, which can add 50+ CSS pixels.
+   const top=bar.getBoundingClientRect().bottom+4
+   const bottom=Math.min(panel.getBoundingClientRect().bottom,viewport.offsetTop+viewport.height)-8
+   if(rect.bottom>bottom)panel.scrollTop+=rect.bottom-bottom
+   else if(rect.top<top)panel.scrollTop-=top-rect.top
+ }
+ const schedule=()=>{
+   if(!pending)pending=requestAnimationFrame(()=>{pending=0;fit()})
+ }
+ let pending=0
+ panel.addEventListener('focusin',schedule)
+ panel.addEventListener('focusout',schedule)
+ viewport.addEventListener('resize',schedule)
+ viewport.addEventListener('scroll',schedule)
+}
+
 export function gameUI(send:(t:string,arg:string|number)=>void,open:(id:string)=>void,previewPause=()=>{}){
  let data:Snapshot|undefined,me=0,stamp='',pane='',key=''
  const strikes:MobState[]=[]
  const panel=$<HTMLDialogElement>('panel')
- const el=document.createElement('div');el.id='panelMsg';panel.appendChild(el)
+ const el=document.createElement('div');el.id='panelMsg';el.setAttribute('role','status');panel.appendChild(el)
+ fitKeyboard(panel)
+ fitControls()
+ const search=$<HTMLInputElement>('classSearch')
+ search.onkeydown=e=>{
+   if(e.key==='Enter'&&!e.isComposing){e.preventDefault();search.blur()}
+ }
  const messages=messenger(send,nick)
  $('returnHome').onclick=()=>send('respawn',0)
  $('returnNear').onclick=()=>send('respawn',1)
@@ -117,7 +186,7 @@ export function gameUI(send:(t:string,arg:string|number)=>void,open:(id:string)=
    const btn=(e.target as Element).closest('button')
    if(!btn)return
    if(btn.dataset.preview==='pause'&&data?.sandbox){previewPause();return}
-   if(btn.dataset.pauses&&data?.sandbox){muteBreaks(btn.dataset.pauses==='mute');refresh(true);return}
+   if(btn.dataset.pauses&&data?.sandbox){if(btn.dataset.pauses==='first')toggleFirstClear();else muteBreaks(btn.dataset.pauses==='mute');refresh(true);return}
    if(btn.dataset.tab)open(btn.dataset.tab)
    if(btn.dataset.cmd){
      let {cmd,arg='0'}=btn.dataset
@@ -129,8 +198,22 @@ export function gameUI(send:(t:string,arg:string|number)=>void,open:(id:string)=
  function refresh(force=false){
    const f=data
    if(!f)return
+   if(pane==='menu'){
+     const index=trackedJob(f)
+     const tab=inAurora(f.x,f.z)?'aurora':index>=0?routePage(index):trackDawn(f)?'dawn':'journal'
+     const next=$('nextQuest')
+     if(next.dataset.tab!==tab)next.dataset.tab=tab
+     setText($('nextTitle'),$('questTitle').textContent||'Задания долины')
+     setText($('nextStep'),$('objective').textContent||'Открыть журнал')
+     return
+   }
+   // Static panels and chat have no inventory or party markup to rebuild.
+   if(!pane||pane==='atlas'||pane==='options'||pane==='routes'||pane==='chat')return
    const p=f.profile
-   const signature=JSON.stringify([pane==='support'&&!!f.sandbox&&safeForBreak(f),f.sandbox,f.moon.phase,f.moon.mode,f.moon.ready>f.now,onMoon(f.x,f.z),f.revision||p,f.hp,f.duel,f.invite,f.sale,f.group,f.ask,f.member,f.others.map(a=>[a.id,a.n,a.duel,a.lv,a.sale,a.group])])
+   // The class catalogue contains 66 entries and lazy-loaded portraits.
+   // HP, other players and combat timers have no bearing on the rendered lessons.
+   const signature=pane==='school'?JSON.stringify([p.path,p.ranks[p.path],level(p.xp),p.coins,p.ore]):
+     JSON.stringify([pane==='support'&&!!f.sandbox&&safeForBreak(f),f.sandbox,f.moon.phase,f.moon.mode,f.moon.ready>f.now,onMoon(f.x,f.z),f.revision||p,f.hp,f.duel,f.invite,f.sale,f.group,f.ask,f.member,f.others.map(a=>[a.id,a.n,a.path,a.duel,a.lv,a.sale,a.group])])
    if(!force&&signature===key)return
    key=signature
    extraPane(pane,f,nick)
@@ -140,6 +223,7 @@ export function gameUI(send:(t:string,arg:string|number)=>void,open:(id:string)=
      const earned=merit(p)
      const glow=f.sandbox?.prism||complete(p,59)
      const flame=f.sandbox?.ember||complete(p,65)
+     const comet=f.sandbox?.comet||complete(p,185)
      const peacock=f.sandbox?.peacock||complete(p,179)
      const fireflies=f.sandbox?.fireflies||complete(p,173)
      const choral=f.sandbox?.choral||complete(p,167)
@@ -159,7 +243,9 @@ export function gameUI(send:(t:string,arg:string|number)=>void,open:(id:string)=
      const night=f.sandbox?.crimson||complete(p,83)
      const moon=f.sandbox?.lunar||complete(p,71)
      const expanded=$('store').querySelector<HTMLDetailsElement>('#effectsList')?.open
-     $('store').innerHTML='<details class="tideMods" id="effectsList"'+(expanded?' open':'')+'><summary>Эффекты оружия · 20</summary>'+
+     $('store').innerHTML='<details class="tideMods" id="effectsList"'+(expanded?' open':'')+'><summary>Эффекты оружия · 21</summary>'+
+       '<div class="inn zephyr"><p><b>Хвост кометы</b><br>'+(comet?'Три звезды с огненными следами.':'Приведите караван домой.')+'</p>'+
+       (comet?action('comet',0,p.comet?'Цвет закалки':'Включить'):'<button data-tab="zephyr">К Керну</button>')+'</div>'+
        '<div class="inn iris"><p><b>Перо Вейра</b><br>'+(peacock?'Бирюзовое перо с золотым глазком.':'Остановите бурю в амфитеатре.')+'</p>'+
        (peacock?action('peacock',0,p.peacock?'Цвет закалки':'Включить'):'<button data-tab="iris">К Вейру</button>')+'</div>'+
        '<div class="inn dream"><p><b>Светляки Альвара</b><br>'+(fireflies?'Звёзды мерцают над оружием.':'Разбудите белого оленя у озера.')+'</p>'+
@@ -217,29 +303,35 @@ export function gameUI(send:(t:string,arg:string|number)=>void,open:(id:string)=
      if(m.wind&&m.threatens!==false&&threat(m,f.x,f.z))strikes.push(m)
    }
    messages(f,panel.open&&pane==='chat')
-   $('mp').style.width=f.mana+'%'
-   $('mp').parentElement?.setAttribute('title',f.mana+' / 100 маны')
+   const mp=$('mp')
+   if(mp.style.width!==f.mana+'%'){
+     mp.style.width=f.mana+'%'
+     mp.parentElement?.setAttribute('title',f.mana+' / 100 маны')
+   }
    const index=trackedJob(f),route=contracts[index]
    const dawn=!route&&trackDawn(f)
-   if(route)$('objective').textContent=sailingObjective(f,index)
-   else if(dawn||jobs[f.profile.story])$('objective').textContent=dawn?objective(f):mission(f)
+   const inCity=inAurora(f.x,f.z)
+   if(!inCity){
+     if(route)setText($('objective'),sailingObjective(f,index))
+     else if(dawn||jobs[f.profile.story])setText($('objective'),dawn?objective(f):mission(f))
+   }
    const status=f.shelter>f.now?'Защита · '+Math.ceil((f.shelter-f.now)/1000)+' с':f.hostile>f.now?'PvP · '+Math.ceil((f.hostile-f.now)/1000)+' с':f.guard>f.now?'Бастион':f.slow>f.now?'Замедление':f.burn>f.now?'Горение':''
-   $('ailment').textContent=status
-   $('cast').title=classes[f.profile.path].skill+' (C)'
+   setText($('ailment'),status)
    const ready=f.profile.path===10&&(f.counter||0)>f.now
-   $('skillHud').textContent=ready?'Ответ ×2':classes[f.profile.path].skill
+   setText($('skillHud'),ready?'Ответ ×2':classes[f.profile.path].skill)
    $('cast').classList.toggle('counter',ready)
    $('cast').classList.toggle('empty',f.mana<30)
-   $('cast').style.setProperty?.('--class','#'+classes[f.profile.path].color.toString(16))
-   const p=f.profile,q=tasks[p.quest],done=progress(p,q),sig=JSON.stringify([f.revision||p,f.hp,n,f.invite,f.duel,f.dead,dawn,index,inAurora(f.x,f.z)])
+   const p=f.profile,q=tasks[p.quest],done=progress(p,q),sig=JSON.stringify([f.revision||p,f.hp,n,f.invite,f.duel,f.dead,dawn,index,inCity])
    if(stamp!==sig){
      stamp=sig
+     $('cast').title=classes[p.path].skill+' (C)'
+     $('cast').style.setProperty?.('--class','#'+classes[p.path].color.toString(16).padStart(6,'0'))
      $('heroName').textContent=names[n];$('level').textContent=String(level(p.xp))
      $('life').textContent=f.hp+' / '+cap(p);$('hp').style.width=f.hp/cap(p)*100+'%'
      $('xp').style.width=fraction(p)+'%'
-     $('storyTag').textContent=route?routeTitle(index):dawn?'УГАСШЕЕ СОЛНЦЕ':'ПЕПЕЛ КОРОНЫ'
+     setText($('storyTag'),route?routeTitle(index):dawn?'УГАСШЕЕ СОЛНЦЕ':'ПЕПЕЛ КОРОНЫ')
      $('tracker').classList.toggle('dawn',dawn);$('tracker').classList.toggle('atSea',!!route)
-     $('questTitle').textContent=route?route.name:dawn?dawnStep(p)!.name:jobs[p.story]?.name||q.name
+     setText($('questTitle'),route?route.name:dawn?dawnStep(p)!.name:jobs[p.story]?.name||q.name)
      if(!route&&!dawn&&!jobs[p.story])$('objective').textContent=done===q.need?'Забрать награду':q.text+' · '+done+' / '+q.need
      $('tracker').classList.toggle('ready',route?p.tide.count===route.need&&!pendingDevice(p):dawn?p.dawn.active&&!dawnHunting(p):jobs[p.story]?p.accepted&&p.count>=jobs[p.story].need:done===q.need)
      $('score').textContent=p.gems.length+' / 5'
@@ -249,7 +341,7 @@ export function gameUI(send:(t:string,arg:string|number)=>void,open:(id:string)=
      $('special').title=move(p.weapon).name+' (E)'
      $('weaponHint').textContent=move(p.weapon).name
      $('classHint').textContent=classes[p.path].skill
-     $('cast').querySelector('use')!.setAttribute('href','#i-'+['guard','volley','frost','veil','trident','disc','scythe','orb','sabre','crossbow','katana','fan','hammer','harp','lance','cannon','rapier','grimoire','flail','hourglass','bastard','warbow','crescent','orrery','glaive','lantern','labrys','mirror','pistol','harpoon','claws','violin','aegis','parasol','bough','boomerang','brush','bell','greatsword','scepter','twinblade','shuttle','pick','horn','halberd','cards','kukri','flute','mace','atlas','anchor','conch','partisan','longbow','flamberge','censer','naginata','yumi','poleaxe','lyre','sickle','dreamorb','estoc','lute'][p.path])
+     $('cast').querySelector('use')!.setAttribute('href','#i-'+['guard','volley','frost','veil','trident','disc','scythe','orb','sabre','crossbow','katana','fan','hammer','harp','lance','cannon','rapier','grimoire','flail','hourglass','bastard','warbow','crescent','orrery','glaive','lantern','labrys','mirror','pistol','harpoon','claws','violin','aegis','parasol','bough','boomerang','brush','bell','greatsword','scepter','twinblade','shuttle','pick','horn','halberd','cards','kukri','flute','mace','atlas','anchor','conch','partisan','longbow','flamberge','censer','naginata','yumi','poleaxe','lyre','sickle','dreamorb','estoc','lute','rotor','coil'][p.path])
      $('cast').setAttribute?.('aria-label',classes[p.path].skill)
      $('special').setAttribute?.('aria-label',move(p.weapon).name)
      $('lookName').textContent=['Следопыт','Кочевник','Охотница','Синоби','Наяда','Корсар','Селена','Искра','Валькирия','Белый лев'][p.look||0]
@@ -276,7 +368,7 @@ export function gameUI(send:(t:string,arg:string|number)=>void,open:(id:string)=
    $('moonGate').classList.toggle('live',!!f.moon.phase)
    $('moonGate').classList.toggle('battle',lunar)
    $('tracker').hidden=lunar||won
-   const boss=lunar?f.moon.actors[0]:f.mobs.find(q=>isBoss(q.kind)&&q.hp>0&&q.focus&&Math.hypot(f.x-q.x,f.z-q.z)<(q.kind===191?26:q.kind===185?26:q.kind===179?26:q.kind===173?26:q.kind===167?26:q.kind===161?25:q.kind===155?25:q.kind===149?25:q.kind===143?24:q.kind===137?31:q.kind===131?29:q.kind===125?28:q.kind===119?26:q.kind===113?25:q.kind===107?24:q.kind===101||q.kind===95?23:q.kind===89?21:16))
+   const boss=lunar?f.moon.actors[0]:f.mobs.find(q=>isBoss(q.kind)&&q.hp>0&&q.focus&&Math.hypot(f.x-q.x,f.z-q.z)<(q.kind===197?26:q.kind===191?26:q.kind===185?26:q.kind===179?26:q.kind===173?26:q.kind===167?26:q.kind===161?25:q.kind===155?25:q.kind===149?25:q.kind===143?24:q.kind===137?31:q.kind===131?29:q.kind===125?28:q.kind===119?26:q.kind===113?25:q.kind===107?24:q.kind===101||q.kind===95?23:q.kind===89?21:16))
    $('boss').hidden=!boss||!!f.duel
    $('boss').classList.toggle('lunar',lunar)
    $('moonTimer').hidden=!lunar
@@ -285,6 +377,7 @@ export function gameUI(send:(t:string,arg:string|number)=>void,open:(id:string)=
      const seals=f.moon.actors.filter(q=>q.kind===8&&q.hp).length
      const hint=lunar?(boss.wind?(boss.inner?'В центр круга!':boss.radius>4?'Отойдите от босса!':'Выйдите из круга!'):
        boss.shield?'Разбейте печати · '+seals:boss.fury?'Ярость Аэлис':'Аэлис'):
+       boss.kind===197||boss.kind===194?((boss.open||0)>f.now?'Два маяка · +35%':boss.wind?(boss.radius>=50?'Займите маяки':boss.inner?'Под якорь':'Отойдите'):boss.fury?'Ярость':boss.kind===197?'Грозовой фронт':'Цепной обвал'):
        boss.kind===191||boss.kind===188?((boss.open||0)>f.now?'Веер закрыт · +35%':boss.wind?(boss.radius>=48?(boss.facets===1?'Приём или умение':'Обычный удар'):boss.inner?'Под лапы':'Отойдите'):boss.fury?'Ярость':boss.kind===191?'Два такта':'Рёв гвардии'):
        boss.kind===185||boss.kind===182?(boss.wind?(boss.radius>=46?'К свету':boss.inner?'В центр кольца':'Отойдите'):boss.fury?'Ярость':boss.kind===185?'Ищите след':'Кольцо и бросок'):
        boss.kind===179||boss.kind===176?(boss.wind?(boss.radius>=44?'На дорожку':boss.inner?'В центр кольца':'Отойдите'):boss.fury?'Ярость':boss.kind===179?'Аурель':'Рыцарь'):
@@ -332,11 +425,11 @@ export function gameUI(send:(t:string,arg:string|number)=>void,open:(id:string)=
      }
      $('boss').classList.toggle('warning',!!boss.wind)
    }
-   if(inAurora(f.x,f.z)){
+   if(inCity){
      const job=commission(p),target=job&&citizens[job.id-37]
-     $('storyTag').textContent='АУРЕЛИЯ　·　ГИЛЬДИЯ'
-     $('questTitle').textContent=job?job.text:'Торговая площадь'
-     $('objective').textContent=job?target.name+' · '+Math.round(Math.hypot(target.x-f.x,target.z-f.z))+' м':'Лавки и торги игроков'
+     setText($('storyTag'),'АУРЕЛИЯ　·　ГИЛЬДИЯ')
+     setText($('questTitle'),job?job.text:'Торговая площадь')
+     setText($('objective'),job?target.name+' · '+Math.round(Math.hypot(target.x-f.x,target.z-f.z))+' м':'Лавки и торги игроков')
      $('tracker').classList.toggle('ready',!!job&&merchantAt(f,job.id))
    }
    if(panel.open){
@@ -344,7 +437,7 @@ export function gameUI(send:(t:string,arg:string|number)=>void,open:(id:string)=
      refresh()
    }
  }
- const cds=['attack','special','cast','heal'].map(id=>({id,el:$(id).querySelector('b')!}))
+ const cds=['attack','special','cast','heal'].map(id=>({id,slot:$(id),el:$(id).querySelector('b')!,angle:-1}))
  function timers(now:number,pvp=false){
    if(!data)return
    const f=data
@@ -362,7 +455,7 @@ export function gameUI(send:(t:string,arg:string|number)=>void,open:(id:string)=
    if(r.phase&&$('moonTimer').textContent!==live)$('moonTimer').textContent=live
    if(panel.open&&pane==='rift'&&(r.phase||r.ready>f.now)){
       const line=$('riftTime')
-      if(line)line.textContent=(r.phase?'До конца боя · ':'До следующего боя · ')+stamp
+      if(line)setText(line,(r.phase?'До конца боя · ':'До следующего боя · ')+stamp)
    }
    if(pane==='dialogue'&&panel.open&&f.profile.restUntil){
      const meal=panel.querySelector<HTMLButtonElement>('[data-cmd="rest"]')
@@ -380,7 +473,7 @@ export function gameUI(send:(t:string,arg:string|number)=>void,open:(id:string)=
        if(timer.textContent!==value)timer.textContent=value
      }
    }
-   const loaded=pvp||f.duel||!f.hp?'':f.tempo&&f.tempo.until>now?'Крещендо · '+f.tempo.n:f.stance&&f.stance.until>now?(f.stance.first===undefined?'Смена стойки':f.stance.first?'Обычный удар':'Приём')+' · '+Math.ceil((f.stance.until-now)/1000)+' с':f.mirror&&f.mirror.until>now?(f.mirror.armed?'Ответьте':'Ловец')+' · '+Math.ceil((f.mirror.until-now)/1000)+' с':f.trail&&f.trail.until>now?(f.trail.far?'Ближе 4 м':'От 4 м')+' · '+Math.ceil((f.trail.until-now)/1000)+' с':f.dream&&f.dream.until>now?'Свет × '+f.dream.n:f.hymn&&f.hymn.at>now?((f.x-f.hymn.x)**2+(f.z-f.hymn.z)**2<=25?'Хор':'Вернитесь')+' · '+Math.ceil((f.hymn.at-now)/1000)+' с':f.pendulum&&f.pendulum.until>now?((f.x-f.pendulum.x)*f.pendulum.dx+(f.z-f.pendulum.z)*f.pendulum.dz<-.5?'Бейте!':'За спину')+' · '+Math.ceil((f.pendulum.until-now)/1000)+' с':f.voice&&f.voice.n>0&&f.voice.until>now?'Хор · ×'+f.voice.n:f.moonray&&f.moonray>now?'Луч · '+Math.ceil((f.moonray-now)/1000)+' с':f.blossom&&f.blossom.until>now?(f.blossom.step===1?'Приём':'Удар')+' · '+f.blossom.step+'/3 · '+Math.ceil((f.blossom.until-now)/1000)+' с':f.recall&&f.recall.at>now?'Стрела · '+((f.recall.at-now)/1000).toFixed(1)+' с':f.blackMark&&f.blackMark.until>now?'Перья · '+f.blackMark.n+'/3 · '+Math.ceil((f.blackMark.until-now)/1000)+' с':f.banner&&f.banner.until>now?'Знамя · '+f.banner.n+' · '+Math.ceil((f.banner.until-now)/1000)+' с':f.flare&&f.flare>now?'Искра · '+Math.ceil((f.flare-now)/1000)+' с':f.sprintStart&&f.sprintStart.until>now?(Math.hypot(f.x-f.sprintStart.x,f.z-f.sprintStart.z)>=3?'Разбег · удар ×2':'Разбег · отойдите на 3 м'):f.volley?'Залпы · '+f.volley.n:f.foam&&f.foam>now?'Пена · удар +30%':f.tether&&f.tether.until>now?'Цепь · '+f.tether.n:f.pearlSong?'Песнь · '+f.pearlSong:f.vow&&f.vow>now?'Обет · '+Math.ceil((f.vow-now)/1000)+' с':f.oath&&f.oath>now?'Клятва · '+Math.ceil((f.oath-now)/1000)+' с':f.rage&&f.rage.until>now?'Ярость ×'+f.rage.n:f.thread&&f.thread.until>now?'Нить ×'+f.thread.n:f.forgeFire&&f.forgeFire.until>now?'Жар +'+25*(f.forgeFire.n+1)+'%':f.ink&&f.ink.until>now?'Печать '+sec(f.ink.until)+'с':f.aegisEnd&&f.aegisEnd>now?'Заслон '+sec(f.aegisEnd)+'с':f.lineEnd&&f.lineEnd>now?'⚓ '+sec(f.lineEnd)+'с':f.echoEnd&&f.echoEnd>now?'×'+f.echoes:f.bulwark&&f.bulwark>now?'×'+f.blocks:f.haste&&f.haste>now?sec(f.haste)+'с':f.summon?'×'+f.summon:
+   const loaded=pvp||f.duel||!f.hp?'':(f.volt||0)>now?'Молния ×2':f.rotor&&f.rotor.until>now?'Турбина · '+f.rotor.n+'/3':f.plasma&&f.plasma.until>now?(f.plasma.ready>now?'Заряд · '+Math.ceil((f.plasma.ready-now)/1000):'Молния готова'):f.tempo&&f.tempo.until>now?'Крещендо · '+f.tempo.n:f.stance&&f.stance.until>now?(f.stance.first===undefined?'Смена стойки':f.stance.first?'Обычный удар':'Приём')+' · '+Math.ceil((f.stance.until-now)/1000)+' с':f.mirror&&f.mirror.until>now?(f.mirror.armed?'Ответьте':'Ловец')+' · '+Math.ceil((f.mirror.until-now)/1000)+' с':f.trail&&f.trail.until>now?(f.trail.far?'Ближе 4 м':'От 4 м')+' · '+Math.ceil((f.trail.until-now)/1000)+' с':f.dream&&f.dream.until>now?'Свет × '+f.dream.n:f.hymn&&f.hymn.at>now?((f.x-f.hymn.x)**2+(f.z-f.hymn.z)**2<=25?'Хор':'Вернитесь')+' · '+Math.ceil((f.hymn.at-now)/1000)+' с':f.pendulum&&f.pendulum.until>now?((f.x-f.pendulum.x)*f.pendulum.dx+(f.z-f.pendulum.z)*f.pendulum.dz<-.5?'Бейте!':'За спину')+' · '+Math.ceil((f.pendulum.until-now)/1000)+' с':f.voice&&f.voice.n>0&&f.voice.until>now?'Хор · ×'+f.voice.n:f.moonray&&f.moonray>now?'Луч · '+Math.ceil((f.moonray-now)/1000)+' с':f.blossom&&f.blossom.until>now?(f.blossom.step===1?'Приём':'Удар')+' · '+f.blossom.step+'/3 · '+Math.ceil((f.blossom.until-now)/1000)+' с':f.recall&&f.recall.at>now?'Стрела · '+((f.recall.at-now)/1000).toFixed(1)+' с':f.blackMark&&f.blackMark.until>now?'Перья · '+f.blackMark.n+'/3 · '+Math.ceil((f.blackMark.until-now)/1000)+' с':f.banner&&f.banner.until>now?'Знамя · '+f.banner.n+' · '+Math.ceil((f.banner.until-now)/1000)+' с':f.flare&&f.flare>now?'Искра · '+Math.ceil((f.flare-now)/1000)+' с':f.sprintStart&&f.sprintStart.until>now?(Math.hypot(f.x-f.sprintStart.x,f.z-f.sprintStart.z)>=3?'Разбег · удар ×2':'Разбег · отойдите на 3 м'):f.volley?'Залпы · '+f.volley.n:f.foam&&f.foam>now?'Пена · удар +30%':f.tether&&f.tether.until>now?'Цепь · '+f.tether.n:f.pearlSong?'Песнь · '+f.pearlSong:f.vow&&f.vow>now?'Обет · '+Math.ceil((f.vow-now)/1000)+' с':f.oath&&f.oath>now?'Клятва · '+Math.ceil((f.oath-now)/1000)+' с':f.rage&&f.rage.until>now?'Ярость ×'+f.rage.n:f.thread&&f.thread.until>now?'Нить ×'+f.thread.n:f.forgeFire&&f.forgeFire.until>now?'Жар +'+25*(f.forgeFire.n+1)+'%':f.ink&&f.ink.until>now?'Печать '+sec(f.ink.until)+'с':f.aegisEnd&&f.aegisEnd>now?'Заслон '+sec(f.aegisEnd)+'с':f.lineEnd&&f.lineEnd>now?'⚓ '+sec(f.lineEnd)+'с':f.echoEnd&&f.echoEnd>now?'×'+f.echoes:f.bulwark&&f.bulwark>now?'×'+f.blocks:f.haste&&f.haste>now?sec(f.haste)+'с':f.summon?'×'+f.summon:
      f.roses&&(f.roseEnd||0)>now?'♥'+f.roses:f.shells&&(f.shellEnd||0)>now?'×'+f.shells:''
    if($('shellCount').textContent!==loaded)$('shellCount').textContent=loaded
    let incoming=Infinity,beacon=false,storm=false
@@ -391,12 +484,12 @@ export function gameUI(send:(t:string,arg:string|number)=>void,open:(id:string)=
    }
    const danger=incoming!==Infinity
    const guard=$<HTMLButtonElement>('parry')
-   guard.hidden=!danger
+   if(guard.hidden!==!danger)guard.hidden=!danger
    if(danger){
      const cd=beacon?0:sec(f.cd.parry||0)
      const move=beacon?'beacon':'parry'
      if(guard.dataset.move!==move)guard.dataset.move=move
-     guard.disabled=!!cd
+     if(guard.disabled!==!!cd)guard.disabled=!!cd
      const exact=!cd&&incoming-now<=(storm?1000:beacon?1250:perfectWindow(f.profile))
      guard.classList.toggle('perfect',exact)
      const text=beacon?(exact?'Зажечь маяк':'Маяк · '+((incoming-now)*.001).toFixed(1)+' с'):cd?'Блок · '+cd+' с':exact?(storm?'Отразить!':'Точный блок'):'Блок'
@@ -405,17 +498,25 @@ export function gameUI(send:(t:string,arg:string|number)=>void,open:(id:string)=
    }
    if(f.duel){
      const q=f.others.find(o=>o.id===f.duel)
-     $('rival').textContent='⚔ '+(q?names[q.n]+' · '+q.hp+' HP':'Дуэль')+' · '+sec(f.limit)+' с'
+     setText($('rival'),'⚔ '+(q?names[q.n]+' · '+q.hp+' HP':'Дуэль')+' · '+sec(f.limit)+' с')
    }
    if(f.dead){
      const wait=(f.grave?.at||0)+standDelay-now
-     for(const id of ['returnHome','returnNear'])$<HTMLButtonElement>(id).disabled=wait>0
-     $('revival').textContent=wait>0?'Возрождение доступно через '+Math.ceil(wait/1000)+' с':'Автовозврат на луг через '+sec(f.dead)+' с'
+     for(const id of ['returnHome','returnNear']){
+       const button=$<HTMLButtonElement>(id)
+       if(button.disabled!==(wait>0))button.disabled=wait>0
+     }
+     setText($('revival'),wait>0?'Возрождение доступно через '+Math.ceil(wait/1000)+' с':'Автовозврат на луг через '+sec(f.dead)+' с')
    }
-   for(let {id,el} of cds){
+   for(const cd of cds){
+     const {id,el,slot}=cd
      const d=(f.cd[id]||0)-now
      const span=id==='cast'?classes[f.profile.path].cd:id==='special'?skills.special:id==='heal'?skills.heal:move(f.profile.weapon).delay
-     $(id).style.setProperty?.('--rest',Math.round(Math.max(0,Math.min(1,d/span))*360)+'deg')
+     const angle=Math.round(Math.max(0,Math.min(1,d/span))*360)
+     if(cd.angle!==angle){
+       cd.angle=angle
+       slot.style.setProperty?.('--rest',angle+'deg')
+     }
      const val=d>0?(d<1000?(d*.001).toFixed(1):String(Math.ceil(d/1000))):''
      if(el.textContent!==val)el.textContent=val
    }
@@ -423,7 +524,14 @@ export function gameUI(send:(t:string,arg:string|number)=>void,open:(id:string)=
  return {update,timers,show(id:string){
    pane=id;el.textContent='';$('back').hidden=id==='menu'
    if(data&&id==='chat')messages(data,true)
-   if(!data&&['bag','forge','journal','friends','rift','tide','stars','oasis','dragon','grove','tempest','abyss','clock','lion','iris','dream','abbey','hanami','raven','wyvern','reef','solara','mist','vesper','fjord','garden','furnace','lotus','amber','skywhale','crimson','port','selene','phoenix','prism','aurora','support'].includes(id))el.textContent='Ожидаем ответ сервера…'
+   if(!data&&['bag','forge','journal','friends','rift','tide','stars','oasis','dragon','grove','tempest','abyss','clock','lion','zephyr','iris','dream','abbey','hanami','raven','wyvern','reef','solara','mist','vesper','fjord','garden','furnace','lotus','amber','skywhale','crimson','port','selene','phoenix','prism','aurora','support'].includes(id))el.textContent='Ожидаем ответ сервера…'
    refresh(true)
+   const section=$(id)
+   const heading=section.querySelector('h2')
+   panel.setAttribute('aria-label',heading?.textContent||'Игровое меню')
+   // Changing a section inside an already open dialog hides the invoking button.
+   if(panel.open&&(document.activeElement===document.body||document.activeElement?.closest('section')?.hidden)){
+     $(id==='menu'?'exit':'back').focus({preventScroll:true})
+   }
  }}
 }

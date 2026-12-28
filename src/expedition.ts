@@ -42,7 +42,7 @@ export function school(p:Profile,query='',range='any'){
  const prof=classes[p.path],rank=p.ranks[p.path],l=level(p.xp),cost=35*(rank+1)
  return '<div class="chapter"><small>АКТИВНОЕ УМЕНИЕ　·　 C</small><h3>'+prof.skill+'　'+(rank+1)+' / 5</h3><p>'+prof.tip+'.</p><p>Урон ×'+(prof.rate*(1+rank*.17)).toFixed(2)+' · '+prof.range+' м · '+(prof.cd/1000)+' с · 30 маны</p><div class="actions">'+btn('rank',0,rank>=4?'Высший ранг':l<rank+2?'Нужен уровень '+(rank+2):'Усилить　·　'+cost+' монет　·　'+(rank+1)+' руды',rank>=4||l<rank+2||p.coins<cost||p.ore<rank+1)+'</div></div><p class="fine">Против монстров каждые три обычных удара заряжают приём на +35% урона. Между ударами — до 5,5 с. Гравировка «Созвучие» сокращает серию до двух ударов.</p><div class="items">'+
  found.sort((a,b)=>Math.floor(b/2)-Math.floor(a/2)).map(i=>{
-   const c=classes[i],art=i===62?' vanguard':i===63?' maestro':i===60?' moonhunter':i===61?' dreamer':i===58?' inquisitor':i===59?' cantor':i===56?' sentinelSpring':i===57?' miko':i===54?' herald':i===55?' warlock':i===52?' dragoon':i===53?' kestrel':i===50?' deepknight':i===51?' priestess':i===48?' templar':i===49?' navigator':i===46?' tracker':i===47?' enchantress':i===44?' guardsman':i===45?' cartomancer':i===42?' berserker':i===43?' skald':i===40?' windguard':i===41?' weaver':i===38?' ashen':i===39?' pyre':i===36?' brush':i===37?' bell':i===34?' druid':i===35?' huntress':i===32?' aegis':i===33?' parasol':i===30?' vampire':i===31?' violin':i===28?' corsair':i===29?' hunter':i===26?' valor':i===27?' oracle':i===24?' sentinel':i===25?' guide':i===22?' dancer':i===23?' astro':i===20?' knight':i===21?' ranger':i===18?' keeper':i===19?' chrono':i===16?' duelist':i===17?' conjurer':''
+   const c=classes[i],art=i===64?' aeronaut':i===65?' fulgur':i===62?' vanguard':i===63?' maestro':i===60?' moonhunter':i===61?' dreamer':i===58?' inquisitor':i===59?' cantor':i===56?' sentinelSpring':i===57?' miko':i===54?' herald':i===55?' warlock':i===52?' dragoon':i===53?' kestrel':i===50?' deepknight':i===51?' priestess':i===48?' templar':i===49?' navigator':i===46?' tracker':i===47?' enchantress':i===44?' guardsman':i===45?' cartomancer':i===42?' berserker':i===43?' skald':i===40?' windguard':i===41?' weaver':i===38?' ashen':i===39?' pyre':i===36?' brush':i===37?' bell':i===34?' druid':i===35?' huntress':i===32?' aegis':i===33?' parasol':i===30?' vampire':i===31?' violin':i===28?' corsair':i===29?' hunter':i===26?' valor':i===27?' oracle':i===24?' sentinel':i===25?' guide':i===22?' dancer':i===23?' astro':i===20?' knight':i===21?' ranger':i===18?' keeper':i===19?' chrono':i===16?' duelist':i===17?' conjurer':''
    return '<div class="item '+(p.path===i?'worn':'')+art+'"><div class="pic">'+icon(items[c.weapon].kind)+'</div><div><h3>'+c.name+'</h3><small>'+c.skill+' · '+c.range+' м</small></div>'+
      (art?'<img class="portraitArt" alt="" loading="lazy" decoding="async" src="'+assetRoot+(i===56?'spring':art.trim())+'.webp"><small class="ability">'+c.tip+'.</small>':'')+
      '<div class="actions">'+btn('path',i,p.path===i?'Выбран':'Выбрать',p.path===i)+'</div></div>'
@@ -77,6 +77,7 @@ export function extraPane(id:string,f:Snapshot,name:(n:number,id:string)=>string
  const p=f.profile
  const k=nearest(f.x,f.z),npc=npcs[k]
  if(id==='aurora')$('cityRoute').innerHTML=cityPanel(f)
+ if(id==='zephyr')$('zephyrRoute').innerHTML=tidePanel(f,-1,180)
  if(id==='iris')$('irisRoute').innerHTML=tidePanel(f,-1,174)
  if(id==='dream')$('dreamRoute').innerHTML=tidePanel(f,-1,168)
  if(id==='abbey')$('abbeyRoute').innerHTML=tidePanel(f,-1,162)
@@ -123,7 +124,7 @@ export function extraPane(id:string,f:Snapshot,name:(n:number,id:string)=>string
    draw()
  }
  if(id==='journal')$('campaign').innerHTML=story(f,-1)
- if(id==='dialogue')$('conversation').innerHTML=npc?'<small>'+npc.role.toUpperCase()+'</small><h2>'+npc.name+'</h2><p>«'+npc.line+'»</p>'+(k>=42?tidePanel(f,k):k>=37?cityPanel(f,k):k>=7?tidePanel(f,k):k>=4?dawnPanel(f,true):story(f,k))+(k===1?'<h3>Лавка Лиоры</h3><div class="actions">'+tab('forge','Купить снаряжение')+'</div>'+stockRows(f,true):''):'<p>Подойдите к собеседнику ближе.</p>'
+ if(id==='dialogue')$('conversation').innerHTML=npc?'<div class="speaker"><i aria-hidden="true" style="background-image:url('+assetRoot+'folk'+Math.floor(k/15)+'.webp);background-position:'+k%5*25+'% '+Math.floor(k%15/5)*50+'%"></i><div><small>'+npc.role.toUpperCase()+'</small><h2>'+npc.name+'</h2><p>«'+npc.line+'»</p></div></div>'+(k>=42?tidePanel(f,k):k>=37?cityPanel(f,k):k>=7?tidePanel(f,k):k>=4?dawnPanel(f,true):story(f,k))+(k===1?'<h3>Лавка Лиоры</h3><div class="actions">'+tab('forge','Купить снаряжение')+'</div>'+stockRows(f,true):''):'<p>Подойдите к собеседнику ближе.</p>'
  if(id==='market'){
    const sale=f.others.filter(q=>q.sale)
    $('offers').innerHTML='<div class="actions">'+tab('aurora','Торговая площадь')+'</div><p class="fine">У вас '+p.coins+' монет. В сделке участвует одна единица товара. Товар и оплата передаются сразу.</p><h3>Предложения игроков</h3>'+

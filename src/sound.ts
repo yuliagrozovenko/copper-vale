@@ -1,110 +1,331 @@
+import {lanterns,lanternMask} from '../shared/lanterns.mjs'
 import {assetRoot} from './xsenplay'
-import {items} from '../shared/rules.mjs'
-// All sounds are recordings. The SFX file stores 11 cues in 1.8 s slots.
+import * as foley from './foley'
+import {landscape,position,silenced,type Arc,type Progress} from './soundscape'
+import {deviceIndex} from './deviceProfiles'
+
+// The bank stores 11 recordings at 1.8 s intervals. Skip padding at the end of
+// each one so quiet slots don't occupy voices during a fight.
+const lengths=[.28,.39,.94,.25,.63,.24,.59,.85,1.52,1.78,1.58]
+type Anchor={x:number,z:number,pan:number,gain:number}
+type Voice={
+ source:AudioBufferSourceNode,gain:GainNode,clip:foley.Clip,at:number,end:number,priority:number,device?:number,lamp?:number,preview:boolean,
+ space?:{anchor:Anchor,depth:GainNode,stereo?:StereoPannerNode}
+}
 export function sound(){
- let ctx:AudioContext|undefined,bank:AudioBuffer|undefined,song:AudioBuffer|undefined
- let muted=false
- let music:GainNode,fx:GainNode
+ let focus:Anchor|undefined,spatialStart:number|undefined,listenerX=0,listenerZ=0,refresh=0,ambientActive=false
+ let ctx:AudioContext|undefined,bank:AudioBuffer|undefined,track:AudioBufferSourceNode|undefined
+ let master:GainNode,music:GainNode,fx:GainNode
  const knobs=['music','effects'].map(id=>document.getElementById(id) as HTMLInputElement)
- const mix=()=>{
+ const pauses=new Set<string>(),voices=new Set<Voice>()
+ const projected={pan:0,gain:0}
+ const textures=new Map<foley.Clip,AudioBuffer>()
+ const lastDevice=new Float64Array(foley.deviceSounds.length).fill(-Infinity)
+ const lastLevel=new Float64Array(lastDevice.length)
+ const lastLamp=new Float64Array(lanterns.length).fill(-Infinity)
+ let lampFinals=0
+ const loading=new Set<string>(),retryAt=new Map<string,number>()
+ const controller=new AbortController()
+ const mobile=window.matchMedia?.('(pointer: coarse)').matches??false
+ let budget=mobile?8:12,disposed=false,effectsEnabled=false
+ const blocked=()=>disposed||document.hidden||pauses.size>0
+ const enabled=()=>effectsEnabled&&!blocked()&&ctx?.state==='running'
+ function release(voice:Voice){
+   if(!voices.delete(voice))return
+   voice.source.onended=null
+   voice.source.stop()
+   voice.source.disconnect()
+   voice.gain.disconnect()
+   voice.space?.stereo?.disconnect()
+   voice.space?.depth.disconnect()
+ }
+ function clear(){
+   voices.forEach(release)
+   lastDevice.fill(-Infinity)
+   lastLamp.fill(-Infinity);lampFinals=0
+   walk(NaN,NaN,0,0)
+   outdoors(0,0,0,0,true)
+ }
+ async function load(c:AudioContext,name:'fx'|'music'){
+   if(loading.has(name)||performance.now()<(retryAt.get(name)??0))return
+   loading.add(name)
+   try{
+     const r=await fetch(assetRoot+name+'03.mp3',{signal:controller.signal})
+     if(!r.ok)throw Error('audio')
+     const buffer=await c.decodeAudioData(await r.arrayBuffer())
+     if(disposed)return
+     if(name==='fx')bank=buffer
+     else{
+       track=c.createBufferSource()
+       track.buffer=buffer
+       track.loop=true
+       track.connect(music)
+       track.start()
+     }
+   }catch{
+     // Retry a missing recording on a later interaction, never in the render loop.
+     retryAt.set(name,performance.now()+15000)
+   }finally{loading.delete(name)}
+ }
+ function recordings(c:AudioContext){
+   if(!bank&&Number(knobs[1].value)>0)void load(c,'fx')
+   if(!track&&Number(knobs[0].value)>0)void load(c,'music')
+ }
+ function mix(){
    if(!ctx)return
-   music.gain.setTargetAtTime(Number(knobs[0].value)/140,ctx.currentTime,.075)
-   fx.gain.setTargetAtTime(Number(knobs[1].value)/137,ctx.currentTime,.03)
+   const musicLevel=Number(knobs[0].value)/140,effectsLevel=Number(knobs[1].value)/137
+   music.gain.setTargetAtTime(musicLevel,ctx.currentTime,.075)
+   fx.gain.setTargetAtTime(effectsLevel,ctx.currentTime,.03)
+   effectsEnabled=effectsLevel>0
+   if(!effectsEnabled)clear()
+ }
+ function unlock(){
+   if(blocked())return
+   if(!ctx){
+     if(!window.AudioContext||!knobs.some(k=>Number(k.value)>0))return
+     try{ctx=new AudioContext({latencyHint:'interactive'})}catch{return}
+     music=ctx.createGain();fx=ctx.createGain();master=ctx.createGain()
+     music.gain.value=fx.gain.value=0
+     const limiter=ctx.createDynamicsCompressor()
+     limiter.threshold.value=-12;limiter.knee.value=9;limiter.ratio.value=5
+     limiter.attack.value=.003;limiter.release.value=.15
+     music.connect(limiter);fx.connect(limiter);limiter.connect(master);master.connect(ctx.destination)
+     mix()
+   }
+   master.gain.value=1
+   if(ctx.state!=='running')void ctx.resume().catch(()=>{})
+   recordings(ctx)
+ }
+ // Visibility, platform pause and rewarded-ad pause may overlap in any order.
+ function sync(){
+   if(!ctx||disposed)return
+   if(blocked()){
+     master.gain.value=0
+     clear()
+     void ctx.suspend().catch(()=>{})
+   }else{
+     // A suspend request may still be pending before the state has changed.
+     if(ctx.state==='running')void ctx.resume().catch(()=>{})
+     unlock()
+   }
+ }
+ function pause(value:boolean,reason='game'){
+   if(value)pauses.add(reason)
+   else pauses.delete(reason)
+   sync()
+ }
+ function hide(e:PageTransitionEvent){
+   if(e.persisted)pause(true,'page')
+   else dispose()
+ }
+ function show(){pause(false,'page')}
+ function dispose(){
+   if(disposed)return
+   disposed=true
+   controller.abort()
+   clear()
+   track?.stop();track?.disconnect()
+   track=undefined;bank=undefined
+   textures.clear()
+   if(ctx)void ctx.close().catch(()=>{})
+   ctx=undefined
+   knobs.forEach(knob=>knob.oninput=null)
+   removeEventListener('keydown',unlock)
+   removeEventListener('pointerdown',unlock)
+   removeEventListener('pagehide',hide)
+   removeEventListener('pageshow',show)
+   document.removeEventListener('visibilitychange',sync)
  }
  knobs.forEach((knob,i)=>{
-   try{knob.value=localStorage.getItem('vale.'+knob.id)??(i?'65':'32')}catch{}
-   knob.oninput=()=>{mix();try{localStorage.setItem('vale.'+knob.id,knob.value)}catch{}}
- })
- const unlock=()=>{
-   if(document.hidden||muted)return
-   if(ctx){if(ctx.state!=='running')void ctx.resume().catch(()=>{});return}
-   if(!window.AudioContext)return
-   const c=ctx=new AudioContext()
-   void c.resume().catch(()=>{})
-   music=c.createGain();music.connect(c.destination)
-   fx=c.createGain();fx.connect(c.destination);mix()
-   const read=async(name:string)=>{
-     const r=await fetch(assetRoot+name+'03.mp3')
-     if(!r.ok)throw Error('audio')
-     return c.decodeAudioData(await r.arrayBuffer())
+   let saved=null
+   try{saved=localStorage.getItem('vale.'+knob.id)}catch{}
+   knob.value=saved?.trim()&&Number.isFinite(Number(saved))?String(Math.min(100,Math.max(0,Number(saved)))):i?'65':'32'
+   knob.oninput=()=>{
+     if(ctx)mix()
+     unlock()
+     try{localStorage.setItem('vale.'+knob.id,knob.value)}catch{}
    }
-   read('fx').then(v=>bank=v).catch(()=>{})
-   read('music').then(v=>{
-     song=v;const track=c.createBufferSource()
-     track.buffer=song;track.loop=true;track.connect(music);track.start()
-   }).catch(()=>{})
- }
- addEventListener('keydown',unlock);addEventListener('pointerdown',unlock)
- document.addEventListener('visibilitychange',()=>{
-   if(document.hidden)void ctx?.suspend().catch(()=>{})
-   else if(ctx)unlock()
  })
- function play(i:number,delay=0,volume=.73,speed=1){
-   if(!ctx||!bank||ctx.state!=='running')return
-   const src=ctx.createBufferSource(),gain=ctx.createGain()
-   src.buffer=bank;src.playbackRate.value=speed;gain.gain.value=volume
-   src.connect(gain);gain.connect(fx);src.start(ctx.currentTime+delay,1.8*i,1.78)
+ addEventListener('keydown',unlock)
+ addEventListener('pointerdown',unlock)
+ addEventListener('pagehide',hide)
+ addEventListener('pageshow',show)
+ document.addEventListener('visibilitychange',sync)
+
+ function weakestVoice(previewOnly=false){
+   let weakest:Voice|undefined
+   for(const v of voices){
+     if(previewOnly&&!v.preview)continue
+     if(!weakest||v.priority<weakest.priority||(v.priority===weakest.priority&&v.end<weakest.end))weakest=v
+   }
+   return weakest
  }
- function swing(w:number,strong:boolean,vol:number){
-   const kind=items[w].kind
-   if(kind==='warbow'||kind==='bow'||kind==='crossbow'){play(3,0,vol);if(strong){play(3,.093,vol,.89);play(3,.196,vol,1.12)}}
-   if(kind==='cannon'){play(7,.034,vol,.67);play(0,.271,vol,strong?.64:.81)}
-   if(kind==='hammer'){play(1,.058,vol,.61);play(7,.19,vol,strong?.77:.95)}
-   if(kind==='harp'){play(4,.05,vol,1.31);if(strong)play(10,.205,vol,1.1)}
-   if(kind==='lance'||kind==='sword'||kind==='axe'||kind==='trident'||kind==='scythe'){play(1,.02,vol,kind==='axe'?.68:1);if(strong)play(7,.21,vol)}
-   if(kind==='crescent'){play(1,.02,vol,1.28);play(1,.179,vol,.93);if(strong)play(4,.227,vol,1.43)}
-   if(kind==='kukri'){play(1,0,vol*.81,1.13);play(6,.09,vol*.7,1.15);if(strong)play(7,.19,vol,.89)}
-   if(kind==='estoc'){play(1,0,vol,1.42);play(4,.098,vol*.57,1.54);if(strong)play(6,.186,vol*.61,1.24);return}
-   if(kind==='lute'){play(9,0,vol,1.16);play(7,.161,vol*.74,1.28);if(strong)play(8,.257,vol*.62,1.33);return}
-   if(kind==='sickle'){play(1,0,vol,1.19);play(4,.114,vol*.65,1.38);if(strong)play(6,.211,vol*.62,1.07);return}
-   if(kind==='dreamorb'){play(7,0,vol,1.41);play(9,.126,vol*.52,.83);if(strong)play(8,.243,vol*.68,1.13);return}
-   if(kind==='poleaxe'){play(1,.01,vol,.82);play(6,.145,vol*.65,.84);if(strong)play(4,.241,vol*.67,.9);return}
-   if(kind==='lyre'){play(8,0,vol,.97);play(9,.16,vol*.6,1.24);if(strong)play(7,.268,vol*.63,1.21);return}
-   if(kind==='naginata'){play(1,.01,vol,1.14);play(4,.13,vol*.56,1.25);if(strong)play(7,.27,vol*.67,.9);return}
-   if(kind==='yumi'){play(3,0,vol,.89);play(8,.132,vol*.62,1.34);if(strong)play(9,.265,vol*.73,.89);return}
-   if(kind==='flamberge'){play(1,.01,vol,.8);play(7,.16,vol*.71,.71);if(strong)play(6,.255,vol*.56,1.08);return}
-   if(kind==='censer'){play(8,0,vol*.81,.82);play(4,.13,vol*.68,1.23);if(strong)play(10,.33,vol*.68,.66);return}
-   if(kind==='partisan'){play(7,.027,vol,.78);play(9,.139,vol*.71,strong?.66:.97);if(strong)play(6,.271,vol*.6,.93);return}
-   if(kind==='longbow'){play(3,0,vol*.8,.92);play(9,.14,vol*.68,1.28);if(strong)play(10,.33,vol*.68,.81);return}
-   if(kind==='anchor'){play(7,.035,vol,.61);play(1,.148,vol*.73,strong?.62:.87);if(strong)play(6,.27,vol*.6,.72)}
-   if(kind==='conch'){play(4,0,vol*.78,.69);play(8,.14,vol*.67,1.14);if(strong)play(10,.33,vol*.68,1.34)}
-   if(kind==='mace'){play(1,.035,vol,.72);play(7,.138,vol*.65,strong?.59:.84);if(strong)play(10,.27,vol*.4,.66)}
-   if(kind==='atlas'){play(8,0,vol*.83,1.19);play(4,.12,vol*.67,1.4);if(strong)play(9,.32,vol*.63,1.2)}
-   if(kind==='flute'){play(4,0,vol*.61,1.26);play(8,.111,vol*.45,1.16);if(strong)play(10,.27,vol*.77,1.15)}
-   if(kind==='cards'){play(1,0,vol*.58,1.66);play(4,.096,vol*.69,strong?1.42:1.16);if(strong)play(10,.18,vol*.63,1.32)}
-   if(kind==='halberd'){play(6,0,vol*.87,.76);play(1,.088,vol,.8);if(strong)play(5,.19,vol,.72)}
-   if(kind==='pick'){play(6,0,vol*.94,strong?.72:.91);play(9,.146,vol*.62,strong?.81:1.04)}
-   if(kind==='horn'){play(8,0,vol*.78,strong?.62:.87);play(10,.177,vol*.53,strong?.72:1.16)}
-   if(kind==='twinblade'){play(9,0,vol*.81,strong?.73:1.04);play(5,.13,vol*.63,strong?.94:1.21)}
-   if(kind==='shuttle'){play(10,0,vol*.74,strong?.91:1.28);play(8,.17,vol*.51,1.45)}
-   if(kind==='greatsword'){play(5,0,vol*.81,strong?.73:.97);play(6,.16,vol*.49,strong?.82:1.04)}
-   if(kind==='scepter'){play(7,0,vol*.71,strong?.84:1.25);play(10,.12,vol*.53,1.21)}
-   if(kind==='brush'){play(8,0,vol*.55,strong?.83:1.41);play(4,.13,vol*.47,1.28)}
-   if(kind==='bell'){play(10,0,vol*.82,strong?.78:1.13);play(6,.17,vol*.51,1.23)}
-   if(kind==='bough'){play(8,0,vol*.6,strong?.9:1.28);play(4,.08,vol*.52,1.15)}
-   if(kind==='boomerang'){play(5,0,vol,strong?.83:1.18);play(7,.29,vol*.55,1.36)}
-   if(kind==='aegis'){play(6,0,vol,strong?.8:1.04);play(7,.09,vol*.56,1.3)}
-   if(kind==='parasol'){play(4,0,vol*.8,strong?.8:1.29);play(10,.08,vol*.64,1.18)}
-   if(kind==='claws'){play(5,0,vol,1.3);play(1,.087,vol*.81,strong?.89:1.55)}
-   if(kind==='violin'){play(4,0,vol,strong?1.36:1.17);play(10,.115,vol*.61,1.42)}
-   if(kind==='pistol'){play(6,0,vol,strong?.84:1.26);play(1,.052,vol*.81,.82)}
-   if(kind==='harpoon'){play(4,0,vol,1.63);play(9,.122,vol*.87,strong?.81:1.22)}
-   if(kind==='labrys'){play(1,.01,vol,.68);play(9,.146,vol,strong?.74:.89)}
-   if(kind==='mirror'){play(4,.01,vol,1.29);play(10,.135,vol*.74,strong?1.15:1.39)}
-   if(kind==='glaive'){play(1,.01,vol,.78);play(9,.17,vol,strong?1.35:.98)}
-   if(kind==='lantern'){play(4,.03,vol,1.26);play(10,.198,vol*.81,strong?.89:1.18)}
-   if(kind==='orrery'){play(4,.015,vol,.85);play(10,.168,vol,strong?1.38:1.13)}
-   if(kind==='bastard'){play(1,.052,vol,.78);play(9,.197,vol*.65,strong?.74:1.04)}
-   if(kind==='flail'){play(1,.018,vol,.68);play(7,.238,vol,strong?.8:1.26)}
-   if(kind==='hourglass'){play(4,.018,vol,1.31);play(10,.198,vol,strong?.76:1.18)}
-   if(kind==='grimoire'){play(4,.02,vol,.82);play(10,.153,vol,strong?1.28:.97)}
-   if(kind==='rapier'){play(1,.018,vol,1.28);if(strong)play(5,.153,vol,1.3)}
-   if(kind==='dagger'||kind==='sabre'||kind==='katana'){play(1,0,vol,1.44);play(5,.148,vol);if(strong)play(0,.255,vol,1.27)}
-   if(kind==='staff'||kind==='disc'||kind==='orb'||kind==='fan'){play(4,.03,vol);if(strong)play(10,.18,vol)}
+ function emit(clip:foley.Clip,delay:number,level:number,speed:number,priority:number,device?:number,previewStart?:number,lamp?:number){
+   const c=ctx
+   if(!c||!enabled()||level<=0||speed<=0||!Number.isFinite(delay+level+speed))return
+   if(typeof clip==='number'&&(!bank||!lengths[clip]))return
+   const preview=previewStart!==undefined
+   if(!preview&&focus&&!(focus.gain*level>.003))return
+   const at=(previewStart??spatialStart??c.currentTime)+Math.max(0,delay)
+   let ambience=0
+   for(const v of voices){
+     if(v.end<=c.currentTime){release(v);continue}
+     if(!v.priority)ambience++
+     if(v.preview===preview&&v.device===device&&v.lamp===lamp&&v.clip===clip&&Math.abs(v.at-at)<.025&&v.priority>=priority&&
+       Math.abs((v.space?.anchor.pan??0)-(focus?.pan??0))<.32)return
+   }
+   if(!priority&&ambience>=(mobile?3:4))return
+   if(voices.size>=budget){
+     const sample=priority>0&&weakestVoice(true)
+     if(sample&&(!preview||sample.priority<=priority))release(sample)
+     else{
+       if(preview)return
+       const weakest=weakestVoice()!
+       if(weakest.priority>priority||(priority<2&&weakest.priority===priority))return
+       release(weakest)
+     }
+   }
+   let buffer=bank,offset=0
+   if(typeof clip==='number')offset=clip*1.8
+   else{
+     buffer=textures.get(clip)
+     if(!buffer){
+       const data=foley.texture(clip)
+       buffer=c.createBuffer(1,data.length,foley.textureRate(clip))
+       buffer.getChannelData(0).set(data)
+       textures.set(clip,buffer)
+     }
+   }
+   if(!buffer||offset>=buffer.duration)return
+   const length=typeof clip==='number'?Math.min(lengths[clip],buffer.duration-offset):buffer.duration
+   const rate=Math.min(2.5,Math.max(.45,speed)),end=at+length/rate
+   const source=c.createBufferSource(),gain=c.createGain()
+   source.buffer=buffer
+   source.playbackRate.value=rate
+   const amp=Math.min(1,level)
+   gain.gain.setValueAtTime(0,at)
+   gain.gain.linearRampToValueAtTime(amp,at+Math.min(.003,(end-at)*.2))
+   gain.gain.setValueAtTime(amp,end-Math.min(.03,(end-at)*.3))
+   gain.gain.linearRampToValueAtTime(0,end)
+   source.connect(gain)
+   const voice:Voice={source,gain,clip,at,end,priority,device,preview,lamp}
+   if(!preview&&focus){
+     const depth=c.createGain(),stereo=c.createStereoPanner?.()
+     depth.gain.value=focus.gain
+     gain.connect(depth)
+     if(stereo){
+       stereo.pan.value=focus.pan
+       depth.connect(stereo);stereo.connect(fx)
+     }else depth.connect(fx)
+     voice.space={anchor:{...focus},depth,stereo}
+   }else gain.connect(fx)
+   voices.add(voice)
+   source.onended=()=>release(voice)
+   source.start(at,offset,length)
  }
- return {play,swing,pause(value:boolean){
-   muted=value
-   if(muted)void ctx?.suspend().catch(()=>{})
-   else if(ctx)unlock()
- }}
+ // Scope a cue without leaking the previous emitter into UI or local sounds.
+ function spatial(dx:number,dz:number,angle:number,callback:()=>void){
+   const saved=focus,previousStart=spatialStart
+   spatialStart=previousStart??ctx?.currentTime
+   const {pan,gain}=position(dx,dz,angle,projected)
+   focus={x:listenerX+dx,z:listenerZ+dz,pan,gain}
+   try{callback()}finally{focus=saved;spatialStart=previousStart}
+ }
+ // A preview shares the mixer cap, but it never steals a live game voice.
+ // All layers use one timestamp, even when a material needs initial synthesis.
+ function endAudition(){
+   for(const v of voices)if(v.preview)release(v)
+ }
+ function audition(weapon:number,special:boolean,forge:number,charged:boolean){
+   endAudition()
+   if(!ctx||!enabled())return
+   const start=ctx.currentTime
+   foley.audition((clip,delay,level,rate,priority)=>{
+     emit(clip,delay,level,rate,priority,undefined,start)
+   },weapon,special,forge,charged)
+ }
+ const walk=foley.walker(emit)
+ function device(quest:number,x:number,z:number,volume=1){
+   if(!ctx||!enabled()||!(volume>0)||!Number.isFinite(volume)||focus?.gain===0)return
+   const i=deviceIndex(quest,x,z)
+   if(i<0)return
+   const now=ctx.currentTime
+   // Ignore repeated snapshots. A group confirmation may replace a softer
+   // bystander's cue, but a second bystander cannot drown out the party.
+   if(now-lastDevice[i]<.3&&volume<=lastLevel[i])return
+   for(const v of voices)if(v.device===i)release(v)
+   lastDevice[i]=now;lastLevel[i]=volume
+   foley.mechanism((clip,delay,level,rate,priority)=>{
+     if(budget===6&&priority===1&&volume>.5)return
+     emit(clip,delay,level,rate,priority,i)
+   },i,volume)
+ }
+ function lantern(id:number,dx:number,dz:number,angle:number,rank:number,finale:boolean){
+   if(!ctx||!enabled()||!lanterns[id]||!Number.isFinite(dx+dz+angle))return
+   const now=ctx.currentTime
+   // Replay protection is per lamp. The final confirmation can upgrade an
+   // earlier ordinary response, even if both arrive in the same frame.
+   const bit=1<<id
+   if(now-lastLamp[id]<.55&&(!finale||(lampFinals&bit)))return
+   lastLamp[id]=now
+   lampFinals=finale?lampFinals|bit:lampFinals&~bit
+   for(const v of voices)if(v.lamp===id)release(v)
+   spatial(dx,dz,angle,()=>foley.lantern((clip,delay,level,rate,priority)=>{
+     emit(clip,delay,level,rate,priority,undefined,undefined,id)
+   },id,rank,finale,budget===6))
+ }
+ const outdoors=landscape((dx,dz,angle,clip,delay,level,rate,priority,index,lamp)=>{
+   if(lamp!==undefined&&ctx&&ctx.currentTime-lastLamp[lamp]<2)return
+   if(index!==undefined&&ctx&&ctx.currentTime-lastDevice[index]<foley.deviceSounds[index].pulse)return
+   spatial(dx,dz,angle,()=>emit(clip,delay,level,rate,priority,index,undefined,lamp))
+ })
+ function environment(x:number,z:number,angle:number,dt:number,economy:boolean,forecast='',found?:readonly number[],arc?:Arc,progress?:Progress,time?:number){
+   if(!enabled()||!ctx||!Number.isFinite(x+z+angle))return
+   const moved=(listenerX-x)**2+(listenerZ-z)**2>64
+   listenerX=x;listenerZ=z
+   // Follow the camera continuously during a long sound without scheduling
+   // AudioParam updates on every render frame. Mono devices retain attenuation.
+   const silent=economy||!(dt>0)||moved
+   if(moved||(silent&&ambientActive)||(refresh-=dt)<=0){
+     refresh=.075
+     for(const v of voices){
+       if(!v.space)continue
+       if(!v.priority&&(silent||(v.device!==undefined&&silenced(v.device,progress))||
+          (v.lamp!==undefined&&!(lanternMask(progress)&(1<<v.lamp))))){release(v);continue}
+       const {anchor,depth,stereo}=v.space
+       const {pan,gain}=position(anchor.x-x,anchor.z-z,angle,projected)
+       if(!gain){release(v);continue}
+       if(Math.abs(pan-anchor.pan)>.008){
+         stereo?.pan.setTargetAtTime(pan,ctx.currentTime,.046)
+         anchor.pan=pan
+       }
+       if(Math.abs(gain-anchor.gain)>.005){
+         depth.gain.setTargetAtTime(gain,ctx.currentTime,.046)
+         anchor.gain=gain
+       }
+     }
+   }
+   ambientActive=!economy&&dt>0
+   outdoors(x,z,angle,dt,economy,forecast,found,arc,progress,time)
+ }
+ function terrain(x:number,z:number,jump:number,dt:number,economy=false,contact?:number,weapon=0,armor=7,rank=0){
+   if(!enabled())return
+   budget=economy?6:mobile?8:12
+   while(voices.size>budget)release(weakestVoice()!)
+   walk(x,z,jump,dt,economy,contact,weapon,armor,rank)
+ }
+ return {
+   pause,dispose,terrain,spatial,environment,audition,endAudition,
+   thunder(bearing:number,angle:number){
+     spatial(5*Math.sin(bearing),5*Math.cos(bearing),angle,()=>emit('thunder',0,.54,.93+.09*Math.sin(bearing),0))
+   },
+   play:(i:number,delay=0,volume=.73,speed=1)=>emit(i,delay,volume,speed,2),
+   swing:(id:number,strong:boolean,vol:number,forge=0,charged=false)=>foley.strike(emit,id,strong,vol,forge,charged),
+   cast:(path:number,weapon:number,vol:number,forge=0)=>foley.cast(emit,path,weapon,vol,forge),
+   armourHit:(armor:number,delay:number,vol:number,points:number,lean:boolean)=>foley.armourHit(emit,armor,delay,vol,points,lean),
+   mob:(kind:number,vol:number,phase:foley.EnemyPhase='slam',delay?:number)=>foley.mob(emit,kind,vol,phase,delay),
+   npc:(index:number)=>foley.npc(emit,index),
+   device,lantern,
+   cue:(type:string,seed=0)=>foley.cue(emit,type,seed)
+ }
 }

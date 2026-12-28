@@ -1,0 +1,36 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {performanceRun} from '../src/performanceRun.mjs'
+test('Замер учитывает настоящие редкие задержки и отличает их от ответов сервера',()=>{
+ const run=performanceRun()
+ assert.equal(run.active,false)
+ run.begin()
+ run.sample(1.7)
+ run.network(40);run.network(80);run.network(NaN)
+ for(let i=0;i<500;i++)assert.equal(run.sample(.02),undefined)
+ const r=run.sample(2.01)
+ assert.ok(Math.abs(r.worst-2010)<.0001)
+ assert.equal(r.p95,20)
+ assert.equal(r.count,501)
+ assert.equal(r.long,1)
+ assert.equal(r.replies,2);assert.equal(r.errors,1);assert.equal(r.latency,60)
+ assert.ok(r.fps>41&&r.fps<42)
+ assert.equal(run.active,false)
+ assert.equal(run.sample(.2),undefined)
+})
+test('Меню и возврат из фона исключаются, повторный запуск очищает результат',()=>{
+ const run=performanceRun()
+ run.begin();run.sample(0);run.sample(3)
+ assert.equal(run.remaining,9)
+ run.pause();run.network(123);run.sample(180)
+ assert.equal(run.remaining,9)
+ run.stop();assert.equal(run.active,false)
+ run.begin();run.sample(1)
+ for(const x of [NaN,0,-1])run.sample(x)
+ let r
+ for(let i=0;i<500&&!r;i++)r=run.sample(1/30)
+ assert.equal(r.p95,34)
+ assert.ok(Math.abs(r.fps-30)<.001)
+ assert.equal(r.latency,null)
+ assert.equal(r.long,0)
+})

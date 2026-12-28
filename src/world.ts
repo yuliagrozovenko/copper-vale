@@ -1,3 +1,4 @@
+import {zephyrBounds,zephyrScene} from './skyport'
 import {irisBounds,irisScene} from './iris'
 import {dreamBounds,dreamScene} from './dream'
 import {abbeyBounds,abbeyScene} from './abbey'
@@ -19,6 +20,8 @@ import {portScene,portBounds} from './stormport'
 import {seleneScene,seleneBounds} from './selene'
 import {phoenixScene,phoenixBounds} from './phoenix'
 import {cityScene,cityBounds} from './aurora'
+import {ferns,flowers,riverbed} from './river'
+import {wildflowers} from './wildflowers'
 import {fir,broadleaf} from './trees'
 import {prismBounds,prismScene} from './prism'
 import {valBounds,valScene} from './valgard'
@@ -73,12 +76,12 @@ function terrain(g:Geo,low:boolean){
   // The riverbanks and central road retain the full grid on mobile.
   // Skip whole rows or columns elsewhere, preserving the random sequence
   // so all quality settings generate exactly the same tree collisions.
-  const skip=abs(i)<=48?abs(i)>(low?9:22)&&i%2!==0:
+  const skip=abs(i)<=48?abs(i)>(low?8:18)&&i%2!==0:
     i!==-146&&i!==107&&abs(i)>(low?60:74)&&abs(i)%4>=2
   const cur=[]
   for(let j=-69;j<=77;j++){
     if(skip||i< -54&&j>13||j!==-69&&j!==77&&(
-      abs(j)>(low?19:31)&&j%2!==0||abs(j)>(low?43:53)&&j%4!==0)){
+      abs(j)>(low?18:28)&&j%2!==0||abs(j)>(low?38:47)&&j%4!==0)){
       r();r();r()
       continue
     }
@@ -210,31 +213,37 @@ function meadow(g:Geo,low:boolean){
    if(i<2200){x=r(-7,7);z=r(-21,-6)}
    if(x< -17&&z>13||abs(x-path(z))<r(1.55,2.5)||z<right(x)+1.2&&z>left(x)-1.2||z<-8&&abs(z+19+2.35*sin(x*.4))<1.1||abs(z-15-.67*sin(x*.6))<1.07)continue
    let y=earth(x,z)-.076
-   let c=pick([0xa3bc3c,0x99c448,0x609e3b,0xc0c535,0x9db53d])
+   let c=pick([0x9cb849,0x8eac45,0x689845,0xc6bc56,0xa0be56])
    const h=r(.17,.43)*(.88+.21*sin(x*.74-z))
    // Keep flower density and the deterministic positions. Use smaller
    // tufts away from the river path.
    const verge=abs(x)>5||z>6||z< -22
-   const blades=abs(x)>10?(low?+(i%4===0):+(i%3!==0)):verge?(low?+(i%6!==0):1+ +(i%4===0)):(low?2:3)
+   // Preserve the flowers and the near edge of the path. Long grass
+   // along the outer bank uses wider tufts with fewer intersecting cards.
+   const blades=abs(x)>10?(low?+(i%6===0):+(i%2===0)):verge?(low?+(i%4!==0):1):(low?2:3)
    for(let j=0;j<blades;j++){
-     const a=i*2.39+j*1.91,s=sin(a),v=cos(a),w=(verge?.046:.031)+.007*v
+     const a=i*2.39+j*1.91,s=sin(a),v=cos(a),w=(verge?.054:.031)+.007*v
      const xx=x+s*.094,zz=z+v*.094
      const tip=vec(xx+s*h*.36+.057,y+h*(.8+.21*cos(i+j)),zz+v*h*.28)
-     g.tri([xx-v*w,y,zz+s*w],[xx+v*w,y,zz-s*w],tip,0x304827,0x607632,c)
-     if(j===0&&i%13===0)g.tri(tip,[tip[0]+.018,tip[1],tip[2]],[tip[0]+.046,tip[1]+.125,tip[2]+.02],0xb0a050,0xc0ad57,0xffdb94)
+     g.plant([xx-v*w,y,zz+s*w],[xx+v*w,y,zz-s*w],tip,0x263e22,0x475f2c,c,0,0,2)
+     if(j===0&&i%13===0)g.plant(tip,[tip[0]+.018,tip[1],tip[2]],[tip[0]+.046,tip[1]+.125,tip[2]+.02],0xb0a050,0xc0ad57,0xffdb94)
    }
    if(sin(x*1.8+z*.8)+cos(z*2.7-x*1.26)>.87&&r()<.65){
      let f=pick([0xffdb30,0xfffee4,0xff7048,0xc896ff,0xffffff])
      let a=vec(x,y,z),b=vec(x+.08,y+h+.09,z)
-     g.tri(a,[x+.032,y,z],b,0x4c9228)
+     g.plant(a,[x+.032,y,z],b,0x385521,0x385521,0x7ab637,0,0,2)
      const [px,py,pz]=b
      const petals=abs(x)>8?(low?2:3):(low?3:5)
      for(let j=0;j<petals;j++){
        const a=j*(2*PI/petals)+i,u=sin(a)*.06,v=cos(a)*.06
-       g.tri([px+u-v*.54,py+.04,pz+v+u*.54],b,[px+u+v*.54,py+.032,pz+v-u*.54],f,0xec9228,f)
+       g.plant([px+u-v*.54,py+.04,pz+v+u*.54],b,[px+u+v*.54,py+.032,pz+v-u*.54],f,0xec9228,f)
      }
    }
  }
+ wildflowers(g,low)
+ ferns(g,low)
+ flowers(g,low)
+ g.mode=11
  for(let i=0;i<290;i++){
    let x=r(-27,27),z=r(-27,29),w=r(.34,1.28)
    if(x< -17&&z>12||abs(x)<5||earth(x,z)<.38||abs(z-15)<2.1||abs(z+19)<3)continue
@@ -242,8 +251,8 @@ function meadow(g:Geo,low:boolean){
  }
  g.mode=0
 }
-function water(g:Geo){
- g.mode=1;g.quad([-48,0,-12],[49,0,-12],[49,0,28],[-48,0,28],0x2299a1)
+function water(g:Geo,low:boolean){
+ riverbed(g,low)
  g.mode=2
  const edge=(x:number,foot:boolean)=>vec(x,foot?0:8+sin(x*.6)*.66,9+.97*cos(x*.93)-(foot?1:0))
  for(let i=0;i<28;i++){
@@ -255,22 +264,19 @@ function water(g:Geo){
  for(let j=0;j<37;j++){
    g.ball(r(12,20),r(.03,.46),r(6.72,8.6),.84,r(.27,.79),.65,0xa3ebe8,6,3,.17,0xeefcfe,false,true)
  }
- for(let i=0;i<120;i++){
-    let x=r(-24,24),z=pick([left(x)+.16,right(x)-.19])
-    // Only the crest rises above the surface. Keep the RNG sequence
-    // for the waterfall and the rest of the world unchanged.
-    g.ball(x,.012,z,r(.38,1.26),.032,r(.11,.47),0x8ce3d0,6,2,.26,0x8ce3d0,true,true)
- }
+ // Foam follows depth in the water shader. Keep the stream position
+ // after the 120 former patches (4 placement + 4*6*2 jitter samples).
+ for(let i=0;i<120*52;i++)r()
  g.mode=0
 }
 export function world(scene:Scene,smallShadows=false){
  const g=new Geo(smallShadows?139000:236000)
  terrain(g,smallShadows);cliffs(g,smallShadows);const {wheel,millY}=buildings(g);woods(g,smallShadows);expanse(g)
- dawnBounds();coastBounds();astralBounds();oasisBounds();snowBounds();groveBounds();tempestBounds();abyssBounds();clockBounds();valBounds();prismBounds();cityBounds();phoenixBounds();seleneBounds();portBounds();cathedralBounds();heightsBounds();amberBounds();lotusBounds();furnaceBounds();gardenBounds();fjordBounds();vesperBounds();mistBounds();solarBounds();reefBounds();wyvernBounds();ravenBounds();hanamiBounds();abbeyBounds();dreamBounds();irisBounds()
+ dawnBounds();coastBounds();astralBounds();oasisBounds();snowBounds();groveBounds();tempestBounds();abyssBounds();clockBounds();valBounds();prismBounds();cityBounds();phoenixBounds();seleneBounds();portBounds();cathedralBounds();heightsBounds();amberBounds();lotusBounds();furnaceBounds();gardenBounds();fjordBounds();vesperBounds();mistBounds();solarBounds();reefBounds();wyvernBounds();ravenBounds();hanamiBounds();abbeyBounds();dreamBounds();irisBounds();zephyrBounds()
  const valleyDepth={}
  const shadows=(layer:Geo)=>bake(layer,scene,smallShadows?896:1408,144,12,-6,valleyDepth)
  const {mat,selectLandscape}=painter(scene,shadows(g))
- const all=g.tiles('Долина',scene,mat,13)
+ const all=g.tiles('Долина',scene,mat,14)
  // Horizontal distance to the actual footprint avoids counting the height
  // of a tree or spire as extra view distance. Cache immutable bounds.
  function patch(m:typeof all[number]){
@@ -283,8 +289,9 @@ export function world(scene:Scene,smallShadows=false){
  const tiles=all.filter(m=>!m.name.includes('rim')).map(patch)
  const skyline=all.filter(m=>m.name.includes('rim'))
  meadow(g,smallShadows)
- const grass=g.tiles('Луг',scene,mat,smallShadows?10:11).map(patch)
- water(g)
+ // Keep both verges beside the starting path in one central column.
+ const grass=g.tiles('Луг',scene,mat,smallShadows?13:11,Infinity,smallShadows).map(patch)
+ water(g,smallShadows)
  g.make('Вода и пена',scene,mat).freezeWorldMatrix()
  g.mode=9;g.ball(0,0,0,200,200,200,0xffffff,16,10)
  g.make('Небо',scene,mat).freezeWorldMatrix()
@@ -306,11 +313,25 @@ export function world(scene:Scene,smallShadows=false){
     g.tri([x,y,z],[x-m,y+m*1.4,z+.01],[x+m,y+m*2,z+.02],pick([0xffcd39,0xff9729,0xffe682]))
    }
  }
+ // Butterfly wings share the existing air batch. Each group has a fixed
+ // centre packed in Z and a local coordinate along the wing in X.
+ g.mode=25
+ for(let j=0;j<(smallShadows?6:14);j++){
+   const tint=[0xff932d,0x71bfff,0xffd340,0xf67964][j%4]
+   for(const side of [-1,1]){
+     const p=(u:number,v:number)=>vec(u*side,0,-300-j+v)
+     g.tri(p(0,-.03),p(.102,.054),p(.074,.109),0x352843,tint,0xffe6aa)
+     g.tri(p(0,-.03),p(.074,.109),p(0,.055),0x332640,tint,0x362134)
+     g.tri(p(0,-.03),p(.084,-.074),p(.102,.054),0x352843,0x512455,tint)
+     g.tri(p(.074,.109),p(.111,.058),p(.102,.054),0x482039,0x241d35,0x2b2140)
+   }
+ }
  const meadowAir=g.make('Ласточки и лепестки',scene,mat)
  meadowAir.setBoundingInfo(new BoundingInfo(new Vector3(-21,-3,-26),new Vector3(21,19,43)))
  meadowAir.freezeWorldMatrix()
  let moon:ReturnType<typeof temple>|undefined,dawn:ReturnType<typeof animateDawn>|undefined
  let aurora:ReturnType<typeof cityScene>|undefined
+ let zephyr:ReturnType<typeof zephyrScene>|undefined
  let iris:ReturnType<typeof irisScene>|undefined
  let dream:ReturnType<typeof dreamScene>|undefined
  let abbey:ReturnType<typeof abbeyScene>|undefined
@@ -384,7 +405,9 @@ export function world(scene:Scene,smallShadows=false){
    raven?.(t,x,z,tide)
    if(!reef&&x< -119&&x> -190&&z>4&&z<46)reef=reefScene(scene,mat,smallShadows||economy)
    reef?.(t,x,z,tide)
-   if(!dream&&x>263&&z>4&&z<46)dream=dreamScene(scene,mat,smallShadows||economy)
+   if(!zephyr&&x>310&&z>4&&z<46)zephyr=zephyrScene(scene,mat,smallShadows||economy)
+   zephyr?.(t,x,z,tide)
+   if(!dream&&x>263&&x<334&&z>4&&z<46)dream=dreamScene(scene,mat,smallShadows||economy)
    dream?.(t,x,z,tide)
    if(!hanami&&x>215&&x<286&&z>4&&z<46)hanami=hanamiScene(scene,mat,smallShadows||economy)
    hanami?.(t,x,z,tide)
@@ -436,6 +459,6 @@ export function world(scene:Scene,smallShadows=false){
    const center=x*x+z*z<40*40
    if(sails.isEnabled()!==center)sails.setEnabled(center)
    if(meadowAir.isEnabled()!==center)meadowAir.setEnabled(center)
-   if(center)sails.rotation.z=t*.39
+   if(center)sails.rotation.z=t*.39+.074*sin(t*.71)+.011*sin(t*1.56)
  }}
 }

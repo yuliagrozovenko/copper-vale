@@ -93,7 +93,7 @@ export function dreamScene(scene:Scene,mat:ShaderMaterial,low:boolean){
      }
    }
    for(let i=0;i<15;i++){
-     if(d<0&&i<5)continue
+     if(i<5)continue
      const z=8+i*2.64,y=ground(298,z)
      g.mode=0;g.ball(298+21*d,y,z,2.36,3.26+2.14*sin(i),3.7,slate,7,4,.211,moss,false,true)
    }
@@ -156,7 +156,7 @@ export function dreamScene(scene:Scene,mat:ShaderMaterial,low:boolean){
  flies.position.set(298,12,25)
  let active=true
  return (t:number,x:number,z:number,tide?:{active:number,count:number,used:boolean})=>{
-   const near=x>263&&z>4&&z<46
+   const near=x>263&&x<334&&z>4&&z<46
    if(near!==active){for(const m of tiles)m.setEnabled(near);flies.setEnabled(near);active=near}
    if(!near&&!mark.isEnabled())return
    flies.position.y=12.1+.73*cos(.6*t);flies.rotation.y=.176*sin(.31*t)

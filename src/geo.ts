@@ -11,6 +11,15 @@ import {Texture} from '@babylonjs/core/Materials/Textures/texture'
 import {Constants} from '@babylonjs/core/Engines/constants'
 import '@babylonjs/core/Engines/Extensions/engine.rawTexture'
 
+// The newest live clone is the next template. The scene may stay open
+// while hundreds of weapon, dye and glow combinations are previewed.
+export function rememberMesh<K>(templates:Map<K,Mesh>,key:K,mesh:Mesh){
+ templates.set(key,mesh)
+ mesh.onDisposeObservable.addOnce(disposed=>{
+   if(templates.get(key)===disposed)templates.delete(key)
+ })
+}
+
 export type P=[number,number,number]
 export const {sin,cos,hypot,sqrt,PI,abs,max,min,pow,atan2,exp}=Math, tau=2*PI
 export const clamp=(v:number,a=0,b=1)=>max(a,min(v,b))
@@ -51,7 +60,7 @@ export class Geo{
   private count=0
   mode=0
   joint=-1
-  constructor(triangles=256,private creature=false){
+  constructor(triangles=256,private creature=false,readonly compact=false){
     this.points=new Float32Array(triangles*9)
     this.normals=new Int8Array(triangles*12)
     this.colors=new Uint8Array(triangles*12)
@@ -83,7 +92,12 @@ export class Geo{
     if(this.joint>=0){
       const mode=this.mode===0?0:this.mode===4?1:this.mode-10
       if(mode<0||mode>9||this.joint>=14)throw Error('Invalid character material')
-      tag=96+10*this.joint+mode
+      // Wild skeletons use the last material in each ten-tag block for
+      // fur. The spare bytes 236..255 encode fire and steel on joints 0..9.
+      if(this.creature){
+        if(this.joint>11||mode!==0&&(this.joint>9||mode>2))throw Error('Invalid wild joint')
+        tag=mode===0?105+10*this.joint:236+this.joint*2+mode-1
+      }else tag=96+10*this.joint+mode
     }
     // Skin sections are shaded with analytic normals in the vertex shader.
     // A common placeholder lets adjacent rings reuse the same indices.
@@ -97,7 +111,15 @@ export class Geo{
     }
     this.count++
   }
-  // Only for the continuous terrain sheet. Assign identical lighting to
+  // Scenery tags 16..18 encode wind weights (root, midrib, tip).
+  // Keeping the tag in the existing colour channel adds no vertex buffer.
+  plant(a:P,b:P,c:P,base:number,mid:number,tip:number,u=2,v=2,w=2){
+    const first=this.count*12
+    this.tri(a,b,c,base,mid,tip)
+    if(this.count*12===first)return
+    this.colors[first+3]=16+u;this.colors[first+7]=16+v;this.colors[first+11]=16+w
+  }
+  // On continuous surfaces assign identical lighting to
   // neighbours before splitting tiles so the indexer can share their corners.
   smoothGrid(corners:Uint16Array,points:number){
     const n=this.normals,sums=new Int32Array(points*3)
@@ -134,11 +156,29 @@ export class Geo{
       this.quad(low[j],low[i],high[i],high[j],rand?tone(c,f):c,rand?tone(d,f):d)
     }
   }
+  // Average only rings belonging to this shell. A rim or an engraving
+  // next to the shell retains its own sharp normal, even at shared points.
+  shell(rows:P[][],colors:number[]){
+    const n=rows[0].length,start=this.count
+    const corners=new Uint16Array((rows.length-1)*n*6)
+    let k=0
+    for(let i=1;i<rows.length;i++){
+      this.join(rows[i-1],rows[i],colors[i-1],colors[i])
+      for(let j=0;j<n;j++){
+        const a=(i-1)*n+j,b=(i-1)*n+(j+1)%n
+        corners[k++]=b;corners[k++]=a;corners[k++]=a+n
+        corners[k++]=a+n;corners[k++]=b+n;corners[k++]=b
+      }
+    }
+    // A pinched tip can have an omitted degenerate face.
+    if((this.count-start)*3===k)this.smoothGrid(corners,n*rows.length)
+  }
   // A decorative band wraps an existing solid. Skip the two hidden triangle fans.
   band(x:number,y:number,z:number,bottom:number,top:number,h:number,c:number,n=10,ratio=1){
     this.tube(x,y,z,bottom,top,h,c,n,ratio,0,c,false)
   }
   tube(x:number,y:number,z:number,bottom:number,top:number,h:number,c:number,n=10,ratio=1,rot=0,c2=c,caps=true){
+    if(this.compact&&n>6)n=max(6,Math.round(n*.68))
     const l=this.ring(x,y,z,bottom,bottom*ratio,n,rot),u=this.ring(x,y+h,z,top,top*ratio,n,rot)
     const start=this.count
     this.join(l,u,c,c2)
@@ -158,8 +198,20 @@ export class Geo{
     this.join(a,b,c);this.quad(b[3],b[2],b[1],b[0],c);this.quad(a[0],a[1],a[2],a[3],c)
   }
   rod(a:P,b:P,ra:number,rb:number,c:number,n=6,caps=true){
+    // Tiny trim does not need closed ends buried inside the parent plate.
+    if(this.compact){
+      const size=max(ra,rb)
+      if(size<.012)caps=false
+      if(n>4)n=size<.024?4:max(5,Math.round(n*.68))
+    }
     const delta=sub(b,a)
     let dir=unit(delta),u=unit(cross(dir,abs(dir[2])<.9?[0,0,1]:[0,1,0])),v=cross(u,dir)
+    if(this.compact&&max(ra,rb)<.005){
+      // A single tapered ribbon on the visible surface of the garment.
+      const across=u
+      this.quad(add(a,mul(across,ra)),add(a,mul(across,-ra)),add(b,mul(across,-rb)),add(b,mul(across,rb)),c)
+      return
+    }
     const low:P[]=[],up:P[]=[],angles=circle(n)
     for(let i=0;i<n;i++){
       const co=angles[2*i],si=angles[2*i+1],x=u[0]*co+v[0]*si,y=u[1]*co+v[1]*si,z=u[2]*co+v[2]*si
@@ -196,6 +248,11 @@ export class Geo{
     }
   }
   ball(x:number,y:number,z:number,sx:number,sy:number,sz:number,c:number,n=8,m=5,jitter=0,c2=c,upperOnly=false,soft=false){
+    // Keep random draws and partial domes identical to the full mesh.
+    if(this.compact&&!jitter&&!upperOnly){
+      if(n>5)n=max(5,Math.round(n*.68))
+      if(m>3)m=max(3,Math.round(m*.72))
+    }
     const start=this.count
     let prev:P[]=[]
     for(let k=0;k<=m;k++){
@@ -230,14 +287,14 @@ export class Geo{
       this.curve(start,x,y,z,1/(sx*sx),1/(sy*sy),1/(sz*sz))
     }
   }
-  tiles(name:string,s:Scene,mat:ShaderMaterial,size=13,section=Infinity){
+  tiles(name:string,s:Scene,mat:ShaderMaterial,size=13,section=Infinity,centerX=false){
     // Link triangles in submission order, then pack one tile at a time.
     // The full region never needs a second set of staging buffers.
     const tiles=new Map<number,{count:number,first:number,end:number}>(),p=this.pos
     const next=new Int32Array(this.count)
     const stride=size*3
     for(let i=0,t=0;i<p.length;i+=9,t++){
-      const x=Math.floor((p[i]+p[i+3]+p[i+6])/stride)
+      const x=Math.floor((p[i]+p[i+3]+p[i+6])/stride+(centerX?.5:0))
       const z=Math.floor((p[i+2]+p[i+5]+p[i+8])/stride)
       const key=i>=section?10000+x*128+z:name==='Аурелия'?x*128+z:x< -7||x>4||Math.abs(z)>3?20000+Math.sign(x)*128+Math.sign(z):x*128+z
       const tile=tiles.get(key)
@@ -273,10 +330,10 @@ export class Geo{
     // Tiled scenery uses a fixed grid of 1/256 m, rigged figures 1/16384 m.
     // Flags are per mesh. Distant outliers can retain full precision.
     let scale=colors[3]>=96?16384:colors[3]>=64?256:0
-    if(scale===256&&(name.startsWith('Купола Солары')||name.startsWith('Глубины Нерея')||name.startsWith('Замок Астрагора')||name.startsWith('Шпиль Малрика')||name.startsWith('Роща Хосико')||name.startsWith('Аббатство Ауреля')||name.startsWith('Озеро Альвара')||name.startsWith('Сады Витры'))){
+    if(scale===256&&(name.startsWith('Купола Солары')||name.startsWith('Глубины Нерея')||name.startsWith('Замок Астрагора')||name.startsWith('Шпиль Малрика')||name.startsWith('Роща Хосико')||name.startsWith('Аббатство Ауреля')||name.startsWith('Озеро Альвара')||name.startsWith('Сады Витры')||name.startsWith('Порт Керна'))){
       // Keep the outer districts on the same millimetre grid
       // as the capital even beyond ±128 metres.
-      const origin=name.startsWith('Сады Витры')?-298:name.startsWith('Озеро Альвара')?298:name.startsWith('Аббатство Ауреля')?-250:name.startsWith('Роща Хосико')?250:positions[0]<0?-128:128
+      const origin=name.startsWith('Порт Керна')?346:name.startsWith('Сады Витры')?-298:name.startsWith('Озеро Альвара')?298:name.startsWith('Аббатство Ауреля')?-250:name.startsWith('Роща Хосико')?250:positions[0]<0?-128:128
       for(let j=0;j<positions.length;j+=3)positions[j]-=origin
       mesh.position.x=origin
     }

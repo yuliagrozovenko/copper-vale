@@ -3,8 +3,12 @@ import type {palette} from './regalia'
 
 type Colors=ReturnType<typeof palette>
 const sides=[-1,1]
-export function sculpt(g:Geo,skin:number,p:Colors,look:number,hair:number){
- const jaw=look===1||look===7||look===8?1.09:.89
+export function sculpt(g:Geo,skin:number,p:Colors,look:number,hair:number,role=-1){
+ const npc=role>=0
+ const jaw=(look===1||look===7||look===8?1.09:.89)*(npc?1+.056*sin(role*4.86):1)
+ const cheek=npc?.006*cos(role*2.39):0
+ const mature=npc&&(role===0||role===37||role%11===5)
+ const tip=npc?.14+.005*cos(role*1.93):.14
  // Anatomical sections from chin to crown. The front is flatter at the
  // temples, with a depression behind the eyelids above the cheekbones.
  const shape=[
@@ -18,7 +22,7 @@ export function sculpt(g:Geo,skin:number,p:Colors,look:number,hair:number){
  g.mode=18
  for(let i=0;i<shape.length;i++){
    const [y,rx,rz,z,t]=shape[i]
-   const row=g.ring(0,y,z,rx,rz,32)
+   const row=g.ring(0,y,z,rx+(y>.08&&y<.128?cheek:0),rz,g.compact?20:32)
    for(const pt of row)if(pt[2]>z){
      const u=abs(pt[0])/rx
      pt[2]+=.008*sin(u*PI)*u
@@ -28,21 +32,60 @@ export function sculpt(g:Geo,skin:number,p:Colors,look:number,hair:number){
    if(i)g.join(prev,row,tone(skin,shape[i-1][4]),tone(skin,t))
    prev=row
  }
- const lips=blend(skin,0x842631,.61),dark=tone(skin,.48)
- const brow=blend(hair,0x281621,.76),iris=blend(0x222334,p.jewel,.51)
+ const lips=blend(skin,0x973b43,.62),dark=tone(skin,.48)
+ const brow=blend(hair,0x281621,.76),iris=npc?[0x447f76,0x85512b,0x36688b,0x514575,0x998253,0x327673,0x74512b][role%7]:blend(0x222334,p.jewel,.51)
  for(const d of sides){
    const pt=(x:number,y:number,z:number)=>vec(x*d,y,z)
    g.mode=14
+   // Round the nose with tapering cross-sections below the glabella.
+   if(!g.compact&&d===1){
+     let prev:P[]=[]
+     for(const [y,w,z,r] of [[.088,.006,.12,.005],[.095,.015,.122,.01],[.101,.012,.124,tip-.122],[.109,.01,.123,tip-.126],[.139,.008,.119,.006],[.159,.013,.117,.006]]){
+       const row=g.ring(0,y,z,w,r,12)
+       if(prev.length)g.join(prev,row,tone(skin,y<.101?.75:.96),tone(skin,1.024))
+       prev=row
+     }
+   }
    // Paired planes of the bridge, the nostril and Cupid's bow.
-   g.quad(pt(0,.162,.123),pt(.011,.154,.118),pt(.013,.101,.128),pt(0,.1,.143),tone(skin,.98),tone(skin,1.09))
-   g.tri(pt(0,.1,.143),pt(.019,.094,.12),pt(.013,.101,.128),skin,dark,skin)
-   g.tri(pt(0,.1,.143),pt(.019,.094,.12),pt(0,.089,.12),tone(skin,.87),dark,tone(skin,.66))
+   g.quad(pt(0,.162,.123),pt(.011,.154,.118),pt(.013,.101,.128),pt(0,.1,tip),tone(skin,.98),tone(skin,1.09))
+   g.tri(pt(0,.1,tip),pt(.019,.094,.12),pt(.013,.101,.128),skin,dark,skin)
+   g.tri(pt(0,.1,tip),pt(.019,.094,.12),pt(0,.089,.12),tone(skin,.87),dark,tone(skin,.66))
    g.ball(.012*d,.094,.125,.005,.002,.004,dark,6,3)
    const m=pt(.012,.068,.126),c=pt(.032,.068,.115),lip=pt(.009,.074,.123)
    g.tri(pt(0,.072,.126),lip,pt(0,.066,.127),lips)
    g.tri(pt(0,.066,.127),lip,m,lips);g.tri(m,lip,c,lips,lips,skin)
    g.quad(pt(0,.066,.127),c,pt(.014,.059,.122),pt(0,.058,.123),tone(lips,1.11),blend(lips,skin,.61))
    g.rod(pt(0,.066,.127),c,.0016,.0007,0x5d292b,4)
+   if(npc){
+     // The alar folds shade the underside of the nose. A second lip plane
+     // and temple creases stay on the head even during a nod.
+     g.tri(pt(0,.1,tip),pt(.014,.092,.127),pt(.01,.105,.134),tone(skin,1.08),dark,skin)
+     g.rod(pt(.007,.091,.127),pt(.014,.093,.127),.0014,.0022,0x5c3328,5)
+     const edge=role%3===0?.071:.067
+     g.tri(pt(.006,.064,.128),pt(.026,edge,.121),pt(.012,.06,.126),tone(lips,1.09),lips,skin)
+     g.rod(pt(0,.067,.128),pt(.028,edge,.12),.0012,.0007,0x5d292b,4)
+     if(!g.compact){
+       for(let j=0;j<(mature?3:1);j++){
+         const h=.126-.003*j
+         g.rod(pt(.034,h,.116),pt(.054,h-.004,.112),.00084,.00062,blend(skin,dark,.49),4,false)
+         g.rod(pt(.054,h-.004,.112),pt(.072,h,.098),.00062,.00036,blend(skin,dark,.43),4,false)
+       }
+       if(mature){
+         g.rod(pt(.022,.094,.12),pt(.034,.079,.114),.00123,.0007,tone(skin,.69),5)
+         g.rod(pt(.034,.079,.114),pt(.039,.061,.105),.00091,.0006,tone(skin,.81),5)
+       }
+     }
+     if(role%9===2&&d===1){
+       g.rod(pt(.049,.112,.117),pt(.069,.077,.095),.0026,.00071,tone(skin,.67),5)
+       g.rod(pt(.051,.112,.118),pt(.071,.077,.095),.0013,.00051,tone(skin,1.12),4)
+     }
+     if(role%4===0){
+       g.mode=12
+       g.rod(pt(.12,.093,.012),pt(.129,.066,.023),.004,.003,p.gold,6)
+       g.ball(d*.129,.058,.024,.006,.014,.006,p.jewel,8,5)
+       g.mode=14
+     }
+   }
    if(p.tier===32){
      g.mode=12
      for(let i=0;i<4;i++){
@@ -112,7 +155,7 @@ export function sculpt(g:Geo,skin:number,p:Colors,look:number,hair:number){
      g.rod(crease(t),crease(u),.00087,.00072,blend(dark,skin,.42),4,false)
    }
    g.mode=16
-   const lid=(u:number,upper:boolean)=>pt(.021+.053*u,.136+.007*u+sin(u*PI)*(upper?.0115:-.008),.1175-.027*u*u+.002*sin(u*PI))
+   const lid=(u:number,upper:boolean)=>pt(.022+.049*u,.136+.006*u+sin(u*PI)*(upper?.0105:-.007),.1175-.027*u*u+.002*sin(u*PI))
    for(let j=0;j<7;j++){
      const a=j/7,b=(j+1)/7
      g.quad(lid(a,false),lid(b,false),lid(b,true),lid(a,true),0xeedcd2,0xbca296)
@@ -130,11 +173,34 @@ export function sculpt(g:Geo,skin:number,p:Colors,look:number,hair:number){
      const a=PI+i*PI/10
      g.tri(pt(.046,.14,.118),pt(.046+cos(a)*.008,.14+sin(a)*.008,.1187),pt(.046+cos(a+.165)*.008,.14+sin(a+.165)*.008,.1187),iris,blend(iris,p.trim,.48),iris)
    }
+   if(npc&&!g.compact){
+     for(let j=0;j<20;j++){
+       const a=PI*j/10
+       const c=blend(iris,p.trim,.09+.17*(1-sin(a)))
+       g.tri(pt(.046+.0081*cos(a),.139+.0082*sin(a),.1194),
+         pt(.046+.0043*cos(a-.13),.139+.0044*sin(a-.13),.1198),
+         pt(.046+.0046*cos(a+.18),.139+.0047*sin(a+.18),.1198),iris,c,c)
+     }
+   }
    g.ball(.045*d,.141,.117,.0052,.0061,.003,0x19161a,8,4)
-   g.mode=17;g.ball(.045*d-.003,.144,.121,.003,.0027,.001,0xfff8e5,5,3)
+   g.mode=17;g.ball(.045*d-.003,.144,.121,.0019,.0017,.001,0xfff8e5,5,3)
+   if(!g.compact){
+     // The tear line follows the lower lid while the eye blinks.
+     g.mode=16
+     for(let j=0;j<7;j++){
+       const a=j/7,b=(j+1)/7
+       const fold=(u:number)=>pt(.022+.049*u,.133+.005*u-.009*sin(u*PI),.115-.027*u*u+.002*sin(u*PI))
+       g.quad(fold(a),fold(b),lid(b,false),lid(a,false),tone(skin,.92),tone(skin,.72))
+     }
+   }
    g.mode=14
-   g.rod(pt(.018,.161,.122),pt(.058,.17,.109),.003,.004,brow,6)
-   g.rod(pt(.058,.17,.109),pt(.089,.164,.075),.004,.0003,brow,6)
+   // Taper individual brow hairs along the brow ridge.
+   for(let j=0;j<14;j++){
+     const t=j/13,x=.019+.064*t,h=.159+.009*sin(2.61*t),z=.122-.038*t*t
+     g.tri(pt(x,h,z),pt(x+.004,h,z-.003*t),pt(x+.006+.004*t,h+.009-.005*t,z-.008*t),brow,brow,blend(skin,brow,.32))
+   }
+   g.rod(pt(.018,.161,.122),pt(.058,.17,.109),.0019,.0031,brow,6)
+   g.rod(pt(.058,.17,.109),pt(.089,.164,.075),.0031,.0003,brow,6)
    g.mode=12
    g.rod(pt(.113,.097,-.012),pt(.115,.033,.004),.004,.003,p.gold)
    g.ball(.115*d,.036,.004,.007,.013,.008,p.trim,6,4)
@@ -149,13 +215,13 @@ export function plate(g:Geo,p:Colors){
    g.tube(0,y,.009,w,w-.007,.057,tone(base,.7+i*.09),20,.803,0,base,false)
    g.band(0,y,.009,w+.001,w+.001,.007,gold,20,.803)
  }
- let prev:P[]=[]
+ const rows:P[][]=[],tones:number[]=[]
  for(const [y,x,z,c] of [[.267,.183,.148,.64],[.281,.19,.155,.8],[.37,.216,.17,1],[.443,.224,.16,1.12],[.506,.199,.129,1.17],[.552,.129,.094,.82]]){
    const row=g.ring(0,y,.012,x,z,22)
    for(const v of row)if(v[2]>0)v[2]+=.013*Math.exp(-32*abs(v[0]))
-   if(prev.length)g.join(prev,row,tone(base,c-.09),tone(base,c))
-   prev=row
+   rows.push(row);tones.push(tone(base,c))
  }
+ g.shell(rows,tones)
  g.tube(0,.541,.01,.147,.105,.035,gold,22,.788,0,trim)
  g.tube(0,.572,.01,.105,.104,.018,p.cloth,22,.874)
  g.tube(0,.074,0,.189,.176,.065,0x522a1b,24,.82,0,0x301917)
@@ -170,6 +236,14 @@ export function plate(g:Geo,p:Colors){
      const a=pt(.042,y,z),b=pt(w,y,.085),c=pt(w+.018,y-.082,.093),e=pt(.052,y-.094,z+.023)
      g.quad(e,c,b,a,base,tone(base,.58));g.rod(e,c,.004,.004,gold,5)
      g.ball(.067*d,y-.068,z+.014,.005,.005,.005,trim,5,3)
+   }
+   if(p.tier===34){
+     for(let i=0;i<6;i++){
+       const y=.18+.042*i
+       const a=pt(.013,y,.211),b=pt(.173,y+.054,.132)
+       g.rod(a,b,.006,.003,p.gold,5,false)
+       g.tri(a,b,pt(.083,y+.069,.187),p.trim,p.base,p.jewel)
+     }
    }
    if(p.tier===33){
      for(let j=0;j<7;j++){
@@ -249,6 +323,15 @@ export function spaulder(g:Geo,d:number,p:Colors){
    g.band(.026*d,y,0,w+.003,w,.008,p.gold,16,1.15)
  }
  g.ball(.022*d,.023,0,.137,.103,.166,p.base,16,7,0,tone(p.base,1.22))
+ if(!g.compact){
+   // Fluted ribs follow the ellipsoid, attached to the upper-arm joint.
+   for(const a of [.39,.87,1.33,1.82,2.31,2.77]){
+     const rib=(u:number)=>vec((.022+.14*cos(a)*sin(u))*d,.023+.105*cos(u),.169*sin(a)*sin(u))
+     for(let j=0;j<5;j++)g.rod(rib(.27+.247*j),rib(.517+.247*j),.0036,.0032,blend(p.gold,0xd3a052,.66),5,false)
+   }
+   g.ball(.022*d,.038,.163,.019,.023,.011,0xa36c36,8,4)
+   g.ball(.022*d,.038,.171,.011,.015,.008,p.jewel,8,4)
+ }
  for(let i=0;i<12;i++){
    const knot=(u:number)=>vec((.021+.14*cos(u))*d,.024+.102*sin(u),.004)
    g.rod(knot(i*PI/12),knot((i+1)*PI/12),.009,.009,p.gold,5)

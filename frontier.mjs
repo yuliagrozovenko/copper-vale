@@ -45,6 +45,8 @@ export function fieldAttack(w,a,t,id,emit,hit){
    if(p.path===36)b.mana=Math.max(0,b.mana-10)
    if(p.path===38)rate*=1+.8*Math.max(0,1-a.hp/cap(p))
    if(p.path===42&&a.hp*2<cap(p))rate*=1.25
+   if(p.path===64)rate*=1.18
+   if(p.path===65)rate*=1.19
    if(p.path===62)rate*=1.19
    if(p.path===63)rate*=1.18
    if(p.path===60)rate*=1.2
@@ -100,10 +102,10 @@ export function fieldAttack(w,a,t,id,emit,hit){
    if(p.path===0)a.guard=now+5000
    if(p.path===2)b.slow=now+1550
    if(p.path===3&&b.hp<cap(b.profile)*.5)rate*=2
-   emit(w,'cast',a.id,p.path===0?a.id:b.id,{path:p.path,weapon:school.weapon})
+   emit(w,'cast',a.id,p.path===0?a.id:b.id,{path:p.path,weapon:p.weapon,forge:p.forge[p.weapon]||0})
  }else{
    if(special){a.cd.special=now+skills.special;tideHit(a,cap,emit,w)}
-   emit(w,'swing',a.id,b.id,{weapon:p.weapon,special})
+   emit(w,'swing',a.id,b.id,{weapon:p.weapon,forge:p.forge[p.weapon]||0,special})
  }
  // A high-level opponent cannot one-shot a fresh hero. Armour still applies.
  hit(w,a,b,Math.min(cap(b.profile)*(cast?.46:special?.36:.22),power(p)*rate*.78))
@@ -111,7 +113,7 @@ export function fieldAttack(w,a,t,id,emit,hit){
 export function fall(w,source,p,emit){
  const player=!!source.profile,now=w.clock
  p.dead=now+respawnDelay;p.v=p.j=p.burn=p.slow=p.guard=p.shelter=0
- delete p.stance;delete p.tempo;delete p.trail;delete p.mirror;delete p.dream;delete p.voice;delete p.pendulum;delete p.hymn;delete p.blossom;delete p.recall;delete p.moonray;delete p.blackMark;delete p.banner;delete p.sprintStart;delete p.flare;delete p.volley;delete p.tether;delete p.pearl;delete p.foam;delete p.vow;delete p.lightSeed;delete p.spirit;delete p.light;p.echoes=p.bulwark=p.haste=p.roses=p.shells=p.chain=p.counter=p.hostile=0;p.parry=p.invite=p.ask=p.attacker=''
+ delete p.volt;delete p.rotor;delete p.plasma;delete p.stance;delete p.tempo;delete p.trail;delete p.mirror;delete p.dream;delete p.voice;delete p.pendulum;delete p.hymn;delete p.blossom;delete p.recall;delete p.moonray;delete p.blackMark;delete p.banner;delete p.sprintStart;delete p.flare;delete p.volley;delete p.tether;delete p.pearl;delete p.foam;delete p.vow;delete p.lightSeed;delete p.spirit;delete p.light;p.echoes=p.bulwark=p.haste=p.roses=p.shells=p.chain=p.counter=p.hostile=0;p.parry=p.invite=p.ask=p.attacker=''
  p.grave={at:now,who:source.id,n:player?source.n:null,kind:player?-1:source.kind,shrine:nearestShrine(p.x,p.z)}
  p.profile.stats.deaths++
  if(player)source.profile.stats.pvp++

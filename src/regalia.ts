@@ -4,6 +4,7 @@ import {forgeHelm,forgeShoulder} from './titan'
 import {lotusHelm,scales} from './seirin'
 import {antlers,leafMantle} from './erdan'
 import {skyMantle,wingCrown} from './zephyr'
+import {navigatorPlate,navigatorCrown} from './airship'
 import {plumeCrown,plumePlate} from './aria'
 import {groveCrown,grovePlate} from './stag'
 import {reliquary,wingPlate as abbeyPlate} from './seraph'
@@ -18,12 +19,16 @@ import {circlet,thorn} from './thorns'
 import {epaulette,tricorn} from './privateers'
 import {diadem,plume} from './lunar'
 import {emberCrown,phoenixArmor} from './ember'
+import {tress,gorget} from './steel'
 import {sculpt,plate,spaulder} from './atelier'
 import {crest} from './lions'
 import {Geo,abs,cos,sin,blend,tone,vec,type P} from './geo'
 
 const brass=0xc28d49,light=0xffdb94,night=0x14182b,leather=0x41232b
 export function palette(shade:number,cape:number,armor:number){
+ if(armor===206)return shade%2?
+  {cape:blend(0x335978,cape,.07),cloth:0x211831,base:0x477495,gold:0xdb9353,trim:0xfff1de,jewel:0x6effff,hair:0xe9dec3,tier:34}:
+  {cape:blend(0xad2921,cape,.06),cloth:0x10182c,base:0x25445e,gold:0xd9a467,trim:0xffe6a3,jewel:0xff844a,hair:0x302339,tier:34}
  if(armor===200)return shade%2?
   {cape:blend(0x671940,cape,.07),cloth:0x311831,base:0x993e45,gold:0xe9a852,trim:0xffebad,jewel:0xff8fae,hair:0x432241,tier:33}:
   {cape:blend(0x12374c,cape,.06),cloth:0x111931,base:0x275779,gold:0xd9a467,trim:0xfff4db,jewel:0x71ffde,hair:0xe3c284,tier:33}
@@ -82,7 +87,7 @@ export function palette(shade:number,cape:number,armor:number){
  if(armor===36)return {cape:blend(0xbe3724,cape,.23),cloth:0x142539,base:0x137076,gold:0xe49132,trim:0xffe6a3,jewel:0x5cffff,hair:0x291937,tier:5}
  if(armor===30)return {cape:blend(0x53207c,cape,.32),cloth:0x201534,base:0x705ca5,gold:0xefad72,trim:0xffefd7,jewel:0xffadfb,hair:0xe6e1ff,tier:4}
  if(armor===24)return {cape,cloth:0x102039,base:0x185762,gold:0xe79852,trim:0xffe6a3,jewel:0x69fcff,hair:0xf9e3ce,tier:3}
- const base=[0x768393,0x849fbb,0x4c446a][armor-7]
+ const base=[0x586579,0x7090ac,0x4c446a][armor-7]
  return {cape:blend(cape,night,.35),cloth:blend(cape,night,.65),base,gold:armor===8?0xd4dce6:brass,trim:armor===8?0xc2ecff:light,
    jewel:[0x60ffe8,0xff6587,0x62c5ff,0xd18aff,0x97ffbb,0xffa631][shade],
    hair:[0xc8bfa9,0x692132,0xe0b476,0x37314c,0x593321,0xab5534][shade],tier:armor-7}
@@ -100,7 +105,7 @@ function inlay(g:Geo,center:P,w:number,h:number,c:number){
  g.mode=mode
 }
 // Swept profiles preserve the cheekbone, jaw and brow silhouettes in profile.
-export function portrait(g:Geo,p:Colors,look:number){
+export function portrait(g:Geo,p:Colors,look:number,role=-1){
  if(look===9){
    // Full visor, embossed jaws and a mane swept down the neck.
    g.mode=12
@@ -127,22 +132,16 @@ export function portrait(g:Geo,p:Colors,look:number){
    }
    crest(g,0,.24,.163,.134);g.mode=0;return
  }
- const hair=look===8?0x271d21:look===7?0x682418:look===6?0xd4c7ff:look===5?0xf9ead9:look===4?0xb7dcf6:look===3?0x1e1e3a:look===1?0x462331:look===2?0xa63626:p.hair,root=tone(hair,.42),tip=tone(hair,1.12)
- const face=look===5?0x8e452d:look===1?0xb46a48:look===2?0xe29264:0xe6a681
+ const hair=look===8?0x271d21:look===7?0x682418:look===6?0xd4c7ff:look===5?0xf9ead9:look===4?0xb7dcf6:look===3?0x1e1e3a:look===1?0x462331:look===2?0xa63626:p.hair,root=tone(hair,.42)
+ const complexion=look===5?0x99583e:look===1?0xb46a48:look===2?0xe29264:0xe0aa8c
+ const face=role<0?complexion:blend(complexion,[0xffd7aa,0xbe7860,0xa05d4a,0xd99061,0xf2bc9e][role%5],.26)
  g.mode=14
  g.tube(0,-.071,-.011,.078,.062,.157,tone(face,.76),12,.94,0,face,false)
- sculpt(g,face,p,look,hair)
- // Ridged locks swept from a central part. Cross sections follow the head.
+ sculpt(g,face,p,look,hair,role)
+ // Each strand has a transported cross section so its highlight can
+ // continue around the crown and taper down the back of the cloak.
  g.mode=15
- function lock(path:P[],width:number,c:number){
-   let low:P[]=[]
-   for(let i=0;i<path.length;i++){
-     const [x,y,z]=path[i],w=width*(i===0?.36:i===path.length-1?.013:i===1?1:.72)
-     const high:P[]=[[x-w,y,z],[x,y,z+w*.64],[x+w,y,z],[x,y,z-w*.63]]
-     if(i)g.join(low,high,i===1?root:c,i===path.length-1?tip:c)
-     low=high
-   }
- }
+ function lock(path:P[],width:number,c:number){tress(g,path,width,c)}
  g.ball(0,.207,-.028,.137,.112,.14,hair,14,7)
  // Fine loose strands sit on the outside of the broad sculpted curls.
  for(const d of [-1,1])for(let i=0;i<8;i++){
@@ -191,13 +190,16 @@ export function portrait(g:Geo,p:Colors,look:number){
    }
  }else if(look===5){
    for(let i=-6;i<=6;i++){
-     const f=i/6,x=.019*i,h=.325+.034*cos(i*3)-.032*f*f
+     const f=i/6,x=.019*i,h=.32+.017*cos(i*3)-.031*f*f
      lock([[x,.219,.094-.053*f*f],[x-.03,h,.073],[x+.014,h+.014,-.094],[x+.065,.26-.075*f*f,-.193-.021*sin(i)]],.039,tone(hair,.8+.161*sin(i*4)))
-     lock([[x*.893,.021,.114-.051*f*f],[x*.86,-.009,.12-.065*f*f],[x*.52,-.082+.078*f*f,.123-.041*f*f]],.019,0x533536)
+     lock([[x*.865,.043+.034*f*f,.11-.056*f*f],[x*.86,.019,.123-.063*f*f],[x*.52,-.059+.062*f*f,.123-.041*f*f]],.019,0x533536)
    }
    for(const d of [-1,1]){
      for(let i=0;i<6;i++)lock([[d*.116,.244,.068-i*.029],[d*.132,.165,.03-i*.024],[d*.122,.069-i*.018,-.028-i*.031]],.023,tone(hair,.813+.029*i))
-     g.rod([d*.014,.037,.134],[d*.076,.007,.084],.011,.008,0x492c2a,6)
+     for(let i=0;i<5;i++){
+       const u=i*.0016
+       lock([[d*.007,.084-u,.124],[d*.034,.076-u,.123],[d*.062,.043-u,.095]],.005,0x4c302a)
+     }
      g.rod([d*.144,.096,.008],[d*.142,.017,.016],.006,.005,p.gold)
      g.ball(d*.142,.023,.016,.018,.026,.016,p.jewel,6,4)
    }
@@ -304,7 +306,7 @@ export function portrait(g:Geo,p:Colors,look:number){
      const q=i*.004
      lock([[.017*d,.294,.035],[d*(.082+q),.232,.101],[d*(.109+q),.137,.103],[d*(.091+q),.054,.129],[d*(.119+q),-.073-q*4,.197]],.008,tone(hair,.66+.12*i))
    }
-   for(let i=0;i<18;i++){
+   for(let i=0;i<18;i+=g.compact?3:1){
      const a=i/17,r=.011*sin(2.42*i)
      lock([[-.016,.303,.043],[d*(.023+a*.056),.307-.036*a,.085-.034*a],
        [d*(.044+.069*a),.236+r,.131-.063*a],[d*(.086+.043*a),.193+r,.107-.071*a],
@@ -321,7 +323,7 @@ export function portrait(g:Geo,p:Colors,look:number){
 }
 export function cuirass(g:Geo,p:Colors){
  const {gold,trim,base,cloth,tier}=p
- g.mode=14;g.tube(0,.493,0,.081,.064,.175,0xae6751,12,.94,0,0xf4bc8e)
+ gorget(g,p)
  g.mode=13;g.tube(0,-.074,0,.18,.142,.175,cloth,12,.77)
  g.mode=12
  const torso=[[.055,.165,.118],[.177,.136,.103],[.312,.163,.136],[.39,.205,.157],[.467,.218,.14],[.522,.194,.113],[.57,.087,.089]]
@@ -383,6 +385,7 @@ export function pauldron(g:Geo,d:number,p:Colors){
    g.tube(0,y,0,w,w+.013,.067,tone(base,.7+j*.13),10,1.08,0,tone(base,.7+j*.13),j===0)
    g.band(0,y,0,w+.006,w+.011,.014,gold,10,1.08)
  }
+ if(tier===34)return navigatorPlate(g,d,p.jewel)
  if(tier===33)return plumePlate(g,d,p.jewel)
  if(tier===32)return grovePlate(g,d,p.jewel)
  if(tier===31)return abbeyPlate(g,d,p.jewel)
@@ -549,6 +552,14 @@ export function mantle(g:Geo,p:Colors){
  }
  for(const d of [-1,1]){
    const pt=(x:number,y:number)=>cloth(x*d,y,.024)
+   if(p.tier===34){
+     const edge=(j:number,r:number)=>pt(.64*r*sin(j*Math.PI/16),.396+.164*r*cos(j*Math.PI/16))
+     for(let i=0;i<16;i++){
+       g.quad(edge(i,1),edge(i,.921),edge(i+1,.921),edge(i+1,1),p.gold,p.trim)
+       if(i%2===0)g.tri(pt(.001,.396),edge(i-.61,.36),edge(i,i%4?.87:1.27),p.gold,p.trim,p.jewel)
+     }
+     g.rod(pt(.007,.542),pt(.004,.787),.006,.002,p.gold,5,false)
+   }
    if(p.tier===33){
      for(let j=0;j<7;j++){
        const x=.044+j*.102,y=.13+.63*x*(1.4-x)
@@ -797,6 +808,7 @@ export function mantle(g:Geo,p:Colors){
 
 // Distinguishing silhouettes for the courier, gardener and astronomer.
 export function insignia(g:Geo,p:Colors,role:number){
+ if(p.tier===34)return navigatorCrown(g,p.jewel)
  if(p.tier===33)return plumeCrown(g,p.jewel)
  if(p.tier===32)return groveCrown(g,p.jewel)
  if(p.tier===31)return reliquary(g,p.jewel)
