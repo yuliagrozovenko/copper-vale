@@ -1,3 +1,4 @@
+import {finishes} from './surface'
 import {ShaderMaterial} from '@babylonjs/core/Materials/shaderMaterial'
 import type {Scene} from '@babylonjs/core/scene'
 import type {RawTexture} from '@babylonjs/core/Materials/Textures/rawTexture'
@@ -269,6 +270,7 @@ vec3 discharge(vec3 ray){
  }
  return light*lightning.z;
 }
+${finishes}
 float shade(vec2 uv,float bias){
  vec2 a=texture2D(shadows,uv).rg;
  return smoothstep(.0,.13,(a.x*256.+a.y)*64./257.-10.-p.y-bias);
@@ -1939,7 +1941,7 @@ ${area==='west'?` }else if(mode==21.&&p.x<=-277.98&&p.z>1.&&p.z<44.){
         float G=nl/(nl*.84+.16)/(nv*.84+.16);
         col=mix(col,col*(.806+.09*patina)+min(vec3(.79),D*F*G*.182),detail);
       }
-      col*=1.-sh*.28;
+      col=damascene(col,uv,detail,gilt,n,ray)*(1.-sh*.28);
     }else if(mode<13.5){
       float stitch=.5;
       float cloth=1.-smoothstep(3.,7.,dist+climate.z*2.);
@@ -1964,11 +1966,11 @@ ${area==='west'?` }else if(mode==21.&&p.x<=-277.98&&p.z>1.&&p.z<44.){
       col+=vec3(.149,.061,.041)*(rim+.31*scatter);
       // Soft shadow under the brow and at the hairline, anchored on the skull.
       float temple=smoothstep(.058,.107,abs(rest.x))*.17;
-      col*=1.-(temple+.24*smoothstep(.165,.228,rest.y))*smoothstep(.045,.109,rest.z);
+      col*=1.-(temple+.18*smoothstep(.165,.228,rest.y))*smoothstep(.045,.109,rest.z);
       if(dist<5.&&rest.z>.04){
         vec2 cheek=(vec2(abs(rest.x),rest.y)-vec2(.064,.102))*vec2(23.,31.);
         float blush=(1.-smoothstep(.13,1.,dot(cheek,cheek)))*(1.-smoothstep(2.,5.,dist));
-        col+=blush*(vec3(.091,-.025,-.016)-vec3(.116,.095,.082)*smoothstep(.735,.93,veins));
+        col+=blush*(vec3(.047,-.021,-.014)-vec3(.067,.041,.039)*smoothstep(.735,.93,veins));
         // Fine freckles follow the local geometry while the character moves.
         if(dist<2.8&&climate.z<.5){
           vec2 uv=rest.xy*253.+rest.z*39.;
@@ -1976,7 +1978,7 @@ ${area==='west'?` }else if(mode==21.&&p.x<=-277.98&&p.z>1.&&p.z<44.){
           vec2 seed=vec2(hash(cell),hash(cell+21.48));
           vec2 r=fract(uv)-.24-.52*seed;
           float freckles=(1.-smoothstep(.004,.057,dot(r,r)))*smoothstep(.52,.92,seed.y);
-          col-=vec3(.183,.13,.087)*freckles*blush*(1.-smoothstep(1.7,2.8,dist));
+          col-=vec3(.105,.077,.054)*freckles*blush*(1.-smoothstep(1.7,2.8,dist));
           vec2 iris=vec2(abs(rest.x)-.046,rest.y-.14);
           float glint=(1.-smoothstep(.002,.009,length(iris)))*smoothstep(.113,.118,rest.z);
           col+=glint*vec3(.07,.121,.133)*smoothstep(.001,.008,-iris.y);
@@ -1993,9 +1995,10 @@ ${area==='west'?` }else if(mode==21.&&p.x<=-277.98&&p.z>1.&&p.z<44.){
         col*=1.-.113*(1.-smoothstep(.083,1.71,dot(socket,socket)));
         float bounceLight=max(0.,-n.y)*smoothstep(.068,.116,rest.z);
         col+=vec3(.075,.023,.009)*bounceLight;
-        col+=vec3(.087,.054,.041)*noseShine*(1.-smoothstep(2.4,5.,dist));
+        col+=vec3(.051,.029,.023)*noseShine*(1.-smoothstep(2.4,5.,dist));
         col+=vec3(.079,.058,.053)*pow(max(0.,dot(n,normalize(sun-ray))),25.);
       }
+      if(dist<4.6)col=complexion(col,n,ray,sun,dist);
     }else{
       float strand=.5;
       if(dist<9.&&climate.z<.5){

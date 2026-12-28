@@ -8,7 +8,7 @@ export function sculpt(g:Geo,skin:number,p:Colors,look:number,hair:number,role=-
  const jaw=(look===1||look===7||look===8?1.09:.89)*(npc?1+.056*sin(role*4.86):1)
  const cheek=npc?.006*cos(role*2.39):0
  const mature=npc&&(role===0||role===37||role%11===5)
- const tip=npc?.143+.007*cos(role*1.93):.143
+ const tip=npc?.14+.005*cos(role*1.93):.14
  // Anatomical sections from chin to crown. The front is flatter at the
  // temples, with a depression behind the eyelids above the cheekbones.
  const shape=[
@@ -32,11 +32,20 @@ export function sculpt(g:Geo,skin:number,p:Colors,look:number,hair:number,role=-
    if(i)g.join(prev,row,tone(skin,shape[i-1][4]),tone(skin,t))
    prev=row
  }
- const lips=blend(skin,0x87333a,.54),dark=tone(skin,.48)
+ const lips=blend(skin,0x973b43,.62),dark=tone(skin,.48)
  const brow=blend(hair,0x281621,.76),iris=npc?[0x447f76,0x85512b,0x36688b,0x514575,0x998253,0x327673,0x74512b][role%7]:blend(0x222334,p.jewel,.51)
  for(const d of sides){
    const pt=(x:number,y:number,z:number)=>vec(x*d,y,z)
    g.mode=14
+   // Round the nose with tapering cross-sections below the glabella.
+   if(!g.compact&&d===1){
+     let prev:P[]=[]
+     for(const [y,w,z,r] of [[.088,.006,.12,.005],[.095,.015,.122,.01],[.101,.012,.124,tip-.122],[.109,.01,.123,tip-.126],[.139,.008,.119,.006],[.159,.013,.117,.006]]){
+       const row=g.ring(0,y,z,w,r,12)
+       if(prev.length)g.join(prev,row,tone(skin,y<.101?.75:.96),tone(skin,1.024))
+       prev=row
+     }
+   }
    // Paired planes of the bridge, the nostril and Cupid's bow.
    g.quad(pt(0,.162,.123),pt(.011,.154,.118),pt(.013,.101,.128),pt(0,.1,tip),tone(skin,.98),tone(skin,1.09))
    g.tri(pt(0,.1,tip),pt(.019,.094,.12),pt(.013,.101,.128),skin,dark,skin)
@@ -190,8 +199,8 @@ export function sculpt(g:Geo,skin:number,p:Colors,look:number,hair:number,role=-
      const t=j/13,x=.019+.064*t,h=.159+.009*sin(2.61*t),z=.122-.038*t*t
      g.tri(pt(x,h,z),pt(x+.004,h,z-.003*t),pt(x+.006+.004*t,h+.009-.005*t,z-.008*t),brow,brow,blend(skin,brow,.32))
    }
-   g.rod(pt(.018,.161,.122),pt(.058,.17,.109),.003,.004,brow,6)
-   g.rod(pt(.058,.17,.109),pt(.089,.164,.075),.004,.0003,brow,6)
+   g.rod(pt(.018,.161,.122),pt(.058,.17,.109),.0019,.0031,brow,6)
+   g.rod(pt(.058,.17,.109),pt(.089,.164,.075),.0031,.0003,brow,6)
    g.mode=12
    g.rod(pt(.113,.097,-.012),pt(.115,.033,.004),.004,.003,p.gold)
    g.ball(.115*d,.036,.004,.007,.013,.008,p.trim,6,4)
@@ -314,6 +323,15 @@ export function spaulder(g:Geo,d:number,p:Colors){
    g.band(.026*d,y,0,w+.003,w,.008,p.gold,16,1.15)
  }
  g.ball(.022*d,.023,0,.137,.103,.166,p.base,16,7,0,tone(p.base,1.22))
+ if(!g.compact){
+   // Fluted ribs follow the ellipsoid, attached to the upper-arm joint.
+   for(const a of [.39,.87,1.33,1.82,2.31,2.77]){
+     const rib=(u:number)=>vec((.022+.14*cos(a)*sin(u))*d,.023+.105*cos(u),.169*sin(a)*sin(u))
+     for(let j=0;j<5;j++)g.rod(rib(.27+.247*j),rib(.517+.247*j),.0036,.0032,blend(p.gold,0xd3a052,.66),5,false)
+   }
+   g.ball(.022*d,.038,.163,.019,.023,.011,0xa36c36,8,4)
+   g.ball(.022*d,.038,.171,.011,.015,.008,p.jewel,8,4)
+ }
  for(let i=0;i<12;i++){
    const knot=(u:number)=>vec((.021+.14*cos(u))*d,.024+.102*sin(u),.004)
    g.rod(knot(i*PI/12),knot((i+1)*PI/12),.009,.009,p.gold,5)
