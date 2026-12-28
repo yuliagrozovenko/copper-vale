@@ -604,7 +604,7 @@ test('В пробежке и прыжке от 10 до 120 кадров/с зв�
    const motion=new audio.Footwork(audio.weaponProfile(207))
    motion.loadout(8,false)
    const sounds=[],walk=audio.walker((...args)=>sounds.push(args))
-   let steps=0,landings=0
+   const contacts=[]
    for(let frame=0;frame<5*fps;frame++){
      const t=frame/fps,v=t>.2&&t<4.6?5.3:0
      const z=-9+5.3*Math.max(0,Math.min(4.4,t-.2))
@@ -613,10 +613,9 @@ test('В пробежке и прыжке от 10 до 120 кадров/с зв�
      sounds.length=0
      walk(0,z,jump,1/fps,false,motion.contact,207,206,8)
      assert.equal(sounds.length>0,!!motion.contact)
-     if(motion.contact===2)landings++
-     else if(motion.contact)steps++
+     if(motion.contact)contacts.push(motion.contact)
    }
-   assert.equal(landings,1)
-   assert.ok(steps>0)
+   // Seven alternating steps, a landing and six more steps, even on slow devices.
+   assert.deepEqual(contacts,[-1,1,-1,1,-1,1,-1,2,1,-1,1,-1,1,-1],fps+' fps')
  }
 })
