@@ -106,6 +106,14 @@ export class Geo{
     }
     this.count++
   }
+  // Scenery tags 16..18 encode wind weights (root, midrib, tip).
+  // Keeping the tag in the existing colour channel adds no vertex buffer.
+  plant(a:P,b:P,c:P,base:number,mid:number,tip:number,u=2,v=2,w=2){
+    const first=this.count*12
+    this.tri(a,b,c,base,mid,tip)
+    if(this.count*12===first)return
+    this.colors[first+3]=16+u;this.colors[first+7]=16+v;this.colors[first+11]=16+w
+  }
   // On continuous surfaces assign identical lighting to
   // neighbours before splitting tiles so the indexer can share their corners.
   smoothGrid(corners:Uint16Array,points:number){

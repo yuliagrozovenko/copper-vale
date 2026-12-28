@@ -113,15 +113,24 @@ void main(){
  if(mode==13.&&terrain&&a.x+world[3].x< -75.){
    a.x+=.168*sin(time*2.6+a.y*.96+a.z*2.)+.105*cos(time*1.5+a.z*3.);
  }
- if(mode==3.){
-   float tip=clamp((color.g-.29)*3.2,0.,1.);
-   float gust=sin(2.1*time+a.x*.92+a.z*.93+.27*sin(a.x*4.+time));
-   a.x+=tip*(.048+.073*climate.x)*gust*climate.w;
-   if(terrain&&tip>0.){
-     vec2 d=a.xz+world[3].xz-avatar.xz;
-     float bend=tip*(1.-smoothstep(.015,.68,dot(d,d)))*climate.w;
-     a.xz+=d*bend*.52;
-     a.y-=.107*bend;
+ bool meadow=terrain&&mode>=16.&&mode<=18.;
+ if(mode==3.||meadow){
+   float tip=meadow?(mode-16.)*.5:clamp((color.g-.29)*3.2,0.,1.);
+   mode=3.;
+   if(tip>0.&&climate.w>0.){
+     vec2 here=a.xz+world[3].xz;
+     float wave=dot(here,vec2(.73,.41))-time*2.04;
+     float gust=sin(wave);
+     if(climate.z<.5)gust+=.29*sin(2.71*wave+.68*here.y+time);
+     float flex=tip*(.073+.102*climate.x)*gust;
+     a.xz+=flex*vec2(.91,.42);
+     a.y-=flex*flex*.86;
+     if(terrain){
+       vec2 d=here-avatar.xz;
+       float bend=tip*(1.-smoothstep(.015,.68,dot(d,d)));
+       a.xz+=d*bend*.63;
+       a.y-=.133*bend;
+     }
    }
  }
  if(terrain&&mode==13.&&a.x>84.&&a.z< -30.)a.z+=.065*sin(time*2.9+a.x*5.+a.y*2.);
@@ -146,8 +155,8 @@ void main(){
  }
  if(mode==15.)a.x+=.015*(1.-smoothstep(-.16,.19,a.y))*sin(time*2.58+a.z*6.);
  if(mode==11.){
-    float bough=smoothstep(2.,11.,a.y)*climate.w;
-    float gust=sin(time*1.63+a.x*.76+a.z*.61);
+    float bough=(.27*smoothstep(.15,.83,a.y)+.73*smoothstep(1.7,9.,a.y))*climate.w;
+    float gust=sin(dot(a.xz+world[3].xz,vec2(.73,.41))-time*2.04-.21*a.y);
     a.x+=(.102+.216*climate.x)*gust*bough;
     if(climate.z<.5)a.z+=.048*sin(time*2.71+a.z*2.6+a.y)*bough;
  }
@@ -217,6 +226,8 @@ float shadow(vec3 norm){
  vec2 uv=(p.xz+vec2(.73,.43)*p.y+vec2(12.,-6.))/144.+.5;
  if(any(greaterThan(abs(uv-.5),vec2(.498))))return 0.;
  float b=.087+.18*(1.-abs(norm.y));
+ // The 896 px shadow map already filters the edge in depth.
+ if(climate.z>.5)return shade(uv,b);
  vec2 dx=vec2(.00043,0.);
  return .25*(shade(uv-dx,b)+shade(uv+dx,b)+shade(uv-dx.yx,b)+shade(uv+dx.yx,b));
 }
@@ -817,7 +828,7 @@ ${area==='south'?` bool street=p.x>=77.91&&p.z< -30.&&p.z> -74.;
     col=mix(base,vec3(1.),water*water);
     if(p.x< -52.&&p.z<48.)col=vec3(1.4,.15,.02)+vec3(.75,.78,.09)*water*water;
  }else if(mode<3.5){
-    col*=.81+.21*noise(p.xz*.87);
+    col*=climate.z>.5?.925:.81+.21*noise(p.xz*.87);
     float backlight=max(0.,dot(-ray,sun));
     col+=base*backlight*backlight*.27*(1.-night)*(1.-sh);
     if(climate.z<.5&&dist<8.)col+=base*.058*sin(rest.y*53.+rest.x*21.);

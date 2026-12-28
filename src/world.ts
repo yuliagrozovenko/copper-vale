@@ -20,6 +20,7 @@ import {portScene,portBounds} from './stormport'
 import {seleneScene,seleneBounds} from './selene'
 import {phoenixScene,phoenixBounds} from './phoenix'
 import {cityScene,cityBounds} from './aurora'
+import {wildflowers} from './wildflowers'
 import {fir,broadleaf} from './trees'
 import {prismBounds,prismScene} from './prism'
 import {valBounds,valScene} from './valgard'
@@ -211,7 +212,7 @@ function meadow(g:Geo,low:boolean){
    if(i<2200){x=r(-7,7);z=r(-21,-6)}
    if(x< -17&&z>13||abs(x-path(z))<r(1.55,2.5)||z<right(x)+1.2&&z>left(x)-1.2||z<-8&&abs(z+19+2.35*sin(x*.4))<1.1||abs(z-15-.67*sin(x*.6))<1.07)continue
    let y=earth(x,z)-.076
-   let c=pick([0xa3bc3c,0x99c448,0x609e3b,0xc0c535,0x9db53d])
+   let c=pick([0x9cb849,0x8eac45,0x689845,0xc6bc56,0xa0be56])
    const h=r(.17,.43)*(.88+.21*sin(x*.74-z))
    // Keep flower density and the deterministic positions. Use smaller
    // tufts away from the river path.
@@ -223,21 +224,23 @@ function meadow(g:Geo,low:boolean){
      const a=i*2.39+j*1.91,s=sin(a),v=cos(a),w=(verge?.054:.031)+.007*v
      const xx=x+s*.094,zz=z+v*.094
      const tip=vec(xx+s*h*.36+.057,y+h*(.8+.21*cos(i+j)),zz+v*h*.28)
-     g.tri([xx-v*w,y,zz+s*w],[xx+v*w,y,zz-s*w],tip,0x304827,0x607632,c)
-     if(j===0&&i%13===0)g.tri(tip,[tip[0]+.018,tip[1],tip[2]],[tip[0]+.046,tip[1]+.125,tip[2]+.02],0xb0a050,0xc0ad57,0xffdb94)
+     g.plant([xx-v*w,y,zz+s*w],[xx+v*w,y,zz-s*w],tip,0x263e22,0x475f2c,c,0,0,2)
+     if(j===0&&i%13===0)g.plant(tip,[tip[0]+.018,tip[1],tip[2]],[tip[0]+.046,tip[1]+.125,tip[2]+.02],0xb0a050,0xc0ad57,0xffdb94)
    }
    if(sin(x*1.8+z*.8)+cos(z*2.7-x*1.26)>.87&&r()<.65){
      let f=pick([0xffdb30,0xfffee4,0xff7048,0xc896ff,0xffffff])
      let a=vec(x,y,z),b=vec(x+.08,y+h+.09,z)
-     g.tri(a,[x+.032,y,z],b,0x4c9228)
+     g.plant(a,[x+.032,y,z],b,0x385521,0x385521,0x7ab637,0,0,2)
      const [px,py,pz]=b
      const petals=abs(x)>8?(low?2:3):(low?3:5)
      for(let j=0;j<petals;j++){
        const a=j*(2*PI/petals)+i,u=sin(a)*.06,v=cos(a)*.06
-       g.tri([px+u-v*.54,py+.04,pz+v+u*.54],b,[px+u+v*.54,py+.032,pz+v-u*.54],f,0xec9228,f)
+       g.plant([px+u-v*.54,py+.04,pz+v+u*.54],b,[px+u+v*.54,py+.032,pz+v-u*.54],f,0xec9228,f)
      }
    }
  }
+ wildflowers(g,low)
+ g.mode=11
  for(let i=0;i<290;i++){
    let x=r(-27,27),z=r(-27,29),w=r(.34,1.28)
    if(x< -17&&z>12||abs(x)<5||earth(x,z)<.38||abs(z-15)<2.1||abs(z+19)<3)continue
