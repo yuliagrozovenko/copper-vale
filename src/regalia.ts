@@ -105,7 +105,7 @@ function inlay(g:Geo,center:P,w:number,h:number,c:number){
  g.mode=mode
 }
 // Swept profiles preserve the cheekbone, jaw and brow silhouettes in profile.
-export function portrait(g:Geo,p:Colors,look:number){
+export function portrait(g:Geo,p:Colors,look:number,role=-1){
  if(look===9){
    // Full visor, embossed jaws and a mane swept down the neck.
    g.mode=12
@@ -133,10 +133,11 @@ export function portrait(g:Geo,p:Colors,look:number){
    crest(g,0,.24,.163,.134);g.mode=0;return
  }
  const hair=look===8?0x271d21:look===7?0x682418:look===6?0xd4c7ff:look===5?0xf9ead9:look===4?0xb7dcf6:look===3?0x1e1e3a:look===1?0x462331:look===2?0xa63626:p.hair,root=tone(hair,.42)
- const face=look===5?0x99583e:look===1?0xb46a48:look===2?0xe29264:0xe0aa8c
+ const complexion=look===5?0x99583e:look===1?0xb46a48:look===2?0xe29264:0xe0aa8c
+ const face=role<0?complexion:blend(complexion,[0xffd7aa,0xbe7860,0xa05d4a,0xd99061,0xf2bc9e][role%5],.26)
  g.mode=14
  g.tube(0,-.071,-.011,.078,.062,.157,tone(face,.76),12,.94,0,face,false)
- sculpt(g,face,p,look,hair)
+ sculpt(g,face,p,look,hair,role)
  // Each strand has a transported cross section so its highlight can
  // continue around the crown and taper down the back of the cloak.
  g.mode=15

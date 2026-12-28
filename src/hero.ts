@@ -34,6 +34,14 @@ import {ground} from './land'
 import {insignia,robe,palette,portrait,cuirass,mantle,pauldron,gauntlet,greave} from './regalia'
 
 export const capes=[0x165864,0x851d37,0x2d51a1,0x662f84,0x24513d,0x9d491d]
+export const npcArmor=(i:number)=>i>=102?206:i>=99?200:i>=96?194:i>=93?188:i>=90?182:i>=87?176:i>=84?170:i>=81?164:i>=78?158:i>=75?152:i>=72?146:i>=69?140:i>=66?134:i>=63?128:i>=60?122:i>=57?116:i>=54?110:i>=51?104:i>=48?98:i>=45?92:i>=42?86:i>=37?7+i%3:i>=34?80:i>=31?74:i>=28?66:i>=25?60:i>=22?54:i>=19?48:i>=16?42:i>=13?36:i>=10?30:i>3?7:8
+const npcFaces=[
+  1,0,2,8,3,6,7,4,1,7,3,8,6,
+  2,1,0,3,1,2,4,1,3,5,1,2,6,1,4,7,8,6,8,9,6,8,7,6,
+  1,8,2,6,7,3,1,4,6,8,2,5,7,6,5,1,6,3,8,7,4,1,6,4,8,7,
+  8,4,1,6,8,2,4,1,6,5,1,6,6,8,4,6,1,2,4,8,6,
+  1,6,8,2,1,6,4,1,6,6,8,7,6,8,7,5,8,3,3,1,8,
+]
 const models=new WeakMap<Scene,Map<string,Mesh>>()
 export function hero(s:Scene,mat:ShaderMaterial,shade:number,wp=0,armor=7,plumes:boolean|2=false,role=-1,look=0,fox=0,crown=false,glow=0,livery=false,compact=false){
  const g=new Geo(1024,false,compact),p=palette(shade,capes[shade%6],livery?-1:armor)
@@ -83,8 +91,8 @@ export function hero(s:Scene,mat:ShaderMaterial,shade:number,wp=0,armor=7,plumes
  }
  joint(body,'Доспех'+role,0,0,0,()=>{cuirass(g,p);clasps(g,p);robe(g,p,role)})
  const head=joint(body,role<0?'Венец':'Венец'+role,0,.624,.018,()=>{
-   const face=role<0?look:role>=102?[3,5,8][role-102]:role>=99?[5,8,3][role-99]:role>=96?[6,8,7][role-96]:role>=93?[6,8,7][role-93]:role>=90?[4,1,6][role-90]:role>=87?[2,1,6][role-87]:role>=84?[1,6,8][role-84]:role>=81?[4,8,6][role-81]:role>=78?[6,1,2][role-78]:role>=75?[6,8,4][role-75]:role>=72?[5,1,6][role-72]:role>=69?[4,1,6][role-69]:role>=66?[6,8,2][role-66]:role>=63?[8,4,1][role-63]:role>=37?[1,0,2,8,7,3,7,8,6,3,4,7,5,6,7,5,6,5,7,3,8,7,1,6,4,8,7,5,4,0,2][role-37]:role>=34?[8,7,6][role-34]:role>=31?[8,9,6][role-31]:role>=28?[7,5,6][role-28]:role>=25?[6,5,4][role-25]:role>=22?[5,1,2][role-22]:role>=19?[4,1,3][role-19]:role>=16?[3,1,2][role-16]:role>=13?[2,1,0][role-13]:role%3
-   portrait(g,p,face);if(!compact)looseStrands(g,p,face);insignia(g,p,role)
+   const face=role<0?look:npcFaces[role]??0
+   portrait(g,p,face,role);if(!compact)looseStrands(g,p,face);insignia(g,p,role)
  })
  const cloak=joint(body,'Плащ',0,0,0,()=>{mantle(g,p);if(!compact)brocade(g,p)})
  const train=joint(cloak,'Подол',0,0,0,()=>{})

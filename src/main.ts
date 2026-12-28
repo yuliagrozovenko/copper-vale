@@ -26,7 +26,7 @@ import {Vector3,Vector4,Matrix} from '@babylonjs/core/Maths/math.vector'
 import {abs,clamp,cos,exp,hypot,max,min,PI,sin,tau,atan2} from './geo'
 import {world} from './world'
 import {ground,walkable,left,right,obstacles,path} from './land'
-import {capes,hero} from './hero'
+import {npcArmor,capes,hero} from './hero'
 import {creature,effects,type MobState} from './actors'
 import {blocksCamera} from './land'
 import {sound} from './sound'
@@ -2068,7 +2068,7 @@ async function start(){
      if(entry.model&&entry.model.compact!==compactModels()){
        entry.model.dispose();entry.model=undefined
      }
-     const model=entry.model??=hero(s,mat,npc.color,npc.wp,i>=102?206:i>=99?200:i>=96?194:i>=93?188:i>=90?182:i>=87?176:i>=84?170:i>=81?164:i>=78?158:i>=75?152:i>=72?146:i>=69?140:i>=66?134:i>=63?128:i>=60?122:i>=57?116:i>=54?110:i>=51?104:i>=48?98:i>=45?92:i>=42?86:i>=37?7+i%3:i>=34?80:i>=31?74:i>=28?66:i>=25?60:i>=22?54:i>=19?48:i>=16?42:i>=13?36:i>=10?30:i>3?7:8,false,i,0,0,false,0,false,compactModels())
+     const model=entry.model??=hero(s,mat,npc.color,npc.wp,npcArmor(i),false,i,0,0,false,0,false,compactModels())
      model.pose(npc.x,npc.z,d<6?atan2(x-npc.x,z-npc.z):2.73,0,0,t,delta,d>lod)
    }
    const serverNow=clock()

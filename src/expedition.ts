@@ -124,7 +124,7 @@ export function extraPane(id:string,f:Snapshot,name:(n:number,id:string)=>string
    draw()
  }
  if(id==='journal')$('campaign').innerHTML=story(f,-1)
- if(id==='dialogue')$('conversation').innerHTML=npc?'<small>'+npc.role.toUpperCase()+'</small><h2>'+npc.name+'</h2><p>«'+npc.line+'»</p>'+(k>=42?tidePanel(f,k):k>=37?cityPanel(f,k):k>=7?tidePanel(f,k):k>=4?dawnPanel(f,true):story(f,k))+(k===1?'<h3>Лавка Лиоры</h3><div class="actions">'+tab('forge','Купить снаряжение')+'</div>'+stockRows(f,true):''):'<p>Подойдите к собеседнику ближе.</p>'
+ if(id==='dialogue')$('conversation').innerHTML=npc?'<div class="speaker"><i aria-hidden="true" style="background-image:url('+assetRoot+'folk'+Math.floor(k/15)+'.webp);background-position:'+k%5*25+'% '+Math.floor(k%15/5)*50+'%"></i><div><small>'+npc.role.toUpperCase()+'</small><h2>'+npc.name+'</h2><p>«'+npc.line+'»</p></div></div>'+(k>=42?tidePanel(f,k):k>=37?cityPanel(f,k):k>=7?tidePanel(f,k):k>=4?dawnPanel(f,true):story(f,k))+(k===1?'<h3>Лавка Лиоры</h3><div class="actions">'+tab('forge','Купить снаряжение')+'</div>'+stockRows(f,true):''):'<p>Подойдите к собеседнику ближе.</p>'
  if(id==='market'){
    const sale=f.others.filter(q=>q.sale)
    $('offers').innerHTML='<div class="actions">'+tab('aurora','Торговая площадь')+'</div><p class="fine">У вас '+p.coins+' монет. В сделке участвует одна единица товара. Товар и оплата передаются сразу.</p><h3>Предложения игроков</h3>'+

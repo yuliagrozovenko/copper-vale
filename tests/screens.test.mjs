@@ -507,3 +507,24 @@ test('У тренировки остаётся место для героя и �
    assert.ok(other>=44,size+' · действие')
  }
 })
+
+test('У каждого собеседника своя ячейка портрета в окне диалога',async t=>{
+ const {get,ui,openPage,frame}=await screenUI(t,'web')
+ const cells=new Set()
+ for(const [i,n] of npcs.entries()){
+   ui.update({...frame,x:n.x,z:n.z},3)
+   openPage('dialogue')
+   const text=get('conversation').innerHTML
+   assert.ok(text.includes('<h2>'+n.name+'</h2>'),n.name)
+   const [,file,x,y]=text.match(/(folk\d+\.webp)\);background-position:(\d+)% (\d+)%/)
+   assert.equal(Number(file.slice(4,-5))*15+y/50*5+x/25,i)
+   cells.add(file+' '+x+' '+y)
+   if(i%15===0){
+     const webp=await readFile('assets/'+file)
+     assert.equal(webp.toString('ascii',8,16),'WEBPVP8 ')
+     assert.equal(webp.readUInt16LE(26),800)
+     assert.equal(webp.readUInt16LE(28),480)
+   }
+ }
+ assert.equal(cells.size,npcs.length)
+})
