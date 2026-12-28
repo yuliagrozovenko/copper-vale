@@ -62,3 +62,35 @@ test('У папоротников остаются те же корни посл
  }
  assert.deepEqual(roots(false),roots(true))
 })
+
+test('Десять новых вариантов моделей используют только заданные суставы и реагируют на замах и гибель',t=>{
+ const s=setup(t)
+ for(const kind of [5,6,9,10,11]){
+   const q={kind,id:'m1',x:0,z:-16,hp:foes[kind].hp,focus:'',wind:0}
+   const sizes=[false,true].map(low=>{
+     const m=creature(s,{},q,low)
+     m.update(q,1,.04,1000,true)
+     const [body,...others]=m.root.getChildMeshes().filter(mesh=>mesh.metadata?.palette)
+     assert.equal(others.length,0)
+     const pose=body.metadata.palette,first=pose.slice(),colors=body.getVerticesData('color')
+     for(let i=3;i<colors.length;i+=4){
+       const tag=Math.round(255*colors[i])
+       const joint=Math.floor(tag>=236?(tag-236)/2:(tag-96)/10)
+       assert.ok(joint>=0&&joint<13)
+       assert.equal(pose[joint*16+15],1)
+     }
+     m.update({...q,wind:1100,focus:'hero'},1.06,.06,1060,true)
+     assert.notDeepEqual(pose,first)
+     assert.equal(pose[208],0)
+     const dead={...q,hp:0}
+     for(let i=1;i<=17;i++)m.update(dead,1.06+i*.05,.05,1060+i*50,true)
+     assert.ok(pose.every(Number.isFinite)&&pose[208]>0)
+     m.update(q,2,.09,2000,true)
+     assert.equal(pose[208],0)
+     const size=body.isUnIndexed?body.getTotalVertices():body.getTotalIndices()
+     m.dispose()
+     return size
+   })
+   assert.ok(sizes[1]<sizes[0],foes[kind].name)
+ }
+})

@@ -19,6 +19,7 @@ import {complete,trackedJob,strikesNeeded,foxColor,current,contracts,pendingDevi
 import {safeForBreak} from '../shared/store.mjs'
 import {unpack} from '../shared/wire.mjs'
 import {nearestStone,placeCrystals,stones,trailMarker} from './relics'
+import {skinned} from './wildRig'
 import {combatCamera} from './combatCamera'
 import {Engine} from '@babylonjs/core/Engines/engine'
 import {Scene} from '@babylonjs/core/scene'
@@ -827,7 +828,7 @@ async function start(){
      }else{
        if(q.wind>data.now&&q.wind!==previous.q.wind&&distanceSq<14*14)
          music.spatial(q.x-x,q.z-z,angle,()=>music.mob(q.kind,.58-Math.sqrt(distanceSq)*.033,'wind'))
-       if(q.kind<=4&&previous.model.compact!==compactModels()){
+       if(skinned(q.kind)&&previous.model.compact!==compactModels()){
          previous.model.dispose()
          previous.model=creature(s,mat,q,compactModels())
        }

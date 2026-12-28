@@ -1,4 +1,5 @@
-import {wildRig,collapse} from './wildRig'
+import {ritualist} from './ritual'
+import {skinned,wildRig,collapse} from './wildRig'
 import {wolf,firewing,groveSpirit,watchman,gorget,pivot} from './hunt'
 import {airEnemy,airWeapon} from './airship'
 import {ariaEnemy,ariaWeapon} from './aria'
@@ -168,12 +169,9 @@ export function circle(g:Geo,color:number,start=0,end=tau,w=.048,steps=40,teeth=
  }
  g.mode=0
 }
-// Share the buffers of identical route creatures while they are both in view.
-// Each clone has its own hierarchy, pose, animation clock and health.
-// Label anchors and combat camera heights. The first five models are skinned.
-// The rest use the peak of 40 sampled poses (scripts/measure-foes.mjs).
+// Label anchors and combat camera heights. Use the peak of 40 sampled poses (scripts/measure-foes.mjs).
 const heights=[
- 1.54,2.1,2.52,4.18,1.71,2.92,4.71,5.74,2.56,2.80,3.30,7.13, // 0–11
+ 1.57,2.24,2.27,3.89,1.70,2.71,4.82,5.74,2.56,2.82,3.07,7.64, // 0–11
  1.26,2.70,2.98,2.90,3.40,6.10,2.46,2.53,4.89,2.86,3.79,6.80, // 12–23
  1.38,2.37,2.48,3.01,4.11,6.57,1.64,2.70,2.55,3.24,2.92,7.71, // 24–35
  1.95,3.23,3.14,3.64,3.34,7.48,1.77,2.93,3.38,2.72,3.84,8.06, // 36–47
@@ -191,9 +189,11 @@ const heights=[
  1.42,3.07,3.96,2.92,3.70,10.16,2.55,3.09,4.34,2.90,5.14,9.17, // 180–191
  2.13,3.26,4.98,2.77,4.54,7.99, // 192–197
 ]
+// Share the buffers of identical route creatures while they are both in view.
+// Each clone has its own hierarchy, pose, animation clock and health.
 const species=new WeakMap<ShaderMaterial,Map<number,{body:Mesh,limbs:TransformNode[]}>>()
 export function creature(s:Scene,mat:ShaderMaterial,m:MobState,compact=false){
- const light=compact&&m.kind<=4
+ const light=compact&&skinned(m.kind)
  const g=new Geo(256,true,light),root=new TransformNode('Противник',s),k=m.kind,boss=k===7||isBoss(k)
  const dark=0x212441,trim=boss?0xb88444:0x718496,glow=boss?0xff6524:k===1?0xffdc5c:0x45fffe
  const limbs:TransformNode[]=[]
@@ -241,29 +241,11 @@ export function creature(s:Scene,mat:ShaderMaterial,m:MobState,compact=false){
  else if(k>=24)nomad(g,k,s,mat,root,limbs)
  else if(k>=18)starlit(g,k,s,mat,root,limbs)
  else if(k>=12)marine(g,k,s,mat,root,limbs)
- else if(k>=9)dawnBeast(g,k,s,mat,root,limbs)
+ else if(k>=9)dawnBeast(g,k)
  else if(k===8)prism(g)
  else if(k===4)wolf(g)
- else if(k===5||k===6){
-   const robe=k===6?0x611e27:0x222033,fire=k===6?0xff6630:0x78cdff
-   g.tube(0,.19,0,.54,.245,1.21,robe,10,.66,0,0x464254)
-   g.tube(0,1.04,0,.24,.374,.563,dark,9,.71)
-   g.tube(0,1.099,0,.257,.26,.074,trim,8,.78)
-   g.ball(0,1.76,0,.231,.291,.23,0x161225,9,5,.09,0x545365)
-   for(let d of [-1,1]){
-    g.ball(d*.336,1.478,0,.247,.131,.224,0x675469,6,4)
-    g.rod([d*.31,1.43,0],[d*.58,1.14,.28],.133,.176,robe)
-    g.mode=4;g.rod([d*.044,1.782,.235],[d*.117,1.808,.205],.022,.007,fire)
-    g.ball(d*.62,1.34,.4,.096,.121,.09,fire,7,5);g.mode=0
-    for(let i=0;i<4;i++)g.rod([d*.26,1.467,-i*.04],[d*(.522+i*.124),1.69+i*.24,-i*.174],.081,.002,i%2?trim:0x4d4355,5)
-    if(k===6)g.rod([d*.137,1.91,0],[d*.456,2.38,-.1],.107,.002,trim,7)
-   }
-   for(let i=0;i<14;i++){
-    let a=tau*i/14
-    g.tri([.352*cos(a),1.37,.27*sin(a)],[.67*cos(a),.04+.3*sin(7*a+.9),.43*sin(a)],[.34*cos(a+.4),1.35,.28*sin(a+.4)],robe,0x151723,0x695166)
-   }
-   g.mode=4;g.tube(0,1.27,.254,0,.085,.112,fire,5);g.tube(0,1.382,.254,.085,0,.13,fire,5);g.mode=0
- }else if(k===0)groveSpirit(g)
+ else if(k===5||k===6)ritualist(g,k===6)
+ else if(k===0)groveSpirit(g)
  else if(k===1)firewing(g)
  else{
    for(let d of [-1,1]){
@@ -313,8 +295,8 @@ export function creature(s:Scene,mat:ShaderMaterial,m:MobState,compact=false){
  g.joint=-1
  const torso=template?.body.clone('Существо',root,true)??guardian?.body??g.make('Существо',s,mat)
  torso.parent=root
- const animate=k<=4?wildRig(torso,k):undefined
- if((k<=4||k>=12)&&!boss&&!template)cache.set(key,{body:torso,limbs})
+ const animate=skinned(k)?wildRig(torso,k):undefined
+ if((skinned(k)||k>=12)&&!boss&&!template)cache.set(key,{body:torso,limbs})
  if(boss)circle(g,k===7?0xc78aff:0xff6827,0,tau,.056,32,true)
  const halo=boss?g.make('Ярость короны',s,mat):null
  if(halo){halo.parent=root;halo.position.y=2.27;halo.setEnabled(false)}
@@ -584,7 +566,7 @@ export function creature(s:Scene,mat:ShaderMaterial,m:MobState,compact=false){
      root.rotation.x=.066*sin(age*2)-strike*.38
      torso.rotation.y=.126*cos(age*2.3)
    }else if(k>=16){root.rotation.x=.036*sin(age*2)-.18*strike;root.rotation.y+=.042*sin(age*2)}
-   if(k===9){torso.rotation.x=strike*.26;root.position.y+=.043*abs(sin(age*5))}
+   if(k===9)root.position.y+=.043*abs(sin(age*5))
    if(k===10)root.position.y+=1.67+.27*sin(age*2.7)+strike*.27
    if(k===11){root.position.y+=1.09+.21*cos(age*2.5)+strike*.65;root.rotation.x=strike*.19}
    if(k===8){root.position.y+=.084*sin(age*2.6);torso.rotation.y=time*1.93}
@@ -883,14 +865,6 @@ export function creature(s:Scene,mat:ShaderMaterial,m:MobState,compact=false){
      else if(k===7){
        limb.rotation.z=d*(.12+.172*sin(age*1.88)+strike*.26)
        limb.rotation.y=d*(.08+.216*cos(age*1.88)-strike*.35)
-     }else if(k===11){
-       limb.rotation.z=d*(.196+.31*sin(age*2.58)+strike*.64)
-       limb.rotation.y=d*(.14+.16*cos(age*2.58))
-     }else if(k===10){
-       limb.rotation.z=d*(.12+.169*sin(age*8.6))
-       limb.rotation.y=d*(.28+.85*sin(age*8.6))
-     }else if(k===9){
-       limb.rotation.x=(index===0||index===3?1:-1)*sin(age*7)*(p.focus?.36:.047)
      }
    })
  }}
