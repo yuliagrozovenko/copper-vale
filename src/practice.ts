@@ -39,7 +39,10 @@ void main(){
  vec3 c=base*light;
  if(materialId==12.){
    float spec=pow(max(0.,dot(n,normalize(v+key))),25.);
-   c+=vec3(.81,.92,1.)*(spec*.55+rim*.27+.15*cold);
+   vec3 tint=mix(vec3(.71,.85,1.),vec3(1.,.74,.452),smoothstep(.06,.32,base.r-base.b));
+   vec3 r=reflect(-v,n);
+   float band=1.-smoothstep(.0,.22,abs(r.y-.18));
+   c=c*(.83+.28*smoothstep(-.26,.46,r.y))+tint*(spec*.52+rim*.26+.103*cold+.17*band);
  }else if(materialId==4.||materialId==10.)c=base*(1.29+.09*sin(time*4.+q.y*2.));
  else c+=rim*vec3(.06,.12,.17)*cold;
  if(q.y<.024){

@@ -143,6 +143,23 @@ export class Geo{
       this.quad(low[j],low[i],high[i],high[j],rand?tone(c,f):c,rand?tone(d,f):d)
     }
   }
+  // Average only rings belonging to this shell. A rim or an engraving
+  // next to the shell retains its own sharp normal, even at shared points.
+  shell(rows:P[][],colors:number[]){
+    const n=rows[0].length,start=this.count
+    const corners=new Uint16Array((rows.length-1)*n*6)
+    let k=0
+    for(let i=1;i<rows.length;i++){
+      this.join(rows[i-1],rows[i],colors[i-1],colors[i])
+      for(let j=0;j<n;j++){
+        const a=(i-1)*n+j,b=(i-1)*n+(j+1)%n
+        corners[k++]=b;corners[k++]=a;corners[k++]=a+n
+        corners[k++]=a+n;corners[k++]=b+n;corners[k++]=b
+      }
+    }
+    // A pinched tip can have an omitted degenerate face.
+    if((this.count-start)*3===k)this.smoothGrid(corners,n*rows.length)
+  }
   // A decorative band wraps an existing solid. Skip the two hidden triangle fans.
   band(x:number,y:number,z:number,bottom:number,top:number,h:number,c:number,n=10,ratio=1){
     this.tube(x,y,z,bottom,top,h,c,n,ratio,0,c,false)

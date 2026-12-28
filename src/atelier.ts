@@ -28,7 +28,7 @@ export function sculpt(g:Geo,skin:number,p:Colors,look:number,hair:number){
    if(i)g.join(prev,row,tone(skin,shape[i-1][4]),tone(skin,t))
    prev=row
  }
- const lips=blend(skin,0x842631,.61),dark=tone(skin,.48)
+ const lips=blend(skin,0x87333a,.54),dark=tone(skin,.48)
  const brow=blend(hair,0x281621,.76),iris=blend(0x222334,p.jewel,.51)
  for(const d of sides){
    const pt=(x:number,y:number,z:number)=>vec(x*d,y,z)
@@ -112,7 +112,7 @@ export function sculpt(g:Geo,skin:number,p:Colors,look:number,hair:number){
      g.rod(crease(t),crease(u),.00087,.00072,blend(dark,skin,.42),4,false)
    }
    g.mode=16
-   const lid=(u:number,upper:boolean)=>pt(.021+.053*u,.136+.007*u+sin(u*PI)*(upper?.0115:-.008),.1175-.027*u*u+.002*sin(u*PI))
+   const lid=(u:number,upper:boolean)=>pt(.022+.049*u,.136+.006*u+sin(u*PI)*(upper?.0105:-.007),.1175-.027*u*u+.002*sin(u*PI))
    for(let j=0;j<7;j++){
      const a=j/7,b=(j+1)/7
      g.quad(lid(a,false),lid(b,false),lid(b,true),lid(a,true),0xeedcd2,0xbca296)
@@ -131,7 +131,16 @@ export function sculpt(g:Geo,skin:number,p:Colors,look:number,hair:number){
      g.tri(pt(.046,.14,.118),pt(.046+cos(a)*.008,.14+sin(a)*.008,.1187),pt(.046+cos(a+.165)*.008,.14+sin(a+.165)*.008,.1187),iris,blend(iris,p.trim,.48),iris)
    }
    g.ball(.045*d,.141,.117,.0052,.0061,.003,0x19161a,8,4)
-   g.mode=17;g.ball(.045*d-.003,.144,.121,.003,.0027,.001,0xfff8e5,5,3)
+   g.mode=17;g.ball(.045*d-.003,.144,.121,.0019,.0017,.001,0xfff8e5,5,3)
+   if(!g.compact){
+     // The tear line follows the lower lid while the eye blinks.
+     g.mode=16
+     for(let j=0;j<7;j++){
+       const a=j/7,b=(j+1)/7
+       const fold=(u:number)=>pt(.022+.049*u,.133+.005*u-.009*sin(u*PI),.115-.027*u*u+.002*sin(u*PI))
+       g.quad(fold(a),fold(b),lid(b,false),lid(a,false),tone(skin,.92),tone(skin,.72))
+     }
+   }
    g.mode=14
    // Taper individual brow hairs along the brow ridge.
    for(let j=0;j<14;j++){
@@ -154,13 +163,13 @@ export function plate(g:Geo,p:Colors){
    g.tube(0,y,.009,w,w-.007,.057,tone(base,.7+i*.09),20,.803,0,base,false)
    g.band(0,y,.009,w+.001,w+.001,.007,gold,20,.803)
  }
- let prev:P[]=[]
+ const rows:P[][]=[],tones:number[]=[]
  for(const [y,x,z,c] of [[.267,.183,.148,.64],[.281,.19,.155,.8],[.37,.216,.17,1],[.443,.224,.16,1.12],[.506,.199,.129,1.17],[.552,.129,.094,.82]]){
    const row=g.ring(0,y,.012,x,z,22)
    for(const v of row)if(v[2]>0)v[2]+=.013*Math.exp(-32*abs(v[0]))
-   if(prev.length)g.join(prev,row,tone(base,c-.09),tone(base,c))
-   prev=row
+   rows.push(row);tones.push(tone(base,c))
  }
+ g.shell(rows,tones)
  g.tube(0,.541,.01,.147,.105,.035,gold,22,.788,0,trim)
  g.tube(0,.572,.01,.105,.104,.018,p.cloth,22,.874)
  g.tube(0,.074,0,.189,.176,.065,0x522a1b,24,.82,0,0x301917)

@@ -19,6 +19,7 @@ import {companion} from './fox'
 import {rig} from './rig'
 import {feather} from './bestiary'
 import {weapon} from './actors'
+import {tasset} from './steel'
 import {Footwork} from './footwork'
 import {weaponProfile,force,swingPhase,recovery,impulse} from './kinetics'
 import {vambrace,clasps,looseStrands,brocade,silhouette} from './finery'
@@ -70,11 +71,12 @@ export function hero(s:Scene,mat:ShaderMaterial,shade:number,wp=0,armor=7,plumes
      g.mode=13;g.tube(0,-.409,0,.074,.099,.411,p.cloth,10,1.08)
      g.mode=12;g.tube(0,-.406,0,.087,.104,.21,p.base,10)
      for(const y of [-.358,-.226])g.band(0,y,0,.1,.11,.022,p.gold)
+     tasset(g,p,side)
      g.mode=0
    })
    const calf=joint(thigh,'Поножа'+side,0,-.443,0,()=>greave(g,side,p))
    legs.push({thigh,calf,side})
-   const arm=joint(body,'Наплечник'+side,side*.243,.465,0,()=>pauldron(g,side,p))
+   const arm=joint(body,'Наплечник'+side,side*.234,.452,0,()=>pauldron(g,side,p))
    const fore=joint(arm,'Наруч'+side,0,-.318,0,()=>{gauntlet(g,side,p);vambrace(g,p,side)})
    arms.push({arm,fore,side})
  }

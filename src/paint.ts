@@ -51,7 +51,7 @@ void main(){
    gl_Position=worldViewProjection*vec4(p,1.);return;
  }
  if(index==10.)a*=vec3(.873,.878,.914);
- if(index==3.||index==7.)a.xz*=.94;
+ if(index==3.||index==7.)a.xz*=.916;
  if(index==4.||index==8.)a.xz*=.948;
  // Fade foreground branches, lanterns and pillars like creatures. Exclude
  // snow, leaves (separate cutout) and everything attached to the player.
@@ -1809,7 +1809,7 @@ ${area==='west'?` }else if(mode==21.&&p.x<=-277.98&&p.z>1.&&p.z<44.){
     float key=clamp(.65*lit+.35*bounce,.0,1.);
     if(mode<12.5){
       vec3 refl=reflect(ray,n);
-      float polish=pow(max(0.,dot(refl,sun)),32.);
+      float polish=pow(max(0.,dot(refl,sun)),43.);
       float stripe=pow(max(0.,1.-abs(refl.y-.38)),10.);
       vec2 uv=rest.xy+rest.z*vec2(.71,.473);
       // Preserve plate reflections but drop subpixel engraving sooner on compact screens.
@@ -1824,8 +1824,15 @@ ${area==='west'?` }else if(mode==21.&&p.x<=-277.98&&p.z>1.&&p.z<44.){
       if(detail>0.&&climate.z<.5)groove=mix(groove,(.5+.5*sin(uv.y*233.+5.*sin(uv.x*115.)))*(.25+.75*patina),detail);
       vec3 warm=vec3(1.,.86,.64),cool=vec3(.57,.74,1.);
       col=metal*(.235+key*.53+.138*patina+.068*groove);
-      col+=mix(cool,warm,gilt)*(.24*stripe+polish+.25*rim+.154*scuff);
-      col+=metal*horizon*(.85+.65*rim);
+      // Blue steel reflects a cool sky and a warm ground. Brass tints
+      // the reflection itself, including the grazing edge of a plate.
+      vec3 specColor=mix(cool,warm,gilt);
+      col+=specColor*(.205*stripe+.62*polish+.184*rim+.124*scuff);
+      col+=metal*horizon*(.72+.65*rim);
+      float edgeLight=1.-smoothstep(.0,.11,abs(refl.y-.136));
+      float brush=.84+.16*patina;
+      col+=specColor*(edgeLight*.158+.078*rim)*brush;
+      col*=.88+.12*smoothstep(-.76,.11,n.y);
       if(detail>.0&&climate.z<.5){
         float bevel=abs(fract(uv.y*13.+.22*sin(uv.x*31.))-.5);
         float thread=(1.-smoothstep(.004,.051,bevel))*smoothstep(.53,.96,gilt);
@@ -1833,7 +1840,7 @@ ${area==='west'?` }else if(mode==21.&&p.x<=-277.98&&p.z>1.&&p.z<44.){
         float sweep=abs(refl.x+.35*refl.y+sin(uv.y*24.)*.039);
         col+=detail*mix(cool,warm,gilt)*.32*exp(-16.*sweep)*smoothstep(-.22,.21,refl.y);
       }
-      if(dist<15.)col+=pow(max(dot(refl,sun),0.),100.)*vec3(1.,.93,.781);
+      if(dist<15.)col+=pow(max(dot(refl,sun),0.),106.)*specColor*.64;
       if(gilt>.38&&climate.z<.5&&dist<5.){
         float etch=abs(cos(145.*abs(rest.x)+rest.z*44.)-sin(rest.y*91.));
         col+=vec3(.195,.126,.047)*gilt*(1.-smoothstep(.021,.165,etch))*(1.-smoothstep(2.4,5.,dist));
@@ -1872,9 +1879,14 @@ ${area==='west'?` }else if(mode==21.&&p.x<=-277.98&&p.z>1.&&p.z<44.){
       col=base*(.57+key*.7+.125*stitch)+.1*rim;
       col+=mix(base,vec3(.74,.82,.98),.35)*(.192*rim*(1.-key)+.049*cloth*stitch);
     }else if(mode<14.5){
-      float veins=dist<5.?noise(rest.xy*196.+rest.z*31.):.5;
+      float veins=dist<5.&&climate.z<.5?noise(rest.xy*196.+rest.z*31.):.5;
       float scatter=max(0.,dot(n,-sun));
-      col=base*(.756+.409*key+.029*veins)+vec3(.149,.061,.041)*(rim+.31*scatter);
+      float softKey=clamp(.34+.68*dot(n,sun),0.,1.);
+      col=base*(.642+.25*key+.243*softKey+.026*veins);
+      col+=vec3(.149,.061,.041)*(rim+.31*scatter);
+      // Soft shadow under the brow and at the hairline, anchored on the skull.
+      float temple=smoothstep(.058,.107,abs(rest.x))*.17;
+      col*=1.-(temple+.24*smoothstep(.165,.228,rest.y))*smoothstep(.045,.109,rest.z);
       if(dist<5.&&rest.z>.04){
         vec2 cheek=(vec2(abs(rest.x),rest.y)-vec2(.064,.102))*vec2(23.,31.);
         float blush=(1.-smoothstep(.13,1.,dot(cheek,cheek)))*(1.-smoothstep(2.,5.,dist));
@@ -1908,7 +1920,7 @@ ${area==='west'?` }else if(mode==21.&&p.x<=-277.98&&p.z>1.&&p.z<44.){
       }
     }else{
       float strand=.5;
-      if(dist<9.){
+      if(dist<9.&&climate.z<.5){
         float curl=.003*sin(rest.y*34.+rest.x*47.);
         strand=mix(noise(vec2((rest.x+rest.z+curl)*418.,rest.y*16.)),.5,smoothstep(6.,9.,dist));
         if(climate.z<.5&&dist<4.)strand+=.16*sin((rest.x+rest.z+curl)*1820.);
@@ -1916,6 +1928,9 @@ ${area==='west'?` }else if(mode==21.&&p.x<=-277.98&&p.z>1.&&p.z<44.){
       col=base*(.43+key*.49+.364*strand)+vec3(.15,.16,.19)*pow(max(0.,1.-abs(n.y-.28)),5.)*strand+.1*rim;
       if(dist<5.&&climate.z<.5){
         vec3 flow=normalize(vec3(.42*rest.x,.72,rest.y-.11)-n*.31);
+        float roots=smoothstep(.165,.305,rest.y);
+        col*=.99-.165*roots;
+        col+=vec3(.067,.041,.018)*rim*(1.-roots);
         float band=dot(flow,normalize(sun-ray));
         col+=vec3(.25,.193,.154)*pow(max(0.,1.-band*band),38.)*strand;
       }
