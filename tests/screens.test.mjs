@@ -440,7 +440,18 @@ test('Джойстик, навыки, блок и разговор не пере
      add('talk',0,185*scale,width-112*scale,56)
      add('parry',width-106,185*scale,106,56)
    }
+   // Unlike the thumb controls this card stays on the quest side. At most
+   // 100 px are available above the strip. Reserve the actual rendered
+   // 47 px (two text rows, meter, margins, padding and borders).
+   const tight=compact||strip
+   const card={name:'huntMark',x:left,y:height-(tight?100:131),width:Math.min(236,width-114),height:tight?47:54}
+   assert.ok(card.width>=140&&card.x+card.width<=w-right-114)
+   const overlaps=(a,b)=>a.x<b.x+b.width&&b.x<a.x+a.width&&a.y<b.y+b.height&&b.y<a.y+a.height
    for(const [i,a] of rects.entries()){
+     // The short stacked layout hides the card for talk or parry only.
+     if(!short||strip||!['talk','parry'].includes(a.name)){
+       assert.ok(!overlaps(card,a),w+'×'+h+' · карточка пересекает '+a.name)
+     }
      const label=w+'×'+h+' · '+size+' · '+a.name
      assert.ok(a.x>=left&&a.x+a.width<=w-right+.01&&a.y>=0&&a.y+a.height<=height-(short&&!strip?48:100),label+' вне зоны')
      assert.ok(a.width>=44&&a.height>=44,label+' слишком мала')
