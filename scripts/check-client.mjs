@@ -14,7 +14,7 @@ import {play} from '../server.mjs'
 import {devices} from '../shared/tide.mjs'
 import {items,moves} from '../shared/rules.mjs'
 import assert from 'node:assert/strict'
-const code=(await readFile('src/main.ts','utf8')).replace("import {Engine} from '@babylonjs/core/Engines/engine'","import {NullEngine} from '@babylonjs/core/Engines/nullEngine'").replace(/const engine=new Engine\(view,.*/, 'const engine=new NullEngine()').replace('async function start(){','let probes=0;async function start(){').replaceAll('if(walkable(', 'if(++probes&&walkable(').replace('engine.runRenderLoop(frame)','return {moveHero,probeCount:()=>probes,speed:()=>v,spot:()=>[x,z,jump],drive:(dx,dz)=>{stickX=dx;stickY=dz},lamps,light:()=>lightIndex,atlas,meter,recordFrame,music,fx,label,drawHeading,speakers,mechanisms,trial:()=>practice,scenes:()=>engine.scenes.length,queued:()=>queue.map(q=>q.cmd.type),camera:()=>[angle,pitch,probeZoom,probeY],jumpSpeed:()=>vy,trail:()=>trailIndex,motion:()=>reduced,gesture:()=>[pressed.length,touches.size,zoom],inputs:()=>[stickX,stickY,held,economy()],engine,processFrame,move:(dx,dz)=>{x=dx;z=dz},frame,send,enqueue,openPanel,player,hero,cast,ui,s,getState:()=>state}').replace(/requestAnimationFrame\(\(\)=>setTimeout.*/,'export {start}')
+const code=(await readFile('src/main.ts','utf8')).replace("import {Engine} from '@babylonjs/core/Engines/engine'","import {NullEngine} from '@babylonjs/core/Engines/nullEngine'").replace(/const engine=new Engine\(view,.*/, 'const engine=new NullEngine()').replace('async function start(){','let probes=0;async function start(){').replaceAll('if(walkable(', 'if(++probes&&walkable(').replace('engine.runRenderLoop(frame)','return {updateHunt,aimed:()=>selected,moveHero,probeCount:()=>probes,speed:()=>v,spot:()=>[x,z,jump],drive:(dx,dz)=>{stickX=dx;stickY=dz},lamps,light:()=>lightIndex,atlas,meter,recordFrame,music,fx,label,drawHeading,speakers,mechanisms,trial:()=>practice,scenes:()=>engine.scenes.length,queued:()=>queue.map(q=>q.cmd.type),camera:()=>[angle,pitch,probeZoom,probeY],jumpSpeed:()=>vy,trail:()=>trailIndex,motion:()=>reduced,gesture:()=>[pressed.length,touches.size,zoom],inputs:()=>[stickX,stickY,held,economy()],engine,processFrame,move:(dx,dz)=>{x=dx;z=dz},frame,send,enqueue,openPanel,player,hero,cast,ui,s,getState:()=>state}').replace(/requestAnimationFrame\(\(\)=>setTimeout.*/,'export {start}')
 await build({stdin:{loader:'ts',contents:code,resolveDir:process.cwd()+'/src'},platform:'node',bundle:true,format:'esm',outfile:out})
 const elements=new Map()
 const make=(tag='',id='')=>{
@@ -146,6 +146,39 @@ panel.close()
 
 const pause=async()=>{await new Promise(r=>setTimeout(r,70));unit.frame();await new Promise(r=>setTimeout(r,85))}
 const get=id=>elements.get(id)
+// A tap on a live PvE card must never spend a skill, target another
+// player, or resurrect an enemy removed by the next snapshot.
+{
+ const f=unit.getState(),[a,b]=f.mobs,now=f.now
+ const enemy={...a,x:f.x+1,z:f.z,ax:f.x,az:f.z,hp:8,wind:now+1050,focus:f.id,radius:2}
+ const next={...b,x:f.x+2,z:f.z,hp:11,wind:0,focus:''}
+ const test={...f,mobs:[enemy,next,...f.mobs.slice(2)],events:[]}
+ const card=get('huntMark')
+ card.hidden=true
+ unit.move(f.x,f.z);unit.processFrame(test)
+ unit.updateHunt(now)
+ if(process.argv[2])assert.ok(card.hidden)
+ else{
+   assert.equal(card.hidden,false)
+   assert.ok(card.classList.contains('danger'))
+   assert.equal(get('huntTime').textContent,'1,1 с')
+   const before=unit.queued()
+   card.onclick()
+   assert.equal(unit.aimed(),next.id)
+   assert.deepEqual(unit.queued(),before)
+   assert.match(get('huntTime').textContent,/ м$/)
+   assert.ok(!card.classList.contains('danger'))
+   unit.processFrame({...test,duel:'other'})
+   assert.ok(card.hidden)
+   card.onclick()
+   assert.equal(unit.aimed(),next.id)
+   unit.processFrame({...test,hp:0,dead:now+2000})
+   assert.ok(card.hidden)
+   unit.processFrame({...test,mobs:[{...enemy,hp:0,focus:''},{...next,hp:0},...f.mobs.slice(2)]})
+   assert.ok(card.hidden)
+ }
+ unit.processFrame(f)
+}
 // Independent pointer IDs must survive simultaneous movement, attack
 // and system cancellation with the joystick on either side of the screen.
 for(const size of ['large','xl','normal']){

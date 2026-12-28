@@ -1235,3 +1235,40 @@ body.reducedMotion button:active{scale:1}
  #suitTitle,#suitTitle *,#tryTitle,#tryTitle *{touch-action:pan-y}
  #testGear{margin:6px 0 0}
 }
+
+/* The quest slot doubles as a PvE target. The two rightmost touch targets
+   remain reserved for player targeting and the moon gate. */
+#huntMark{display:none}
+.mobile #huntMark:not([hidden]){
+ --signal:#ffda8b;position:fixed;left:var(--left);top:calc(var(--top) + 77px);
+ display:grid;grid-template-columns:28px minmax(0,1fr);align-items:center;gap:8px;
+ width:min(236px,calc(100vw - var(--left) - var(--right) - 114px));min-height:53px;
+ padding:5px 10px 6px 7px;text-align:left;border-radius:6px 13px 6px 13px;
+ border:1px solid #9c8162;border-left:3px solid var(--signal);
+ background:linear-gradient(112deg,#302539f5,#0b192ff0 58%,#102136e6);
+ box-shadow:0 3px 12px #02061263,inset 0 0 0 2px #142135;
+ font-variant-numeric:tabular-nums;touch-action:manipulation
+}
+.mobile #huntMark.near{--signal:#86ffd4}
+.mobile #huntMark.danger{--signal:#ffb287;border-color:var(--signal);background:linear-gradient(110deg,#5f2136fa,#2c1226f5)}
+#huntMark svg{color:var(--signal);width:27px;height:27px}
+#huntMark :is(strong,#huntAction){display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#huntMark strong{font:700 16px/18px alegreya,serif;color:#fff4db}
+#huntMark small{display:flex;justify-content:space-between;gap:5px;color:var(--signal);font:700 12px/16px manrope,sans-serif}
+#huntMark em{white-space:nowrap;font-style:normal}
+#huntMark i,#huntLife{display:block;height:4px;border-radius:2px;background:#060b18}
+#huntMark i{margin-top:3px}
+#huntLife{background:linear-gradient(90deg,#d65854,#ffb477);transform-origin:left}
+#huntMark:not([hidden])~#tracker,.mobile.viewing #huntMark:not([hidden]),
+.mobile:has(:is(#boss,#aim,#death,#invite):not([hidden]),dialog[open]) #huntMark:not([hidden]){display:none}
+.mobile #attack.inReach:not(.coreSignal){border-color:#9affdc;box-shadow:0 0 11px #4ccfacac,inset 0 0 14px #35cac660}
+.mobile #attack.evade:not(.coreSignal){border-color:#ff9979;box-shadow:0 0 16px #fc6043c9,inset 0 0 18px #cb3426c9}
+.mobile:is(.compactHud,[data-hud=strip]) #huntMark:not([hidden]){
+ top:calc(var(--top) + 53px);min-height:46px;padding-block:2px;gap:4px
+}
+.mobile.shortHud[data-hud=stack]:has(:is(#talk,#parry):not([hidden])) #huntMark:not([hidden]){display:none}
+@media(max-width:355px){
+ .mobile #huntMark:not([hidden]){grid-template-columns:minmax(0,1fr);padding-inline:6px}
+ #huntMark svg{display:none}
+ #huntMark strong{font-size:14px}
+}

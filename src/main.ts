@@ -246,10 +246,11 @@ async function start(){
  // Quest givers change with the authoritative profile, not camera movement.
  const speakers=new Set<number>()
  let state:Snapshot|undefined,offset=0,selected='',held=false,repeatAt=0,lockUntil=0,shake=0
+ let pinned='',displayed=''
  let openedAt=0,pvp='',pending:{skill:string,until:number}|undefined
  let smoothX=0,smoothZ=0
  function clearAim(){
-   pvp=selected='';held=false;pending=undefined;discardCombat(true)
+   pinned=pvp=selected='';held=false;pending=undefined;discardCombat(true)
    $('aim').hidden=true
  }
  function lockPlayer(id:string){
@@ -839,6 +840,7 @@ async function start(){
    for(let e of data.events)if(e.num>after&&data.now-e.t<2600&&(old||data.now===e.t))event(e)
    after=data.ordinal
    updateAim();ui.update(data,n)
+   if(mobile)updateHunt(clock())
    connected=true;failures=0
    $('online').textContent=solo?'Одиночная игра':count(guests.size+1)
  }
@@ -925,6 +927,60 @@ async function start(){
  function living(){
    return Array.from(enemies.values()).filter(o=>canTarget(o.q)).sort((a,b)=>hypot(a.q.x-x,a.q.z-z)-hypot(b.q.x-x,b.q.z-z))
  }
+ // The card follows the same candidate as the next weapon attack. It never
+ // selects a player or dispatches a combat command. Recheck on release since
+ // a target can die or a duel may begin while the finger is on the screen.
+ const mark=$<HTMLButtonElement>('huntMark')
+ function huntAllowed(){
+   return mobile&&state?.hp&&!pvp&&!state.duel&&$('boss').hidden&&!inspection&&!panel.open&&!ad.open
+ }
+ function updateHunt(now:number){
+   const attack=$('attack')
+   let q:MobState|undefined
+   if(huntAllowed()){
+     const chosen=enemies.get(selected)?.q
+     if(pinned&&(pinned!==selected||!canTarget(chosen)||hypot(chosen!.x-x,chosen!.z-z)>19)){
+       if(pinned===selected)selected=''
+       pinned=''
+     }
+     if(canTarget(chosen)&&selected)q=chosen
+     else if(engaged.some(m=>m.focus===state!.id))q=enemies.get(nearestEnemy())?.q
+   }
+   const distance=q?hypot(q.x-x,q.z-z):Infinity
+   if(!q||!state||distance>19){
+     if(!mark.hidden)mark.hidden=true
+     if(displayed){displayed='';attack.classList.remove('inReach');attack.classList.remove('evade')}
+     return
+   }
+   const info=foes[q.kind],life=Math.min(100,Math.ceil(q.hp*100/(q.max||info.hp)))
+   const wind=q.wind>now,alert=wind&&threat(q,x,z)
+   const ready=distance<=move(state.profile.weapon).range+.37
+   const detail=wind?(alert?'Уйдите':monsterSkill[q.kind]||'Замах'):ready?'В радиусе':'Ближе'
+   const value=wind?(Math.ceil((q.wind-now)/100)/10).toFixed(1)+' с':distance.toFixed(1)+' м'
+   const name=info.name+' · '+life+'%'
+   if(displayed!==q.id)mark.setAttribute('aria-label',info.name+'. Коснитесь, чтобы сменить цель')
+   displayed=q.id;mark.hidden=false
+   if($('huntName').textContent!==name){
+     $('huntName').textContent=name
+     $('huntLife').style.transform='scaleX('+life/100+')'
+   }
+   if($('huntAction').textContent!==detail)$('huntAction').textContent=detail
+   const text=value.replace('.',',')
+   if($('huntTime').textContent!==text)$('huntTime').textContent=text
+   mark.classList.toggle('danger',alert);mark.classList.toggle('near',ready&&!wind)
+   attack.classList.toggle('inReach',ready&&!wind)
+   attack.classList.toggle('evade',alert)
+ }
+ mark.onclick=()=>{
+   if(!huntAllowed()||!displayed||!canTarget(enemies.get(displayed)?.q))return
+   const list=living().filter(o=>hypot(o.q.x-x,o.q.z-z)<=19)
+   if(!list.length)return
+   const index=list.findIndex(o=>o.q.id===displayed)
+   const q=list[(index+1)%list.length].q
+   selected=pinned=q.id
+   if(!reduced){angle=atan2(q.x-x,q.z-z);pitch=max(.13,pitch)}
+   updateHunt(clock())
+ }
  function buffer(skill:string){
    if(!state||!state.hp||panel.open||inspection)return false
    const now=clock(),cd=max(state.cd.attack,state.cd[skill]||0)-now
@@ -943,7 +999,7 @@ async function start(){
    const mv=move(state.profile.weapon)
    const reach=special&&mv.radius>mv.range?mv.radius:mv.range
    if(hypot(pos.x-x,pos.z-z)>reach+.37){
-     if(!pvp&&!state.duel){
+     if(!pvp&&!state.duel&&id!==pinned){
        const next=nearestEnemy()
        if(next&&next!==id){selected=next;fight(special,auto);return}
      }
@@ -2167,6 +2223,7 @@ async function start(){
    if(t-openedAt>.088){
     if(following||lightTrail)updateTrail()
     openedAt=t;ui.timers(serverNow,!!pvp);compass()
+    if(mobile)updateHunt(serverNow)
     for(const action of ['cast','special'])$(action).classList.toggle('buffered',pending?.skill===action)
     const region=regionAt(x,z)
     if(!mobile&&$('worldTime').textContent!==forecast)$('worldTime').textContent=forecast

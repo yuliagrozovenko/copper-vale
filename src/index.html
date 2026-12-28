@@ -136,6 +136,11 @@
 <button class="round" data-panel="menu" title="Меню (Esc)" aria-label="Меню"><svg><use href="#i-menu"/></svg></button>
 </nav>
 <button id="talk" data-panel="dialogue" hidden></button>
+<button id="huntMark" hidden aria-label="Сменить цель в бою с монстрами">
+ <svg viewBox="0 0 32 32" aria-hidden="true"><use href="#i-aim"/><path d="M22 6h6v6M10 26H4v-6"/></svg>
+ <span><strong id="huntName"></strong><small><b id="huntAction"></b><em id="huntTime"></em></small>
+ <i><b id="huntLife"></b></i></span>
+</button>
 <button id="tracker" data-panel="journal"><i id="storyTag">ПЕПЕЛ КОРОНЫ</i><span><em id="course">◆</em> <b id="questTitle">Первый дозор</b></span><small id="objective">Поговорите с Элданом</small></button>
 <button id="moonGate" data-panel="rift" title="Лунный разлом (L)" aria-label="Лунный разлом"><svg><use href="#i-moon"/></svg><span>Лунный разлом<small id="moonClock">Событие мира</small></span></button>
 <button id="victory" data-panel="rift" hidden><span id="victoryTime"></span><small>Итоги боя и руны</small></button>
