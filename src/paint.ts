@@ -76,7 +76,12 @@ void main(){
     N=vec3(0.,1.,0.);mode=4.;base=color.rgb*(.85+.15*sin(phase));
     gl_Position=worldViewProjection*vec4(p,1.);return;
  }
- if(mode>25.5){
+ if(mode==31.){
+    // Only the two contact patches use this tag. Never dither bird
+    // silhouettes, rigged weapons or arena warning decals.
+    rest.xz/=creature>.5?vec2(.312,.21):vec2(.24,.153);
+    mode=7.;creature=-1.;
+ }else if(mode>25.5){
     float j=mode-26.,angle=time*.147+j*.154;
     a.y=a.y*sin(time*5.+j*.7)+12.+j*.62+cos(time+j);
     a.xz=vec2(sin(angle)*(19.-a.x)+cos(angle)*a.z,22.+cos(angle)*(19.-a.x)-sin(angle)*a.z);
@@ -861,6 +866,10 @@ ${area==='south'?` bool street=p.x>=77.91&&p.z< -30.&&p.z> -74.;
  }else if(mode<5.5){
     col=base*(.85+.22*lit)+vec3(.38,.47,.6)*rim+vec3(1.,.77,.35)*pow(max(dot(reflect(ray,n),sun),0.),14.);
  }else if(mode>6.5&&mode<7.5){
+    if(creature<-.5){
+      float coverage=.81*(1.-smoothstep(.04,.93,dot(rest.xz,rest.xz)));
+      if(hash(floor(gl_FragCoord.xy))>coverage)discard;
+    }
     // Ground decals must not conceal the inner danger disk or the safe band.
     if((reef>.5||wyvern>.5||raven>.5||hanami>.5||abbey>.5)&&hazard.z>=36.)discard;
     col=base;

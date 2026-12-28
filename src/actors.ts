@@ -255,8 +255,17 @@ else if(k===5||k===6){
      g.ball(0,-.325,.077,.308,.32,.292,0x242943,7,4,.09,0x566a85)
      g.mode=4;g.tube(0,-.419,.08,.314,.322,.066,glow,8);g.mode=0
      let hand=g.make('Кулак',s,mat);hand.parent=root;hand.position.set(d*.695,1.226,0);limbs.push(hand)
-     g.box(d*.245,.247,0,.371,.48,.41,dark)
-     g.tube(d*.245,.109,0,.283,.24,.211,trim,6)
+   }
+   // make() consumes the pending triangles. Assemble both greaves only
+   // after the two fists have been detached from the body.
+   for(const d of [-1,1]){
+     g.mode=12
+     g.tube(d*.246,.056,0,.199,.177,.497,dark,8,1.08,0,trim)
+     g.tube(d*.246,.015,.082,.241,.205,.157,trim,8,1.41)
+     g.tube(d*.246,.17,0,.226,.199,.071,trim,8)
+     g.ball(d*.246,.401,.134,.178,.192,.123,trim,9,5,0,0x59607a)
+     g.rod([d*.246,.558,.222],[d*.246,.241,.236],.101,.006,trim,5)
+     g.mode=0
    }
    gorget(g,boss,trim)
    g.tube(0,.49,0,.295,.58,.85,dark,8,1,PI/8,0x455172)
@@ -279,7 +288,7 @@ else if(k===5||k===6){
  if(boss)circle(g,k===7?0xc78aff:0xff6827,0,tau,.056,32,true)
  const halo=boss?g.make('Ярость короны',s,mat):null
  if(halo){halo.parent=root;halo.position.y=2.27;halo.setEnabled(false)}
- g.mode=7;g.ball(0,0,0,.312,.014,.21,0x453e40,10,2)
+ g.mode=31;g.ball(0,0,0,.312,.014,.21,0x453e40,10,2)
  const shadow=g.make('След',s,mat)
  const loc=new Vector3(m.x,ground(m.x,m.z),m.z)
  const phase=(Number(m.id.slice(1))||0)*2,lean=(k%3-1)*.067

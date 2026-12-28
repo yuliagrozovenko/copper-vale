@@ -114,3 +114,20 @@ test('Аурелия сразу убирает фасады на границе 
  t.diagnostic('Кварталы '+full+' / '+lite)
  assert.ok(lite>0&&lite<full)
 })
+
+test('Обе поножи остаются на корпусе при замахе стража',t=>{
+ const s=setup(t)
+ for(const compact of [false,true])for(const kind of [2,3]){
+   const q=mob(kind),m=creature(s,{},q,compact)
+   m.update({...q,wind:1001},1,.04,1000,true)
+   const parts=m.root.getChildMeshes(),body=parts.find(m=>m.name==='Существо')
+   const p=body.getVerticesData('position')
+   const feet=[0,0]
+   for(let i=0;i<p.length;i+=3)if(p[i+1]<.04)feet[Number(p[i]>0)]++
+   assert.ok(feet[0]>0&&feet[0]===feet[1])
+   const arms=parts.filter(m=>m.name==='Кулак')
+   assert.equal(arms.length,2)
+   const triangles=m=>m.isUnIndexed?m.getTotalVertices():m.getTotalIndices()
+   assert.equal(triangles(arms[0]),triangles(arms[1]))
+ }
+})
