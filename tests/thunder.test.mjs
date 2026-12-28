@@ -69,3 +69,12 @@ test('Возврат из укрытия, пауза и коррекция ча�
  tick(34000)
  assert.equal(calls,1)
 })
+
+test('Молния попадает и в основное небо над городом, и в небо регионов',async()=>{
+ const {fragmentFor}=await bundle('src/paint.ts')
+ for(const region of ['vale','west','north','south','east']){
+   const source=fragmentFor(region)
+   assert.match(source,/mix\(sky\+flare,mist,tomb\)/)
+   assert.doesNotMatch(source,/gl_FragColor=vec4\(sky,1\.\)/)
+ }
+})

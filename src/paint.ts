@@ -764,7 +764,7 @@ ${area==='south'?`    if(port>.001){
       high+=vec3(.27,.16,.33)*clouds+smoothstep(.997,1.,hash(floor(ray.xz/(max(.0,h)+.41)*258.)));
       sky=mix(sky,high,selene);
     }
-`:''}    if(port<.001){gl_FragColor=vec4(mix(sky,mist,tomb),1.);return;}
+`:''}    if(port<.001){gl_FragColor=vec4(mix(sky+flare,mist,tomb),1.);return;}
     // The light sweeps across the horizon and silhouettes the rigging.
     vec3 origin=vec3(-137.,26.66,-42.)-eye;
     vec3 beam=normalize(vec3(cos(time*.71),-.096,sin(time*.71)));
