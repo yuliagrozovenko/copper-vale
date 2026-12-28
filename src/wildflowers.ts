@@ -53,7 +53,7 @@ export function wildflowers(g:Geo,low:boolean){
    for(let j=0;j<7;j++){
      const angle=rand()*6.28,r=.46*rand()
      const h=(reeds?.63:.36)+rand()*.4
-     if(j>=(low?3:5))continue
+     if(j>=(low?(reeds||i>7?2:3):5))continue
      const u=x+r*cos(angle),v=center+r*sin(angle)
      if(!reeds&&Math.abs(u-path(v))<1.88)continue
      plant(u,v,h,angle,c,reeds)
