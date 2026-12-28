@@ -1,0 +1,16 @@
+{
+  "repo": "yuliagrozovenko/copper-vale",
+  "base": "main",
+  "game": "copper",
+  "inputs": {
+    "web": "dist/xsenplay/public",
+    "yandex": "dist/platforms/yandex.zip",
+    "vk": "dist/platforms/vk.zip",
+    "android": "dist/platforms/rustore.zip"
+  },
+  "pending": [
+    "xsenplay-integration",
+    "staging",
+    "rustore"
+  ]
+}
