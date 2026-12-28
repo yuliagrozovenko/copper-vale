@@ -20,6 +20,7 @@ import {portScene,portBounds} from './stormport'
 import {seleneScene,seleneBounds} from './selene'
 import {phoenixScene,phoenixBounds} from './phoenix'
 import {cityScene,cityBounds} from './aurora'
+import {ferns,flowers,riverbed} from './river'
 import {wildflowers} from './wildflowers'
 import {fir,broadleaf} from './trees'
 import {prismBounds,prismScene} from './prism'
@@ -240,6 +241,8 @@ function meadow(g:Geo,low:boolean){
    }
  }
  wildflowers(g,low)
+ ferns(g,low)
+ flowers(g,low)
  g.mode=11
  for(let i=0;i<290;i++){
    let x=r(-27,27),z=r(-27,29),w=r(.34,1.28)
@@ -248,8 +251,8 @@ function meadow(g:Geo,low:boolean){
  }
  g.mode=0
 }
-function water(g:Geo){
- g.mode=1;g.quad([-48,0,-12],[49,0,-12],[49,0,28],[-48,0,28],0x2299a1)
+function water(g:Geo,low:boolean){
+ riverbed(g,low)
  g.mode=2
  const edge=(x:number,foot:boolean)=>vec(x,foot?0:8+sin(x*.6)*.66,9+.97*cos(x*.93)-(foot?1:0))
  for(let i=0;i<28;i++){
@@ -261,12 +264,9 @@ function water(g:Geo){
  for(let j=0;j<37;j++){
    g.ball(r(12,20),r(.03,.46),r(6.72,8.6),.84,r(.27,.79),.65,0xa3ebe8,6,3,.17,0xeefcfe,false,true)
  }
- for(let i=0;i<120;i++){
-    let x=r(-24,24),z=pick([left(x)+.16,right(x)-.19])
-    // Only the crest rises above the surface. Keep the RNG sequence
-    // for the waterfall and the rest of the world unchanged.
-    g.ball(x,.012,z,r(.38,1.26),.032,r(.11,.47),0x8ce3d0,6,2,.26,0x8ce3d0,true,true)
- }
+ // Foam follows depth in the water shader. Keep the stream position
+ // after the 120 former patches (4 placement + 4*6*2 jitter samples).
+ for(let i=0;i<120*52;i++)r()
  g.mode=0
 }
 export function world(scene:Scene,smallShadows=false){
@@ -291,7 +291,7 @@ export function world(scene:Scene,smallShadows=false){
  meadow(g,smallShadows)
  // Keep both verges beside the starting path in one central column.
  const grass=g.tiles('Луг',scene,mat,smallShadows?13:11,Infinity,smallShadows).map(patch)
- water(g)
+ water(g,smallShadows)
  g.make('Вода и пена',scene,mat).freezeWorldMatrix()
  g.mode=9;g.ball(0,0,0,200,200,200,0xffffff,16,10)
  g.make('Небо',scene,mat).freezeWorldMatrix()
