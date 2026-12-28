@@ -170,3 +170,31 @@ test('Конечности и пасть следуют за родителем,
    assert.ok(!m.root.isEnabled())
  }
 })
+
+test('Все виды противников завершают падение и сбрасывают позу после возрождения',t=>{
+ const s=setup(t)
+ for(let kind=0;kind<foes.length;kind++){
+   const alive={kind,x:0,z:-16,hp:foes[kind].hp,id:'m'+kind,focus:'',wind:0}
+   const model=creature(s,{},alive)
+   assert.ok(Number.isFinite(model.height)&&model.height>0,foes[kind].name)
+   const {root}=model,dead={...alive,hp:0}
+   for(const reduced of [false,true]){
+     model.update(alive,1.4,.4,1400,true,false,reduced)
+     const idleRoll=root.rotation.z,altitude=root.position.y
+     model.update(dead,1.42,.02,1420,true,true,reduced)
+     if(!reduced&&altitude-model.loc.y>.35)assert.ok(Math.abs(root.position.y-altitude)<.02)
+     model.update(dead,1.86,.44,1860,true,true,reduced)
+     assert.ok(root.isEnabled())
+     assert.ok(root.position.asArray().every(Number.isFinite),foes[kind].name)
+     assert.equal(root.rotation.z===0,reduced)
+     model.update(dead,2.7,.84,2700,true,true,reduced)
+     assert.equal(root.isEnabled(),false)
+     model.update(alive,1.4,.1,2800,true,true,reduced)
+     assert.ok(root.isEnabled()&&root.scaling.x>0)
+     assert.equal(root.rotation.z,idleRoll,foes[kind].name)
+     assert.equal(root.position.x,alive.x)
+     assert.equal(root.position.z,alive.z)
+   }
+   model.dispose()
+ }
+})

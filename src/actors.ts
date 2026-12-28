@@ -170,6 +170,27 @@ export function circle(g:Geo,color:number,start=0,end=tau,w=.048,steps=40,teeth=
 }
 // Share the buffers of identical route creatures while they are both in view.
 // Each clone has its own hierarchy, pose, animation clock and health.
+// Label anchors and combat camera heights. The first five models are skinned.
+// The rest use the peak of 40 sampled poses (scripts/measure-foes.mjs).
+const heights=[
+ 1.54,2.1,2.52,4.18,1.71,2.92,4.71,5.74,2.56,2.80,3.30,7.13, // 0–11
+ 1.26,2.70,2.98,2.90,3.40,6.10,2.46,2.53,4.89,2.86,3.79,6.80, // 12–23
+ 1.38,2.37,2.48,3.01,4.11,6.57,1.64,2.70,2.55,3.24,2.92,7.71, // 24–35
+ 1.95,3.23,3.14,3.64,3.34,7.48,1.77,2.93,3.38,2.72,3.84,8.06, // 36–47
+ 1.49,3.19,3.34,4.33,4.13,8.37,1.98,4.05,3.36,4.30,4.06,8.21, // 48–59
+ 1.62,3.86,2.85,2.21,4.51,8.84,1.43,3.51,2.81,2.45,4.19,8.71, // 60–71
+ 1.95,5.28,4.06,3.33,3.97,10.89,3.61,3.82,4.64,3.19,3.94,6.73, // 72–83
+ 2.77,1.19,3.33,2.76,2.90,8.83,2.81,2.85,3.74,2.81,3.54,7.97, // 84–95
+ 2.44,3.24,5.51,2.69,4.32,7.11,1.40,3.52,4.64,3.43,2.38,7.78, // 96–107
+ 1.98,3.12,4.48,3.04,2.30,9.09,0.95,3.78,4.29,3.37,2.80,8.23, // 108–119
+ 2.27,3.44,4.88,3.36,2.79,10.76,1.26,3.04,4.72,2.48,2.65,8.95, // 120–131
+ 1.41,2.18,4.38,2.85,2.41,9.24,0.97,3.87,3.57,3.06,2.81,8.85, // 132–143
+ 0.96,4.40,4.14,3.48,3.01,9.00,1.63,2.68,2.76,2.63,3.98,9.61, // 144–155
+ 1.69,4.08,2.86,4.37,3.89,10.19,1.71,3.90,4.08,3.44,3.16,8.39, // 156–167
+ 2.14,3.11,4.67,3.56,3.30,8.38,1.23,2.78,4.18,3.31,4.80,9.08, // 168–179
+ 1.42,3.07,3.96,2.92,3.70,10.16,2.55,3.09,4.34,2.90,5.14,9.17, // 180–191
+ 2.13,3.26,4.98,2.77,4.54,7.99, // 192–197
+]
 const species=new WeakMap<ShaderMaterial,Map<number,{body:Mesh,limbs:TransformNode[]}>>()
 export function creature(s:Scene,mat:ShaderMaterial,m:MobState,compact=false){
  const light=compact&&m.kind<=4
@@ -301,11 +322,14 @@ export function creature(s:Scene,mat:ShaderMaterial,m:MobState,compact=false){
  const shadow=g.make('След',s,mat)
  const loc=new Vector3(m.x,ground(m.x,m.z),m.z)
  const phase=(Number(m.id.slice(1))||0)*2,lean=(k%3-1)*.067
- let health=m.hp,fall=0,stagger=0,appear=0,idleUntil=0,deadline=0
- const height=[1.54,2.1,2.52,4.18,1.71,2.73,4.86,5.08,2.65,2.85,3.01,5.65,1.69,2.44,3.54,2.82,3.93,6.12,2.38,2.7,4.63,3.13,3.35,6.65,1.67,2.52,2.95,3.04,3.75,6.66,1.74,2.77,2.81,3.23,3.14,6.88,1.76,2.95,3.35,3.7,3.61,7.63,1.98,2.77,3.69,2.94,4.14,7.87,1.73,3.37,3.65,3.78,4.19,8.48,2.06,3.38,3.36,3.14,4.32,8.49,1.93,3.47,3.82,2.58,4.87,9.41,1.85,3.54,3.68,3.15,4.52,8.94,1.952,3.8,4.14,3.18,4.16,8.33,2.67,3.04,4.79,3.25,4.49,6.08,2.51,2.89,4.22,2.82,3.82,7.53,2.47,3.54,5.51,2.91,4.27,7.72,1.61,2.44,4.61,2.57,2.33,8.05,1.67,2.63,4.52,2.88,2.39,7.89,1.22,2.59,4.76,3.54,3.13,8.48,2.22,3.54,5.1,3.62,3.09,7.44,1.47,3.34,4.87,3.21,2.76,8.29,1.45,3.54,4.06,2.93,3.11,8.91,1.18,3.83,4.72,3.16,3.21,8.46,1.67,2.81,3.3,2.56,4.12,7.36,1.83,2.95,3.19,3.83,3.79,8.48,1.81,3.04,4.32,3.58,3.51,7.17,2.17,3.28,4.96,2.87,3.61,8.35,1.57,3.04,4.42,3.57,4.11,8.77,1.46,3.06,4.11,3.01,4.24,10.22,2.14,2.49,4.52,2.97,4.71,9.64,2.24,2.16,4.87,2.93,3.54,7.44][k]
+ let health=m.hp,fall=0,lift=0,stagger=0,appear=0,idleUntil=0,deadline=0
+ const height=heights[k]
  return {root,loc,height,size,kind:k,compact:light,dispose(){if(cache.get(key)?.body===torso)cache.delete(key);root.dispose();shadow.dispose()},update(p:MobState,time:number,dt:number,now:number,visible:boolean,distant=false,reduced=false){
    const span=boss?1.22:.94
-   if(health>0&&p.hp<=0)fall=span
+   if(health>0&&p.hp<=0){
+     fall=span
+     lift=Math.max(0,root.position.y-loc.y)
+   }
    if(health>p.hp)stagger=.27
    if(!health&&p.hp){appear=.37;fall=stagger=0}
    health=p.hp;fall=max(0,fall-dt);stagger=max(0,stagger-dt);appear=max(0,appear-dt)
@@ -572,7 +596,7 @@ export function creature(s:Scene,mat:ShaderMaterial,m:MobState,compact=false){
      root.rotation.x+=(boss?.093:.178)*impact-.084*strike-flinch
      root.position.y-=size*(.061*impact+.026*strike)
    }
-   if(down)collapse(k,root,loc.y,scale,height,down,reduced)
+   if(down)collapse(k,root,loc.y,scale,height,down,reduced,lift)
    if(animate){animate(age,dt,!!p.focus,strike,impact,down,reduced);return}
    limbs.forEach((limb,index)=>{
      const d=index?1:-1

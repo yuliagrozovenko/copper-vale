@@ -71,10 +71,9 @@ export function wildRig(mesh:Mesh,kind:number){
 
 // Pivot the character around its centre of mass during the fall. The
 // height of a box crossing the ground changes with its angle.
-export function collapse(kind:number,body:{position:Vector3,rotation:Vector3},floor:number,size:number,height:number,t:number,quiet:boolean){
+export function collapse(kind:number,body:{position:Vector3,rotation:Vector3},floor:number,size:number,height:number,t:number,quiet:boolean,lift:number){
  const fall=smooth(.04,.66,t),settle=smooth(.57,.72,t)-smooth(.72,.86,t)
- const flying=kind===1||kind===10||kind===13||kind===15
- const base=flying?Math.max(.24,body.position.y-floor):0
+ const flying=lift>.35
  if(quiet){
    body.position.y-=fall*Math.min(.18,height*.081)
    body.rotation.x=fall*.12;body.rotation.z=0
@@ -85,7 +84,7 @@ export function collapse(kind:number,body:{position:Vector3,rotation:Vector3},fl
  const centre=kind===4?size*.42:kind===0?size*.71:kind===1?0:kind<4?size*.66:height*.381
  body.rotation.z=(kind%2?-1:1)*turn
  body.rotation.x=.11*Math.sin(t*PI*2)*(1-fall)
- body.position.y=floor+base*(1-fall)+depth*sin(turn)+settle*.057*size
+ body.position.y=floor+lift*(1-fall)+depth*sin(turn)+settle*.057*size
  // Rotate about the chest instead of orbiting an ankle.
  const shift=centre*sin(body.rotation.z)
  body.position.x+=shift*cos(body.rotation.y)
