@@ -272,7 +272,7 @@ export function gameUI(send:(t:string,arg:string|number)=>void,open:(id:string)=
        (feathers?action('plume',0,p.plume?'Цвет закалки':'Включить'):'<button data-tab="garden">К Арвену</button>')+'</div>'+
        '<div class="inn furnace"><p><b>Осколки солнца</b><br>'+(fragments?'Огненные осколки вьются вокруг оружия. Сила остаётся прежней.':'Завершите задание Торека «Горнило титана».')+'</p>'+
        (fragments?action('sunforge',0,p.sunforge?'Цвет закалки':'Включить'):'<button data-tab="furnace">К Громару</button>')+'</div>'+
-       '<div class="inn lotus"><p><b>Танец карпов</b><br>'+(koi?'Золотые карпы плывут вокруг оружия. Сила остаётся прежней.':'Завершите задание Кохару «Песнь лотоса».')+'</p>'+
+       '<div class="inn lotus"><p><b>Танец карпов</b><br>'+(koi?'Золотые карпы кружат вокруг оружия. Эффект меняет только внешний вид оружия.':'Завершите задание Кохару «Песнь лотоса».')+'</p>'+
        (koi?action('lotus',0,p.lotus?'Цвет закалки':'Включить'):'<button data-tab="lotus">К Сэйрину</button>')+'</div>'+
        '<div class="inn amber"><p><b>Листопад</b><br>'+(leaves?'Золотые листья кружат вокруг оружия. Сила остаётся прежней.':'Завершите последнее задание Ивайн в Янтарной кроне.')+'</p>'+
        (leaves?action('amber',0,p.amber?'Цвет закалки':'Включить'):'<button data-tab="amber">К Эрдану</button>')+'</div>'+
