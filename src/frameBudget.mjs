@@ -1,3 +1,9 @@
+// The first frame may exceed the network deadline on a software renderer.
+// The regular adaptive sampler intentionally ignores frames longer than 1s.
+export function softwareFallback(renderer,quality){
+ return quality==='auto' && /SwiftShader|llvmpipe|softpipe|Microsoft Basic Render Driver/i.test(renderer||'')
+}
+
 // Measure wall time independently from the capped simulation step. A 45 Hz
 // ceiling often presents at 30 Hz on 60 Hz displays. Do not penalise that.
 export function frameBudget(){

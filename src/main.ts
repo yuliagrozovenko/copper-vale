@@ -6,7 +6,7 @@ import {power} from '../shared/rules.mjs'
 import {performanceRun} from './performanceRun.mjs'
 import {deviceMotion} from './deviceMotion'
 import {deviceIndex} from './deviceProfiles'
-import {frameBudget} from './frameBudget.mjs'
+import {frameBudget,softwareFallback} from './frameBudget.mjs'
 import {warningRadius,weaponProfile} from './kinetics'
 import {commission,inAurora} from '../shared/aurora.mjs'
 import {sunfall} from './sunfall'
@@ -178,29 +178,32 @@ async function start(){
  limit.onchange=()=>{cancelRun();setLimit();save('frameLimit',limit.value);budget.reset()}
  const quality=$<HTMLSelectElement>('quality')
  quality.value=setting('quality','auto')
- let res=1
+ const renderer=engine.getGlInfo().renderer
+ const softwareAuto=()=>softwareFallback(renderer,quality.value)
+ const startScale=()=>softwareAuto() ? .58 : 1
+ let res=startScale()
  function resize(){
   budget.reset()
   let px=innerWidth*innerHeight
   const factor=quality.value==='high'?min(2,devicePixelRatio):quality.value==='low'?.72:min(devicePixelRatio,mobile?1.44:1.28)
-  engine.setHardwareScalingLevel(1/(min(factor,Math.sqrt((quality.value==='high'?4000000:mobile?1030000:2100000)/px))*res))
+  engine.setHardwareScalingLevel(1/(min(factor,Math.sqrt((quality.value==='high'?4000000:softwareAuto()?460800:mobile?1030000:2100000)/px))*res))
   engine.resize()
   cam.fov=innerWidth/innerHeight<.81?1.12:.94
  }
  resize();addEventListener('resize',resize)
- const compactModels=()=>quality.value==='low'||mobile&&quality.value==='auto'
+ const compactModels=()=>quality.value==='low'||softwareAuto()||mobile&&quality.value==='auto'
  quality.onchange=()=>{
-   cancelRun();save('quality',quality.value);res=1;resize()
+   cancelRun();save('quality',quality.value);res=startScale();resize()
    if(player.compact!==compactModels())changeCape()
  }
  const {mat,update}=world(s,compactModels())
  const solarLight=new Vector4(),castShadows=sunfall(mat)
  let thunderBearing=NaN
- const sky=atmosphere(s,mat,mobile||quality.value==='low',solarLight,b=>{thunderBearing=b})
+ const sky=atmosphere(s,mat,mobile||quality.value==='low'||softwareAuto(),solarLight,b=>{thunderBearing=b})
  const spawnColor=c
  let player=hero(s,mat,c,0,7,false,-1,0,0,false,0,false,compactModels())
  const relics=placeCrystals(s,mat),gemGuide=trailMarker(s,mat)
- const lamps=bridgeLights(s,mobile||quality.value==='low',mat)
+ const lamps=bridgeLights(s,mobile||quality.value==='low'||softwareAuto(),mat)
  let lightTrail=false,lightIndex=-1
  let following=false,trailIndex=-1
  const inMeadow=()=>Math.abs(x)<25&&z>=-31&&z<=32
@@ -2004,6 +2007,7 @@ async function start(){
    window.valeSolo.onPause=paused=>{reset();music.pause(paused,'platform');budget.reset();meter.pause();tick=performance.now()}
    if(window.valeSolo.paused)window.valeSolo.onPause(true)
  }
+ let yieldedForSync=false
  function frame(){
    if(solo){
      if(window.valeSolo.paused)return
@@ -2086,6 +2090,13 @@ async function start(){
    const battle=state?.duel||pvp||state&&state.hostile>serverNow||state?.moon.actors.length&&onMoon(x,z)||engaged.some(q=>(q.x-x)**2+(q.z-z)**2<324)
    const pace=failures?min(3200,135*2**min(5,failures-1)):queue.length?0:battle?max(25,111-latency):guests.size?(v>.15?max(38,142-latency):172):v>.12?168:665
    if(now-lastNet>pace&&!requesting)void send()
+   // Give a pending response one turn before another very slow software
+   // frame. A slow server must never prevent consecutive frames indefinitely.
+   if(xsenplay&&requesting&&seconds>.25&&!yieldedForSync&&softwareAuto()){
+     yieldedForSync=true
+     return measureFrame(seconds)
+   }
+   yieldedForSync=false
    if(state){
      for(const [id,obj] of enemies){
        const {model,q,tag}=obj
@@ -2257,6 +2268,11 @@ async function start(){
    }
    const help=$('help'),opacity=hintAt&&t-hintAt<5?'0':'1'
    if(help.style.opacity!==opacity)help.style.opacity=opacity
+   measureFrame(seconds)
+ }
+ // Both paths advance tick. Include the slow interval even when rendering
+ // yielded for network processing, without sampling it on the next tick.
+ function measureFrame(seconds:number){
    // Menus, system pauses and background tabs must not affect auto quality.
    if(document.hidden||panel.open||ad.open||inspection){budget.reset();meter.pause();return}
    if(meter.active)recordFrame(seconds)
@@ -2266,6 +2282,9 @@ async function start(){
      if(quality.value==='auto'&&measure.next!==res){res=measure.next;resize()}
    }
  }
+ // On software WebGL the first scene can block the event loop for longer
+ // than the account request deadline. Finish that round trip before drawing.
+ if(xsenplay&&softwareAuto())await send()
  engine.runRenderLoop(frame)
 }
 function fatal(e:unknown){
