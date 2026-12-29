@@ -2094,7 +2094,7 @@ async function start(){
    // frame. A slow server must never prevent consecutive frames indefinitely.
    if(xsenplay&&requesting&&seconds>.25&&!yieldedForSync&&softwareAuto()){
      yieldedForSync=true
-     return
+     return measureFrame(seconds)
    }
    yieldedForSync=false
    if(state){
@@ -2268,6 +2268,11 @@ async function start(){
    }
    const help=$('help'),opacity=hintAt&&t-hintAt<5?'0':'1'
    if(help.style.opacity!==opacity)help.style.opacity=opacity
+   measureFrame(seconds)
+ }
+ // Both paths advance tick. Include the slow interval even when rendering
+ // yielded for network processing, without sampling it on the next tick.
+ function measureFrame(seconds:number){
    // Menus, system pauses and background tabs must not affect auto quality.
    if(document.hidden||panel.open||ad.open||inspection){budget.reset();meter.pause();return}
    if(meter.active)recordFrame(seconds)
