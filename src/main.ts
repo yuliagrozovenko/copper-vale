@@ -68,7 +68,7 @@ async function acquireProfile(){
 const count=(num:number)=>num+' '+(num===1?'игрок':num<5?'игрока':'игроков')+' в мире'
 function norm(a:number){return atan2(sin(a),cos(a))}
 async function start(){
- const portal=portalIdentity()
+ const portal=portalIdentity(accountChanged)
  const key=await acquireProfile(),session=hex().slice(0,12)
  let retired=false,seq=0,latency=0,previousReply=0,inspection=false,portraitView=false
  const latestInput={x:0,z:-16}
@@ -853,6 +853,13 @@ async function start(){
    connected=true;failures=0
    $('online').textContent=solo?'Одиночная игра':count(guests.size+1)
  }
+ function accountChanged(){
+   if(retired)return
+   retired=true;connected=false;reset();clearAim();panel.close()
+   $('status').classList.remove('live')
+   $('online').textContent='Аккаунт изменился'
+   note('Обновите страницу для продолжения с текущим аккаунтом XsenPlay.')
+ }
  async function send(){
   if(requesting||retired||document.hidden||solo&&window.valeSolo.paused)return
   requesting=true
@@ -861,18 +868,16 @@ async function start(){
   while(queue[0]?.expires<=began)queue.shift()
   const cmd=queue[0]?.cmd
   try{
-    if(xsenplay&&!await portal.check(ab.signal)){
-      retired=true;connected=false;reset();clearAim();panel.close()
-      $('online').textContent='Аккаунт изменился'
-      note('Обновите страницу для продолжения с текущим аккаунтом XsenPlay.')
-      return
-    }
+    if(xsenplay&&!await portal.check(ab.signal))return accountChanged()
+    if(retired)return
     latestInput.x=x;latestInput.z=z
     const body=JSON.stringify({wire:37,skipBreak:state?.sandbox&&(breaksMuted()||document.hidden||ad.open||skipRepeat(state.profile,cmd))||undefined,session,seq:++seq,anchor:state?.anchor||undefined,revision:state?.revision,room,key,x,z,a:heading||undefined,j:jump||undefined,v:v||undefined,c:c||undefined,n:n||undefined,after:after||undefined,cmd})
     const response=await requestFrame(playURL,{method:'POST',headers:portal.headers(),cache:'no-store',body,signal:ab.signal})
+    if(retired)return
     if(!response.ok){
       if(response.status===401)portal.invalidate()
       if(response.status===409){const status=await response.json()
+        if(retired)return
         if(status.retired){
           retired=true;connected=false;reset();clearAim();panel.close()
           $('online').textContent='Игра в другой вкладке'
@@ -885,6 +890,7 @@ async function start(){
       throw Error('server')
     }
     const packet=await response.json()
+    if(retired)return
     // Older servers can briefly respond to a new client during a deploy.
     if(!packet.revision||!packet.sparse)throw Error('World updating')
     const data:Snapshot=unpack(packet,state)
@@ -901,6 +907,7 @@ async function start(){
       panel.close();showBreak(false)
     }
   }catch(err){
+    if(retired)return
     if(ad.open)ad.close()
     if(meter.active)meter.network(NaN)
     failures++
