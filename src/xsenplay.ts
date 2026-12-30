@@ -15,6 +15,9 @@ function portalSession(){
  return {
    headers,
    invalidate(){next=0},
+   // A verified, ticketless guest can renew in parallel on return. Keep
+   // initial entry, member sessions and any outstanding 401 blocking.
+   resume(){if(account===null&&next>0)next=performance.now();else next=0},
    guestRefreshDue(){return checked&&account===null&&next>0&&performance.now()>=next},
    // The platform also runs account checks without a request deadline.
    async check(signal?:AbortSignal){
@@ -42,6 +45,7 @@ function portalSession(){
 export function identity(onChange:()=>void){
  const portal=portalSession()
  let probe:AbortController|undefined,retry=0
+ function cancelProbe(){probe?.abort();probe=undefined;retry=0}
  // Only an already verified guest can play without a portal ticket. A slow
  // periodic account check must not consume the deadline of a world request.
  async function refreshGuest(){
@@ -59,9 +63,9 @@ export function identity(onChange:()=>void){
  }
  return {
    headers:portal.headers,
-   invalidate(){portal.invalidate();probe?.abort();probe=undefined;retry=0},
+   invalidate(){portal.invalidate();cancelProbe()},
+   resume(){portal.resume();cancelProbe()},
    async check(signal?:AbortSignal){
-     // Initial entry, a visibility change and a 401 all require a fresh check.
      if(!portal.guestRefreshDue())return portal.check(signal)
      if(!probe&&performance.now()>=retry)void refreshGuest()
      return true

@@ -26,11 +26,11 @@ function fixture(){
  runInNewContext(client.outputFiles[0].text,context)
  const portal=context.client.identity(()=>changes++)
  const check=()=>portal.check(new AbortController().signal)
- async function enter(data=guest){
+ async function enter(data=guest,elapsed=60000){
    const first=check()
    calls[0].reply(data)
    assert.equal(await first,true)
-   now=60000
+   now=elapsed
  }
  return {portal,enter,check,calls,timers,advance:ms=>now+=ms,changes:()=>changes}
 }
@@ -41,6 +41,43 @@ test('The XsenPlay adapter can check a guest without an AbortSignal',async()=>{
  calls[0].reply(guest)
  assert.equal(await first,true)
  assert.equal(portal.headers().authorization,undefined)
+})
+
+test('Returning to a verified guest starts a fresh check without blocking world traffic',async()=>{
+ const {portal,enter,check,calls,timers,changes}=fixture()
+ await enter(guest,7000)
+ portal.resume()
+ assert.equal(await check(),true)
+ assert.equal(await check(),true)
+ assert.equal(calls.length,2)
+ assert.equal(timers.size,1)
+ portal.resume()
+ assert.equal(calls[1].signal.aborted,true)
+ assert.equal(await check(),true)
+ assert.equal(calls.length,3)
+ calls[2].reply(member)
+ await flush()
+ assert.equal(timers.size,0)
+ assert.equal(changes(),1)
+ assert.equal(portal.headers().authorization,undefined)
+})
+
+test('A visibility change cannot bypass first entry, a 401 or member verification',async()=>{
+ for(const kind of ['initial','401','member']){
+   const {portal,enter,check,calls}=fixture()
+   if(kind!=='initial')await enter(kind==='401'?guest:member,7000)
+   if(kind==='401')portal.invalidate()
+   portal.resume()
+   const count=calls.length
+   const pending=check()
+   assert.equal(calls.length,count+1)
+   calls.at(-1).fail()
+   await assert.rejects(pending,/offline/)
+   const again=check()
+   calls.at(-1).reply(guest)
+   assert.equal(await again,kind!=='member')
+   assert.equal(portal.headers().authorization,undefined)
+ }
 })
 
 test('A slow guest refresh never blocks /play or starts duplicate checks',async()=>{
