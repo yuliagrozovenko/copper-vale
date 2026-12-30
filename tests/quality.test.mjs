@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {frameBudget,softwareFallback} from '../src/frameBudget.mjs'
+import {frameBudget,softwareFallback,networkFrames} from '../src/frameBudget.mjs'
 function windowAt(s,fps,limit,scale){
  for(let i=0;i<500;i++){
    const result=s.sample(1/fps,limit,scale)
@@ -44,4 +44,56 @@ test('Авто бережёт процессор на программном Web
  for(const renderer of ['ANGLE (Intel, Intel UHD Graphics 630 Direct3D11)','AMD Radeon','WebKit WebGL','',undefined]){
    assert.equal(softwareFallback(renderer,'auto'),false)
  }
+})
+
+test('Программный WebGL ждёт первый ответ гостя и даёт /play до 150 мс перед отрисовкой',()=>{
+ const network=networkFrames('ANGLE (SwiftShader)',false)
+ assert.equal(network.syncBeforeStart,true)
+ assert.equal(network.defer(true,100),false)
+ network.rendered()
+ for(const start of [100,900]){
+   assert.equal(network.canPoll(),true)
+   network.begin(start)
+   assert.equal(network.defer(true,start),true)
+   assert.equal(network.defer(true,start+16),true)
+   assert.equal(network.defer(true,start+149),true)
+   assert.equal(network.defer(true,start+150),false)
+   assert.equal(network.defer(true,start+200),false)
+   network.rendered()
+ }
+})
+
+test('Частые запросы в бою не вытесняют отрисовку даже при 30 FPS',()=>{
+ const network=networkFrames('llvmpipe',false)
+ network.rendered()
+ network.begin(1000)
+ assert.equal(network.defer(true,1100),true)
+ // Ответ через 104 мс, к следующему кадру уже пора опрашивать сервер снова.
+ assert.equal(network.defer(false,1133),false)
+ assert.equal(network.canPoll(),false)
+ network.begin(1133) // Срочная команда не продлевает ожидание.
+ assert.equal(network.defer(true,1150),false)
+ network.rendered()
+ assert.equal(network.canPoll(),true)
+})
+
+test('Первый запрос до компиляции шейдеров на любом GPU, без задержки следующих кадров',()=>{
+ for(const renderer of ['AMD Radeon','WebKit WebGL','',undefined]){
+   const network=networkFrames(renderer,false)
+   assert.equal(network.syncBeforeStart,true)
+   network.begin(0)
+   assert.equal(network.canPoll(),false)
+   network.rendered()
+   network.begin(100)
+   assert.equal(network.defer(true,100),false)
+   assert.equal(network.canPoll(),true)
+ }
+})
+
+test('Автономная игра запускается без ожидания сети даже на программном WebGL',()=>{
+ const network=networkFrames('llvmpipe',true)
+ assert.equal(network.syncBeforeStart,false)
+ network.begin(100)
+ assert.equal(network.defer(true,100),false)
+ assert.equal(network.canPoll(),true)
 })
