@@ -6,7 +6,7 @@ import {power} from '../shared/rules.mjs'
 import {performanceRun} from './performanceRun.mjs'
 import {deviceMotion} from './deviceMotion'
 import {deviceIndex} from './deviceProfiles'
-import {frameBudget,softwareFallback} from './frameBudget.mjs'
+import {frameBudget,softwareFallback,networkFrames} from './frameBudget.mjs'
 import {warningRadius,weaponProfile} from './kinetics'
 import {commission,inAurora} from '../shared/aurora.mjs'
 import {sunfall} from './sunfall'
@@ -179,6 +179,7 @@ async function start(){
  const quality=$<HTMLSelectElement>('quality')
  quality.value=setting('quality','auto')
  const renderer=engine.getGlInfo().renderer
+ const network=networkFrames(renderer,solo)
  const softwareAuto=()=>softwareFallback(renderer,quality.value)
  const startScale=()=>softwareAuto() ? .58 : 1
  let res=startScale()
@@ -856,10 +857,11 @@ async function start(){
   if(requesting||retired||document.hidden||solo&&window.valeSolo.paused)return
   requesting=true
   const ab=new AbortController(),timeout=window.setTimeout(()=>ab.abort(),4100),began=performance.now()
+  network.begin(began)
   while(queue[0]?.expires<=began)queue.shift()
   const cmd=queue[0]?.cmd
   try{
-    if(!await portal.check(ab.signal)){
+    if(xsenplay&&!await portal.check(ab.signal)){
       retired=true;connected=false;reset();clearAim();panel.close()
       $('online').textContent='Аккаунт изменился'
       note('Обновите страницу для продолжения с текущим аккаунтом XsenPlay.')
@@ -2007,19 +2009,27 @@ async function start(){
    window.valeSolo.onPause=paused=>{reset();music.pause(paused,'platform');budget.reset();meter.pause();tick=performance.now()}
    if(window.valeSolo.paused)window.valeSolo.onPause(true)
  }
- let yieldedForSync=false
+ function pollBeforeDraw(now:number,pace:number){
+   if(now-lastNet>pace&&!requesting&&network.canPoll())void send()
+   return network.defer(requesting,now)
+ }
+ let skippedSeconds=0
  function frame(){
    if(solo){
      if(window.valeSolo.paused)return
      window.valeSolo.playing(!panel.open&&!inspection&&!state?.dead)
    }
-   const now=performance.now(),seconds=(now-tick)*.001,delta=min(.12,seconds);tick=now
+   const now=performance.now()
+   if(network.defer(requesting,now))return
+   const seconds=(now-tick)*.001,delta=min(.12,seconds);tick=now
    t+=delta
    if(practice){
      // Stay connected and vulnerable. Only the small indoor scene draws.
      const pace=failures?min(3200,135*2**min(5,failures-1)):queue.length?0:state&&state.hostile>clock()?110:390
-     if(now-lastNet>pace&&!requesting)void send()
+     if(pollBeforeDraw(now,pace))return
      try{practice?.render(delta,reduced)}catch(error){hallError(error)}
+     network.rendered()
+     skippedSeconds=0
      return
    }
    if(pending&&state){
@@ -2089,14 +2099,7 @@ async function start(){
    castShadows.begin(lean)
    const battle=state?.duel||pvp||state&&state.hostile>serverNow||state?.moon.actors.length&&onMoon(x,z)||engaged.some(q=>(q.x-x)**2+(q.z-z)**2<324)
    const pace=failures?min(3200,135*2**min(5,failures-1)):queue.length?0:battle?max(25,111-latency):guests.size?(v>.15?max(38,142-latency):172):v>.12?168:665
-   if(now-lastNet>pace&&!requesting)void send()
-   // Give a pending response one turn before another very slow software
-   // frame. A slow server must never prevent consecutive frames indefinitely.
-   if(xsenplay&&requesting&&seconds>.25&&!yieldedForSync&&softwareAuto()){
-     yieldedForSync=true
-     return measureFrame(seconds)
-   }
-   yieldedForSync=false
+   if(pollBeforeDraw(now,pace)){skippedSeconds+=seconds;return}
    if(state){
      for(const [id,obj] of enemies){
        const {model,q,tag}=obj
@@ -2216,6 +2219,7 @@ async function start(){
    const guide=lightIndex<0?trailIndex:relics.length+lightIndex
    gemGuide(t,x,z,!state?.hp||battle||inspection||panel.open||ad.open||!inMeadow()?-1:guide,reduced)
    s.render()
+   network.rendered()
    if(viewport.width!==innerWidth||viewport.height!==innerHeight)viewport=cam.viewport.toGlobal(innerWidth,innerHeight)
    let talk='',nearest=4.33
    for(const i of nearbyNPCs){
@@ -2268,10 +2272,10 @@ async function start(){
    }
    const help=$('help'),opacity=hintAt&&t-hintAt<5?'0':'1'
    if(help.style.opacity!==opacity)help.style.opacity=opacity
-   measureFrame(seconds)
+   // Count a deferred frame's time, but only sample actual draws.
+   measureFrame(seconds+skippedSeconds)
+   skippedSeconds=0
  }
- // Both paths advance tick. Include the slow interval even when rendering
- // yielded for network processing, without sampling it on the next tick.
  function measureFrame(seconds:number){
    // Menus, system pauses and background tabs must not affect auto quality.
    if(document.hidden||panel.open||ad.open||inspection){budget.reset();meter.pause();return}
@@ -2282,9 +2286,9 @@ async function start(){
      if(quality.value==='auto'&&measure.next!==res){res=measure.next;resize()}
    }
  }
- // On software WebGL the first scene can block the event loop for longer
- // than the account request deadline. Finish that round trip before drawing.
- if(xsenplay&&softwareAuto())await send()
+ // Even hardware WebGL can block on shader compilation during the first
+ // draw. Complete the initial /play before starting that work.
+ if(network.syncBeforeStart)await send()
  engine.runRenderLoop(frame)
 }
 function fatal(e:unknown){

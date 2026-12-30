@@ -1,7 +1,26 @@
 // The first frame may exceed the network deadline on a software renderer.
 // The regular adaptive sampler intentionally ignores frames longer than 1s.
+function softwareRenderer(renderer){
+ return /SwiftShader|llvmpipe|softpipe|Microsoft Basic Render Driver/i.test(renderer||'')
+}
 export function softwareFallback(renderer,quality){
- return quality==='auto' && /SwiftShader|llvmpipe|softpipe|Microsoft Basic Render Driver/i.test(renderer||'')
+ return quality==='auto' && softwareRenderer(renderer)
+}
+
+// Guest and portal clients both fetch world snapshots. Give the browser
+// time to dispatch the response and read its body before blocking in WebGL.
+// Bound the wait per draw. Even in combat a new poll must not postpone
+// the same frame again. Input can still send commands immediately.
+export function networkFrames(renderer,solo){
+ const software=!solo && softwareRenderer(renderer)
+ let firstDraw=!solo,renderAt=0
+ return {
+   syncBeforeStart:!solo,
+   begin(now){if(software&&!renderAt)renderAt=now+150},
+   defer(pending,now){return pending && now<renderAt},
+   canPoll(){return !firstDraw && !renderAt},
+   rendered(){firstDraw=false;renderAt=0}
+ }
 }
 
 // Measure wall time independently from the capped simulation step. A 45 Hz
