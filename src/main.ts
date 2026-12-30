@@ -7,6 +7,7 @@ import {performanceRun} from './performanceRun.mjs'
 import {deviceMotion} from './deviceMotion'
 import {deviceIndex} from './deviceProfiles'
 import {frameBudget,softwareFallback,networkFrames} from './frameBudget.mjs'
+import {guestPollTimeout,liveWindow,worldTimeout} from './worldPoll.mjs'
 import {warningRadius,weaponProfile} from './kinetics'
 import {commission,inAurora} from '../shared/aurora.mjs'
 import {sunfall} from './sunfall'
@@ -863,7 +864,9 @@ async function start(){
  async function send(){
   if(requesting||retired||document.hidden||solo&&window.valeSolo.paused)return
   requesting=true
-  const ab=new AbortController(),timeout=window.setTimeout(()=>ab.abort(),4100),began=performance.now()
+  const ab=new AbortController(),began=performance.now()
+  const abort=()=>ab.abort()
+  let timeout=window.setTimeout(abort,worldTimeout)
   network.begin(began)
   while(queue[0]?.expires<=began)queue.shift()
   const cmd=queue[0]?.cmd
@@ -872,7 +875,16 @@ async function start(){
     if(retired)return
     latestInput.x=x;latestInput.z=z
     const body=JSON.stringify({wire:37,skipBreak:state?.sandbox&&(breaksMuted()||document.hidden||ad.open||skipRepeat(state.profile,cmd))||undefined,session,seq:++seq,anchor:state?.anchor||undefined,revision:state?.revision,room,key,x,z,a:heading||undefined,j:jump||undefined,v:v||undefined,c:c||undefined,n:n||undefined,after:after||undefined,cmd})
-    const response=await requestFrame(playURL,{method:'POST',headers:portal.headers(),cache:'no-store',body,signal:ab.signal})
+    const headers=portal.headers()
+    if(xsenplay&&connected&&state&&!headers.authorization){
+      const now=performance.now()
+      const wait=guestPollTimeout(now-previousReply,latency,failures,cmd)
+      if(now-began+wait<worldTimeout){
+        clearTimeout(timeout)
+        timeout=window.setTimeout(abort,wait)
+      }
+    }
+    const response=await requestFrame(playURL,{method:'POST',headers,cache:'no-store',body,signal:ab.signal})
     if(retired)return
     if(!response.ok){
       if(response.status===401)portal.invalidate()
@@ -911,7 +923,7 @@ async function start(){
     if(ad.open)ad.close()
     if(meter.active)meter.network(NaN)
     failures++
-    connected=!!state&&performance.now()-previousReply<3500
+    connected=!!state&&performance.now()-previousReply<liveWindow
     $('online').textContent=solo?'Ошибка сохранения':connected?'Повтор…':'Нет связи'
     if(!connected)reset()
     if(failures===1)console.warn('Синхронизация',err)
