@@ -253,7 +253,7 @@ async function start(){
  const fx=effects(s,mat,false,()=>!reduced&&!economy()),mechanisms=deviceMotion(s,mat)
  let currentDevice=-1
  const enemies=new Map<string,{model:ReturnType<typeof creature>,q:MobState,tag:HTMLElement}>()
- let connected=false,joined=false,requesting=false,lastNet=-10000,failures=0,after=0
+ let connected=false,joined=false,requesting=false,resumePending=false,lastNet=-10000,failures=0,after=0
  let tracked=-1
  // Quest givers change with the authoritative profile, not camera movement.
  const speakers=new Set<number>()
@@ -874,7 +874,9 @@ async function start(){
     if(xsenplay&&!await portal.check(ab.signal))return accountChanged()
     if(retired)return
     latestInput.x=x;latestInput.z=z
-    const body=JSON.stringify({wire:37,skipBreak:state?.sandbox&&(breaksMuted()||document.hidden||ad.open||skipRepeat(state.profile,cmd))||undefined,session,seq:++seq,anchor:state?.anchor||undefined,revision:state?.revision,room,key,x,z,a:heading||undefined,j:jump||undefined,v:v||undefined,c:c||undefined,n:n||undefined,after:after||undefined,cmd})
+    // The server may have evicted this actor during a network interruption.
+    const revision=xsenplay&&began-previousReply>=liveWindow?undefined:state?.revision
+    const body=JSON.stringify({wire:37,skipBreak:state?.sandbox&&(breaksMuted()||document.hidden||ad.open||skipRepeat(state.profile,cmd))||undefined,session,seq:++seq,anchor:state?.anchor||undefined,revision,room,key,x,z,a:heading||undefined,j:jump||undefined,v:v||undefined,c:c||undefined,n:n||undefined,after:after||undefined,cmd})
     const headers=portal.headers()
     if(xsenplay&&connected&&state&&!headers.authorization){
       const now=performance.now()
@@ -932,11 +934,24 @@ async function start(){
       // Keep the original nonce for durable commands. Never replay a stale attack.
       discardCombat()
     }
-  }finally{clearTimeout(timeout);requesting=false;lastNet=performance.now();$('status').classList.toggle('live',connected)}
+  }finally{
+    clearTimeout(timeout);requesting=false;lastNet=performance.now();$('status').classList.toggle('live',connected)
+    if(resumePending){resumePending=false;void send()}
+  }
  }
- addEventListener('online',()=>{lastNet=-10000;void send()})
+ function resumeWorld(){
+   if(document.hidden||retired)return
+   // Coalesce wakeups during an in-flight poll without racing its sequence or command.
+   if(requesting){resumePending=true;return}
+   void send()
+ }
+ addEventListener('online',resumeWorld)
  addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
- if(xsenplay)document.addEventListener('visibilitychange',()=>{if(!document.hidden)portal.invalidate()})
+ if(xsenplay)document.addEventListener('visibilitychange',()=>{
+   if(document.hidden)return
+   portal.resume()
+   resumeWorld()
+ })
  addEventListener('pagehide',()=>{
    if(retired||!state)return
    const body=JSON.stringify({key,room,leave:true,wire:37,session,seq:++seq})
