@@ -16,7 +16,8 @@ function portalSession(){
    headers,
    invalidate(){next=0},
    guestRefreshDue(){return checked&&account===null&&next>0&&performance.now()>=next},
-   async check(signal:AbortSignal){
+   // The platform also runs account checks without a request deadline.
+   async check(signal?:AbortSignal){
      if(!xsenplay||performance.now()<next)return true
      const endpoint=location.hostname==='copper.xsenplay.ru'?'check':'copper/check'
      const response=await fetch('https://xsenplay.ru/xp-api/'+endpoint,{
@@ -25,7 +26,7 @@ function portalSession(){
      })
      if(!response.ok)throw Error('XsenPlay unavailable')
      const data=await response.json()
-     if(signal.aborted)throw Error('Stale XsenPlay check')
+     if(signal?.aborted)throw Error('Stale XsenPlay check')
      const id=data.account===null?null:String(data.account?.id??'')
      if(id!==null&&(!id||typeof data.ticket!=='string'||!/^[a-zA-Z0-9_-]{43}$/.test(data.ticket)))throw Error('Invalid XsenPlay session')
      if(checked&&id!==account){ticket='';return false}
@@ -59,7 +60,7 @@ export function identity(onChange:()=>void){
  return {
    headers:portal.headers,
    invalidate(){portal.invalidate();probe?.abort();probe=undefined;retry=0},
-   async check(signal:AbortSignal){
+   async check(signal?:AbortSignal){
      // Initial entry, a visibility change and a 401 all require a fresh check.
      if(!portal.guestRefreshDue())return portal.check(signal)
      if(!probe&&performance.now()>=retry)void refreshGuest()
