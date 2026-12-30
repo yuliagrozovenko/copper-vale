@@ -18,7 +18,7 @@ function fixture(){
    fetch(url,options){
      const {resolve,reject,promise}=Promise.withResolvers()
      const signal=options.signal
-     signal.addEventListener('abort',()=>reject(Error('aborted')),{once:true})
+     signal?.addEventListener('abort',()=>reject(Error('aborted')),{once:true})
      calls.push({signal,reply:data=>resolve({ok:true,json:async()=>data}),fail:()=>reject(Error('offline'))})
      return promise
    }
@@ -34,6 +34,14 @@ function fixture(){
  }
  return {portal,enter,check,calls,timers,advance:ms=>now+=ms,changes:()=>changes}
 }
+
+test('The XsenPlay adapter can check a guest without an AbortSignal',async()=>{
+ const {portal,calls}=fixture()
+ const first=portal.check()
+ calls[0].reply(guest)
+ assert.equal(await first,true)
+ assert.equal(portal.headers().authorization,undefined)
+})
 
 test('A slow guest refresh never blocks /play or starts duplicate checks',async()=>{
  const {portal,enter,check,calls,timers,advance}=fixture()
