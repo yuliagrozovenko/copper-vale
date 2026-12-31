@@ -301,7 +301,7 @@ export function hero(s:Scene,mat:ShaderMaterial,shade:number,wp=0,armor=7,plumes
        far.rotation.y=hit*(combo?.19:-.19)
        return
      }
-     if(!dead&&!drop&&role<0)steps.sample(x,z,jump,v,t,dt)
+     if(!dead&&!drop)steps.sample(x,z,jump,v,t,dt)
      const {phase,amount,land,stop,settle,lead,plant}=steps
      const kneel=drop?smooth(0,.52,drop):0
      const f=swingPhase(profile,elapsed,power)

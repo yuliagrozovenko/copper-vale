@@ -2,7 +2,7 @@ import type {Scene} from '@babylonjs/core/scene'
 import type {ShaderMaterial} from '@babylonjs/core/Materials/shaderMaterial'
 import {Geo,cos,sin,PI,tau,vec,clamp,smooth} from './geo'
 import {lanterns} from '../shared/lanterns.mjs'
-import {crystals,ground,right} from './land'
+import {crystals,ground,left,right} from './land'
 
 // Order is part of the save format. A silhouette, number of facets and orbit
 // distinguish each stone even when players cannot easily distinguish colours.
@@ -25,9 +25,9 @@ export function nearestStone(x:number,z:number,found:readonly number[]){
 // Keep the turning point beyond the post radius. The extra clearance
 // lets a hero take a full movement tick before the next heading change.
 function bridgeEntry(x:number,z:number){
- const south=z<=-5.9
+ const south=z<=left(x)
  const nearBank=south?z> -7.36:z<13.36
- return {x:nearBank&&Math.abs(x)>3.1?x:0,z:south?-7.65:13.65}
+ return {x:nearBank&&Math.abs(x)>2.01?Math.sign(x)*3.5:0,z:south?-7.65:13.65}
 }
 export function waypoint(x:number,z:number,index:number){
  const lamp=lanterns[index-crystals.length]
@@ -35,7 +35,11 @@ export function waypoint(x:number,z:number,index:number){
  // from the bridge to the ruby. Pass south of both, in either direction.
  if(index===4&&z< -7.36&&x<10.8&&z> -16)return {x:11,z:-15.68}
  if(index!==4&&x>9.15&&x<16&&z> -17.1&&z< -13.6)return {x:8.75,z:-16.9}
- const outside=Math.abs(x)>1.45&&(z<=-5.9||z>=12.1)
+ // A bend can put dry land inside the bridge's longitudinal span.
+ // Keep actors already on the deck heading along it.
+ const side=Math.abs(x)
+ const outside=side>1.45&&(z<=-5.9||z>=12.1)||
+   side>2.01&&(z<=left(x)||z>=right(x))
  if(lamp){
    if(outside)return bridgeEntry(x,z)
    return {x:lamp.pad,z:lamp.z}
