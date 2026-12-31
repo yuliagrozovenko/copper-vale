@@ -167,6 +167,13 @@ test('Оба берега ведут к каждой из шести печат�
    assert.fail('Маршрут зациклился для цели '+target)
  }
  for(const i of crystals.keys())follow(0,0,i)
+ // From a curved bank the direct line to the far bridgehead enters water.
+ follow(-10,-5,1)
+ follow(10,11,0)
+ for(const q of lanterns){
+   follow(-10,-5,crystals.length+q.index)
+   follow(10,11,crystals.length+q.index)
+ }
  follow(...crystals[0],1)
  follow(...crystals[1],0)
  follow(...crystals[1],4)

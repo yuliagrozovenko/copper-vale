@@ -443,6 +443,20 @@ test('Смена шаблона освобождает старую модель
  assert.equal(scene.meshes.length,0)
 })
 
+test('Пешеходы Аурелии шагают вблизи и останавливаются вместе с движением',t=>{
+ const {scene,mat}=world(t)
+ const walker=hero(scene,mat,1,0,7,false,63)
+ const stride=[]
+ for(let i=1;i<=240;i++){
+   const moving=i<=120
+   walker.pose(0,-16+Math.min(i,120)*1.27/60,0,0,moving?1.27:0,i/60,1/60)
+   if(moving)stride.push(walker.stride[2])
+ }
+ assert.ok(Math.min(...stride)<-.03&&Math.max(...stride)>.03)
+ assert.ok(Math.abs(walker.stride[2])<.001)
+ walker.dispose()
+})
+
 // Check boot clearance in the posed skeleton, rather than evaluating a
 // second copy of the contact algorithm in the test.
 function sole(h,side){
