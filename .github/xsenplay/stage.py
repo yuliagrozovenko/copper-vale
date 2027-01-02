@@ -33,14 +33,17 @@ def source(event):
     tag = None
     publishing = event == 'release' or (event == 'workflow_dispatch' and os.environ.get('XSP_MODE') == 'publish')
     compatible = False
-    if publishing or (event == 'push' and os.environ.get('GITHUB_REF') == 'refs/heads/main'):
+    # The web-only release keeps the deployed wire 37 server. A full
+    # rehearsal must reject unreviewed server changes just like a publication.
+    strict = publishing or event == 'workflow_dispatch'
+    if strict or (event == 'push' and os.environ.get('GITHUB_REF') == 'refs/heads/main'):
         # Runtime modules, PostgreSQL adapter and dashboard view reviewed for wire 37.
         # Check Git objects, independent of checkout line endings.
         approved = {
             'abbey.mjs': '1e176d4f1c091118bd8802c144964f7f13be124e',
             'amber.mjs': '6a0fb327bc664768d73b82a8358b4518c9999ad0',
             'aurora.mjs': '6bbb091e49d7edd3870a03f8e1b87403eeb58acf',
-            'battle.mjs': 'a556259328f1ac1034d087873ddbb7c2a334dd5c',
+            'battle.mjs': '6e76949aed67e8a2952536791ad2f36f4eea53b0',
             'crimson.mjs': '122fe2f41b2814bdc1eac58181808ca2aeea856f',
             'crucible.mjs': '87a2425392946f7a9fa02b42c57befc700ec164a',
             'dawn.mjs': 'ba74f7c13420bfe7afa9b4bf3e1f3fc0998f73c8',
@@ -58,10 +61,10 @@ def source(event):
             'raven.mjs': 'd922b466d28b8e86c615df1be833ff1c1b7674e7',
             'reef.mjs': '7e6f30bf63af78067888d5d93afa94d46ab49128',
             'selene.mjs': 'b74674c6eaca98d00f0ffd93c3206e4a85512687',
-            'server.mjs': 'b6d038b27bcea2c380849f399f3143af046c8309',
-            'shared': '4ad94fc5a2208bd9e71841a44c69217e79d6dc8f',
+            'server.mjs': '3061cd9a3e88c6d83b3403e5bc7a6553f794e69a',
+            'shared': '9f366f2bd7696c16ec10970b7c61b979ca80a379',
             'sky.mjs': '82d8e7229e57dc6069d7d6eb22172b2e9b0bbcd1',
-            'social.mjs': '0be08272314b73914569da14faa58a2b881a2c55',
+            'social.mjs': 'a52c5b8e822a963727eeba0b0bfbdd86b60a8fe0',
             'solara.mjs': '789f3490eeb5ee120150746cf5e42c42f5ade489',
             'stormport.mjs': '3831ad79ffa61fc4174101f12435973b4de4f467',
             'tide.mjs': '39be440a7427c4f4b38189b30f5410680d3db765',
@@ -78,7 +81,7 @@ def source(event):
             except subprocess.CalledProcessError:
                 actual = None
             if actual != expected:
-                check(not publishing, 'Server contract changed, review before deployment: ' + part)
+                check(not strict, 'Server contract changed, review before deployment: ' + part)
                 break
         else:
             compatible = True

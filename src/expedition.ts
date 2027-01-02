@@ -155,6 +155,8 @@ export function extraPane(id:string,f:Snapshot,name:(n:number,id:string)=>string
  }
 }
 export function messenger(send:(type:string,arg:string|number)=>void,nick:(n:number,id:string)=>string){
+ const reportInfo=$('chatReportInfo')
+ if(reportInfo)reportInfo.hidden=xsenplay||solo
  const chat=$('chatList'),form=$('sendChat'),input=$('phrase') as HTMLInputElement
  const mode=$('channel') as HTMLSelectElement,blocked=new Set<string>()
  let last='',seen=0,owner=''
@@ -189,10 +191,13 @@ export function messenger(send:(type:string,arg:string|number)=>void,nick:(n:num
          blocked.add(m.by);last='';line.remove()
          try{localStorage.setItem('vale.blocked.'+owner,JSON.stringify([...blocked].slice(-150)))}catch{}
        }
-       const report=document.createElement('button')
-       report.type='button';report.textContent='Пожаловаться'
-       report.onclick=()=>send('report',m.by+':'+m.at)
-       line.append(report)
+       // The deployed wire 37 portal accepts chat but has no report queue.
+       if(!xsenplay){
+         const report=document.createElement('button')
+         report.type='button';report.textContent='Пожаловаться'
+         report.onclick=()=>send('report',m.by+':'+m.at)
+         line.append(report)
+       }
      }
      line.append(sender,document.createTextNode('  '+m.text))
      chat.append(line)

@@ -338,7 +338,7 @@ document.addEventListener('error',event=>{
 <section id="account" hidden><h2>Аккаунт</h2><div id="auth"></div></section>
 <section id="chat" hidden><h2>Чат</h2><div id="chatList" role="log" aria-label="Сообщения" tabindex="0"></div>
 <form id="sendChat"><select id="channel" aria-label="Канал"><option value="chat">Мир</option><option value="groupchat">Группа</option></select><input id="phrase" type="text" enterkeyhint="send" maxlength="120" autocomplete="off" placeholder="Написать…" aria-label="Сообщение"><button type="submit" aria-label="Отправить">➤</button></form>
-<p class="fine">Сообщения видны 3 минуты. Нажмите на имя, чтобы скрыть автора на этом устройстве. Жалоба сохраняет сообщение для проверки. Не сообщайте личные данные.</p></section>
+<p class="fine">Сообщения видны 3 минуты. Нажмите на имя, чтобы скрыть автора на этом устройстве. <span id="chatReportInfo" hidden>Жалоба сохраняет сообщение для проверки.</span> Не сообщайте личные данные.</p></section>
 <section id="bag" hidden><h2>Рюкзак</h2><button class="primary" id="inspect">Осмотреть героя в 3D</button><div class="actions"><button data-tab="school">Классы и умения</button><button data-tab="account">Аккаунт</button></div><div class="actions" id="plumes"></div><div id="inventory"></div></section>
 <section id="forge" hidden><h2>Кузница</h2><div class="forgePreview">
 <button class="primary" id="tryWeapon" aria-controls="practiceTray"><svg aria-hidden="true"><use href="#i-cross"/></svg>Пробный удар</button>
