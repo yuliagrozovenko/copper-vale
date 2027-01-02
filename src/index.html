@@ -10,7 +10,32 @@
 <meta name="description" content="Сетевая ролевая игра с 66 классами. С друзьями пройдите 31 маршрут, посетите торговую площадь Аурелии и заслужите герб гильдии.">
 <meta name="theme-color" content="#122938">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23125961' d='M16 0 31 16 16 32 1 16Z'/%3E%3Cpath fill='%23ffda84' d='M16 4 22 17 16 27 10 17Z'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="/ui.css"></head>
+<style>
+/* The recovery screen must work even when the stylesheet itself is missing. */
+.bootError body{margin:0;background:#101927;color:#fff;font:16px/1.5 Arial,sans-serif}
+.bootError body>:not(#loading),.bootError body #loading svg{display:none!important}
+.bootError body #loading{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:safe center;text-align:center;padding:16px;overflow:auto;box-sizing:border-box}
+.bootError body #retryLaunch{background:#ffdf9a;color:#1f2736;border:0;border-radius:6px;font:inherit;min-height:48px;width:min(100%,255px);cursor:pointer}
+.bootError body #retryLaunch:focus{outline:2px solid white;outline-offset:3px}
+</style>
+<script>
+// Install before any required resource. The game module may never run.
+document.addEventListener('error',event=>{
+ if(!(event.target instanceof Element)||!event.target.hasAttribute('data-required'))return
+ document.documentElement.classList.add('bootError')
+ function showError(){
+   document.getElementById('loadText').textContent='Не удалось загрузить файлы игры. Проверьте соединение и повторите запуск.'
+   document.getElementById('bar').hidden=true
+   const retry=document.getElementById('retryLaunch')
+   retry.onclick=()=>location.reload()
+   retry.hidden=false
+   retry.focus()
+ }
+ if(document.getElementById('retryLaunch'))showError()
+ else document.addEventListener('DOMContentLoaded',showError,{once:true})
+},true)
+</script>
+<link rel="stylesheet" data-required href="/ui.css"></head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
 <defs>
@@ -148,7 +173,7 @@
  <i><b id="huntLife"></b></i></span>
 </button>
 <button id="tracker" data-panel="journal"><i id="storyTag">ПЕПЕЛ КОРОНЫ</i><span><em id="course">◆</em> <b id="questTitle">Первый дозор</b></span><small id="objective">Поговорите с Элданом</small></button>
-<button id="moonGate" data-panel="rift" title="Лунный разлом (L)" aria-label="Лунный разлом"><svg><use href="#i-moon"/></svg><span>Лунный разлом<small id="moonClock">Событие мира</small></span></button>
+<button id="moonGate" aria-label="Лунный разлом" data-panel="rift" title="Лунный разлом (L)" aria-label="Лунный разлом"><svg><use href="#i-moon"/></svg><span>Лунный разлом<small id="moonClock">Событие мира</small></span></button>
 <button id="victory" data-panel="rift" hidden><span id="victoryTime"></span><small>Итоги боя и руны</small></button>
 <button id="parry" hidden aria-label="Блокировать удар"><svg><use href="#i-guard"/></svg><span>Блок</span><kbd>V</kbd></button>
 <button id="quest" data-panel="atlas" title="Карта долины"><svg><use href="#gem"/></svg><strong id="score">0 / 5</strong></button>
@@ -203,6 +228,7 @@
 <button id="exit" aria-label="Закрыть"><svg><use href="#close"/></svg></button>
 </div>
 <section id="menu" hidden><small class="caps">3.9.7 · ЖИВАЯ ДОЛИНА</small><h2>Долина медных вод</h2>
+<div class="actions" id="pauseActions"><button class="primary" id="continue">Продолжить</button><button id="toTitle"><span class="wideLabel">На главный экран</span><span class="shortLabel">На главную</span></button></div>
 <button id="nextQuest" data-tab="journal"><span>Текущее задание</span><strong id="nextTitle">Задания долины</strong><small id="nextStep">Открыть журнал</small></button>
 <button class="routeIndex" data-panel="routes"><svg><use href="#map"/></svg>Все маршруты и города</button>
 <div class="menuGrid">
@@ -210,7 +236,7 @@
 <button data-panel="options"><svg><use href="#gear"/></svg>Настройки</button>
 <button data-panel="support"><svg><use href="#i-disc"/></svg>Награды</button>
 <button data-panel="bag"><svg><use href="#i-bag"/></svg>Рюкзак</button>
-<button data-panel="school"><svg><use href="#i-class"/></svg>Классы и умения</button>
+<button data-panel="school"><svg><use href="#i-class"/></svg><span class="wideLabel">Классы и умения</span><span class="shortLabel">Классы</span></button>
 <button data-panel="journal"><svg><use href="#i-book"/></svg>Задания</button>
 <button data-panel="forge"><svg><use href="#i-axe"/></svg>Кузница</button>
 <button data-panel="atlas"><svg><use href="#map"/></svg>Карта долины</button>
@@ -219,7 +245,7 @@
 <button data-panel="chat"><svg><use href="#i-chat"/></svg>Чат мира</button>
 <button data-panel="account"><svg><use href="#i-user"/></svg>Аккаунт</button>
 </div>
-<button class="primary" id="continue">Продолжить</button><p class="fine">Меню не останавливает бой. Для игры на разных устройствах откройте «Аккаунт».</p></section>
+<p id="saveScope" class="fine">Меню не останавливает бой. Для игры на разных устройствах откройте «Аккаунт».</p></section>
 <section id="routes" hidden><h2>Маршруты и города</h2>
 <div class="routeFilter">
 <input id="routeSearch" type="search" enterkeyhint="search" spellcheck="false" aria-controls="routeCards" aria-label="Поиск по названию, месту или имени персонажа" placeholder="Название, место, имя…" autocomplete="off" maxlength="64">
@@ -312,7 +338,7 @@
 <section id="account" hidden><h2>Аккаунт</h2><div id="auth"></div></section>
 <section id="chat" hidden><h2>Чат</h2><div id="chatList" role="log" aria-label="Сообщения" tabindex="0"></div>
 <form id="sendChat"><select id="channel" aria-label="Канал"><option value="chat">Мир</option><option value="groupchat">Группа</option></select><input id="phrase" type="text" enterkeyhint="send" maxlength="120" autocomplete="off" placeholder="Написать…" aria-label="Сообщение"><button type="submit" aria-label="Отправить">➤</button></form>
-<p class="fine">Сообщения видны 3 минуты. Нажмите на имя, чтобы скрыть автора до перезагрузки. Не сообщайте личные данные.</p></section>
+<p class="fine">Сообщения видны 3 минуты. Нажмите на имя, чтобы скрыть автора на этом устройстве. Жалоба сохраняет сообщение для проверки. Не сообщайте личные данные.</p></section>
 <section id="bag" hidden><h2>Рюкзак</h2><button class="primary" id="inspect">Осмотреть героя в 3D</button><div class="actions"><button data-tab="school">Классы и умения</button><button data-tab="account">Аккаунт</button></div><div class="actions" id="plumes"></div><div id="inventory"></div></section>
 <section id="forge" hidden><h2>Кузница</h2><div class="forgePreview">
 <button class="primary" id="tryWeapon" aria-controls="practiceTray"><svg aria-hidden="true"><use href="#i-cross"/></svg>Пробный удар</button>
@@ -375,5 +401,19 @@
 <button class="primary" id="full">На весь экран</button>
 <button id="home">Вернуться к мосту</button>
 </section></dialog>
-<div id="loading"><svg class="seal"><use href="#seal"/></svg><h2>Долина медных вод</h2><p id="loadText">Открываем долину…</p><div id="bar"></div></div>
-<script type="module" src="/app.js"></script></body></html>
+<dialog id="welcome" aria-labelledby="gameTitle">
+<svg class="seal" aria-hidden="true"><use href="#seal"/></svg>
+<h2 id="gameTitle">Долина медных вод</h2>
+<p id="summary"></p>
+<button id="begin" class="primary" autofocus>Играть</button>
+<button id="titleMute" aria-pressed="false">Выключить звук</button>
+<details id="guide"><summary>Как играть</summary>
+<p>Подойдите к Элдану у моста, заговорите с ним и возьмите «Первый дозор». Победите двух духов луга и вернитесь за наградой.</p>
+<p>На телефоне двигайтесь джойстиком, осматривайтесь пальцем и атакуйте кнопкой с мечом. Сведите два пальца, чтобы отдалить камеру. Стороны и размер кнопок меняются в настройках.</p>
+<p>На компьютере двигайтесь клавишами WASD. T — разговор, F — удар, E и C — умения, R — лечение, Esc — меню.</p>
+</details>
+<p id="whereSaved"></p><small id="cacheState" role="status"></small>
+</dialog>
+<dialog id="saveError" aria-labelledby="saveMessage"><h2 id="saveMessage"></h2><p>Предыдущее сохранение не заменено.</p><button class="primary" id="retrySave">Повторить</button></dialog>
+<div id="loading"><svg class="seal"><use href="#seal"/></svg><h2>Долина медных вод</h2><p id="loadText" role="status">Открываем долину…</p><div id="bar"></div><button class="primary" id="retryLaunch" hidden>Повторить</button></div>
+<script type="module" data-required src="/app.js"></script></body></html>

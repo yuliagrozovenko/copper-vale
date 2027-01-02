@@ -24,12 +24,24 @@ export function earn(w,player,kind,emit){
 }
 export function interact(w,a,t,i,emit,reward){
  const p=a.profile,now=w.clock
+ if(t==='report'){
+   // Resolve against visible server messages only. Never echo reports to clients.
+   const line=w.chat.find(m=>m.by+':'+m.at===i&&(!m.group||m.group===a.group))
+   if(!line||line.by===a.id)return 'Сообщение недоступно'
+   const reports=w.reports??=[]
+   if(reports.some(r=>r.by===line.by&&r.sent===line.at))return 'Жалоба уже в очереди'
+   if(reports.length>=100||reports.some(r=>r.from===a.id&&now-r.at<10000))return 'Очередь занята. Попробуйте позже'
+   reports.push({by:line.by,sent:line.at,text:line.text,at:now,from:a.id})
+   return 'Жалоба сохранена для проверки'
+ }
  if(t==='chat'||t==='groupchat'){
    if(typeof i!=='string'||!i.trim()||i.length>120)return 'До 120 символов'
    if((a.sayAt||0)>now)return 'Подождите две секунды'
    if(t==='groupchat'&&!a.group)return 'Вы не в группе'
    a.sayAt=now+2000
-   w.chat.push({by:a.id,n:a.n,text:i.replace(/[\u0000-\u001F\u007F-\u009F\u200B-\u200F\u202A-\u202E\u2066-\u2069]/g,' ').trim(),at:now,group:t==='groupchat'?a.group:''})
+   const text=i.replace(/[\u0000-\u001F\u007F-\u009F\u200B-\u200F\u202A-\u202E\u2066-\u2069]/g,' ').trim()
+   if(!text||/(?:https?:|www[.]|t[.]me\/)/i.test(text.normalize('NFKC')))return 'Введите сообщение без ссылок'
+   w.chat.push({by:a.id,n:a.n,text,at:now,group:t==='groupchat'?a.group:''})
    w.chat=w.chat.slice(-30)
    return ''
  }

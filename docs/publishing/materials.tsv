@@ -1,0 +1,65 @@
+channel	rule	path	min	result	actual	evidence
+common	work	brand/developer.png	1	EXTERNAL	—	Нужны бренд, изображение автора и подтверждение владельца
+common	work	sources/rights.md	1	PARTIAL	sources/rights.md	Реестр файлов и лицензий составлен, цепочка прав не предоставлена
+common	work	copy/{lang}/facts.md	1	LOCAL	copy/ru/facts.md	Проверить форму, предпросмотр и соответствие выбранной версии
+common	work	qa/results.md	1	LOCAL	qa/results.md	Проверить форму, предпросмотр и соответствие выбранной версии
+common	work	qa/links.md	1	PARTIAL	qa/links.md	Ссылки на источники и известные адреса, черновики не открыты
+common	if	sources/art/*	1	LOCAL	sources/art/*	Проверить форму, предпросмотр и соответствие выбранной версии
+common	if	sources/gameplay/{lang}/*	1	LOCAL	sources/gameplay/ru/*	Проверить форму, предпросмотр и соответствие выбранной версии
+common	if	commerce/products.tsv	1	N/A	—	Бесплатная редакция без кассы и каталога товаров
+common	if	commerce/icons/*	1	N/A	—	Бесплатная редакция без кассы и каталога товаров
+common	if	commerce/tests.md	1	N/A	—	Бесплатная редакция без кассы и каталога товаров
+common	if	qa/review.md	1	LOCAL	qa/review.md	Проверить форму, предпросмотр и соответствие выбранной версии
+common	optional	qa/evidence/*	1	LOCAL	qa/evidence/*	Проверить форму, предпросмотр и соответствие выбранной версии
+yandex	required	yandex/build/game.zip	1	LOCAL	yandex/build/game.zip	Проверить форму, предпросмотр и соответствие выбранной версии
+yandex	required	yandex/{lang}/card.md	1	LOCAL	yandex/ru/card.md	Проверить форму, предпросмотр и соответствие выбранной версии
+yandex	required	yandex/common/icon.png	1	LOCAL	yandex/common/icon.png	Проверить форму, предпросмотр и соответствие выбранной версии
+yandex	required	yandex/common/cover.png	1	LOCAL	yandex/common/cover.png	Проверить форму, предпросмотр и соответствие выбранной версии
+yandex	if	yandex/{lang}/desktop/*.{jpg,jpeg,png}	2	LOCAL	yandex/ru/desktop/*.png	Проверить форму, предпросмотр и соответствие выбранной версии
+yandex	if	yandex/{lang}/mobile/*.{jpg,jpeg,png}	2	LOCAL	yandex/ru/mobile/*.png	Проверить форму, предпросмотр и соответствие выбранной версии
+yandex	required	yandex/{lang}/gameplay-16x9.mp4	1	LOCAL	yandex/ru/gameplay-16x9.mp4	Проверить форму, предпросмотр и соответствие выбранной версии
+yandex	optional	yandex/{lang}/gameplay-9x16.mp4	1	LOCAL	yandex/ru/gameplay-9x16.mp4	Проверить форму, предпросмотр и соответствие выбранной версии
+yandex	optional	yandex/{lang}/ad-16x9.mp4	1	N/A	—	Рекламная кампания не выбрана. В комплекте геймплей
+yandex	optional	yandex/{lang}/ad-9x16.mp4	1	N/A	—	Рекламная кампания не выбрана. В комплекте геймплей
+yandex	optional	yandex/common/hero-desktop.{jpg,png}	1	LOCAL	yandex/common/hero-desktop.png	Проверить форму, предпросмотр и соответствие выбранной версии
+yandex	optional	yandex/common/hero-mobile.{jpg,png}	1	LOCAL	yandex/common/hero-mobile.png	Проверить форму, предпросмотр и соответствие выбранной версии
+yandex	optional	yandex/common/maskable.png	1	LOCAL	yandex/common/maskable.png	Проверить форму, предпросмотр и соответствие выбранной версии
+yandex	if	yandex/products/*	1	N/A	—	Бесплатная редакция без кассы и каталога товаров
+yandex	if	yandex/events/*	1	N/A	—	Нет отдельной заявки на календарное событие
+vk	required	vk/card.md	1	LOCAL	vk/card.md	Проверить форму, предпросмотр и соответствие выбранной версии
+vk	work	vk/launch.md	1	PARTIAL	vk/launch.md	Предварительная проверка Web и Mobile. URL и включение в панели открыты
+vk	required	vk/icons/universal-576.png	1	LOCAL	vk/icons/universal-576.png	Проверить форму, предпросмотр и соответствие выбранной версии
+vk	required	vk/icons/catalog-278.png	1	LOCAL	vk/icons/catalog-278.png	Проверить форму, предпросмотр и соответствие выбранной версии
+vk	required	vk/icons/small-150.png	1	LOCAL	vk/icons/small-150.png	Проверить форму, предпросмотр и соответствие выбранной версии
+vk	optional	vk/icons/favicon-32.png	1	LOCAL	vk/icons/favicon-32.png	Проверить форму, предпросмотр и соответствие выбранной версии
+vk	required	vk/images/snippet-1120.png	1	LOCAL	vk/images/snippet-1120.png	Проверить форму, предпросмотр и соответствие выбранной версии
+vk	required	vk/screenshots/*.{jpg,jpeg,png}	1	LOCAL	vk/screenshots/*.png	Проверить форму, предпросмотр и соответствие выбранной версии
+vk	optional	vk/launch/animated.json	1	N/A	—	Выбран статичный стартовый значок
+vk	optional	vk/video/promo.mp4	1	N/A	—	Ролик со звуком не выбран, права на звук не подтверждены
+vk	optional	vk/video/highlight.mp4	1	N/A	—	Специальная подборка VK не заявлена
+vk	if	vk/attachments/*.{jpg,png,mp4,pdf}	1	N/A	—	Нет запроса на вложения. Маршрут вынесен в qa/review.md
+ok	work	ok/launch.md	1	PARTIAL	ok/launch.md	Отдельная область прогресса, ID и роли не проверены
+ok	work	ok/card.md	1	PARTIAL	ok/card.md	Подготовлен текст, наследование полей не подтверждено
+ok	if	ok/media/*	1	PARTIAL	ok/media/*	Медиа готовы локально, нужна сверка с клиентом ОК
+ok	if	ok/payments.md	1	N/A	—	Бесплатная редакция без кассы и каталога товаров
+web	work	web/deploy.md	1	PARTIAL	web/deploy.md	План и версия API есть. Целевой хост и откат не проверены
+web	work	web/preview/*.{png,jpg,webp,ico,svg}	1	LOCAL	web/preview/*.png	Проверить форму, предпросмотр и соответствие выбранной версии
+web	if	web/build/*	1	LOCAL	web/build/*	Проверить форму, предпросмотр и соответствие выбранной версии
+web	if	web/legal/terms.*	1	EXTERNAL	—	Соглашение не согласовано, рабочие сведения в sources/rights.md
+web	if	web/legal/privacy.*	1	EXTERNAL	—	Требуются политика оператора и открытый URL
+web	if	web/offline/*.html	1	LOCAL	web/offline/*.html	Проверить форму, предпросмотр и соответствие выбранной версии
+rustore	required	rustore/build/*.{apk,aab}	1	BLOCKED	—	Есть только отдельный android/copper-unsigned.apk. Загрузить нельзя
+rustore	required	rustore/card.md	1	PARTIAL	rustore/card.md	Нет контактов, маркировки и подтверждённого возраста
+rustore	work	rustore/technical.md	1	PARTIAL	rustore/technical.md	Технические факты и манифест готовы, сертификата нет
+rustore	required	rustore/icon.{jpg,png}	1	LOCAL	rustore/icon.png	Проверить форму, предпросмотр и соответствие выбранной версии
+rustore	required	rustore/phone/*.{jpg,png}	3	LOCAL	rustore/phone/*.png	Проверить форму, предпросмотр и соответствие выбранной версии
+rustore	if	rustore/tablet/*.{jpg,png}	3	LOCAL	rustore/tablet/*.png	Резерв. Три браузерных кадра в размере планшета, устройство не проверено
+rustore	if	rustore/tv/screens/*.{jpg,png}	3	N/A	—	ТВ и пульт не заявлены
+rustore	if	rustore/tv/banner.*	1	N/A	—	ТВ и пульт не заявлены
+rustore	optional	rustore/videos.md	1	N/A	—	Публичное размещение роликов не выбрано
+rustore	optional	rustore/faq.md	1	LOCAL	rustore/faq.md	Проверить форму, предпросмотр и соответствие выбранной версии
+rustore	if	rustore/legal/privacy.*	1	EXTERNAL	—	Политика WebView и публичный адрес требуют согласования
+rustore	if	rustore/legal/terms.*	1	N/A	—	Бесплатная редакция без кассы и каталога товаров
+rustore	if	rustore/legal/return.*	1	N/A	—	Бесплатная редакция без кассы и каталога товаров
+rustore	if	rustore/ads/verification.md	1	N/A	—	Нет рекламной сети и рекламного домена
+rustore	if	rustore/ads/app-ads.txt	1	N/A	—	Нет рекламной сети и рекламного домена

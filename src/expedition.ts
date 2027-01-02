@@ -27,7 +27,7 @@ function story(f:Snapshot,index:number){
  if(!q)return '<p>Пепельная корона разрушена. В журнале остались испытания и охотничий контракт.</p>'
  const n=npcs[step],done=p.accepted&&p.count>=q.need
  return '<div class="chapter"><small>ПЕПЕЛ КОРОНЫ　 '+(p.story+1)+' / 6</small><h3>'+q.name+'</h3><p>'+(near?q.story:mission(f))+'</p>'+
- '<p>'+(!p.accepted?'Поручение выдаёт '+n.name:done?'Награду вручит '+n.name:q.text+' · '+p.count+' / '+q.need)+' · '+regionAt(n.x,n.z)+'</p><small>+'+q.xp+' опыта　+'+q.gold+' монет　+2 руды</small>'+
+ '<p>'+(!p.accepted?'Поручение выдаёт '+n.name:done?'Награду вручит '+n.name:q.text+' · '+p.count+' / '+q.need)+' · '+regionAt(n.x,n.z)+'</p><small>'+q.xp+' опыта · '+q.gold+' монет · 2 руды · 1 зелье</small>'+
  '<div class="actions">'+(near&&(!p.accepted||done)?btn(done?'turnin':'take',p.story,done?'Сдать задание':'Взять задание'):tab('atlas','Цель на карте'))+'</div></div>'
 }
 export function school(p:Profile,query='',range='any'){
@@ -66,7 +66,7 @@ function cityPanel(f:Snapshot,id=-1){
  const route=here?'Звезда на карте и стрелка у задания укажут путь.':'Караван довезёт вас до ворот. Пешком можно пройти с Небесной верфи по восточному мосту.'
  return '<div class="tideCard guildCard">'+goal+'<div class="actions">'+travel+act+trade+(id===38?tab('forge','Кузница'):'')+'</div></div>'+
    (id<0?'<p>'+route+'</p>':'')+
-   '<h3>Торговая площадь · '+p.coins+' мон.</h3><div class="actions">'+tab('market','Торги игроков')+(id<0?tab('atlas','Карта'):tab('aurora','Все лавки'))+'</div>'+
+   '<h3>Торговая площадь · '+p.coins+' мон.</h3><div class="actions">'+(solo?'':tab('market','Торги игроков'))+(id<0?tab('atlas','Карта'):tab('aurora','Все лавки'))+'</div>'+
    (id<0?shops.map((item,k)=>{
      const q=npcs[item.id],near=merchantAt(f,item.id)
      return '<div class="row"><span>'+q.name+' · '+q.role+'<br><small>'+item.name+(item.meal?' · здоровье и мана':item.ore?' × 3':'')+' · '+item.price+' мон.</small></span>'+
@@ -142,7 +142,7 @@ export function extraPane(id:string,f:Snapshot,name:(n:number,id:string)=>string
      '<div class="actions">'+(f.group?btn('quit',0,'Покинуть группу'):'')+tab('chat','Чат')+tab('market','Торги')+'</div>'
  }
  if(id==='account'&&solo){
-   $('auth').innerHTML='<div class="chapter"><small>ПРОФИЛЬ ГЕРОЯ</small><h3>'+name(f.portrait??0,f.id)+' · '+classes[p.path].name+'</h3><p>Уровень '+level(p.xp)+' · Добыто трофеев '+p.stats.kills+'</p></div><p>Герой сохраняется на этом устройстве. При удалении данных приложения или сайта прогресс будет потерян.</p>'
+   $('auth').innerHTML='<div class="chapter"><small>ПРОФИЛЬ ГЕРОЯ</small><h3>'+name(f.portrait??0,f.id)+' · '+classes[p.path].name+'</h3><p>Уровень '+level(p.xp)+' · Добыто трофеев '+p.stats.kills+'</p></div><p>'+(window.valeSolo?.temporary?'Временный герой исчезнет при выходе.':'Герой сохраняется на этом устройстве. При удалении данных приложения или сайта прогресс будет потерян.')+'</p>'
    return
  }
  if(id==='account'){
@@ -157,13 +157,20 @@ export function extraPane(id:string,f:Snapshot,name:(n:number,id:string)=>string
 export function messenger(send:(type:string,arg:string|number)=>void,nick:(n:number,id:string)=>string){
  const chat=$('chatList'),form=$('sendChat'),input=$('phrase') as HTMLInputElement
  const mode=$('channel') as HTMLSelectElement,blocked=new Set<string>()
- let last='',seen=0
+ let last='',seen=0,owner=''
  form.onsubmit=e=>{
    e.preventDefault()
    if(input.value.trim()){send(mode.value,input.value.trim());input.value='';input.focus()}
  }
  return (f:Snapshot,open:boolean)=>{
-   const messages=f.chat||[]
+   if(owner!==f.id){
+     owner=f.id;blocked.clear();last='';seen=0
+     try{
+       const saved=JSON.parse(localStorage.getItem('vale.blocked.'+owner)||'[]')
+       if(Array.isArray(saved))for(const id of saved)if(typeof id==='string')blocked.add(id)
+     }catch{}
+   }
+   const messages=(f.chat||[]).filter(m=>!blocked.has(m.by))
    if(!f.group)mode.value='chat'
    const latest=messages.at(-1)?.at||0
    $('unread').hidden=open||latest<=seen
@@ -174,10 +181,19 @@ export function messenger(send:(type:string,arg:string|number)=>void,nick:(n:num
    last=token
    chat.replaceChildren()
    for(const m of messages){
-     if(blocked.has(m.by))continue
      const line=document.createElement('p'),sender=document.createElement('button')
      sender.type='button';sender.textContent=(m.group?'Отряд · ':'')+(m.by===f.id?'Вы':nick(m.n,m.by))
-     if(m.by!==f.id)sender.onclick=()=>{blocked.add(m.by);last=''}
+     if(m.by!==f.id){
+       sender.title='Скрыть сообщения автора на этом устройстве'
+       sender.onclick=()=>{
+         blocked.add(m.by);last='';line.remove()
+         try{localStorage.setItem('vale.blocked.'+owner,JSON.stringify([...blocked].slice(-150)))}catch{}
+       }
+       const report=document.createElement('button')
+       report.type='button';report.textContent='Пожаловаться'
+       report.onclick=()=>send('report',m.by+':'+m.at)
+       line.append(report)
+     }
      line.append(sender,document.createTextNode('  '+m.text))
      chat.append(line)
    }

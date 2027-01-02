@@ -1,3 +1,4 @@
+declare const __PRODUCTION__: boolean
 import {panelNavigation} from './panelNavigation'
 import {bridgeLights} from './bridge'
 import {lanterns,lanternMask,allLights,bridgePrize,lightCount} from '../shared/lanterns.mjs'
@@ -34,7 +35,8 @@ import {creature,effects,type MobState} from './actors'
 import {blocksCamera} from './land'
 import {sound} from './sound'
 import {identity as portalIdentity,playURL,xsenplay} from './xsenplay'
-import {requestFrame,solo} from './edition'
+import {welcome,failed,isMuted,bindMute} from './welcome'
+import {requestFrame,solo,preference,useMember} from './edition'
 import {perfectRange,tempestArc,beaconDist,chargeSide,irisWave,irisGap,dreamWave,havenX,havenDistance,organWave,aisle,moonVeil,moonSide,inSilver,siege,sealAt,sealZ,dragonBreath,leeSide,leeMargin,sheltered,undertow,calmRadius,calmWidth,onReefRing,conjunction,sunSeals,sealGuide,bloomStorm,springX,springZ,gambit,safeSquare,onBoard,polarStorm,runeCover,peacockEye,smelting,stillWater,calmWindow,threat,rootWave,leapWindow,squall,updraft,requiem,inLight,gleam,isBoss,onMoon,allied,foes,tasks,npcs,classes,items,jobs,jobNPC,regionAt,monsterSkill,tier,rarity} from '../shared/rules.mjs'
 import {$,names,nick,note,reward,gameUI,move,nextWeapon,type Packet,type Snapshot,type Cmd,type BattleEvent} from './interface'
 const view=$<HTMLCanvasElement>('view'),panel=$<HTMLDialogElement>('panel')
@@ -43,16 +45,20 @@ document.body.classList.toggle('mobile',mobile)
 const hex=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('')
 // Some identity providers return to the root. Preserve the chosen shard across top-level navigation.
 try{
- const previous=sessionStorage.getItem('vale.return')
+ const previous=!solo&&sessionStorage.getItem('vale.return')
  if(previous&&!location.search&&/^[a-z0-9]{5,12}$/.test(previous))history.replaceState(null,'','?r='+previous)
- sessionStorage.removeItem('vale.return')
+ if(!solo)sessionStorage.removeItem('vale.return')
 }catch{}
 const room=solo?'valley':new URLSearchParams(location.search).get('r')?.match(/^[a-z0-9]{5,12}$/)?.[0]||'valley'
-const setting=(k:string,d:string)=>{try{return localStorage.getItem('valley.'+k)||d}catch{return d}}
-const save=(k:string,v:string)=>{try{localStorage.setItem('valley.'+k,v)}catch{}}
-let x=0,z=-16,angle=0,pitch=-.023,zoom=clamp(Number(setting('zoom','6.85')),3,9)
+const setting=(k:string,d:string)=>{try{return localStorage.getItem(preference('valley.'+k))||d}catch{return d}}
+const save=(k:string,v:string)=>{try{localStorage.setItem(preference('valley.'+k),v)}catch{}}
+let x=0,z=-16,angle=0,pitch=-.023,zoom=6.85
 let heading=0,velX=0,velZ=0,v=0,jump=0,vy=0,t=0
-let n=0,c=clamp(parseInt(setting('cape','0'))||0,0,5)
+let n=0,c=0
+function restoreView(){
+ zoom=clamp(Number(setting('zoom','6.85')),3,9)
+ c=clamp(parseInt(setting('cape','0'))||0,0,5)
+}
 // Simultaneous tabs claim different browser saves. The first tab always resumes the main hero.
 async function acquireProfile(){
  const acquire=(slot:number):Promise<string>=>new Promise(resolve=>{
@@ -70,15 +76,38 @@ const count=(num:number)=>num+' '+(num===1?'игрок':num<5?'игрока':'и
 function norm(a:number){return atan2(sin(a),cos(a))}
 async function start(){
  const portal=portalIdentity(accountChanged)
- const key=await acquireProfile(),session=hex().slice(0,12)
+ const key=solo?window.valeSolo.key:await acquireProfile(),session=hex().slice(0,12)
  let retired=false,seq=0,latency=0,previousReply=0,inspection=false,portraitView=false
  const latestInput={x:0,z:-16}
+ if(solo)restoreView()
  const music=sound()
+ if(!solo)music.pause(true,'identity')
+ const syncMute=()=>{
+   music.pause(isMuted(),'mute')
+ }
+ syncMute()
+ addEventListener('blur',()=>music.pause(true,'focus'))
+ addEventListener('focus',()=>music.pause(false,'focus'))
+ const saveError=$<HTMLDialogElement>('saveError')
+ saveError.oncancel=e=>e.preventDefault()
+ $('retrySave').onclick=()=>{
+   saveError.close()
+   setMenuPause(panel.open)
+   void send()
+ }
+ function setMenuPause(active:boolean){
+   if(solo)window.valeSolo.menu(active)
+   music.pause(active,'menu')
+ }
+ $('toTitle').onclick=()=>welcome(()=>{syncMute();panel.close()},state?.profile.xp)
+
  const ad=$<HTMLDialogElement>('adTest')
  let adTimer=0,adEnd=0
  ad.addEventListener('close',()=>{clearTimeout(adTimer);clearInterval(adEnd);music.pause(false)})
- $('adClose').onclick=()=>ad.close()
- $('adMute').onclick=()=>{muteBreaks(true);ad.close()}
+ if(typeof __PRODUCTION__==='undefined'||!__PRODUCTION__){
+   $('adClose').onclick=()=>ad.close()
+   $('adMute').onclick=()=>{muteBreaks(true);ad.close()}
+ }
  n=parseInt(key.slice(0,4),16)%names.length
  const engine=new Engine(view,true,{stencil:false,adaptToDeviceRatio:false,preserveDrawingBuffer:false,powerPreference:'high-performance'})
  engine.renderEvenInBackground=false
@@ -307,6 +336,7 @@ async function start(){
    if(id){panel.close();lockPlayer(id)}
  })
  function showBreak(preview:boolean){
+   if(typeof __PRODUCTION__!=='undefined'&&__PRODUCTION__)return
    if(ad.open||document.hidden)return
    if(!state||!safeForBreak(state)){
      if(preview)note('Пауза доступна только в безопасном месте без других игроков')
@@ -343,8 +373,9 @@ async function start(){
      if(queue[i].expires!==Infinity&&(!pvpOnly||queue[i].cmd.type.startsWith('pvp')))queue.splice(i,1)
    }
  }
- const clock=()=>performance.now()+offset
+ const clock=()=>solo?window.valeSolo.now():performance.now()+offset
  function enqueue(type:string,arg:string|number=0){
+   if(solo&&(window.valeSolo.paused||saveError.open))return
    if(!connected){note('Подключаемся к миру…');return}
    if(queue.length>=4||queue.some(q=>q.cmd.type===type))return
    const expires=/attack|special|cast|parry|beacon|leap/i.test(type)?performance.now()+850:Infinity
@@ -746,6 +777,22 @@ async function start(){
    const estimate=data.now-received+min(125,latency*.35)
    offset=!old||abs(estimate-offset)>450?estimate:offset*.82+estimate*.18
    previousReply=received
+   if(!old&&!solo){
+     if(data.member){
+       useMember((xsenplay?'xsenplay.':'sites.')+data.id)
+       for(const field of [lighting,weather,layout,touchSize,motionMode,battleView,lookSpeed,combatDetail,limit,quality]){
+         const initial=[...field.options].find(o=>o.defaultSelected)??field.options[0]
+         field.value=setting(field.id,initial.value)
+       }
+       mirrored=setting('leftHand','0')==='1'
+       handLayout();applyLayout();applyPreferences();setSensitivity();setLimit()
+       res=startScale();resize()
+       music.restoreVolume()
+     }
+     restoreView()
+     zoomSlider.value=String(zoom)
+     bindMute();syncMute();music.pause(false,'identity')
+   }
    state=data;tracked=trackedJob(data)
    speakers.clear()
    speakers.add(commission(data.profile)?.id??-1)
@@ -852,17 +899,20 @@ async function start(){
    updateAim();ui.update(data,n)
    if(mobile)updateHunt(clock())
    connected=true;failures=0
-   $('online').textContent=solo?'Одиночная игра':count(guests.size+1)
+   $('online').textContent=solo?(window.valeSolo.temporary?'Без сохранения':'Одиночная игра'):count(guests.size+1)
  }
  function accountChanged(){
    if(retired)return
    retired=true;connected=false;reset();clearAim();panel.close()
-   $('status').classList.remove('live')
-   $('online').textContent='Аккаунт изменился'
-   note('Обновите страницу для продолжения с текущим аккаунтом XsenPlay.')
+   clearTimeout(watchdog)
+   queue.length=0
+   music.dispose()
+   for(const id of ['phrase','routeSearch','classSearch'])$<HTMLInputElement>(id).value=''
+   document.documentElement.classList.add('bootError')
+   failed('Аккаунт изменился. Повторите вход, чтобы открыть своего героя.')
  }
  async function send(){
-  if(requesting||retired||document.hidden||solo&&window.valeSolo.paused)return
+  if(requesting||retired||document.hidden||solo&&(window.valeSolo.paused||saveError.open||panel.open&&!queue.length))return
   requesting=true
   const ab=new AbortController(),began=performance.now()
   const abort=()=>ab.abort()
@@ -876,7 +926,7 @@ async function start(){
     latestInput.x=x;latestInput.z=z
     // The server may have evicted this actor during a network interruption.
     const revision=xsenplay&&began-previousReply>=liveWindow?undefined:state?.revision
-    const body=JSON.stringify({wire:37,skipBreak:state?.sandbox&&(breaksMuted()||document.hidden||ad.open||skipRepeat(state.profile,cmd))||undefined,session,seq:++seq,anchor:state?.anchor||undefined,revision,room,key,x,z,a:heading||undefined,j:jump||undefined,v:v||undefined,c:c||undefined,n:n||undefined,after:after||undefined,cmd})
+    const body=JSON.stringify({wire:37,expectedId:solo?undefined:state?.id,skipBreak:state?.sandbox&&(breaksMuted()||document.hidden||ad.open||skipRepeat(state.profile,cmd))||undefined,session,seq:++seq,anchor:state?.anchor||undefined,revision,room,key,x,z,a:heading||undefined,j:jump||undefined,v:v||undefined,c:c||undefined,n:n||undefined,after:after||undefined,cmd})
     const headers=portal.headers()
     if(xsenplay&&connected&&state&&!headers.authorization){
       const now=performance.now()
@@ -892,6 +942,7 @@ async function start(){
       if(response.status===401)portal.invalidate()
       if(response.status===409){const status=await response.json()
         if(retired)return
+        if(status.accountChanged)return accountChanged()
         if(status.retired){
           retired=true;connected=false;reset();clearAim();panel.close()
           $('online').textContent='Игра в другой вкладке'
@@ -907,6 +958,7 @@ async function start(){
     if(retired)return
     // Older servers can briefly respond to a new client during a deploy.
     if(!packet.revision||!packet.sparse)throw Error('World updating')
+    if(!solo&&state&&packet.id&&packet.id!==state.id)return accountChanged()
     const data:Snapshot=unpack(packet,state)
     const rtt=performance.now()-began
     latency=latency?.75*latency+.25*rtt:rtt
@@ -915,6 +967,7 @@ async function start(){
     if(!data.id||!Array.isArray(data.others))throw Error('format')
     if(cmd&&queue[0]?.cmd===cmd)queue.shift()
     processFrame(data,cmd)
+    revealWorld()
     if(meter.active)meter.network(rtt)
     if(ad.open&&(!safeForBreak(data)||data.sandbox?.noAds))ad.close()
     if(data.intermission&&!breaksMuted()&&data.sandbox&&!data.sandbox.noAds&&!ad.open&&safeForBreak(data)&&!document.hidden){
@@ -928,7 +981,20 @@ async function start(){
     connected=!!state&&performance.now()-previousReply<liveWindow
     $('online').textContent=solo?'Ошибка сохранения':connected?'Повтор…':'Нет связи'
     if(!connected)reset()
-    if(failures===1)console.warn('Синхронизация',err)
+    if(solo){
+      reset()
+      const conflict=err instanceof Error&&['conflict','damaged'].includes(err.message)
+      if(conflict||!state){
+        retired=true
+        clearTimeout(watchdog)
+        if(panel.open)panel.close()
+        failed(conflict?'Сохранение изменилось или повреждено. Закройте другие вкладки и проверьте данные.':'Не удалось открыть героя. Проверьте свободное место и доступ к хранилищу.')
+      }else{
+        setMenuPause(true)
+        $('saveMessage').textContent='Не удалось сохранить героя. Освободите место и повторите запись.'
+        saveError.showModal()
+      }
+    }else if(failures===1)console.warn('Синхронизация',err)
     if(performance.now()-previousReply>4500){
       clearAim()
       // Keep the original nonce for durable commands. Never replay a stale attack.
@@ -954,7 +1020,7 @@ async function start(){
  })
  addEventListener('pagehide',()=>{
    if(retired||!state)return
-   const body=JSON.stringify({key,room,leave:true,wire:37,session,seq:++seq})
+   const body=JSON.stringify({key,room,expectedId:solo?undefined:state.id,leave:true,wire:37,session,seq:++seq})
    void requestFrame(playURL,{method:'POST',headers:portal.headers(),body,keepalive:true}).catch(()=>{})
  })
  function canTarget(q?:MobState){
@@ -1124,9 +1190,11 @@ async function start(){
    if(q&&!state?.duel&&q.wind!==leapt){leapt=q.wind;enqueue('leap',q.wind)}
  }
  function openPanel(id:string){
-   if(solo&&['friends','chat','market','guild'].includes(id))return
+   if(retired)return
+   if(solo&&(window.valeSolo.paused||['friends','chat','market','guild'].includes(id)))return
    if(state?.dead||inspection||ad.open)return
    reset()
+   setMenuPause(true)
    navigation.beforeOpen(id)
    if(id==='journal'||id==='atlas')showLights()
    for(let sec of panel.querySelectorAll('section'))sec.hidden=sec.id!==id
@@ -1150,7 +1218,7 @@ async function start(){
    panel.scrollTop=0
    navigation.afterOpen(id)
  }
- panel.addEventListener('close',()=>{if(!inspection&&!ad.open&&!state?.dead)music.cue('back')})
+ panel.addEventListener('close',()=>{if(!panel.open&&!saveError.open)setMenuPause(false);if(!inspection&&!ad.open&&!state?.dead)music.cue('back')})
  for(let btn of document.querySelectorAll<HTMLButtonElement>('[data-panel]'))btn.onclick=()=>openPanel(btn.dataset.panel!)
  function dialNear(){
    const p=state?.profile
@@ -1168,7 +1236,7 @@ async function start(){
  $('exit').onclick=()=>panel.close()
  panel.onclick=e=>{if(e.target===panel){let b=panel.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)panel.close()}}
  addEventListener('keydown',e=>{
-   if(ad.open)return
+   if(retired||ad.open||saveError.open||$<HTMLDialogElement>('welcome').open||solo&&window.valeSolo.paused)return
    if(panel.open){if(e.target instanceof HTMLInputElement||e.target instanceof HTMLSelectElement)return;if(['KeyM','KeyJ','KeyI','KeyP','KeyL','KeyB','KeyN','KeyO','KeyU','KeyY','KeyZ','Minus','Equal','Backquote','BracketLeft','BracketRight','Semicolon','Quote','Slash','Backslash','Period','Comma','Digit1','Digit2','Digit3','Digit4','Digit5','Digit6','Digit7','Digit8','Digit9','Digit0'].includes(e.code))panel.close();return}
    if(e.metaKey||e.ctrlKey||e.altKey||e.repeat)return
    if(inspection){
@@ -1184,7 +1252,7 @@ async function start(){
    // has focus, let the browser navigate and activate it normally.
    if(e.code==='Tab'&&e.shiftKey)return
    if((e.code==='Tab'||e.code==='Space'||e.code==='Enter')&&(e.target as Element|null)?.matches?.('button,a,input,select,textarea'))return
-   if(e.code==='KeyG'){cyclePlayer();return}
+   if(!solo&&e.code==='KeyG'){cyclePlayer();return}
    if(e.code==='KeyX'||(e.code==='Escape'&&pvp)){clearAim();return}
    if(e.code==='Escape'){e.preventDefault();openPanel('menu');return}
    if(e.code==='KeyL'){openPanel('rift');return}
@@ -1988,14 +2056,32 @@ async function start(){
    const text=(eye?(q.radius===27?'1/2 · ':'2/2 · '):'')+(safe?(pad?'В вихре':lane?'В свете':'В укрытии'):Math.ceil(d-radius)+(pad?' м до вихря':lane?' м до света':' м до укрытия'))+' · '+((q.wind-now)*.001).toFixed(1).replace('.',',')+' с'
    if(guideText.textContent!==text)guideText.textContent=text
  }
+ // Estimate label bounds without synchronous layout in the render loop.
+ // NPCs claim their space first. Lift nearby nameplates up to two rows.
+ const plates:{left:number,right:number,y:number}[]=[]
  const markerAnchor=new Vector3(),projected=new Vector3()
  let viewport=cam.viewport.toGlobal(innerWidth,innerHeight)
- function projectTag(tag:HTMLElement){
+ function projectTag(tag:HTMLElement,title=tag.textContent||"",priority=false){
    const p=Vector3.ProjectToRef(markerAnchor,identity,s.getTransformMatrix(),viewport,projected)
-   const hidden=!(p.z>0&&p.z<1&&p.x>=-100&&p.x<=innerWidth+100&&p.y>=-40&&p.y<=innerHeight+65)
-   if(tag.hidden!==hidden)tag.hidden=hidden
-   if(hidden)return false
-   const left=Math.round(p.x)+'px',top=Math.round(p.y)+'px'
+   const half=20+title.length*4.6
+   let y=p.y
+   const side=mobile&&p.y>innerHeight-190&&!priority
+   const leftGap=side?(mirrored?208:126):0,rightGap=side?(mirrored?126:208):0
+   if(!(p.z>0&&p.z<1&&p.x>=half+leftGap&&p.x<=innerWidth-half-rightGap&&y<=innerHeight)){
+     if(!tag.hidden)tag.hidden=true
+     return false
+   }
+   for(let row=0;row<3;row++){
+     if(!plates.some(b=>Math.abs(b.y-y)<30&&b.left<p.x+half&&b.right>p.x-half))break
+     y-=30
+   }
+   if(y<44||y<p.y-60){
+     if(!tag.hidden)tag.hidden=true
+     return false
+   }
+   plates.push({left:p.x-half,right:p.x+half,y})
+   if(tag.hidden)tag.hidden=false
+   const left=Math.round(p.x)+'px',top=Math.round(y)+'px'
    if(tag.style.left!==left)tag.style.left=left
    if(tag.style.top!==top)tag.style.top=top
    return true
@@ -2034,11 +2120,15 @@ async function start(){
  let probeX=NaN,probeZ=NaN,probeY=NaN,probeAngle=NaN,probePitch=NaN,probeZoom=0,probeCount=-1,clearance=0
  let tick=performance.now()
  // A frame can finish while WebGL is still compiling the terrain shader.
- mat.onBindObservable.addOnce(()=>{
-   $('loading').style.opacity='0'
-   setTimeout(()=>$('loading').remove(),460)
-   if(solo)window.valeSolo.visible()
- })
+ let painted=false,revealed=false
+ function revealWorld(){
+   if(!painted||!state||revealed||retired)return
+   $('bar').hidden=false
+   revealed=true
+   clearTimeout(watchdog)
+   $('loading').hidden=true
+ }
+ mat.onBindObservable.addOnce(()=>{painted=true;revealWorld()})
  if(solo){
    window.valeSolo.onPause=paused=>{reset();music.pause(paused,'platform');budget.reset();meter.pause();tick=performance.now()}
    if(window.valeSolo.paused)window.valeSolo.onPause(true)
@@ -2049,9 +2139,15 @@ async function start(){
  }
  let skippedSeconds=0
  function frame(){
+   if(retired)return
    if(solo){
-     if(window.valeSolo.paused)return
-     window.valeSolo.playing(!panel.open&&!inspection&&!state?.dead)
+     if(window.valeSolo.paused||saveError.open)return
+     window.valeSolo.playing(revealed&&!panel.open&&!inspection&&!state?.dead)
+     if(panel.open){
+       tick=performance.now()
+       if(queue.length&&!requesting)void send()
+       return
+     }
    }
    const now=performance.now()
    if(network.defer(requesting,now))return
@@ -2255,14 +2351,15 @@ async function start(){
    s.render()
    network.rendered()
    if(viewport.width!==innerWidth||viewport.height!==innerHeight)viewport=cam.viewport.toGlobal(innerWidth,innerHeight)
+   plates.length=0
    let talk='',nearest=4.33
    for(const i of nearbyNPCs){
      const {npc,model,tag,distance:d}=locals[i]
      if(d<nearest&&!state?.dead&&!state?.duel){talk=npc.name;nearest=d}
      if(!model||d>15||!model.root.isEnabled()){if(!tag.hidden)tag.hidden=true;continue}
      markerAnchor.copyFrom(model.root.position);markerAnchor.y+=2.18
-     if(projectTag(tag)){
-       const title=speakers.has(i)?'✦ '+npc.name:npc.name
+     const title=speakers.has(i)?'✦ '+npc.name:npc.name
+     if(projectTag(tag,title)){
        if(tag.textContent!==title){tag.className='tag npc';tag.textContent=title}
      }
    }
@@ -2279,10 +2376,11 @@ async function start(){
      const show=q.hp>0&&(q.x-x)**2+(q.z-z)**2<(q.kind===3||q.kind>=6?21:13)**2&&!state?.duel
      if(!show){if(!tag.hidden)tag.hidden=true;continue}
      markerAnchor.copyFrom(model.loc);markerAnchor.y+=model.height+.22
-     if(!projectTag(tag))continue
      const info=foes[q.kind]
      const level=moonKind(q.kind)?'':' · '+info.level
-     label(tag,(q.shield?'Щит':q.wind&&tempestArc(q)?'Грозовой фронт':q.wind&&irisWave(q)?'Роза ветров':q.wind&&dreamWave(q)?'Полночь':q.wind&&organWave(q)?'Реквием':q.wind&&moonVeil(q)?'Завеса':q.wind&&siege(q)?'Залп':q.wind&&dragonBreath(q)?'Выдох':q.wind&&undertow(q)?'Отлив':q.wind&&conjunction(q)?'Затмение':q.wind&&bloomStorm(q)?'Гнев корней':q.wind&&gambit(q)?'Королевский гамбит':q.wind&&polarStorm(q)?'Белая буря':q.wind&&peacockEye(q)?(q.radius===27?'Первый круг':'Второй круг'):q.wind&&smelting(q)?(q.facets===2?'Удар по ядру':'Приём по ядру'):q.wind&&q.facets?'Разбейте грани · '+q.facets:(q.open||0)>serverNow?'Уязвимость +35%':q.wind?monsterSkill[q.kind]:(q.frozen||0)>serverNow?'Лёд':info.name)+level+((q.markEnd||0)>serverNow?' ◆×'+q.marks:'')+(selected===id?'   '+q.hp+' HP':''),q.hp,q.max||info.hp,'enemy'+(selected===id?' selected':'')+(q.wind?' warning':''))
+     const title=(q.shield?'Щит':q.wind&&tempestArc(q)?'Грозовой фронт':q.wind&&irisWave(q)?'Роза ветров':q.wind&&dreamWave(q)?'Полночь':q.wind&&organWave(q)?'Реквием':q.wind&&moonVeil(q)?'Завеса':q.wind&&siege(q)?'Залп':q.wind&&dragonBreath(q)?'Выдох':q.wind&&undertow(q)?'Отлив':q.wind&&conjunction(q)?'Затмение':q.wind&&bloomStorm(q)?'Гнев корней':q.wind&&gambit(q)?'Королевский гамбит':q.wind&&polarStorm(q)?'Белая буря':q.wind&&peacockEye(q)?(q.radius===27?'Первый круг':'Второй круг'):q.wind&&smelting(q)?(q.facets===2?'Удар по ядру':'Приём по ядру'):q.wind&&q.facets?'Разбейте грани · '+q.facets:(q.open||0)>serverNow?'Уязвимость +35%':q.wind?monsterSkill[q.kind]:(q.frozen||0)>serverNow?'Лёд':info.name)+level+((q.markEnd||0)>serverNow?' ◆×'+q.marks:'')+(selected===id?'   '+q.hp+' HP':'')
+     if(!projectTag(tag,title,selected===id||!!q.wind))continue
+     label(tag,title,q.hp,q.max||info.hp,'enemy'+(selected===id?' selected':'')+(q.wind?' warning':''))
    }
    for(let q of guests.values()){
      if(!q.model.root.isEnabled()){if(!q.tag.hidden)q.tag.hidden=true;continue}
@@ -2325,14 +2423,33 @@ async function start(){
  if(network.syncBeforeStart)await send()
  engine.runRenderLoop(frame)
 }
+let watchdog=0
 function fatal(e:unknown){
- console.error(e);if($('loadText'))$('loadText').textContent='Не удалось запустить 3D. Включите WebGL 2 и обновите страницу.'
+ console.error(e)
+ failed('Не удалось запустить 3D. Проверьте поддержку WebGL 2.')
 }
 async function launch(){
+ if(document.documentElement.classList.contains('bootError'))return
+ $('retryLaunch').onclick=()=>location.reload()
  if(solo){
    try{await window.valeSolo.ready}
-   catch{$('loadText').textContent='Площадка недоступна. Разрешите локальные сохранения и перезапустите игру.';return}
+   catch(e){
+     const reason=e instanceof Error?e.message:''
+     failed(reason==='busy'?'Герой открыт в другой вкладке. Закройте её и повторите вход.':
+       reason==='damaged'?'Не удалось прочесть сохранение. Данные оставлены без изменений.':
+       reason==='storage'?'Разрешите сохранение данных и проверьте свободное место.':
+       'Нет ответа от площадки. Проверьте соединение и повторите запуск.')
+     return
+   }
  }
- await start()
+ welcome(()=>{
+   $('loadText').textContent='Готовим мир. Это может занять несколько секунд.'
+   $('loading').hidden=false
+   // Allow a paint between closing the dialog and synchronous WebGL work.
+   requestAnimationFrame(()=>requestAnimationFrame(()=>{
+     watchdog=window.setTimeout(()=>failed('Мир не отвечает. Проверьте соединение и повторите вход.'),20000)
+     void start().catch(e=>{clearTimeout(watchdog);fatal(e)})
+   }))
+ },solo?window.valeSolo.profile?.xp:undefined)
 }
 requestAnimationFrame(()=>setTimeout(()=>launch().catch(fatal),40))

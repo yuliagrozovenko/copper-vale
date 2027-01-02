@@ -1,5 +1,6 @@
 import {simulateProduct,recordFinish,breakWindow,breakStatus} from './shared/store.mjs'
 import {beforeZephyr,beforeIris,beforeDream,beforeAbbey,beforeHanami,beforeRaven,beforeWyvern,beforeReef,beforeSolara,beforeMist,beforeVesper,beforeFjord,beforeGarden,beforeCrucible,beforeLotus,beforeAmber,beforeSky,beforeCrimson,beforePort,beforeSelene,beforePhoenix,beforePrism,beforeLion,beforeClock,depths,beforeAbyss,breeze,beforeTempest,compact,quiet,light,packed,beforeGrove,beforeDragon,beforeTide,beforeStars,beforeOasis} from './shared/wire.mjs'
+import {parseProfile,validProfile} from './shared/profile.mjs'
 import {inside,camps} from './shared/rules.mjs'
 import {advanceFrame,simulate,createRealm,saveRealm,readRealm} from './battle.mjs'
 // Legacy presence endpoint used by pre-RPG clients. It has no access to hero saves.
@@ -70,9 +71,12 @@ export async function play(req,db,now=Date.now(),sandbox=null){
  const hash=async v=>Bufferless(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v))).slice(0,24)
  const guest=await hash('vale-'+p.key)
  const id=visitor?await hash('member-'+visitor):guest
+ // A host may switch accounts between two polls. Never execute a queued
+ // action or claim a guest for the new identity on behalf of the old tab.
+ if(p.expectedId!==undefined&&p.expectedId!==id)return send({accountChanged:true},409)
  // The sandbox exists only in the explicitly selected loopback dev server.
  // Entitlements are never taken from the client or persisted in a game save.
- const demo=modern&&sandbox instanceof Map
+ const demo=(typeof __PRODUCTION__==="undefined"||!__PRODUCTION__)&&modern&&sandbox instanceof Map
  const stamp=crypto.randomUUID()
  for(let attempt=0;attempt<7;attempt++){
    const row=await db.prepare('SELECT rev,state FROM realms WHERE room=?').bind(room).first()
@@ -80,6 +84,12 @@ export async function play(req,db,now=Date.now(),sandbox=null){
    // During a rolling upgrade, an older worker must not simulate an
    // unfamiliar camp table or overwrite a newer room.
    if(w.mobs.length>camps.length||p.wire>37)return send({retry:true},503)
+   for(const q of Object.values(w.players)){
+     if(!validProfile(q.profile)){
+       if(now-q.seen<=12000)return send({retry:true},503)
+       delete w.players[q.id]
+     }
+   }
    const before=new Map(Object.values(w.players).map(q=>[q.id,JSON.stringify(q.profile)]))
    let profile=null,transfer=false
    const current=w.players[id]
@@ -94,11 +104,15 @@ export async function play(req,db,now=Date.now(),sandbox=null){
    }
    if(!p.leave&&(!w.players[id]||now-w.players[id].seen>12000)){
      const record=await db.prepare('SELECT profile FROM heroes WHERE room=? AND owner=?').bind(room,id).first()
-     if(record)profile=JSON.parse(record.profile)
-     else if(visitor){
+     if(record){
+       profile=parseProfile(record.profile)
+       if(!profile)return send({retry:true},503)
+     }else if(visitor){
        const old=await db.prepare('SELECT profile FROM heroes WHERE room=? AND owner=?').bind(room,guest).first()
        if(old){
-         profile=JSON.parse(old.profile);transfer=true
+         profile=parseProfile(old.profile)
+         if(!profile)return send({retry:true},503)
+         transfer=true
          if(w.players[guest])simulate(w,guest,{leave:true},null,now,true)
        }
      }
@@ -107,7 +121,7 @@ export async function play(req,db,now=Date.now(),sandbox=null){
    // Stage the local entitlement change for this frame, including an
    // immediate reset of an unearned skin. Commit only after the room write.
    let account=demo?sandbox.get(id)||{finished:0,nextAd:0}:null
-   if(demo&&(cmd?.type==='simulateProduct'||p.wire>=18&&cmd?.type==='simulateRefund')&&!p.leave){
+   if((typeof __PRODUCTION__==='undefined'||!__PRODUCTION__)&&demo&&(cmd?.type==='simulateProduct'||p.wire>=18&&cmd?.type==='simulateRefund')&&!p.leave){
      account={...account,processed:new Set(account.processed)}
      simulateProduct(account,cmd,profile??current?.profile)
      // The shop owns this command. Keep cmd for revision retries, but do not
@@ -135,7 +149,10 @@ export async function play(req,db,now=Date.now(),sandbox=null){
    for(const q of Object.values(w.players)){
      const record=JSON.stringify(q.profile)
      const changed=before.get(q.id)!==record
-     if(changed||!q.revision)q.revision=stamp
+     // Several heroes may change in one transaction. A room stamp is
+     // not a profile ACK, and an older wire can omit earned progress.
+     if(changed||!q.revision||q.id===id&&q.revisionWire!==p.wire)q.revision=crypto.randomUUID()
+     if(q.id===id)q.revisionWire=p.wire
      if(changed)changes.push(db.prepare('INSERT OR REPLACE INTO heroes(room,owner,profile) SELECT ?,?,? WHERE EXISTS(SELECT 1 FROM realms WHERE room=? AND stamp=?)').bind(room,q.id,record,room,stamp))
    }
    const state=saveRealm(w)
@@ -147,7 +164,7 @@ export async function play(req,db,now=Date.now(),sandbox=null){
    if(updated.meta.changes===1){
      if(p.leave)return send(frame)
      const a=w.players[id]
-     if(demo){
+     if((typeof __PRODUCTION__==='undefined'||!__PRODUCTION__)&&demo){
        if(frame.events.some(e=>e.num> (account.last?.[room]||0)&&e.type==='contractWin'&&e.source===id)){
          account.last??={};account.last[room]=frame.ordinal
          if(recordFinish(frame,a,account,p.wire>=36&&p.skipBreak===true))frame.intermission=true

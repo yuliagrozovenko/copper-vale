@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {build} from 'esbuild'
 import {readFile} from 'node:fs/promises'
 import {simulate,createRealm} from '../battle.mjs'
+import {jobs} from '../shared/rules.mjs'
 
 test('Панель героя обрабатывает сетевой снимок, команды рюкзака, журнал, дуэль и босса',async t=>{
  const {outputFiles}=await build({entryPoints:['src/interface.ts'],platform:'node',bundle:true,format:'esm',write:false})
@@ -28,6 +29,8 @@ test('Панель героя обрабатывает сетевой снимо
  assert.equal(get('invite').hidden,false)
  get('accept').onclick()
  assert.deepEqual(commands,[['accept',b.id]])
+ ui.show('aurora')
+ assert.match(get('cityRoute').innerHTML,/data-tab="market">Торги игроков/)
  ui.show('dawn')
  assert.match(get('dawnContent').innerHTML,/Ивен/)
  assert.match(get('dawnContent').innerHTML,/dawnTravel/)
@@ -273,6 +276,11 @@ test('Панель героя обрабатывает сетевой снимо
  f.profile.stats.f0=2
  ui.show('journal')
  assert.match(get('quests').innerHTML,/Забрать награду/)
+ for(const [story,q] of jobs.entries()){
+   ui.update({...f,profile:{...f.profile,story}},3)
+   ui.show('journal')
+   assert.ok(get('campaign').innerHTML.includes(q.xp+' опыта · '+q.gold+' монет · 2 руды · 1 зелье'),q.name)
+ }
  const dragon={...f.mobs[127],focus:'hero',wind:55300,facets:3}
  const cavern={...f,x:dragon.x+2,z:dragon.z,mobs:[dragon]}
  ui.update(cavern,3)

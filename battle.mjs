@@ -276,6 +276,7 @@ function fracture(w,a,m,amount=1){
 function advance(w,now){
  const dt=min(.5,max(0,(now-w.clock)/1000))
  w.clock=now
+ if(w.reports)w.reports=w.reports.filter(item=>now-item.at<86400000)
  w.chat=(w.chat||[]).filter(line=>now-line.at<180000)
  for(let i=w.mobs.length;i<camps.length;i++)w.mobs.push(spawn(i))
  w.events=w.events.filter(e=>now-e.t<4700).slice(-38)
@@ -798,7 +799,7 @@ function command(w,a,cmd,pass,craft,forgePass,goldFox,wardrobe,storm,pearl,plans
    p.look=i
    return ''
  }
- if(t==='simulateProduct')return ''
+ if((typeof __PRODUCTION__==='undefined'||!__PRODUCTION__)&&t==='simulateProduct')return ''
  if(t==='respawn')return respawn(w,a,i,emit)
  if(!alive(a))return 'Дождитесь возрождения'
  if(['caravan','courier','livery','stall'].includes(t))return cityAction(w,a,t,i,emit,reward,clearFocus)
@@ -1249,7 +1250,7 @@ function command(w,a,cmd,pass,craft,forgePass,goldFox,wardrobe,storm,pearl,plans
    if(level(p.xp)<items[i].level)return 'Недостаточный уровень'
    equip(a,i);return 'Надето · '+items[i].name
  }
- if(['path','chat','groupchat','offer','trade','sell','join','party','refuse','quit','rank','take','turnin'].includes(t))return interact(w,a,t,i,emit,reward)
+ if(['path','chat','groupchat','report','offer','trade','sell','join','party','refuse','quit','rank','take','turnin'].includes(t))return interact(w,a,t,i,emit,reward)
  if(a.duel)return 'Сначала завершите дуэль'
  if(t==='home'){
    clearFocus(w,a);a.x=0;a.z=-16;a.v=0;a.j=0;a.revive=now;return

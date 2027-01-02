@@ -1,5 +1,6 @@
 import {inAurora,citizens} from './aurora.mjs'
 import {inZephyr,inIris,inDream,inAbbey,inHanami,inRaven,inWyvern,inReef,inSolara,inMist,inVesper,inFjord,inGarden,inForge,inLotus,inAmber,inSky,inCrimson,inPort,inSelene,inPhoenix,inPrism,inLion,inClock,inAbyss,inTempest,inGrove,inSnow,inOasis,inStars,inHarbour,onCauseway,tideProfile,spark} from './tide.mjs'
+import {schemaVersion} from './profile.mjs'
 // Display data and pure calculations are shared by the client and the Worker.
 export const items=[
  {kind:'sword',name:'Клинок дозора',power:16,price:0,level:1,color:0x9bdffc},
@@ -114,6 +115,8 @@ export const monsterSkill=['Удар','Огненный круг','Раскол'
 export const stock=['Руда','Зелье',...items.slice(14).map(q=>q.name)]
 export const prices=[9,8,36,64,95,125,155,185]
 export function upgrade(p){
+ if(p.schemaVersion!==undefined&&p.schemaVersion!==schemaVersion)throw Error('damaged')
+ p.schemaVersion=schemaVersion
  p.tide??=tideProfile()
  p.look??=0
  p.cogs??=0

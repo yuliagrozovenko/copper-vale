@@ -3,7 +3,7 @@ declare const __XSENPLAY__: boolean
 export const xsenplay=typeof __XSENPLAY__!=='undefined' && __XSENPLAY__
 export const assetRoot=xsenplay||solo?'./':'/'
 export const playURL=assetRoot+'play'
-export const accountURL='https://xsenplay.ru/account/?game=copper'
+export const accountURL=typeof __XSENPLAY__!=='undefined'&&__XSENPLAY__?'https://xsenplay.ru/account/?game=copper':''
 
 // A ticket only lives in this tab. Never store it in the save, a URL or a log.
 // A change of account requires a fresh world snapshot and empty command queue.
@@ -21,7 +21,7 @@ function portalSession(){
    guestRefreshDue(){return checked&&account===null&&next>0&&performance.now()>=next},
    // The platform also runs account checks without a request deadline.
    async check(signal?:AbortSignal){
-     if(!xsenplay||performance.now()<next)return true
+     if(typeof __XSENPLAY__==='undefined'||!__XSENPLAY__||performance.now()<next)return true
      const endpoint=location.hostname==='copper.xsenplay.ru'?'check':'copper/check'
      const response=await fetch('https://xsenplay.ru/xp-api/'+endpoint,{
        method:'POST',credentials:'include',headers:{'content-type':'application/json'},

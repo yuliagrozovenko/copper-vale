@@ -1,3 +1,4 @@
+declare const __PRODUCTION__: boolean
 import {merit,milestones,extraSet,hasFox,foxColor,chapterStart,contracts,complete,current,suggested,available,pendingDevice,temperings,mod} from '../shared/tide.mjs'
 import {products,earnedProducts,cosmeticQuests,safeForBreak} from '../shared/store.mjs'
 import {power,cap,moves,forgeLevels,forgeCost,classes,items,npcs,foes,level,regionAt} from '../shared/rules.mjs'
@@ -186,7 +187,7 @@ export function skipRepeat(p:Profile,cmd?:{type:string,arg:number|string}){
 export const breaksMuted=()=>muted
 export function muteBreaks(value:boolean){muted=value}
 function pauseInfo(f:Snapshot){
- const demo=f.sandbox
+ const demo=typeof __PRODUCTION__!=='undefined'&&__PRODUCTION__?undefined:f.sandbox
  if(!demo?.breakStatus)return ''
  const disabled=demo.breakStatus==='off'
  const button=disabled?'':'<div class="actions"><button data-pauses="'+(muted?'resume':'mute')+'">'+
@@ -318,7 +319,7 @@ function catalog(render:(q:typeof products[number],index:number)=>string){
 }
 
 export function support(f:Snapshot){
- const demo=f.sandbox,free=earnedProducts(f.profile),count=merit(f.profile).count
+ const demo=typeof __PRODUCTION__!=='undefined'&&__PRODUCTION__?undefined:f.sandbox,free=earnedProducts(f.profile),count=merit(f.profile).count
  const compare=(id:string)=>{
    if(free.has(id))return ''
    const text=comparison(f.profile,id)
@@ -326,7 +327,7 @@ export function support(f:Snapshot){
  }
  const earned='<strong class="shopEarned">Открыто за игру</strong>'
  return '<div class="chapter tideCard"><small>'+(demo?'ЛОКАЛЬНЫЙ ТЕСТ':'БЕСПЛАТНАЯ ВЕРСИЯ')+'</small><h3>'+(demo?'Проверка магазина':'Все задания доступны в игре')+'</h3><p>'+(demo?'Платёжная система отключена. Тестовые права действуют только на этом сервере.':'Сейчас в игре нет рекламы и списаний. За сдачу задания открывается следующее. Всё оружие и гравировки можно получить за игру.')+'</p>'+itinerary(f)+'</div>'+
- nextReward(f.profile,!!demo)+rewards(f.profile,!!demo)+pauseInfo(f)+(demo?pauseSample(f)+catalog((q,i)=>{
+ nextReward(f.profile,!!demo)+rewards(f.profile,!!demo)+pauseInfo(f)+((typeof __PRODUCTION__==='undefined'||!__PRODUCTION__)&&demo?pauseSample(f)+catalog((q,i)=>{
     const owned=demo[productFlags[q.id]]
     if(demo.workshop&&(q.id==='smith_pass'||q.id==='forge_pass'))return '<div class="chapter"><h3>'+q.name+'</h3><strong>Входит в «Оружейную мастерскую»</strong></div>'
     if(q.id==='workshop'&&!owned&&(demo.craft||demo.forge||free.has('smith_pass')))return ''

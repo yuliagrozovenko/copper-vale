@@ -1,0 +1,949 @@
+{
+  "runs": [
+    {
+      "id": "offline-844",
+      "browser": "156.0.8078.79",
+      "sha256": "b4610859ea00c02b7a4f6f8c40140b8db0a1f54c2c35f045f56c138fc11c78b3",
+      "sizes": [
+        {
+          "tags": 3,
+          "width": 844,
+          "height": 390,
+          "bad": [],
+          "margin": 12
+        }
+      ],
+      "titleMs": 1445,
+      "offlineReload": true,
+      "worldMs": 5160,
+      "saved": true,
+      "requests": [],
+      "source": "offline.zip"
+    },
+    {
+      "id": "ok-320",
+      "browser": "156.0.8078.79",
+      "sha256": "51aa1ab7775fae27a429aa7d2bffd107d0c82b9fb798bb5ada2fd12434ce33ec",
+      "sizes": [
+        {
+          "tags": 1,
+          "width": 320,
+          "height": 568,
+          "bad": [],
+          "margin": 8
+        },
+        {
+          "tags": 2,
+          "width": 320,
+          "height": 568,
+          "bad": [],
+          "margin": 16
+        }
+      ],
+      "titleMs": 780,
+      "worldMs": 2739,
+      "sdk": [
+        "VKWebAppInit"
+      ],
+      "saved": true,
+      "requests": [
+        "/nested/index.html",
+        "/nested/ui.css",
+        "/nested/platform.js",
+        "/nested/app.js",
+        "/nested/fx03.mp3",
+        "/nested/music03.mp3",
+        "/nested/folk0.webp",
+        "/nested/aurora.webp"
+      ],
+      "source": "platforms/ok.zip"
+    },
+    {
+      "id": "ok-320-temporary",
+      "browser": "156.0.8078.79",
+      "sha256": "51aa1ab7775fae27a429aa7d2bffd107d0c82b9fb798bb5ada2fd12434ce33ec",
+      "sizes": [
+        {
+          "tags": 2,
+          "width": 320,
+          "height": 568,
+          "bad": [],
+          "margin": 8
+        },
+        {
+          "tags": 2,
+          "width": 320,
+          "height": 568,
+          "bad": [],
+          "margin": 16
+        }
+      ],
+      "titleMs": 1019,
+      "worldMs": 3519,
+      "sdk": [
+        "VKWebAppInit"
+      ],
+      "saved": false,
+      "requests": [
+        "/nested/index.html",
+        "/nested/ui.css",
+        "/nested/platform.js",
+        "/nested/app.js",
+        "/nested/fx03.mp3",
+        "/nested/music03.mp3",
+        "/nested/folk0.webp",
+        "/nested/aurora.webp"
+      ],
+      "source": "platforms/ok.zip"
+    },
+    {
+      "id": "ok-390",
+      "browser": "156.0.8078.79",
+      "sha256": "51aa1ab7775fae27a429aa7d2bffd107d0c82b9fb798bb5ada2fd12434ce33ec",
+      "sizes": [
+        {
+          "tags": 2,
+          "width": 390,
+          "height": 844,
+          "bad": [],
+          "margin": 8
+        },
+        {
+          "tags": 1,
+          "width": 390,
+          "height": 844,
+          "bad": [],
+          "margin": 16
+        }
+      ],
+      "titleMs": 819,
+      "worldMs": 4041,
+      "sdk": [
+        "VKWebAppInit"
+      ],
+      "saved": true,
+      "requests": [
+        "/nested/index.html",
+        "/nested/ui.css",
+        "/nested/platform.js",
+        "/nested/app.js",
+        "/nested/fx03.mp3",
+        "/nested/music03.mp3",
+        "/nested/folk0.webp",
+        "/nested/aurora.webp"
+      ],
+      "source": "platforms/ok.zip"
+    },
+    {
+      "id": "ok-390-fail",
+      "browser": "156.0.8078.79",
+      "sha256": "51aa1ab7775fae27a429aa7d2bffd107d0c82b9fb798bb5ada2fd12434ce33ec",
+      "sizes": [],
+      "inspectedMs": 20002,
+      "error": "Нет ответа от площадки. Проверьте соединение и повторите запуск.",
+      "messageBox": {
+        "x": 8,
+        "y": 434.15625,
+        "width": 374,
+        "height": 45
+      },
+      "buttonBox": {
+        "x": 67.5,
+        "y": 506.15625,
+        "width": 255,
+        "height": 48
+      },
+      "retried": true,
+      "requests": [
+        "/nested/index.html",
+        "/nested/ui.css",
+        "/nested/platform.js",
+        "/nested/app.js"
+      ],
+      "source": "platforms/ok.zip"
+    },
+    {
+      "id": "ok-911",
+      "browser": "156.0.8078.79",
+      "sha256": "51aa1ab7775fae27a429aa7d2bffd107d0c82b9fb798bb5ada2fd12434ce33ec",
+      "sizes": [
+        {
+          "tags": 5,
+          "width": 911,
+          "height": 700,
+          "bad": [],
+          "margin": 26
+        },
+        {
+          "tags": 5,
+          "width": 911,
+          "height": 700,
+          "bad": [],
+          "margin": 26
+        }
+      ],
+      "titleMs": 4825,
+      "worldMs": 8397,
+      "sdk": [
+        "VKWebAppInit"
+      ],
+      "saved": true,
+      "requests": [
+        "/nested/index.html",
+        "/nested/ui.css",
+        "/nested/platform.js",
+        "/nested/app.js",
+        "/nested/fx03.mp3",
+        "/nested/music03.mp3",
+        "/nested/folk0.webp",
+        "/nested/aurora.webp"
+      ],
+      "source": "platforms/ok.zip"
+    },
+    {
+      "id": "rustore-320-corrupt",
+      "browser": "156.0.8078.79",
+      "sha256": "43b0b97c2c14e0c35aadf6232e6c56e9ed891ace912824db2146a989f3cc305d",
+      "sizes": [],
+      "inspectedMs": 1454,
+      "error": "Не удалось прочесть сохранение. Данные оставлены без изменений.",
+      "messageBox": {
+        "x": 8,
+        "y": 294,
+        "width": 304,
+        "height": 45
+      },
+      "buttonBox": {
+        "x": 32.5,
+        "y": 366,
+        "width": 255,
+        "height": 48
+      },
+      "requests": [
+        "/nested/index.html",
+        "/nested/ui.css",
+        "/nested/platform.js",
+        "/nested/app.js"
+      ],
+      "source": "platforms/rustore.zip"
+    },
+    {
+      "id": "rustore-320-denied",
+      "browser": "156.0.8078.79",
+      "sha256": "43b0b97c2c14e0c35aadf6232e6c56e9ed891ace912824db2146a989f3cc305d",
+      "sizes": [],
+      "inspectedMs": 1469,
+      "error": "Разрешите сохранение данных и проверьте свободное место.",
+      "messageBox": {
+        "x": 8,
+        "y": 294,
+        "width": 304,
+        "height": 45
+      },
+      "buttonBox": {
+        "x": 32.5,
+        "y": 366,
+        "width": 255,
+        "height": 48
+      },
+      "requests": [
+        "/nested/index.html",
+        "/nested/ui.css",
+        "/nested/platform.js",
+        "/nested/app.js"
+      ],
+      "source": "platforms/rustore.zip"
+    },
+    {
+      "id": "rustore-360",
+      "browser": "156.0.8078.79",
+      "sha256": "43b0b97c2c14e0c35aadf6232e6c56e9ed891ace912824db2146a989f3cc305d",
+      "sizes": [
+        {
+          "tags": 2,
+          "width": 360,
+          "height": 640,
+          "bad": [],
+          "margin": 8
+        }
+      ],
+      "titleMs": 545,
+      "worldMs": 2569,
+      "saved": true,
+      "requests": [
+        "/nested/index.html",
+        "/nested/ui.css",
+        "/nested/platform.js",
+        "/nested/app.js",
+        "/nested/fx03.mp3",
+        "/nested/music03.mp3",
+        "/nested/folk0.webp",
+        "/nested/aurora.webp"
+      ],
+      "source": "platforms/rustore.zip"
+    },
+    {
+      "id": "rustore-390",
+      "browser": "156.0.8078.79",
+      "sha256": "43b0b97c2c14e0c35aadf6232e6c56e9ed891ace912824db2146a989f3cc305d",
+      "sizes": [
+        {
+          "tags": 2,
+          "width": 390,
+          "height": 844,
+          "bad": [],
+          "margin": 8
+        },
+        {
+          "tags": 2,
+          "width": 320,
+          "height": 568,
+          "bad": [],
+          "margin": 8
+        },
+        {
+          "tags": 1,
+          "width": 568,
+          "height": 320,
+          "bad": [],
+          "margin": 12
+        },
+        {
+          "tags": 4,
+          "width": 768,
+          "height": 1024,
+          "bad": [],
+          "margin": 12
+        },
+        {
+          "tags": 4,
+          "width": 844,
+          "height": 390,
+          "bad": [],
+          "margin": 12
+        },
+        {
+          "tags": 2,
+          "width": 390,
+          "height": 844,
+          "bad": [],
+          "margin": 8
+        }
+      ],
+      "titleMs": 6885,
+      "worldMs": 13737,
+      "back": true,
+      "saved": true,
+      "requests": [
+        "/nested/index.html",
+        "/nested/ui.css",
+        "/nested/platform.js",
+        "/nested/app.js",
+        "/nested/fx03.mp3",
+        "/nested/music03.mp3",
+        "/nested/folk0.webp",
+        "/nested/aurora.webp"
+      ],
+      "source": "platforms/rustore.zip"
+    },
+    {
+      "id": "rustore-768",
+      "browser": "156.0.8078.79",
+      "sha256": "43b0b97c2c14e0c35aadf6232e6c56e9ed891ace912824db2146a989f3cc305d",
+      "sizes": [
+        {
+          "tags": 2,
+          "width": 768,
+          "height": 1024,
+          "bad": [],
+          "margin": 12
+        }
+      ],
+      "titleMs": 1580,
+      "worldMs": 3483,
+      "saved": true,
+      "requests": [
+        "/nested/index.html",
+        "/nested/ui.css",
+        "/nested/platform.js",
+        "/nested/app.js",
+        "/nested/fx03.mp3",
+        "/nested/music03.mp3",
+        "/nested/folk0.webp",
+        "/nested/aurora.webp"
+      ],
+      "source": "platforms/rustore.zip"
+    },
+    {
+      "id": "sites-1152",
+      "browser": "156.0.8078.79",
+      "sha256": "d80bbe73992900f73ff86902cc74fcb1700d1a7afad3dd7b8df6d94a34820ff5",
+      "sizes": [
+        {
+          "tags": 5,
+          "width": 1152,
+          "height": 720,
+          "bad": [],
+          "margin": 26
+        },
+        {
+          "tags": 5,
+          "width": 1152,
+          "height": 720,
+          "bad": [],
+          "margin": 26
+        }
+      ],
+      "titleMs": 437,
+      "worldMs": 4394,
+      "dpr": 1.25,
+      "heap": [
+        {
+          "cycles": 0,
+          "usedSize": 13149984
+        },
+        {
+          "cycles": 5,
+          "usedSize": 13262172
+        },
+        {
+          "cycles": 10,
+          "usedSize": 13299580
+        },
+        {
+          "cycles": 15,
+          "usedSize": 13387192
+        },
+        {
+          "cycles": 20,
+          "usedSize": 13544952
+        }
+      ],
+      "requests": [
+        "/",
+        "/ui.css",
+        "/app.js",
+        "/play",
+        "/fx03.mp3",
+        "/music03.mp3",
+        "/folk0.webp",
+        "/aurora.webp"
+      ],
+      "source": "server/index.js"
+    },
+    {
+      "id": "vk-1200",
+      "browser": "156.0.8078.79",
+      "sha256": "c230c96c8020d4b6c05ab85242cb47420ac45824f404726ccedd0e8b762b1507",
+      "sizes": [
+        {
+          "tags": 6,
+          "width": 1200,
+          "height": 600,
+          "bad": [],
+          "margin": 26
+        },
+        {
+          "tags": 5,
+          "width": 1200,
+          "height": 600,
+          "bad": [],
+          "margin": 26
+        }
+      ],
+      "titleMs": 1936,
+      "worldMs": 5484,
+      "sdk": [
+        "VKWebAppInit"
+      ],
+      "saved": true,
+      "requests": [
+        "/nested/index.html",
+        "/nested/ui.css",
+        "/nested/platform.js",
+        "/nested/app.js",
+        "/nested/fx03.mp3",
+        "/nested/music03.mp3",
+        "/nested/folk0.webp",
+        "/nested/aurora.webp"
+      ],
+      "source": "platforms/vk.zip"
+    },
+    {
+      "id": "vk-320",
+      "browser": "156.0.8078.79",
+      "sha256": "c230c96c8020d4b6c05ab85242cb47420ac45824f404726ccedd0e8b762b1507",
+      "sizes": [
+        {
+          "tags": 2,
+          "width": 320,
+          "height": 568,
+          "bad": [],
+          "margin": 8
+        },
+        {
+          "tags": 2,
+          "width": 320,
+          "height": 568,
+          "bad": [],
+          "margin": 16
+        }
+      ],
+      "titleMs": 792,
+      "worldMs": 3265,
+      "sdk": [
+        "VKWebAppInit"
+      ],
+      "saved": true,
+      "requests": [
+        "/nested/index.html",
+        "/nested/ui.css",
+        "/nested/platform.js",
+        "/nested/app.js",
+        "/nested/fx03.mp3",
+        "/nested/music03.mp3",
+        "/nested/folk0.webp",
+        "/nested/aurora.webp"
+      ],
+      "source": "platforms/vk.zip"
+    },
+    {
+      "id": "vk-320-temporary",
+      "browser": "156.0.8078.79",
+      "sha256": "c230c96c8020d4b6c05ab85242cb47420ac45824f404726ccedd0e8b762b1507",
+      "sizes": [
+        {
+          "tags": 1,
+          "width": 320,
+          "height": 568,
+          "bad": [],
+          "margin": 8
+        },
+        {
+          "tags": 2,
+          "width": 320,
+          "height": 568,
+          "bad": [],
+          "margin": 16
+        }
+      ],
+      "titleMs": 728,
+      "worldMs": 2466,
+      "sdk": [
+        "VKWebAppInit"
+      ],
+      "saved": false,
+      "requests": [
+        "/nested/index.html",
+        "/nested/ui.css",
+        "/nested/platform.js",
+        "/nested/app.js",
+        "/nested/fx03.mp3",
+        "/nested/music03.mp3",
+        "/nested/folk0.webp",
+        "/nested/aurora.webp"
+      ],
+      "source": "platforms/vk.zip"
+    },
+    {
+      "id": "vk-390-fail",
+      "browser": "156.0.8078.79",
+      "sha256": "c230c96c8020d4b6c05ab85242cb47420ac45824f404726ccedd0e8b762b1507",
+      "sizes": [],
+      "inspectedMs": 20005,
+      "error": "Нет ответа от площадки. Проверьте соединение и повторите запуск.",
+      "messageBox": {
+        "x": 8,
+        "y": 434.15625,
+        "width": 374,
+        "height": 45
+      },
+      "buttonBox": {
+        "x": 67.5,
+        "y": 506.15625,
+        "width": 255,
+        "height": 48
+      },
+      "retried": true,
+      "requests": [
+        "/nested/index.html",
+        "/nested/ui.css",
+        "/nested/platform.js",
+        "/nested/app.js"
+      ],
+      "source": "platforms/vk.zip"
+    },
+    {
+      "id": "vk-630",
+      "browser": "156.0.8078.79",
+      "sha256": "c230c96c8020d4b6c05ab85242cb47420ac45824f404726ccedd0e8b762b1507",
+      "sizes": [
+        {
+          "tags": 4,
+          "width": 630,
+          "height": 600,
+          "bad": [],
+          "margin": 12
+        },
+        {
+          "tags": 4,
+          "width": 630,
+          "height": 600,
+          "bad": [],
+          "margin": 16
+        }
+      ],
+      "titleMs": 432,
+      "worldMs": 2023,
+      "sdk": [
+        "VKWebAppInit"
+      ],
+      "saved": true,
+      "requests": [
+        "/nested/index.html",
+        "/nested/ui.css",
+        "/nested/platform.js",
+        "/nested/app.js",
+        "/nested/fx03.mp3",
+        "/nested/music03.mp3",
+        "/nested/folk0.webp",
+        "/nested/aurora.webp"
+      ],
+      "source": "platforms/vk.zip"
+    },
+    {
+      "id": "vk-911",
+      "browser": "156.0.8078.79",
+      "sha256": "c230c96c8020d4b6c05ab85242cb47420ac45824f404726ccedd0e8b762b1507",
+      "sizes": [
+        {
+          "tags": 5,
+          "width": 911,
+          "height": 700,
+          "bad": [],
+          "margin": 26
+        },
+        {
+          "tags": 5,
+          "width": 911,
+          "height": 700,
+          "bad": [],
+          "margin": 26
+        }
+      ],
+      "titleMs": 780,
+      "worldMs": 4354,
+      "sdk": [
+        "VKWebAppInit"
+      ],
+      "saved": true,
+      "requests": [
+        "/nested/index.html",
+        "/nested/ui.css",
+        "/nested/platform.js",
+        "/nested/app.js",
+        "/nested/fx03.mp3",
+        "/nested/music03.mp3",
+        "/nested/folk0.webp",
+        "/nested/aurora.webp"
+      ],
+      "source": "platforms/vk.zip"
+    },
+    {
+      "id": "xsenplay-1440",
+      "browser": "156.0.8078.79",
+      "sha256": "38c6f98c5a313aa2dd5ae00f8ea70be24d66f42612a98ce0d7f34919bd58c363",
+      "sizes": [
+        {
+          "tags": 5,
+          "width": 1440,
+          "height": 900,
+          "bad": [],
+          "margin": 26
+        }
+      ],
+      "titleMs": 465,
+      "worldMs": 8569,
+      "requests": [
+        "/nested/index.html",
+        "/nested/ui.css",
+        "/nested/app.js",
+        "/nested/play",
+        "/nested/fx03.mp3",
+        "/nested/music03.mp3",
+        "/nested/folk0.webp",
+        "/nested/aurora.webp"
+      ],
+      "source": "xsenplay/public/app.js"
+    },
+    {
+      "id": "yandex-1280",
+      "browser": "156.0.8078.79",
+      "sha256": "499ef6fa67fb5f34277e41fd06650c5e870d2676a5a918a2d690ababd80f8b60",
+      "sizes": [
+        {
+          "tags": 5,
+          "width": 1280,
+          "height": 720,
+          "bad": [],
+          "margin": 26
+        }
+      ],
+      "titleMs": 2020,
+      "worldMs": 12807,
+      "sdk": [
+        "init",
+        "ready",
+        "start",
+        "stop",
+        "start",
+        "stop",
+        "start",
+        "stop",
+        "start",
+        "stop"
+      ],
+      "saved": true,
+      "requests": [
+        "/nested/index.html",
+        "/nested/ui.css",
+        "/sdk.js",
+        "/nested/platform.js",
+        "/nested/app.js",
+        "/nested/fx03.mp3",
+        "/nested/music03.mp3",
+        "/nested/folk0.webp",
+        "/nested/aurora.webp"
+      ],
+      "source": "platforms/yandex.zip"
+    },
+    {
+      "id": "yandex-320-fail",
+      "browser": "156.0.8078.79",
+      "sha256": "499ef6fa67fb5f34277e41fd06650c5e870d2676a5a918a2d690ababd80f8b60",
+      "sizes": [],
+      "inspectedMs": 12781,
+      "error": "Нет ответа от площадки. Проверьте соединение и повторите запуск.",
+      "messageBox": {
+        "x": 8,
+        "y": 294,
+        "width": 304,
+        "height": 45
+      },
+      "buttonBox": {
+        "x": 32.5,
+        "y": 366,
+        "width": 255,
+        "height": 48
+      },
+      "requests": [
+        "/nested/index.html",
+        "/nested/ui.css",
+        "/sdk.js",
+        "/nested/platform.js",
+        "/nested/app.js"
+      ],
+      "source": "platforms/yandex.zip"
+    },
+    {
+      "id": "yandex-320-timeout",
+      "browser": "156.0.8078.79",
+      "sha256": "499ef6fa67fb5f34277e41fd06650c5e870d2676a5a918a2d690ababd80f8b60",
+      "sizes": [],
+      "inspectedMs": 13013,
+      "error": "Нет ответа от площадки. Проверьте соединение и повторите запуск.",
+      "messageBox": {
+        "x": 8,
+        "y": 294,
+        "width": 304,
+        "height": 45
+      },
+      "buttonBox": {
+        "x": 32.5,
+        "y": 366,
+        "width": 255,
+        "height": 48
+      },
+      "requests": [
+        "/nested/index.html",
+        "/nested/ui.css",
+        "/sdk.js",
+        "/nested/platform.js",
+        "/nested/app.js"
+      ],
+      "source": "platforms/yandex.zip"
+    },
+    {
+      "id": "yandex-360",
+      "browser": "156.0.8078.79",
+      "sha256": "499ef6fa67fb5f34277e41fd06650c5e870d2676a5a918a2d690ababd80f8b60",
+      "sizes": [
+        {
+          "tags": 1,
+          "width": 360,
+          "height": 640,
+          "bad": [],
+          "margin": 8
+        }
+      ],
+      "titleMs": 1493,
+      "worldMs": 3515,
+      "sdk": [
+        "init",
+        "ready",
+        "start",
+        "stop",
+        "start",
+        "stop",
+        "start",
+        "stop",
+        "start",
+        "stop",
+        "start"
+      ],
+      "saved": true,
+      "requests": [
+        "/nested/index.html",
+        "/nested/ui.css",
+        "/sdk.js",
+        "/nested/platform.js",
+        "/nested/app.js",
+        "/nested/fx03.mp3",
+        "/nested/music03.mp3",
+        "/nested/folk0.webp",
+        "/nested/aurora.webp"
+      ],
+      "source": "platforms/yandex.zip"
+    },
+    {
+      "id": "yandex-390-quota",
+      "browser": "156.0.8078.79",
+      "sha256": "499ef6fa67fb5f34277e41fd06650c5e870d2676a5a918a2d690ababd80f8b60",
+      "sizes": [
+        {
+          "tags": 2,
+          "width": 390,
+          "height": 844,
+          "bad": [],
+          "margin": 8
+        },
+        {
+          "tags": 1,
+          "width": 320,
+          "height": 568,
+          "bad": [],
+          "margin": 8
+        },
+        {
+          "tags": 2,
+          "width": 568,
+          "height": 320,
+          "bad": [],
+          "margin": 12
+        },
+        {
+          "tags": 4,
+          "width": 768,
+          "height": 1024,
+          "bad": [],
+          "margin": 12
+        },
+        {
+          "tags": 3,
+          "width": 844,
+          "height": 390,
+          "bad": [],
+          "margin": 12
+        },
+        {
+          "tags": 2,
+          "width": 390,
+          "height": 844,
+          "bad": [],
+          "margin": 8
+        }
+      ],
+      "titleMs": 5329,
+      "worldMs": 13216,
+      "checkpointRetry": true,
+      "sdk": [
+        "init",
+        "ready",
+        "start",
+        "stop",
+        "start",
+        "stop",
+        "start",
+        "stop",
+        "start",
+        "stop",
+        "start",
+        "stop",
+        "start"
+      ],
+      "saved": true,
+      "requests": [
+        "/nested/index.html",
+        "/nested/ui.css",
+        "/sdk.js",
+        "/nested/platform.js",
+        "/nested/app.js",
+        "/nested/fx03.mp3",
+        "/nested/music03.mp3",
+        "/nested/folk0.webp",
+        "/nested/aurora.webp"
+      ],
+      "source": "platforms/yandex.zip"
+    },
+    {
+      "id": "yandex-390-reject",
+      "browser": "156.0.8078.79",
+      "sha256": "499ef6fa67fb5f34277e41fd06650c5e870d2676a5a918a2d690ababd80f8b60",
+      "sizes": [],
+      "inspectedMs": 3014,
+      "error": "Нет ответа от площадки. Проверьте соединение и повторите запуск.",
+      "messageBox": {
+        "x": 8,
+        "y": 434.15625,
+        "width": 374,
+        "height": 45
+      },
+      "buttonBox": {
+        "x": 67.5,
+        "y": 506.15625,
+        "width": 255,
+        "height": 48
+      },
+      "recovered": true,
+      "retried": true,
+      "requests": [
+        "/nested/index.html",
+        "/nested/ui.css",
+        "/sdk.js",
+        "/nested/platform.js",
+        "/nested/app.js"
+      ],
+      "source": "platforms/yandex.zip"
+    }
+  ],
+  "cache": {
+    "sha256": "b4610859ea00c02b7a4f6f8c40140b8db0a1f54c2c35f045f56c138fc11c78b3",
+    "browser": "156.0.8078.79",
+    "secondTabBlocked": true,
+    "brokenUpdateRejected": true,
+    "oldTabIntact": true,
+    "newRevisionActive": true,
+    "deviceKeyIntact": true
+  },
+  "portal": {
+    "server": "c5da5f9afe31ea53aaac1bfd7c8358394f5ce46cb2b34bbe9aa99b887d4ca332",
+    "pool": "simulated",
+    "guest36": true,
+    "quest37": true,
+    "failedTransferRolledBack": true,
+    "transfer": true,
+    "secondBusy": true,
+    "resume": true,
+    "expired": true
+  }
+}
