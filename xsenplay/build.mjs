@@ -15,7 +15,7 @@ for(const [path,[mime,body]] of Object.entries(files)){
   await writeFile(root+'/public'+path,data)
   manifest['public'+path]=createHash('sha256').update(data).digest('hex')
 }
-await build({entryPoints:['xsenplay/server.mjs'],outfile:root+'/server.mjs',platform:'node',bundle:true,external:['pg'],format:'esm',target:'node22',legalComments:'eof'})
+await build({entryPoints:['xsenplay/server.mjs'],minifySyntax:true,define:{__PRODUCTION__:'true'},outfile:root+'/server.mjs',platform:'node',bundle:true,external:['pg'],format:'esm',target:'node22',legalComments:'eof'})
 await writeFile(root+'/schema.sql',await readFile('xsenplay/schema.sql'))
 for(const name of ['schema.sql','server.mjs'])manifest[name]=createHash('sha256').update(await readFile(root+'/'+name)).digest('hex')
 await writeFile(root+'/SHA256SUMS',Object.entries(manifest).map(([file,hash])=>hash+'  '+file+'\n').join(''))

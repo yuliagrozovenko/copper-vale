@@ -65,9 +65,29 @@ public final class MainActivity extends Activity {
                 return WindowInsets.CONSUMED;
             });
         }
+        if (android.os.Build.VERSION.SDK_INT >= 33) {
+            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+                android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::gameBack);
+        }
         web.loadUrl("https://" + HOST + "/index.html");
     }
-    @Override protected void onPause() { web.onPause(); super.onPause(); }
-    @Override protected void onResume() { super.onResume(); web.onResume(); }
+    @Override public void onBackPressed() { gameBack(); }
+    private void gameBack() {
+        // A handled event closes the panel or opens the menu. Leave the task
+        // intact at the title and on errors, including failed checkpoints.
+        web.evaluateJavascript("dispatchEvent(new Event('vale-android-back',{cancelable:true}))", result -> {
+            if (!isDestroyed() && !"false".equals(result)) moveTaskToBack(true);
+        });
+    }
+    @Override protected void onPause() {
+        web.evaluateJavascript("dispatchEvent(new Event('vale-android-pause'))", null);
+        web.onPause();
+        super.onPause();
+    }
+    @Override protected void onResume() {
+        super.onResume();
+        web.onResume();
+        web.evaluateJavascript("dispatchEvent(new Event('vale-android-resume'))", null);
+    }
     @Override protected void onDestroy() { web.destroy(); super.onDestroy(); }
 }

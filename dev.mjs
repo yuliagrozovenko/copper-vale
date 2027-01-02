@@ -4,10 +4,10 @@ import {localDB} from './localdb.mjs'
 import {handle} from './server.mjs'
 import {watch} from 'node:fs'
 const flag=(name)=>process.argv.includes(name)?process.argv[process.argv.indexOf(name)+1]:null
-let files=await compile(),port=Number(flag("--port")||process.env.PORT||5173)
+let files=await compile({sandbox:process.argv.includes('--sandbox')}),port=Number(flag("--port")||process.env.PORT||5173)
 const sandbox=process.argv.includes('--sandbox')
 let env={DB:localDB(),...(sandbox?{sandbox:new Map()}:null)},timer
-watch('src',()=>{clearTimeout(timer);timer=setTimeout(async()=>{try{files=await compile();console.log('compiled')}catch(e){console.error(e)}},200)})
+watch('src',()=>{clearTimeout(timer);timer=setTimeout(async()=>{try{files=await compile({sandbox});console.log('compiled')}catch(e){console.error(e)}},200)})
 createServer(async(req,res)=>{
  try{
    delete req.headers['oai-authenticated-user-id']

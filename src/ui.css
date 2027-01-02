@@ -1,5 +1,5 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;touch-action:none}
-:root{--gold:#ffdf9a;--rim:#ecc37f;--left:max(26px,env(safe-area-inset-left));--right:max(26px,env(safe-area-inset-right));--top:max(22px,env(safe-area-inset-top));--bot:max(25px,env(safe-area-inset-bottom))}
+:root{--gold:#ffdf9a;--rim:#ecc37f;--left:max(26px,env(safe-area-inset-left),var(--vk-left,0px));--right:max(26px,env(safe-area-inset-right),var(--vk-right,0px));--top:max(22px,env(safe-area-inset-top),var(--vk-top,0px));--bot:max(25px,env(safe-area-inset-bottom),var(--vk-bottom,0px))}
 body{margin:0;background:#183847;color:#fff;font:600 16px manrope,Arial,sans-serif;overflow:hidden;overscroll-behavior:none}
 svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
 button,select,input{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
@@ -78,7 +78,7 @@ select{background:#0d2736;color:#ffe4ad;border-radius:6px;padding:6px}input[type
 @keyframes load{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
 @media(max-width:980px){#help{font-size:13px;gap:12px}#quest span{display:none}#compass{left:55%;width:192px}}
 @media(max-width:790px),(max-height:540px){
- :root{--left:max(12px,env(safe-area-inset-left));--right:max(12px,env(safe-area-inset-right));--top:max(13px,env(safe-area-inset-top));--bot:max(14px,env(safe-area-inset-bottom))}
+ :root{--left:max(12px,env(safe-area-inset-left),var(--vk-left,0px));--right:max(12px,env(safe-area-inset-right),var(--vk-right,0px));--top:max(13px,env(safe-area-inset-top),var(--vk-top,0px));--bot:max(14px,env(safe-area-inset-bottom),var(--vk-bottom,0px))}
  nav{gap:7px;top:var(--top)}.round{height:41px;width:41px}nav svg{width:21px;height:21px}
  .seal{width:46px;height:46px}header{gap:7px}h1{font-size:21px}#status{font-size:12px;margin-top:3px}
  .mobile #quest{top:calc(var(--top) + 56px)}#quest{font-size:13px;min-height:34px;padding:2px 11px 2px 6px;gap:5px}#quest svg{height:25px;width:22px}
@@ -248,7 +248,7 @@ body.mobile :is(#hotbar #attack,#hotbar .slot,#stick,#leap,#sprint){
 .mobile #sprint{--edge:52px;--rise:140px;--diameter:45px;}
 .mobile #flasks{bottom:0;right:3px}
 @media(max-width:560px){
- :root{--top:max(10px,env(safe-area-inset-top));--left:max(8px,env(safe-area-inset-left));--right:max(8px,env(safe-area-inset-right))}
+ :root{--top:max(10px,env(safe-area-inset-top),var(--vk-top,0px));--left:max(8px,env(safe-area-inset-left),var(--vk-left,0px));--right:max(8px,env(safe-area-inset-right),var(--vk-right,0px))}
  header{gap:4px}.badge .seal{width:40px;height:40px}.badge strong{bottom:-8px;font-size:11px}
  .vitals{width:clamp(113px,32vw,149px)}.vitals h1{font-size:16px}.vitals .row{gap:2px}
  #status{font-size:10px}#status i{width:6px;height:6px}
@@ -367,7 +367,7 @@ a.primary{display:grid;place-items:center;text-decoration:none;padding:7px 12px}
  #boss{top:calc(var(--top) + 135px)}
 }
 @media(max-height:500px){
- :root{--top:max(8px,env(safe-area-inset-top));--bot:max(10px,env(safe-area-inset-bottom))}
+ :root{--top:max(8px,env(safe-area-inset-top),var(--vk-top,0px));--bot:max(10px,env(safe-area-inset-bottom),var(--vk-bottom,0px))}
  #tracker{top:calc(var(--top) + 67px)}
  #tracker small{display:none}
  .mobile #talk{bottom:calc(var(--bot) + 21px * var(--touch-scale));font-size:15px;padding:5px 12px}
@@ -1284,4 +1284,47 @@ body.reducedMotion button:active{scale:1}
  #conversation .speaker small{align-self:end}
  #conversation .speaker h2{margin:0;font-size:21px}
  #conversation .speaker p{grid-column:1/-1}
+}
+
+/* Keep the system bars and container controls outside the usable dialog. */
+dialog[open]{margin:auto;inset:var(--top) var(--right) var(--bot) var(--left);max-width:calc(100% - var(--left) - var(--right));max-height:calc(100% - var(--top) - var(--bot))}
+#welcome{text-align:center;width:min(440px,96vw);padding:clamp(18px,4vh,36px) clamp(16px,5vw,36px);background:radial-gradient(ellipse at top,#225457,#132736 52%,#101927)}
+#welcome::backdrop{background:radial-gradient(ellipse at 50% 10%,#306765,#122232 74%)}
+#welcome .seal{width:clamp(56px,13vh,120px);height:auto;aspect-ratio:1;stroke:none}
+#welcome h2{font-size:clamp(26px,6vw,36px);margin:8px 0}
+#summary{color:#f1cb8b;margin:0 0 18px}
+#welcome button,#guide summary,#retryLaunch{width:100%;min-height:46px;margin:4px 0}
+#welcome #begin{font-size:20px}
+#guide summary{cursor:pointer;line-height:46px;color:var(--gold)}
+#guide p{text-align:left}
+#whereSaved{font-size:14px;line-height:1.45;margin:10px 0 0}
+#loading{text-align:center;padding:var(--top) var(--right) var(--bot) var(--left)}
+#retryLaunch{max-width:255px}
+#pauseActions{margin-block:10px}
+#pauseActions button{flex:1;min-height:44px}
+#menu .shortLabel{display:none}
+@media(max-width:374px){
+ #menu .wideLabel{display:none}
+ #menu .shortLabel{display:inline}
+}
+@media(max-height:480px){
+ #welcome .seal,#loading .seal{display:none}
+ #welcome{padding-block:12px;width:480px}
+ #welcome h2{font-size:24px}
+ #summary,#whereSaved{margin:4px 0;font-size:13px}
+ #welcome button{width:48%;font-size:14px;vertical-align:middle;padding:6px}
+ #guide summary{margin:0}
+}
+#view,#labels,#skyline,body img,button{-webkit-touch-callout:none;-webkit-user-select:none}
+#loading{background:radial-gradient(ellipse at 50% 12%,#234854,#101927 77%);overflow:auto;touch-action:pan-y}
+#loadText{max-width:32em;padding:0 14px;line-height:1.5;text-wrap:balance;overflow-wrap:anywhere}
+#loading #retryLaunch{color:#1f2736;border-radius:6px;background:linear-gradient(#ffe7a8,#e6ad61);margin:12px 0;min-height:48px}
+#loading #bar[hidden]::before{animation:none}
+
+#talk.lesson,#attack.lesson{outline:2px solid #ffdc79;outline-offset:2px}
+#attack.lesson:not(:focus-visible)::before{content:"Удар · F";position:absolute;bottom:100%;left:50%;translate:-50% -6px;white-space:nowrap;font:700 13px manrope,sans-serif;background:#142338;color:#ffdf9a;border-radius:4px;padding:1px 5px;pointer-events:none}
+.mobile #attack.lesson::before{display:none}
+@media(max-width:620px){
+ #moonGate{width:46px;padding:4px;justify-content:center}
+ #moonGate span{display:none}
 }

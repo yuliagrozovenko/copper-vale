@@ -6,6 +6,7 @@ import {safeForBreak} from '../shared/store.mjs'
 import {riftPanel,extraPane,messenger,mission} from './expedition'
 import {forgeSet,clockRecipes,cogCost,forgeLevels,isBoss,standDelay,skills,shrines,allied,onMoon,trials,threat,jobs,classes,rarity,tier,foes,items,moves,level,cap,power,rare,forgeCost,progress,thresholds,tasks,chapters} from '../shared/rules.mjs'
 import type {MobState} from './actors'
+import {solo} from './edition'
 import {commission,inAurora,merchantAt,citizens} from '../shared/aurora.mjs'
 export type Profile={
  lanterns?:number,
@@ -333,6 +334,9 @@ export function gameUI(send:(t:string,arg:string|number)=>void,open:(id:string)=
      $('tracker').classList.toggle('dawn',dawn);$('tracker').classList.toggle('atSea',!!route)
      setText($('questTitle'),route?route.name:dawn?dawnStep(p)!.name:jobs[p.story]?.name||q.name)
      if(!route&&!dawn&&!jobs[p.story])$('objective').textContent=done===q.need?'Забрать награду':q.text+' · '+done+' / '+q.need
+     const first=!route&&!dawn&&!inCity&&p.story===0&&!f.dead
+     $('talk').classList.toggle('lesson',first&&(!p.accepted||p.count>=jobs[0].need))
+     $('attack').classList.toggle('lesson',first&&p.accepted&&p.count<jobs[0].need)
      $('tracker').classList.toggle('ready',route?p.tide.count===route.need&&!pendingDevice(p):dawn?p.dawn.active&&!dawnHunting(p):jobs[p.story]?p.accepted&&p.count>=jobs[p.story].need:done===q.need)
      $('score').textContent=p.gems.length+' / 5'
      $('flasks').textContent=String(p.potions)
@@ -429,7 +433,10 @@ export function gameUI(send:(t:string,arg:string|number)=>void,open:(id:string)=
      const job=commission(p),target=job&&citizens[job.id-37]
      setText($('storyTag'),'АУРЕЛИЯ　·　ГИЛЬДИЯ')
      setText($('questTitle'),job?job.text:'Торговая площадь')
-     setText($('objective'),job?target.name+' · '+Math.round(Math.hypot(target.x-f.x,target.z-f.z))+' м':'Лавки и торги игроков')
+     setText($('objective'),job?target.name+' · '+Math.round(Math.hypot(target.x-f.x,target.z-f.z))+' м':solo?'Лавки Аурелии':'Лавки и торги игроков')
+     const first=!route&&!dawn&&!inCity&&p.story===0&&!f.dead
+     $('talk').classList.toggle('lesson',first&&(!p.accepted||p.count>=jobs[0].need))
+     $('attack').classList.toggle('lesson',first&&p.accepted&&p.count<jobs[0].need)
      $('tracker').classList.toggle('ready',!!job&&merchantAt(f,job.id))
    }
    if(panel.open){

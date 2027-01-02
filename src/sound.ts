@@ -1,4 +1,5 @@
 import {lanterns,lanternMask} from '../shared/lanterns.mjs'
+import {preference} from './edition'
 import {assetRoot} from './xsenplay'
 import * as foley from './foley'
 import {landscape,position,silenced,type Arc,type Progress} from './soundscape'
@@ -136,14 +137,20 @@ export function sound(){
    removeEventListener('pageshow',show)
    document.removeEventListener('visibilitychange',sync)
  }
- knobs.forEach((knob,i)=>{
-   let saved=null
-   try{saved=localStorage.getItem('vale.'+knob.id)}catch{}
-   knob.value=saved?.trim()&&Number.isFinite(Number(saved))?String(Math.min(100,Math.max(0,Number(saved)))):i?'65':'32'
+ function restoreVolume(){
+   knobs.forEach((knob,i)=>{
+     let saved=null
+     try{saved=localStorage.getItem(preference('vale.'+knob.id))}catch{}
+     knob.value=saved?.trim()&&Number.isFinite(Number(saved))?String(Math.min(100,Math.max(0,Number(saved)))):i?'65':'32'
+   })
+   mix()
+ }
+ restoreVolume()
+ knobs.forEach(knob=>{
    knob.oninput=()=>{
      if(ctx)mix()
      unlock()
-     try{localStorage.setItem('vale.'+knob.id,knob.value)}catch{}
+     try{localStorage.setItem(preference('vale.'+knob.id),knob.value)}catch{}
    }
  })
  addEventListener('keydown',unlock)
@@ -315,7 +322,7 @@ export function sound(){
    walk(x,z,jump,dt,economy,contact,weapon,armor,rank)
  }
  return {
-   pause,dispose,terrain,spatial,environment,audition,endAudition,
+   restoreVolume,pause,dispose,terrain,spatial,environment,audition,endAudition,
    thunder(bearing:number,angle:number){
      spatial(5*Math.sin(bearing),5*Math.cos(bearing),angle,()=>emit('thunder',0,.54,.93+.09*Math.sin(bearing),0))
    },
